@@ -7,7 +7,63 @@ The shared plan every song builder follows, so the nine films feel like one even
 - "The song builders are just making random things and putting random things together, and referencing old material. They need to make fresh designs based on the song and theme. Make sure they communicate with each other so there's some understanding and consistency instead of complete randomness."
 - "fully fresh but at least some similarity so it looks and feels like the same event. but have them fresh ideas instead of just repeating the same look so that it doesnt look the same for each song"
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
-- He approves all nine designs on one page before any song is built.
+- Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
+
+## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
+
+After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Then: "you might be taking 'mothers words of love' too literal. What I mean is it should designed to reflect the campaign: https://heavenlymotherslove.org/en". Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) that has nothing to do with the campaign. Each film must instead feel like the campaign itself.
+
+**The campaign** (read https://heavenlymotherslove.org/en and /en/about before designing): Mother's Love and Peace Day (November 1, since 2024, with the UN International Day for Tolerance). Theme: "Beginning of Peace: The Words of Mother's Love." Its message: "Communicate with heartwarming words of understanding and consideration, through the 'Words of Mother's Love.' Where a mother's love reaches, peace settles." Its hope: that a mother's love spreads worldwide and brings lasting peace. People practise nine simple everyday expressions with family, neighbours, schools and workplaces, in many languages, in 134 countries, and peace grows from small daily kindness into a wave around the world.
+
+**What every film must show:** the campaign's feeling (a mother's love, kind words, peace settling) inside this song's OWN world. Warm, gentle, hopeful, never grand for its own sake. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
+
+**Nine different worlds (Anthony, 2026-12-02: "oh my god why are they all making the same scenes? this is ridiculous").** All nine designs had become the same film: one glowing home, kind words passing to neighbours, the street, the village, the world. That is banned. Homes, windows, houses, streets, villages and towns are not used in any song (Song 2's garden may have a garden wall or gate). The "out to the whole world" journey happens only in the shared ending (Earth to emblem), and in Song 9, which owns the whole Earth. Each song uses its world below and nothing from another song's world:
+
+| Song | Its own world (real 3D, Blender) | Signature motion |
+| --- | --- | --- |
+| 1 All You Stars of Zion | Deep space and a vast night sky: nebulae in the nine colours, stars that gather into a carnation constellation; the kind words are written in starlight. | stars streaming together into shapes |
+| 2 The Rose | A moonlit rose garden (Anthony's choice in the Song 2 chat). | one rose opening, petals lifting in moonlight |
+| 3 I Reminisce About Your Love | Close and intimate: a lamp-lit table of keepsakes, letters and pressed flowers seen up close; letters unfold and fold into paper carnations and birds; memories glow in the lamplight. | paper folding and unfolding |
+| 4 I'm Sorry, Please Forgive Me | Water and rain before dawn: rain on a still lake, every drop a ripple; the rain eases, mist lifts, the drops catch the first light as the nine colours. | ripples spreading and meeting |
+| 5 God Bless You! | Above the clouds at sunrise: a sea of clouds, rays breaking through, blessings falling as glowing petals. | light rays sweeping through clouds |
+| 6 Heavenly Mother Tells Us to Be Grains | A golden grain field in the morning, seen big and close: grains falling to the soil, sprouting, growing into carnations. | wind waves rolling across the field |
+| 7 May No One Ever Feel Lonely | A golden lake at dusk: single floating lanterns drift alone, find each other and gather until they form a great heart. | lanterns drifting together |
+| 8 Out of Heaven, Favor From God | A mountain top at sunset: light pours down from the sky like a slow golden waterfall onto one great blossom tree that flowers branch by branch. | light falling and blossoms bursting |
+| 9 Let's Save the World | The whole Earth in bright daylight, seen from orbit and travelling around it: kind words in many languages circle it as ribbons of light and the continents bloom. | orbiting the globe |
+
+If a world above clashes with the song's music or meaning, keep its spirit and tell the coordinator; never fall back to homes and villages.
+
+**The campaign's look** (the shared feel; each song still has its own world and time of light):
+- warm cream and soft light as the base, never cold or gloomy for long;
+- the carnation (the campaign's flower), soft blossoms, petals and green leaves drifting;
+- the heart that holds the globe (the emblem): love embracing the world;
+- kind words passing between places, like the site's speech bubbles, also in other languages (for example 고마워요, Gracias, ごめんなさい, Cheer Up);
+- warm coral, rose pink, golden yellow, leaf green and soft lavender blue around the nine campaign colours.
+
+**The nine expressions:** 3 to 4 per song (Anthony's choice), from the table below, in exact wording and campaign colour, readable at least 4 s, appearing where the song and the story naturally call for them, as the kind words that carry the love. They belong to the story, not a caption in a corner, and not a forced plot device.
+
+The song's own words, mood and music still decide the setting, time of light and how the love spreads. A lyric picture may appear only if it serves the campaign's feeling above. Still no people drawn, no arch or row of nine lights, the camera always moves, effects follow the music as a whole.
+
+| Song | Expressions |
+| --- | --- |
+| 1 All You Stars of Zion | Greeting, Compliment, Encouragement |
+| 2 The Rose | Inclusiveness, Respect, Encouragement |
+| 3 I Reminisce About Your Love | Gratitude, Apology, Inclusiveness, Consideration |
+| 4 I'm Sorry, Please Forgive Me | Apology, Inclusiveness, Concession, Respect |
+| 5 God Bless You! | Greeting, Encouragement, Consideration, Compliment |
+| 6 Heavenly Mother Tells Us to Be Grains | Concession, Consideration, Respect |
+| 7 May No One Ever Feel Lonely | Greeting, Consideration, Respect, Concession |
+| 8 Out of Heaven, Favor From God | Gratitude, Compliment, Encouragement |
+| 9 Let's Save the World | Greeting, Gratitude, Inclusiveness, Concession |
+
+Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
+
+**Quality bar: real 3D, never cheap (Anthony, 2026-12-02, overrides anything below that disagrees).** He said some videos "look so cheap and low effort": flat simple drawing (plain box shapes), flat speech bubbles and text, the idea itself, and the motion and effects. His choices (given for Song 2, applied to all nine):
+- Real 3D in Blender: modelled geometry, real materials and lighting, depth of field, volumetric atmosphere and particles, a real moving 3D camera. No flat 2D drawing pretending to be a scene. Render in the cloud (GitHub Actions).
+- Rethink any idea that reads as a cheap literal picture; keep section 0.
+- The expressions appear as lit words inside the 3D scene, not flat bubbles or captions.
+- Flat versions are stopped and not restarted.
+- Order: 3 Blender stills first (on the Concert Planner), then the 1080p60 film.
 
 ## 1. Fresh means fresh
 
@@ -17,12 +73,12 @@ Do NOT take imagery, scenes, story or look from: `project-docs/designs/*`, last 
 
 You MAY reuse plumbing only: the music sync data and your audio-reactive module, the render and delivery workflows, the official emblem and brand code, and the shared title card, corner logo and ending code (section 3).
 
-Start from the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "what is this song saying, and what single picture would make someone in the audience feel it?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
+Start from the campaign (section 0): how does a mother's love reach this song's world and how does peace settle there? Then use the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how does the campaign's love and peace live in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
 
 ## 2. What every song shares (the "same event" feeling)
 
 1. **The nine colours.** The expression colours from `engine/p3d/words.py` are the concert's light. Every song uses them as its accents, exactly.
-2. **The expression words.** Choose the Words of Mother's Love your song's own words call for. They appear in their exact wording and colour when the song sings that meaning, readable for at least 2.5 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
+2. **The expression words.** Your song's 3 to 4 expressions from section 0, where the story naturally calls for them, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
@@ -81,4 +137,4 @@ Each song owns, and must not share with another song: its **central symbol**, it
 7. **How it differs** from the songs before and after, and what it shares with the whole concert.
 8. **Three concept stills** at 1920x1080, drawn by your own new code (opening of the world, the biggest moment, just before the ending), saved as JPEG under 400 KB each at `project-docs/concert-bible/songs/sNN/still-1.jpg` to `still-3.jpg`. The repository ignores .jpg and .png files, so add them with `git add -f`.
 
-Then stop and wait for Anthony's approval. Build and render nothing else until the coordinator says the design is approved.
+Then build and render your 1080p60 preview without waiting (Anthony approved all designs, 2026-12-02). Upload it as the sNN-preview Actions artifact and save it to Drive with its link in your PR. The coordinator puts designs, stills and videos on the Concert Planner, where Anthony gives notes; it relays them to you. No 4K until he approves a video.
