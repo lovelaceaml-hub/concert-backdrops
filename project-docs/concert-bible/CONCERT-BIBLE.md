@@ -26,7 +26,7 @@ Start from the song: read its sung words (the Music sync job's word timing in Dr
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
-6. **Motion language**: the camera always moves (slow drift or push-in at rest, bigger moves on builds, moves that start and land on the music). Every beat moves something; each instrument family drives its own element; loudness grows the picture; sections change the scene; climaxes land on the measured hits.
+6. **Motion language**: the camera always moves (slow drift or push-in at rest, bigger moves on builds, moves that start and land on the music). Effects follow the music as a whole, not every little sound (Anthony, 2026-12-02: "There doesn't need to be an effect for every single little sound, but it just needs to be cohesive and have effects based on the music."). Let the beat and phrasing carry the motion, let the main instruments and loudness shape the picture, change the scene with the sections, and save the big effects for the real musical moments (builds, climaxes, key sung lines). Fewer, well chosen effects that feel like one piece beat many small reactions.
 
 ## 3. Bookends (identical behaviour in every song)
 
@@ -75,7 +75,7 @@ Each song owns, and must not share with another song: its **central symbol**, it
 1. **The idea in one sentence**, from the song's message (paraphrase; no lyric text).
 2. **Central symbol, world, time of light, palette** (hex values), **signature motion**.
 3. **Story, section by section** with times from the Music sync (intro, verses, choruses, bridge, final chorus, outro): what you see, what changes, which expression appears and what the song is saying at that moment.
-4. **How the music drives it**: a short table (beat, downbeat, drums, strings, piano, brass or others present, voice, loudness) to the element each one moves.
+4. **How the music drives it**: a few lines on how the music shapes the picture (pulse, main instruments, loudness, sections) and which musical moments get the big effects. Cohesive, not an effect for every sound.
 5. **Camera**: the moves per section.
 6. **Bookends**: how the title card hands into your world, and how your world gathers into the Earth for the ending.
 7. **How it differs** from the songs before and after, and what it shares with the whole concert.
