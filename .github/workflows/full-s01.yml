@@ -246,6 +246,8 @@ jobs:
           print("CHECK", "PASS" if ok else "FAIL", v, a and a[0].get("duration"), j["format"]["duration"])
           sys.exit(0 if ok else 1)
           PY
+          # the frame check: no black frames, no frozen stretches, clean joins between the parallel parts
+          python3 tools/full_s01/frame_check.py "final/$NAME.mp4" "$N" "$FR" | tee -a report.txt
           python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER"
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
       - uses: actions/upload-artifact@v4

@@ -13,3 +13,19 @@ them at the highest quality."
   video). 3840x2160, 60 fps, in parallel parts on CPU runners; the recording, parts and the finished video go only
   to the private Drive folder `Videos/01 All You Stars of Zion/Full song`. Length: the recording (188 s) plus a 15 s
   calm hold, 203 s, 12180 frames.
+
+## Rich version (2026-12-02, second pass)
+
+Anthony, 2026-12-02: last night's films were "too simple"; they must "really reflect the words of mother's love"
+and "really match the song beats and sound with their movements and effects".
+
+- Scene: `engine/songs/s01_rich.py` (story and times) and `engine/songs/s01_rich_fx.py` (the music-driven
+  point sets: constellation people, instrument star layers, nebula, shooting stars, timpani rings, threads,
+  torches, beams, rain, blooms, far people, nine-colour ribbons).
+- Music reaction: `engine/music_react_s01.py` turns the measured sync into per-frame signals (beat, bar line,
+  per-instrument hit envelopes, loudness, swell, build, sections). Self-contained; other songs can copy it.
+- Measurements: `sync/react_s01.json` and `sync/react_s01.npz` (numbers only, no audio, no lyrics), made in the
+  cloud by `react_analyze.py` (workflow mode `analyze`: Demucs stems, then frequency bands per instrument group).
+- Cues: `rich/cues.csv` and `rich/cues.py` (`python tools/full_s01/write_cues.py --song s01_rich --out tools/full_s01/rich`).
+- Render: `request.json` mode `video`, res `1080p` (preview; no 4K until Anthony approves). The finish step runs
+  `frame_check.py` (no black, no frozen stretch, clean joins).
