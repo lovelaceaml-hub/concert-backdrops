@@ -38,6 +38,33 @@ Measured: 1082 audio-driven picture events in 153 s of music (424 per minute, 35
 Every hit-driven response jumps on the first 60 fps frame at or after its measured hit (all 1,513 checked hits).
 A pixel check in the real rendered pictures confirms it (16 of 16 lake glints, 15 of 15 flower jumps).
 
+## Anthony's cards (his references of 2026-12-02, relayed the same afternoon)
+
+His words: "Tell all the chats to have the title cards and ending cards to be like this, and also to have the
+little logo printout showing at the bottom left, as I attached. Also, I want all the endings to have the
+transition where the expressions circle something, the world, and then the world turns into that logo, just as it
+does for the promo video. Also let them know that they do not need to make people." References:
+`project-docs/references/2026-12-02-cards/` on branch `claude/stoic-brahmagupta-y90ho2`. Code:
+`engine/songs/s05_rich_cards.py` (the emblem from `engine/p3d/brand.py`, the Earth's land from
+`assets/p3d/brand/land_2048.png`).
+
+1. Title card (0:00 to 0:10): a deep navy to purple night over the far hills and dark mirror water with coloured
+   lights; "God Bless You!" in Cormorant Garamond with the italic line "The Words of Mother's Love That Bring
+   Peace" and a thin gold rule, the letters assembling out of glittering star particles on the beats under a gold
+   and rose particle heart, nine-colour shooting stars on the drum and cymbal hits; then it dissolves back into
+   glitter as a rose and peach dawn breaks and the paper world folds up.
+2. Corner logo: the official emblem with the song title (white serif) and the italic event line, bottom left, in
+   four windows where that corner has no action (1:02 to 1:11, 1:26 to 1:34, 1:46 to 1:53, 2:06 to 2:11).
+3. Ending (2:26 to 2:32): the garland's nine hearts leave one by one and circle a paper Earth as the music
+   resolves; the island world folds flat on a downbeat; on the last downbeat the Earth becomes the emblem's globe
+   (ring and grid form in place, the two hearts and the olive branches assemble).
+4. End card (settled at 2:32, before the music ends): the emblem, HEALING CONCERT, "The Words of Mother's Love",
+   "That Bring Peace", a gold rule and the campaign line "Where a mother's love reaches, peace settles." over the
+   pastel sky and mirror water with floating hearts. No date, time or place. It holds through the calm 15 seconds.
+
+People: Anthony said figures are not needed. The four simple paper figures stay because they act out the words
+(noticing, praying, offering a hand, listening); they can be removed if he prefers light and symbols only.
+
 ## Creative decisions (made on my own, for Anthony to confirm)
 
 - Casting: the touches are same-gender. A man in a long robe helps the brother (hand in hand, lifting the bundle
@@ -49,7 +76,6 @@ A pixel check in the real rendered pictures confirms it (16 of 16 lake glints, 1
   from praying hands, from the stepping stones, descending from above, carried by the sister's voice, from both
   ends of two paths), readable 3.5 to 9.8 seconds, then folded into its heart on the garland of nine.
 - Garland of nine (the arch): lit at the start 3, 4, 7, 9; Consideration and Respect light in this song.
-- The hold: warm late afternoon, the four under the tree, the three practised words returned as small cards.
 
 ## Status
 
