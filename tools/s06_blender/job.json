@@ -1,6 +1,7 @@
 {
-  "mode": "stills",
+  "mode": "film",
   "res": 1920,
-  "samples": 128,
-  "rev": 3
+  "samples": 8,
+  "parts": 40,
+  "rev": 4
 }
