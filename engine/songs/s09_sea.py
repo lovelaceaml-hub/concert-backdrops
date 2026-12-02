@@ -49,6 +49,7 @@ FIRST = 44.42                       # the verse's strong chord: the first boat i
 SQUALL = (S["verse2"] + 2.0, S["enc_form"] + 8.0)
 CLEAR_T = S["enc_form"] + 7.0       # the clouds part as the Encouragement is said
 CLIMB = S["ending"]
+END_WORLD = CLIMB + 4.8           # the Earth forms ahead of the camera, high above the clouds
 
 _base.TOTAL = TOTAL
 _base.NFRAMES = int(round(TOTAL * _base.FPS))
@@ -459,8 +460,8 @@ def _cam_keys():
         (S["pause"], (0.0, 34.0, -150.0), (0.0, 0.0, -300.0)),
         (PEAK, (0.0, 24.0, -175.0), (0.0, 4.0, -300.0)),
         (CLIMB, (0.0, 40.0, -195.0), (0.0, 26.0, -330.0)),
-        (CLIMB + 9.0, (0.0, 170.0, -205.0), (0.0, 150.0, -340.0)),
-        (TOTAL, (0.0, 180.0, -210.0), (0.0, 160.0, -345.0)),
+        (END_WORLD, (0.0, 150.0, -205.0), (0.0, 140.0, -340.0)),
+        (TOTAL, (0.0, 153.0, -216.0), (0.0, 143.0, -351.0)),
     ]
 
 
@@ -477,12 +478,18 @@ CAMERA = Rig([fly(_cam_keys(), fov=52.0, aperture=0.0, blend=0.0, ease="linear")
              parent=Frame(origin=lambda t: _drift(t)))
 
 
+# the shared bookends (engine/concert_bookends.py, Song 1's module, identical in all nine films)
+from concert_bookends import Bookends  # noqa: E402
+
+BK = Bookends(CAMERA, title="Let\u2019s Save the World")
+BK.title_card(t_in=0.8, t_read=3.2, t_leave=10.5, t_gone=12.2, beats=list(R.downbeats))
+BK.corner(windows=[(34.0, 43.5), (88.0, 99.0), (131.0, 140.0), (196.0, 210.0), (232.0, 240.5)])
+BK.ending(t_world=END_WORLD, t_burst=END_WORLD + 6.5, t_logo=(END_WORLD + 6.1, END_WORLD + 8.1),
+          t_card=(END_WORLD + 8.1, END_WORLD + 10.5), card="pastel")
+
+
 def _setup(scene):
-    try:                                                       # the shared bookends (Song 1's module)
-        import concert_bookends as CB
-        CB.install(scene, song=__import__(__name__))
-    except ImportError:
-        pass
+    BK.add_to(scene)
     scene.add("shore", Shore(), reflect=False)
     scene.add("rising grains", Rising(FLEET))
     scene.add("fleet", FLEET)
@@ -513,7 +520,8 @@ SQUALL_LOOK = dict(MIDDAY, sky_top=_day("#6b7a92", 0.85), sky_mid=_day("#97a3b5"
                    cloud_speed=1.4, mist=0.4, mist_color=_day("#c2c6ce", 0.56), haze=0.7, mirror=0.25)
 HIGH = dict(OPEN, clouds=0.9, haze=0.5, sky_top=_day("#1d5fbf", 0.95))
 _WORLD = dict(
-    look=[(0.0, "haze9"), (8.0, "midday9", 12.0), (S["chorus1"], "open9", 8.0), (SQUALL[0], "squall9", 8.0),
+    # the title card on a deep navy night; as it dissolves the dawn breaks fast into the full midday
+    look=[(0.0, "night"), (9.5, "dawn", 3.0), (13.0, "haze9", 4.0), (18.0, "midday9", 10.0), (S["chorus1"], "open9", 8.0), (SQUALL[0], "squall9", 8.0),
           (CLEAR_T, "midday9", 5.0), (CLIMB + 2.0, "high9", 8.0)],
     looks=dict(haze9=HAZE, midday9=MIDDAY, open9=OPEN, squall9=SQUALL_LOOK, high9=HIGH),
     ripple=lambda t: 0.2 + 0.25 * swell(t) + 0.3 * live(t) * R.hit("percussive", t, 0.6),
@@ -522,7 +530,7 @@ _WORLD = dict(
     react=dict(beat=0.0, level=0.0))
 _BURSTS = [dict(t=PEAK + 0.1, strength=0.12, rise=0.3, fall=1.2, color="#fff2d6", at=(0.0, 20.0, -200.0),
                 radius=0.4)]
-P3D = dict(camera=CAMERA, world=_WORLD, setup=_setup, bursts=_BURSTS)
+P3D = dict(camera=CAMERA, world=BK.world(_WORLD), setup=_setup, bursts=_BURSTS)
 
 FRAGMENTS = [
     dict(text="hope for all humankind", t0=S["w_hope"] - 5.0, t1=S["w_hope"] - 3.5, out=S["w_hope"] + 1.5,
@@ -532,10 +540,11 @@ FRAGMENTS = [
 ]
 
 CUES = [
-    ("Opening (title card)", 0.0, None), ("Verse 1 the shore", S["globe"], None), ("The first boat", FIRST, None),
+    ("Opening (title card)", 0.0, None), ("The Earth and the emblem", END_WORLD, None), ("Verse 1 the shore", S["globe"], None), ("The first boat", FIRST, None),
     ("The fleet sets out", S["call"], None), ("Chorus 1 (Greeting)", S["chorus1"], None),
     ("Interlude", S["interlude"], None), ("Verse 2 the squall", S["verse2"], None),
     ("Encouragement", S["enc_symbol"], None), ("Climax", S["climax"], None), ("Pause", S["pause"], None),
     ("Last chorus", S["last_chorus"], None), ("Peak", PEAK, None), ("The climb to the Earth", CLIMB, None),
     ("Hold (15 s, silent)", MUSIC_LEN, TOTAL),
 ]
+CUES.sort(key=lambda c: c[1])
