@@ -1,0 +1,209 @@
+name: Song 7 full film (cloud CPU)
+
+# The full Song 7 film, May No One Ever Feel Lonely, "Windows of welcome" (tools/s07_full/s07_full.py).
+# Starts when tools/s07_full/request.json changes on a working branch (never on main) or by hand.
+# Modes: stills (1080p pictures), proxy (960x540, 30 fps, whole film with music, for checking sync),
+# film (native 3840x2160, 60 fps). The repository is public: no recording, picture or film is uploaded as an
+# artifact. The recording comes from the private Drive folder; parts pass through it; results are saved to
+# "Videos/07 May No One Ever Feel Lonely/Full song". Only logs stay on GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/s07_full/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s07-full-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song
+  TOTAL: "258.5"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.r.outputs.mode }}
+      list: ${{ steps.r.outputs.list }}
+      parts: ${{ steps.r.outputs.parts }}
+      stills: ${{ steps.r.outputs.stills }}
+      name: ${{ steps.r.outputs.name }}
+      res: ${{ steps.r.outputs.res }}
+      fps: ${{ steps.r.outputs.fps }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/s07_full/request.json"))
+          mode = v.get("mode", "stills"); parts = int(v.get("parts", 6)); stills = str(v.get("stills", "60"))
+          name = str(v.get("name", "07 May No One Ever Feel Lonely - full song"))
+          assert mode in ("stills", "proxy", "film") and 1 <= parts <= 60 and re.fullmatch(r"[0-9.,]+", stills)
+          assert re.fullmatch(r"[A-Za-z0-9 _.,-]+", name)
+          res, fps = {"stills": (1080, 60), "proxy": (540, 30), "film": (2160, 60)}[mode]
+          n = 1 if mode == "stills" else parts
+          if mode == "proxy":
+              name += " - sync proxy 540p30"
+          elif mode == "film":
+              name += " - 4K60"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\nparts={n}\nlist={json.dumps(list(range(n)))}\nstills={stills}\nname={name}\n"
+                      f"res={res}\nfps={fps}\n")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+      RES: ${{ needs.plan.outputs.res }}
+      FPS: ${{ needs.plan.outputs.fps }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      OMP_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env: { STILLS: "${{ needs.plan.outputs.stills }}" }
+        run: |
+          python tools/s07_full/s07_full.py --res 1080 --stills "$STILLS" --outdir out/stills
+          for f in out/stills/*.png; do
+            b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
+            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
+          done
+      - name: Video part
+        if: needs.plan.outputs.mode != 'stills'
+        run: |
+          FRAMES=$(python3 -c "print(round($TOTAL * $FPS))")
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out
+          CRF=14; [[ "$RES" == 540 ]] && CRF=20
+          time python tools/s07_full/s07_full.py --res "$RES" --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --fps "$FPS" --crf "$CRF"
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          ls -la out
+          for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 20; done
+
+  finish:
+    if: needs.plan.outputs.mode != 'stills'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      NAME: ${{ needs.plan.outputs.name }}
+      RES: ${{ needs.plan.outputs.res }}
+      FPS: ${{ needs.plan.outputs.fps }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy
+      - name: Join the parts and add the music
+        run: |
+          set -e
+          mkdir -p parts work/src
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            for k in 1 2 3; do python3 tools/drive_sync.py get "run${GITHUB_RUN_ID}-part$i.mp4" --path "$DRIVE_DIR/parts" --to parts/ && break; sleep 15; done
+            echo "file '$PWD/parts/run${GITHUB_RUN_ID}-part$i.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          sha256sum work/src/s07.mp3
+          # the whole recording from its first sample, then silence to the end of the hold
+          ffmpeg -v error -y -i work/src/s07.mp3 -af "apad" -t "$TOTAL" -ar 48000 -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -t "$TOTAL" -movflags +faststart "$NAME.mp4"
+      - name: Check frames, size, rate, length, sound sync, joins and frozen frames
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json, os, subprocess
+          import numpy as np
+          name = os.environ["NAME"] + ".mp4"; res = int(os.environ["RES"]); fps = int(os.environ["FPS"])
+          total = float(os.environ["TOTAL"]); parts = int(os.environ["PARTS"])
+          want_frames = round(total * fps); w = res * 16 // 9
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+              "stream=codec_type,width,height,avg_frame_rate,nb_read_frames,start_time:format=duration", "-of", "json", name]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          d = float(j["format"]["duration"])
+          ok = v["width"] == w and v["height"] == res and v["avg_frame_rate"] == f"{fps}/1" \
+              and int(v["nb_read_frames"]) == want_frames and len(a) == 1 and abs(d - total) < 0.05
+          print("check:", dict(width=v["width"], height=v["height"], fps=v["avg_frame_rate"], frames=v["nb_read_frames"],
+                               want_frames=want_frames, audio_streams=len(a), duration=d,
+                               video_start=v.get("start_time"), audio_start=a[0].get("start_time") if a else None),
+                "OK" if ok else "FAILED")
+          # sound sync: the film's sound against the recording, by cross-correlation of 8 kHz envelopes
+          def pcm(path, ss, dur):
+              raw = subprocess.check_output(["ffmpeg", "-v", "error", "-ss", str(ss), "-i", path, "-t", str(dur),
+                                             "-ac", "1", "-ar", "8000", "-f", "f32le", "-"])
+              return np.frombuffer(raw, np.float32)
+          offs = []
+          for ss in (20.0, 110.0, 200.0):
+              x, y = pcm(name, ss, 8.0), pcm("work/src/s07.mp3", ss, 8.0)
+              n = min(len(x), len(y)); x, y = x[:n] - x[:n].mean(), y[:n] - y[:n].mean()
+              c = np.fft.irfft(np.fft.rfft(x, 2 * n) * np.conj(np.fft.rfft(y, 2 * n)))
+              c = np.concatenate([c[-400:], c[:401]]); lag = int(np.argmax(c)) - 400
+              offs.append(lag / 8.0)
+          print("sound offset against the recording (ms, + = film late) at 20, 110, 200 s:", offs)
+          sync_ok = all(abs(o) <= 5.0 for o in offs)
+          # joins and frozen frames: mean change between consecutive frames, small grey copies
+          sw, sh = 192, 108
+          raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", name, "-vf", f"scale={sw}:{sh},format=gray",
+                                         "-f", "rawvideo", "-"])
+          fr = np.frombuffer(raw, np.uint8).reshape(-1, sh, sw).astype(np.float32)
+          diff = np.abs(np.diff(fr, axis=0)).mean(axis=(1, 2))
+          cuts = [want_frames * p // parts for p in range(1, parts)]
+          joins = [(c, float(diff[c - 1]), float(np.median(diff[max(c - 30, 0):c - 2]))) for c in cuts]
+          bad_joins = [jn for jn in joins if jn[1] > 4.0 * jn[2] + 0.5]
+          print("joins (frame, change at the join, typical change nearby):", [(c, round(a_, 3), round(b_, 3)) for c, a_, b_ in joins])
+          # frozen: a run of 1 s or more with no visible change at all (the film always breathes)
+          still = diff < 0.003
+          run, longest = 0, 0
+          for s_ in still:
+              run = run + 1 if s_ else 0; longest = max(longest, run)
+          print("longest run of identical frames:", longest, "frames; joins flagged:", bad_joins)
+          frozen_ok = longest < fps
+          print("ALL CHECKS", "OK" if (ok and sync_ok and not bad_joins and frozen_ok) else "FAILED")
+          raise SystemExit(0 if (ok and sync_ok and not bad_joins and frozen_ok) else 1)
+          PY
+          ffmpeg -hide_banner -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+          sha256sum "$NAME.mp4"; ls -la "$NAME.mp4"
+      - name: Save to Drive (the film, a preview, the cue markers)
+        run: |
+          set -e
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+          if [[ "$RES" == 2160 ]]; then
+            ffmpeg -v error -y -i "$NAME.mp4" -vf "fps=30,scale=1280:720:flags=lanczos" -c:v libx264 -preset slow -crf 23 \
+              -maxrate 2400k -bufsize 4800k -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$NAME - preview 720p.mp4"
+            ls -la "$NAME - preview 720p.mp4"
+            python3 tools/drive_sync.py put "$NAME - preview 720p.mp4" --path "$DRIVE_DIR"
+          fi
+          python3 tools/drive_sync.py put tools/s07_full/cues.csv --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_full/cues.py --path "$DRIVE_DIR"
