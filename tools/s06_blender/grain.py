@@ -199,7 +199,7 @@ def stalk_mesh(name, height=1.05, seed=0, heavy=1.0):
 
 
 def wheat_material():
-    m = B.mat("Wheat", "#D9B25A", rough=0.55, sss=0.25, sheen=0.3)
+    m = B.mat("Wheat", "#D9B25A", rough=0.55)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     # colour varies along the stalk and from plant to plant: green-gold low, warm gold high
@@ -228,7 +228,7 @@ def wheat_material():
 
 
 # ------------------------------------------------------------------------------------------------ geometry nodes
-def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False):
+def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=6.0, floor=0.05):
     """Instances `proto` over the mesh, each bent by the wind wave (values Phase, Amp set every frame); carnation
     layers also open with the bloom front (value Front, metres from the seed bed)."""
     ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
@@ -241,6 +241,49 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False):
     dist.inputs["Density"].default_value = density
     dist.inputs["Seed"].default_value = len(name)
     L.new(gi.outputs[0], dist.inputs["Mesh"])
+    # level of detail: full density within `near` metres of the camera, thinning as (near / distance)^2 to `floor`,
+    # nothing behind the camera (Cam and Fwd values are set every frame). Points are kept by a fixed random value per
+    # point, so they stay put as the camera moves.
+    cam = N.new("ShaderNodeCombineXYZ")
+    fwd = N.new("ShaderNodeCombineXYZ")
+    for nm, node in (("Cam", cam), ("Fwd", fwd)):
+        for ax in "XYZ":
+            v = N.new("ShaderNodeValue")
+            v.name = v.label = nm + ax
+            L.new(v.outputs[0], node.inputs[ax])
+    p0 = N.new("GeometryNodeInputPosition")
+    rel = N.new("ShaderNodeVectorMath")
+    rel.operation = "SUBTRACT"
+    L.new(p0.outputs[0], rel.inputs[0])
+    L.new(cam.outputs[0], rel.inputs[1])
+    dl = N.new("ShaderNodeVectorMath")
+    dl.operation = "LENGTH"
+    L.new(rel.outputs[0], dl.inputs[0])
+    q = N.new("ShaderNodeMath")
+    q.operation = "DIVIDE"
+    q.inputs[0].default_value = near
+    L.new(dl.outputs["Value"], q.inputs[1])
+    q2 = N.new("ShaderNodeMath")
+    q2.operation = "POWER"
+    L.new(q.outputs[0], q2.inputs[0])
+    q2.inputs[1].default_value = 2.0
+    cl = N.new("ShaderNodeClamp")
+    cl.inputs["Min"].default_value = floor
+    cl.inputs["Max"].default_value = 1.0
+    L.new(q2.outputs[0], cl.inputs["Value"])
+    dot = N.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    L.new(rel.outputs[0], dot.inputs[0])
+    L.new(fwd.outputs[0], dot.inputs[1])
+    ahead = N.new("ShaderNodeMath")
+    ahead.operation = "GREATER_THAN"
+    L.new(dot.outputs["Value"], ahead.inputs[0])
+    ahead.inputs[1].default_value = -3.0
+    fac = N.new("ShaderNodeMath")
+    fac.operation = "MULTIPLY"
+    L.new(cl.outputs[0], fac.inputs[0])
+    L.new(ahead.outputs[0], fac.inputs[1])
+    L.new(fac.outputs[0], dist.inputs["Density Factor"])
     inst = N.new("GeometryNodeInstanceOnPoints")
     L.new(dist.outputs["Points"], inst.inputs["Points"])
     oi = N.new("GeometryNodeObjectInfo")
@@ -395,9 +438,10 @@ class Field:
         dens_near = 40 if light else 150
         near = area_mesh("Near", -40, 40, -40, 70, 1.0, holes)
         far = area_mesh("Far", -160, 160, -80, 260, 4.0, holes, cut=(-40, 40, -40, 70))
-        for ob, dens, sc in ((near, dens_near, (0.85, 1.12)), (far, 10 if light else 26, (0.95, 1.25))):
+        for ob, dens, sc, nr, fl in ((near, dens_near, (0.85, 1.12), 7.0, 0.07),
+                                     (far, 8 if light else 16, (0.95, 1.25), 40.0, 0.3)):
             for k, p in enumerate(protos):
-                ng = field_nodes("%s%d" % (ob.name, k), p, dens / 3.0, scale=sc)
+                ng = field_nodes("%s%d" % (ob.name, k), p, dens / 3.0, scale=sc, near=nr, floor=fl)
                 if k == 0:
                     host = ob
                 else:
@@ -423,7 +467,8 @@ class Field:
             fprotos.append(fp)
         for ob, dens in ((near, 1.4 if light else 3.0), (far, 0.25 if light else 0.6)):
             for k, p in enumerate(fprotos):
-                ng = field_nodes("C%s%d" % (ob.name, k), p, dens / 4.0, scale=(0.9, 1.35), carnation=True)
+                ng = field_nodes("C%s%d" % (ob.name, k), p, dens / 4.0, scale=(0.9, 1.35), carnation=True,
+                                 near=18.0, floor=0.25)
                 host = bpy.data.objects.new("C%s%d" % (ob.name, k), ob.data)
                 bpy.context.scene.collection.objects.link(host)
                 md = host.modifiers.new("field", "NODES")
@@ -462,16 +507,64 @@ class Field:
         b = nt.nodes["Principled BSDF"]
         cam_d = nt.nodes.new("ShaderNodeCameraData")
         mr = nt.nodes.new("ShaderNodeMapRange")
-        mr.inputs["From Min"].default_value = 25.0
-        mr.inputs["From Max"].default_value = 90.0
+        mr.inputs["From Min"].default_value = 8.0
+        mr.inputs["From Max"].default_value = 30.0
         nt.links.new(cam_d.outputs["View Distance"], mr.inputs["Value"])
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         nt.links.new(mr.outputs["Result"], mix.inputs[0])
         old = [l for l in nt.links if l.to_socket == b.inputs["Base Color"]][0].from_socket
         nt.links.new(old, mix.inputs[6])
-        mix.inputs[7].default_value = B.hexrgb("#B89548")
+        # the far field: gold with a fine stalk texture, and the wind waves as travelling bands of light
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        m1 = nt.nodes.new("ShaderNodeMath")
+        m1.operation = "MULTIPLY_ADD"
+        nt.links.new(sep.outputs["X"], m1.inputs[0])
+        m1.inputs[1].default_value = 0.3
+        nt.links.new(sep.outputs["Y"], m1.inputs[2])
+        m2 = nt.nodes.new("ShaderNodeMath")
+        m2.operation = "MULTIPLY"
+        nt.links.new(m1.outputs[0], m2.inputs[0])
+        m2.inputs[1].default_value = WAVE_K
+        ph = nt.nodes.new("ShaderNodeValue")
+        ph.name = ph.label = "Phase"
+        am = nt.nodes.new("ShaderNodeValue")
+        am.name = am.label = "Amp"
+        m3 = nt.nodes.new("ShaderNodeMath")
+        m3.operation = "SUBTRACT"
+        nt.links.new(m2.outputs[0], m3.inputs[0])
+        nt.links.new(ph.outputs[0], m3.inputs[1])
+        sn = nt.nodes.new("ShaderNodeMath")
+        sn.operation = "SINE"
+        nt.links.new(m3.outputs[0], sn.inputs[0])
+        g = nt.nodes.new("ShaderNodeMath")
+        g.operation = "MULTIPLY_ADD"
+        nt.links.new(sn.outputs[0], g.inputs[0])
+        g.inputs[1].default_value = 0.5
+        g.inputs[2].default_value = 0.5
+        ga = nt.nodes.new("ShaderNodeMath")
+        ga.operation = "MULTIPLY"
+        nt.links.new(g.outputs[0], ga.inputs[0])
+        nt.links.new(am.outputs[0], ga.inputs[1])
+        wt = nt.nodes.new("ShaderNodeTexWave")
+        wt.wave_type = "BANDS"
+        wt.inputs["Scale"].default_value = 40.0
+        wt.inputs["Distortion"].default_value = 8.0
+        nt.links.new(tc.outputs["Object"], wt.inputs["Vector"])
+        gold = nt.nodes.new("ShaderNodeValToRGB")
+        gold.color_ramp.elements[0].color = B.hexrgb("#A88438")
+        gold.color_ramp.elements[1].color = B.hexrgb("#D8B460")
+        nt.links.new(wt.outputs["Fac"], gold.inputs["Fac"])
+        bright = nt.nodes.new("ShaderNodeMix")
+        bright.data_type = "RGBA"
+        nt.links.new(ga.outputs[0], bright.inputs[0])
+        nt.links.new(gold.outputs["Color"], bright.inputs[6])
+        bright.inputs[7].default_value = B.hexrgb("#F6DC92")
+        nt.links.new(bright.outputs[2], mix.inputs[7])
         nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+        self.ground_phase, self.ground_amp = ph, am
         B.obj_from_bm("Ground", bm, soil)
 
     def _seed_bed(self):
@@ -737,7 +830,13 @@ class Field:
         front = 0.0
         if t > 53.16:
             front = 2.0 + 60.0 * ss(53.16, 69.3, t) ** 1.2 + 140.0 * ss(97.7, 118.0, t)
+        fw = (tgt - pos).normalized()
+        self.ground_phase.outputs[0].default_value = ph
+        self.ground_amp.outputs[0].default_value = am
         for ng in self.gn:
+            for nm, v in (("Cam", pos), ("Fwd", fw)):
+                for i, ax in enumerate("XYZ"):
+                    ng.nodes[nm + ax].outputs[0].default_value = v[i]
             ng.nodes["Phase"].outputs[0].default_value = ph
             ng.nodes["Amp"].outputs[0].default_value = am
             if "Front" in ng.nodes:
@@ -929,8 +1028,8 @@ class Field:
 def setup_render(res, samples):
     sc = bpy.context.scene
     B.render_setup(res, samples, "/tmp/x.png")
-    sc.cycles.max_bounces = 3
-    sc.cycles.diffuse_bounces = 2
+    sc.cycles.max_bounces = 2
+    sc.cycles.diffuse_bounces = 1
     sc.cycles.glossy_bounces = 1
     sc.cycles.transmission_bounces = 2
     sc.cycles.seed = 7
