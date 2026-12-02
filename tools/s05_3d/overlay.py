@@ -34,10 +34,24 @@ def nine_start(i):
     return 960 + (i - 4) * 70, 760 - 25 * abs(i - 4)
 
 
+def bloom(img, k=0.32, thresh=0.72):
+    """A soft glow round the brightest light (the sun, the lit words, the petals), as a lens would."""
+    hh, ww = img.shape[:2]
+    hi = np.clip((img - thresh) / (1 - thresh), 0, 1)
+    small = Image.fromarray((hi * 255).astype(np.uint8)).resize((ww // 8, hh // 8), Image.BILINEAR)
+    from PIL import ImageFilter
+    a = np.asarray(small.filter(ImageFilter.GaussianBlur(6)).resize((ww, hh), Image.BILINEAR), np.float32) / 255.0
+    b = np.asarray(small.filter(ImageFilter.GaussianBlur(18)).resize((ww, hh), Image.BILINEAR), np.float32) / 255.0
+    g = (0.6 * a + 0.4 * b) * k
+    img[:] = 1 - (1 - img) * (1 - g)
+    return img
+
+
 def compose(img, t):
     P = PP.Paper(k=1.0)
     P.img = img
     k, hh, ww = 1.0, img.shape[0], img.shape[1]
+    bloom(img)
     # ---- the ending: the morning settles into the end card's pastel sky
     wash = 0.55 * ss(T["gather"], T["gather"] + 4.0, t) + 0.45 * ss(T["morph"] - 0.4, T["done"], t)
     if wash > 0.003:

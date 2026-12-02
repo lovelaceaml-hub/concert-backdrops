@@ -273,10 +273,10 @@ def materials():
     M["blossom"] = mat("blossom", "#F6B8CA", rough=0.6, sss=0.35, sheen=0.3)
     M["wood"] = mat("bark", "#5A4034", rough=0.85)
     M["soil"] = mat("soil", "#3E3028", rough=0.95)
-    M["petal_glow"] = mat("petal glow", "#FFD0DC", rough=0.5, sss=0.3, emit="#FFB8CC", strength=4.0)
+    M["petal_glow"] = mat("petal glow", "#F7A0B8", rough=0.5, sss=0.3, emit="#FF8FAE", strength=2.6)
     M["cloud"] = cloud_mat()
     M["cloud_halo"] = cloud_halo_mat()
-    M["petal_coral"] = mat("petal coral", "#FFC2A8", rough=0.5, sss=0.3, emit="#FFB090", strength=4.0)
+    M["petal_coral"] = mat("petal coral", "#FFB49A", rough=0.5, sss=0.3, emit="#FF9A7A", strength=2.6)
     M["awning"] = [stripes_mat(f"awning {c}", c, "#FFF4E6") for c in ("#D84A50", "#4E9A62", "#E0A040", "#4E86C8")]
 
 
@@ -533,7 +533,7 @@ def mist(density=0.012, color="#FFF1E4", height=9.0, aniso=0.55):
 def camera(loc, target, lens=35.0, focus=None, fstop=4.0):
     cd = bpy.data.cameras.new("camera")
     cd.lens = lens
-    cd.clip_end = 5000.0
+    cd.clip_end = 40000.0
     c = bpy.data.objects.new("camera", cd)
     link(c)
     c.location = loc
@@ -820,7 +820,7 @@ def ray_mat():
     nt.links.new(a2.outputs[0], k.inputs[0])
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = hexrgb("#FFE2B8")
-    em.inputs["Strength"].default_value = 7.0
+    em.inputs["Strength"].default_value = 12.0
     M["ray_em"] = em
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     add = nt.nodes.new("ShaderNodeAddShader")
@@ -865,7 +865,67 @@ def sun_rays(sun_el, sun_az, n=18, length=2600.0, seed=3):
         o.visible_transmission = False
     hub.rotation_euler = (0, 0, az + math.pi)
     M["ray_hub"] = hub
+    # the sun's golden glow: a soft radial light around the sun, facing the camera
+    gm = bpy.data.materials.new("sun glow")
+    gm.use_nodes = True
+    nt = nodes_clear(gm)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    gr = nt.nodes.new("ShaderNodeTexGradient")
+    gr.gradient_type = "QUADRATIC_SPHERE"
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 1.0, 1.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], gr.inputs["Vector"])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 2.2
+    nt.links.new(gr.outputs["Fac"], pw.inputs[0])
+    gk = nt.nodes.new("ShaderNodeMath")
+    gk.operation = "MULTIPLY"
+    gk.inputs[1].default_value = 1.0
+    M["glow_k"] = gk
+    nt.links.new(pw.outputs[0], gk.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = hexrgb("#FFB870")
+    em.inputs["Strength"].default_value = 6.0
+    M["glow_em"] = em
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    add = nt.nodes.new("ShaderNodeAddShader")
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    blk = nt.nodes.new("ShaderNodeEmission")
+    blk.inputs["Strength"].default_value = 0.0
+    nt.links.new(gk.outputs[0], mx.inputs["Fac"])
+    nt.links.new(blk.outputs["Emission"], mx.inputs[1])
+    nt.links.new(em.outputs["Emission"], mx.inputs[2])
+    nt.links.new(tr.outputs["BSDF"], add.inputs[0])
+    nt.links.new(mx.outputs["Shader"], add.inputs[1])
+    nt.links.new(add.outputs["Shader"], nt.nodes["Material Output"].inputs["Surface"])
+    R_ = 1.0
+    V = [(-R_, 0, -R_), (R_, 0, -R_), (R_, 0, R_), (-R_, 0, R_)]
+    g = mesh_obj("sun glow", V, [(0, 1, 2, 3)], gm, smooth=False)
+    g.parent = hub
+    g.scale = (900.0, 900.0, 900.0)
+    g.visible_shadow = g.visible_diffuse = g.visible_glossy = g.visible_transmission = False
+    M["sun_glow"] = g
     return hub
+
+
+def shafts(density=0.00035):
+    """Thin sunlit air over the cloud tops: the low sun shining between the clouds (which cast shadows) makes
+    real volumetric light shafts in it."""
+    o = box("shaft air", (9000, 12000, 700), (0, 3000, 360), None)
+    o.visible_shadow = False
+    m = bpy.data.materials.new("shaft air")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    vs = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vs.inputs["Density"].default_value = density
+    vs.inputs["Color"].default_value = hexrgb("#FFF0E0")
+    vs.inputs["Anisotropy"].default_value = 0.85
+    nt.links.new(vs.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+    o.data.materials.append(m)
+    M["shaft_vol"] = vs
+    return o
 
 
 def haze(density=0.00012, height=320.0, color="#FFF0E4", aniso=0.75):
@@ -889,9 +949,9 @@ def falling_petals(name, center, box_size, n, seed, size=(0.5, 1.0), glow=True):
     r = np.random.default_rng(seed)
     P = np.asarray(center) + r.uniform(-1, 1, (n, 3)) * np.asarray(box_size)
     if "petal_src" not in _SRC:
-        pv, pf = petal_mesh(n_u=6, n_v=5, length=1.0, width=0.7, ruffle=0.08, seed=98)
+        pv, pf = petal_mesh(n_u=10, n_v=8, length=1.0, width=0.95, ruffle=0.12, seed=98)
         _SRC["petal_src"] = mesh_obj("petal src", pv, pf, M["petal_glow"])
-        pv, pf = petal_mesh(n_u=6, n_v=5, length=1.0, width=0.7, ruffle=0.08, seed=97)
+        pv, pf = petal_mesh(n_u=10, n_v=8, length=1.0, width=0.95, ruffle=0.12, seed=97)
         _SRC["petal_src2"] = mesh_obj("petal src coral", pv, pf, M["petal_coral"])
     src = _SRC["petal_src"] if seed % 2 == 0 else _SRC["petal_src2"]
     return scatter(name, src, P, r.uniform(0, 6.28, (n, 3)), r.uniform(size[0], size[1], n), group=name)
@@ -982,8 +1042,11 @@ def sprite_mat(i):
     bright = nt.nodes.new("ShaderNodeValue")
     bright.name = "bright"
     bright.outputs[0].default_value = 1.0
+    gam = nt.nodes.new("ShaderNodeGamma")
+    gam.inputs["Gamma"].default_value = 1.18
+    nt.links.new(mf.outputs[2], gam.inputs["Color"])
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mf.outputs[2], em.inputs["Color"])
+    nt.links.new(gam.outputs["Color"], em.inputs["Color"])
     nt.links.new(bright.outputs[0], em.inputs["Strength"])
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     mix = nt.nodes.new("ShaderNodeMixShader")
@@ -1003,7 +1066,6 @@ def card(name, material, w, loc):
     for li, lp in enumerate(o.data.loops):
         uv.data[li].uv = [(0, 0), (1, 0), (1, 1), (0, 1)][lp.vertex_index]
     o.location = loc
-    o.visible_shadow = False
     M.setdefault("_card_objs", []).append(o)
     return o
 
@@ -1077,60 +1139,60 @@ def _petal_mats_for_time(dawn):
 
 
 def shot1():
-    """The first blessing (about 0:17): the sea of clouds before sunrise, violet and rose, the horizon on fire
-    behind the towers; GREETING "How are you?" glows in coral light over the clouds, the first petals fall."""
-    cloud_world(sun_el=-0.5, sun_az=8, sky_strength=0.9, warm=0.25, sun_energy=0.0, day=0.0, bright=0.75,
-                fog="#C9A6B8")
-    _petal_mats_for_time(1.0)
-    cam = (0, -700, 110)
-    camera(cam, (60, 400, 120), lens=32, focus=420.0, fstop=5.6)
+    """The first blessing (about 0:17): the sea of clouds at first light, the horizon on fire, gold rims on the
+    cloud tops and blue-violet shadows beneath; GREETING "How are you?" glows in coral in front of the clouds and
+    the first glowing petals of blessing fall, some close to the camera."""
+    cloud_world(sun_el=1.5, sun_az=10, sky_strength=0.8, warm=0.35, sun_energy=9.0, day=0.0, bright=0.9,
+                fog="#C8A4B8")
+    M["ray_k"].inputs[1].default_value = 0.5
+    cam = (0, -700, 112)
+    camera(cam, (40, 400, 140), lens=32, focus=200.0, fstop=4.0)
     face_cards(cam)
-    word(EXPR["Greeting"][0], EXPR["Greeting"][1], (0, -300, 150), 40.0, cam, strength=3.0)
-    label("Greeting", EXPR["Greeting"][1], (0, -300, 182), 10.0, cam, strength=3.0)
-    falling_petals("petals near", (0, -420, 140), (200, 120, 70), 320, seed=2, size=(0.9, 1.8))
+    word(EXPR["Greeting"][0], EXPR["Greeting"][1], (0, -505, 150), 26.0, cam, strength=3.0)
+    label("Greeting", EXPR["Greeting"][1], (0, -505, 171), 6.5, cam, strength=3.0)
+    falling_petals("petals near", (0, -610, 120), (100, 70, 40), 120, seed=2, size=(1.4, 2.6))
+    falling_petals("petals far", (0, -400, 160), (260, 180, 80), 220, seed=3, size=(2.0, 3.4))
 
 
 def shot2():
-    """The biggest moment (about 1:47): the sun is up behind the towers and its rays sweep through the clouds;
-    petals of light fall like a soft rain of blessing; COMPLIMENT stands lit in the sky."""
-    cloud_world(sun_el=6.0, sun_az=12, sky_strength=0.55, warm=0.45, sun_energy=5.0, day=0.75, bright=1.3,
-                fog="#F2DCCC")
-    _petal_mats_for_time(0.5)
+    """The biggest moment (about 1:47): the sun above the horizon, its shafts of light breaking through the gaps
+    between the clouds; COMPLIMENT stands lit in front of the clouds, kind words in other languages around it,
+    petals of light falling all around."""
+    cloud_world(sun_el=6.0, sun_az=12, sky_strength=0.55, warm=0.45, sun_energy=12.0, day=0.8, bright=1.2,
+                fog="#F0D8C8")
+    M["ray_k"].inputs[1].default_value = 0.9
     cam = (40, -760, 120)
-    camera(cam, (-10, 400, 150), lens=30, focus=420.0, fstop=5.6)
+    camera(cam, (-10, 400, 160), lens=30, focus=210.0, fstop=4.0)
     face_cards(cam)
-    word(EXPR["Compliment"][0], EXPR["Compliment"][1], (20, -380, 170), 30.0, cam, strength=0.9,
+    word(EXPR["Compliment"][0], EXPR["Compliment"][1], (20, -560, 165), 18.0, cam, strength=0.9,
          glow=GLOW["Compliment"])
-    label("Compliment", EXPR["Compliment"][1], (20, -380, 213), 8.5, cam, strength=1.2)
-    word("\u00bfC\u00f3mo est\u00e1s?", "#EA5A5E", (-260, -200, 180), 15.0, cam, strength=2.5, light=False)
+    label("Compliment", EXPR["Compliment"][1], (20, -560, 190), 5.0, cam, strength=1.2)
+    word("\u00bfC\u00f3mo est\u00e1s?", "#EA5A5E", (-150, -480, 150), 9.0, cam, strength=2.5, light=False)
     if CJK:
-        word("\uc798 \uc9c0\ub0c8\uc5b4\uc694?", "#EE8FA8", (280, -150, 200), 14.0, cam, font=CJK, strength=2.5,
+        word("\uc798 \uc9c0\ub0c8\uc5b4\uc694?", "#EE8FA8", (170, -470, 160), 8.5, cam, font=CJK, strength=2.5,
              light=False)
-    word("Cheer up!", "#9E6AF6", (250, -420, 140), 12.0, cam, strength=2.5, light=False)
-    falling_petals("petals near", (40, -500, 160), (260, 160, 90), 600, seed=2, size=(0.9, 1.8))
-    falling_petals("petals far", (0, -100, 220), (700, 400, 160), 1100, seed=3, size=(1.6, 3.2))
+    word("Cheer up!", "#9E6AF6", (150, -560, 130), 7.5, cam, strength=2.5, light=False)
+    falling_petals("petals near", (40, -650, 125), (110, 80, 45), 160, seed=2, size=(1.4, 2.6))
+    falling_petals("petals far", (0, -420, 190), (360, 240, 100), 320, seed=3, size=(2.0, 3.4))
 
 
 def shot3():
-    """Just before the ending (about 2:28): high above the sea of clouds in full morning; the petals rise and
-    gather into the Earth, the nine expression lights circling it."""
-    cloud_world(sun_el=14.0, sun_az=12, sky_strength=0.6, warm=0.4, sun_energy=5.0, day=1.0, bright=1.35,
-                fog="#F4E4D8")
-    _petal_mats_for_time(0.6)
-    c = (0, 0, 520)
-    earth(c, 70.0)
-    nine_lights(c, 130.0)
+    """The climax (about 2:21): the sun's rays fan out across the whole sky and a great burst of glowing petals
+    rises from the clouds toward the light (the Earth and the emblem come in the shared ending)."""
+    cloud_world(sun_el=9.0, sun_az=8, sky_strength=0.55, warm=0.45, sun_energy=12.0, day=1.0, bright=1.25,
+                fog="#F2DCCC")
+    M["ray_k"].inputs[1].default_value = 1.3
+    cam = (0, -560, 180)
+    camera(cam, (0, 600, 300), lens=28, focus=320.0, fstop=5.6)
+    face_cards(cam)
     r = np.random.default_rng(12)
-    n = 1400
-    u = r.uniform(0, 1, n)
-    start = np.stack([r.uniform(-500, 500, n), r.uniform(-500, 300, n), r.uniform(100, 180, n)], 1)
-    P = start + (np.asarray(c) - start) * (u ** 0.7)[:, None] + r.normal(0, 12, (n, 3)) * (1 - u)[:, None]
+    n = 900
+    P = np.stack([r.normal(0, 240, n), r.uniform(-380, 600, n), 60 + r.gamma(2.0, 70, n)], 1)
     if "petal_src" not in _SRC:
         falling_petals("seed", (0, 0, -999), (1, 1, 1), 1, seed=0)
-    scatter("rising petals", _SRC["petal_src"], P, r.uniform(0, 6.28, (n, 3)), r.uniform(1.6, 3.2, n))
-    cam = (0, -820, 300)
-    camera(cam, (0, 0, 470), lens=30, focus=830.0, fstop=8.0)
-    face_cards(cam)
+    scatter("rising petals", _SRC["petal_src"], P, r.uniform(0, 6.28, (n, 3)), r.uniform(2.0, 4.2, n))
+    scatter("rising petals coral", _SRC["petal_src2"], P[::2] + 15, r.uniform(0, 6.28, (n // 2, 3)),
+            r.uniform(2.0, 4.2, n // 2))
 
 
 def main():
@@ -1160,7 +1222,7 @@ def main():
     sc.view_settings.view_transform = "AgX"
     looks = [i.identifier for i in sc.view_settings.bl_rna.properties["look"].enum_items]
     sc.view_settings.look = next((l for l in looks if "Medium High Contrast" in l), "None")
-    sc.view_settings.exposure = {1: 0.3, 2: -0.2, 3: -0.3}[a.shot]
+    sc.view_settings.exposure = {1: 0.0, 2: -0.6, 3: -0.9}[a.shot]
     os.makedirs(a.out, exist_ok=True)
     sc.render.filepath = os.path.join(os.path.abspath(a.out), f"still-{a.shot}.png")
     sc.render.image_settings.file_format = "PNG"

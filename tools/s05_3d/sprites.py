@@ -24,9 +24,11 @@ def hexrgb(h, a=1.0):
     return (*c, a)
 
 
-LIGHT = {  # sun elevation, azimuth (from the camera's view: behind and to the side), colour, energy; sky colour
-    "dawn": (8.0, 115.0, "#FFB88A", 16.0, "#C8B4E0", 1.6),
-    "morning": (28.0, 125.0, "#FFF2E2", 12.0, "#C6DAF4", 1.8),
+LIGHT = {  # sun elevation, azimuth (0 = straight behind the cloud, away from the camera), colour, energy; sky
+    # (fill) colour and strength. The low sun sits behind and to the side of each cloud, so its edges and tops
+    # catch a golden rim while the side facing the camera stays in cool blue-violet shadow: contrast and depth.
+    "dawn": (9.0, 72.0, "#FFA866", 26.0, "#9C94D0", 1.15),
+    "morning": (24.0, 78.0, "#FFE6C0", 20.0, "#A2BEEA", 1.35),
 }
 
 
