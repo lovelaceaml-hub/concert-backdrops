@@ -38,6 +38,19 @@ jobs:
           path: work/deliver
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
+      - name: A viewing copy (1920x1080, H.264 CRF 24, AAC, under 150 MB) for watching straight away
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p work/view
+          ffmpeg -v error -y -i "work/deliver/$ARTIFACT.mp4" -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart "work/view/s09-preview.mp4"
+          size=$(stat -c %s work/view/s09-preview.mp4); echo "viewing copy: $size bytes"
+          (( size < 150000000 )) || { echo "viewing copy over 150 MB"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s09-preview
+          path: work/view/s09-preview.mp4
+          retention-days: 14
       - name: Put it in Drive
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
