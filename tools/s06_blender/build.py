@@ -164,6 +164,9 @@ def world(sun_el=12.0, sun_az=200.0, haze=0.012, warm=1.0):
     nt.links.new(mix.outputs[2], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = 0.2
     # haze in the air over the village (a bounded volume, so the sky beyond stays bright): sun shafts and mist
+    # (skipped with haze=0: the film leaves it out, it costs a lot of render time for little change)
+    if haze <= 0:
+        return _sun(sc, sun_el, sun_az)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 70, 4))
     box = bpy.context.object
     box.name = "Haze"
@@ -178,7 +181,10 @@ def world(sun_el=12.0, sun_az=200.0, haze=0.012, warm=1.0):
     vol.inputs["Anisotropy"].default_value = 0.6
     vnt.links.new(vol.outputs["Volume"], vnt.nodes["Material Output"].inputs["Volume"])
     box.data.materials.append(vm)
-    # the sun
+    return _sun(sc, sun_el, sun_az)
+
+
+def _sun(sc, sun_el, sun_az):
     sd = bpy.data.lights.new("Sun", "SUN")
     sd.energy = 5.5
     sd.color = hexrgb("#FFE6C4")[:3]
@@ -191,7 +197,7 @@ def world(sun_el=12.0, sun_az=200.0, haze=0.012, warm=1.0):
 
 def ground():
     bm = bmesh.new()
-    n, size = 220, 320.0
+    n, size = 240, 900.0
     verts = {}
     for i in range(n):
         for j in range(n):

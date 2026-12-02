@@ -1,52 +1,75 @@
 name: Song 6 Blender (stills and film)
 
-# Song 6 in real 3D: Blender Cycles on cloud CPU runners. Started by a change to tools/s06_blender/job.json
-# (mode "stills" renders the three design stills at 1920x1080; mode "film" renders the 1080p60 film in parts).
+# Song 6 in real 3D: Blender Cycles on cloud CPU runners (2026-12-02). Started by a change to
+# tools/s06_blender/job.json on a working branch, or by hand.
+#   mode "stills": the three design stills at 1920x1080 (artifacts s06-still-N, JPEG under 400 KB).
+#   mode "film":   the 1080p60 film. Blender renders 9.0 s to 133.3 s of the song in parts; the shared title card
+#                  (0 to 9.5 s) and the shared emblem ending and pastel card (from 132.3 s) come from Song 1's
+#                  bookend module through the p3d engine (song s06_village); the finish job cross-fades them on,
+#                  adds the whole recording, checks the file, saves it to the private Drive folder and, at
+#                  Anthony's request (he knows the repository is public), as the s06-preview artifact.
+# tools/s06_blender/job.json: {"mode": "stills" | "film", "res": 1920, "samples": 8, "parts": 40, "rev": 1}
 on:
-  push:
-    paths:
-      - tools/s06_blender/job.json
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["tools/s06_blender/job.json"]
 
 permissions:
   contents: read
 
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  SONG_ID: "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs"
+  FOLDER: "Videos/06 Heavenly Mother Tells Us to Be Grains/Full song"
+  NAME: "06 Heavenly Mother Tells Us to Be Grains - Where a Mother's Love Reaches 3D - 1080p60 preview"
+  F0: "540"      # first Blender frame (9.0 s)
+  F1: "7998"     # one past the last Blender frame (133.3 s)
+  E0: "7938"     # first frame of the engine ending (132.3 s)
+  TITLE: "570"   # engine title frames (0 to 9.5 s)
+
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       mode: ${{ steps.p.outputs.mode }}
       parts: ${{ steps.p.outputs.parts }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - id: p
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           j = json.load(open("tools/s06_blender/job.json"))
           print("mode=" + j["mode"])
-          n = int(j.get("parts", 3)) if j["mode"] == "film" else 3
-          print("parts=" + json.dumps(list(range(1, n + 1))))
+          n = int(j.get("parts", 40)) if j["mode"] == "film" else 0
+          print("parts=" + json.dumps(list(range(n)) or [0]))
           PY
 
   stills:
     needs: plan
     if: needs.plan.outputs.mode == 'stills'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         still: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Host libraries
+        with: { python-version: "3.12" }
+      - name: Host libraries and fonts
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6
-          pip install pillow
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6 fonts-wqy-zenhei >/dev/null) &
+          (pip install -q pillow fonttools brotli) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
       - uses: actions/cache@v4
         with:
           path: .tools/blender-download
@@ -75,3 +98,181 @@ jobs:
         with:
           name: s06-still-${{ matrix.still }}
           path: out/still-${{ matrix.still }}.jpg
+
+  film:
+    needs: plan
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Host libraries and fonts
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6 fonts-wqy-zenhei ffmpeg >/dev/null) &
+          (pip install -q pillow fonttools brotli) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (pinned)
+        run: for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Render part ${{ matrix.part }}
+        run: |
+          eval "$(python3 -c "
+          import json, os
+          j = json.load(open('tools/s06_blender/job.json'))
+          n, p, f0, f1 = int(j['parts']), ${{ matrix.part }}, int(os.environ['F0']), int(os.environ['F1'])
+          a = f0 + (f1 - f0) * p // n; b = f0 + (f1 - f0) * (p + 1) // n
+          print(f'A={a}; B={b}; RES={j[\"res\"]}; SAM={j[\"samples\"]}')")"
+          echo "part ${{ matrix.part }}: frames $A to $B"
+          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/film.py -- \
+            --frames $A $B --outdir frames --res $RES --samples $SAM 2>&1 | grep -E "FRAME|Error|Traceback|line [0-9]+" | awk 'NR % 20 == 1 || /Error|Traceback|line/'
+          n=$(ls frames/f*.png | wc -l)
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part has $n frames, expected $(( B - A ))"; exit 1; }
+          mkdir -p out
+          ffmpeg -v error -y -framerate 60 -start_number $A -i frames/f%06d.png -c:v libx264 -crf 12 -preset slow \
+            -pix_fmt yuv420p out/part$(printf %03d ${{ matrix.part }}).mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-film-part-${{ matrix.part }}
+          path: out/*.mp4
+          retention-days: 5
+          compression-level: 0
+
+  ends:
+    needs: plan
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      SONG: s06_village
+      OUT_FPS: "60"
+      OUT_RES: "1080p"
+      HOLD: "15"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Packages and fonts
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-wqy-zenhei >/dev/null) &
+          (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: The music (from Drive, never uploaded anywhere public)
+        run: |
+          echo "FEATURES=$GITHUB_WORKSPACE/work/$SONG/features.npz" >> "$GITHUB_ENV"
+          export FEATURES=$GITHUB_WORKSPACE/work/$SONG/features.npz
+          python tools/drive_sync.py get-id "$SONG_ID" --as work/src/recording
+          TOT=$(cd engine && python -c 'import song; print(song.NFRAMES / song.FPS)')
+          mkdir -p "work/$SONG"
+          ffmpeg -v error -y -i work/src/recording -af "apad" -t "$TOT" -ac 1 -ar 22050 "work/$SONG/audio.wav"
+          python engine/analyze.py "work/$SONG/audio.wav" "work/$SONG/features.npz" | tail -3
+      - name: Title card and ending (shared bookends)
+        run: |
+          FR=$(cd engine && python -c 'import song; print(song.NFRAMES)')
+          mkdir -p out
+          cd engine
+          python render.py --range 0 "$TITLE" --scale 1.0 --out ../out/title.mp4 --crf 12 --preset slow
+          python render.py --range "$E0" "$FR" --scale 1.0 --out ../out/ending.mp4 --crf 12 --preset slow
+          cd ..
+          for f in out/title.mp4 out/ending.mp4; do
+            ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_read_frames -of csv=p=0 "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-film-ends
+          path: out/*.mp4
+          retention-days: 5
+          compression-level: 0
+
+  finish:
+    needs: [plan, film, ends]
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s06-film-*
+          path: parts
+          merge-multiple: true
+      - name: Join, cross-fade the bookends, add the music, check, save
+        run: |
+          export SONG=s06_village OUT_FPS=60
+          FR=$(cd engine && python -c 'import song; print(song.NFRAMES)')
+          TOT=$(python3 -c "print($FR / 60)")
+          N=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['parts'])")
+          [[ $(ls parts/part*.mp4 | wc -l) == "$N" ]] || { echo "missing parts"; ls parts; exit 1; }
+          for f in parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy mid.mp4
+          python tools/drive_sync.py get-id "$SONG_ID" --as work/src/recording
+          ffmpeg -v error -y -i work/src/recording -af "apad" -t "$TOT" -ac 2 -ar 48000 work/full.wav
+          mkdir -p final
+          # title (0 to 9.5 s) over the 3D film from 9.0 s, and the 3D film into the shared ending from 132.3 s
+          ffmpeg -v error -y -i parts/title.mp4 -i mid.mp4 -i parts/ending.mp4 -i work/full.wav -filter_complex \
+            "[0:v]settb=1/60,fps=60[t];[1:v]settb=1/60,fps=60[m];[2:v]settb=1/60,fps=60[e];[t][m]xfade=transition=fade:duration=0.5:offset=9.0[tm];[tm][e]xfade=transition=fade:duration=1.0:offset=132.3,format=yuv420p[v]" \
+            -map "[v]" -map 3:a -c:v libx264 -crf 14 -preset slow -r 60 -c:a aac -b:a 320k -t "$TOT" \
+            -movflags +faststart "final/$NAME.mp4"
+          {
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -show_entries format=duration -of compact "final/$NAME.mp4"
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:v -vf "freezedetect=n=0.0005:d=2" -f null - 2>&1 | grep -E "freeze_(start|end|duration)" || true
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:v -vf "blackdetect=d=0.1:pix_th=0.10" -f null - 2>&1 | grep -E "black_start" || echo "no black frames"
+            sha256sum "final/$NAME.mp4"
+          } | tee report.txt
+          python3 - "$TOT" "final/$NAME.mp4" <<'PY'
+          import json, subprocess, sys
+          d, f = float(sys.argv[1]), sys.argv[2]
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                         "stream=codec_type,width,height,r_frame_rate,nb_read_frames,duration:format=duration", "-of", "json", f]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          ok = (v["width"], v["height"]) == (1920, 1080) and v["r_frame_rate"] == "60/1" \
+              and abs(int(v["nb_read_frames"]) - round(d * 60)) <= 1 and len(a) == 1 and abs(float(a[0]["duration"]) - d) < 0.06
+          print("CHECK", "PASS" if ok else "FAIL", v, a[0].get("duration") if a else None, j["format"]["duration"])
+          sys.exit(0 if ok else 1)
+          PY
+          for attempt in 1 2 3; do python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER" && break; sleep 20; done
+          cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
+          (cd engine && SONG="$SONG" python ../tools/s06_rich/export_cues.py ../cues >/dev/null)
+          cp cues/cues.csv "final/$NAME cues.csv" && cp cues/cues.py "final/$NAME cues.py"
+          python tools/drive_sync.py put "final/$NAME cues.csv" --path "$FOLDER"
+          python tools/drive_sync.py put "final/$NAME cues.py" --path "$FOLDER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-film-check
+          path: report.txt
+          retention-days: 14
+      # Anthony's request (2026-12-02): the finished preview also as the s06-preview artifact (he knows the
+      # repository is public)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-preview
+          path: final/*.mp4
+          retention-days: 14
+          compression-level: 0
