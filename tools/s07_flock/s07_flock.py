@@ -367,7 +367,7 @@ def birds_at(t):
     turn = 0.0
     for d in R.downs[R.downs <= t]:
         turn += 0.0
-    k_down = np.searchsorted(R.downs, t)
+    k_down = int(np.searchsorted(R.downs, t, side="right"))   # counts a downbeat on its own frame, like R.bar
     turn = 0.55 * k_down + 0.55 * float(smooth(R.bar(t) * 3.0))
     ca, sa = math.cos(turn), math.sin(turn)
     base = SPH.copy()
