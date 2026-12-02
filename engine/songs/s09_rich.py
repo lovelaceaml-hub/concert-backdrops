@@ -108,6 +108,7 @@ from p3d import master_brand as MB  # noqa: E402
 from p3d import master_fx as FX  # noqa: E402
 from p3d import words as PW  # noqa: E402
 from p3d.brand_world import PASTEL, LAS_VEGAS, _day  # noqa: E402
+from p3d.api import Frame  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
 from songs import s09_rich_fx as RX  # noqa: E402
 
@@ -159,9 +160,23 @@ GLOBE_R = 8.5
 LOOK = (0.0, 8.2, -44.0)
 
 
-def _d(p0, p1, t0, t1, l0=LOOK, l1=None, ease="smooth", fov=40.0):
-    return dolly(p0, p1, t0, t1, look=(l0, l1 if l1 is not None else l0), fov=fov, aperture=0.0, blend=0.0,
+def _d(p0, p1, t0, t1, l0=LOOK, l1=None, ease="smooth", fov=40.0, blend=0.0):
+    return dolly(p0, p1, t0, t1, look=(l0, l1 if l1 is not None else l0), fov=fov, aperture=0.0, blend=blend,
                  ease=ease)
+
+
+def _drift(t):
+    """Anthony, 2026-12-02: "the camera shouldn't be stationary. But it should also move." Over the authored moves
+    the whole rig floats on a slow, smooth drift (two slow swells side to side, a gentle rise and fall), and it
+    pushes in as the music builds and eases back as it settles (the measured swell, about four seconds smooth),
+    so the view is never still, not even in the pause or the hold; the words and the corner logo are drawn over
+    the picture and stay steady."""
+    w = 2.0 * math.pi
+    calm = 1.0 - 0.5 * _sc(MUSIC_LEN, MUSIC_LEN + 3.0, t)
+    x = calm * (0.55 * math.sin(w * t / 23.0) + 0.22 * math.sin(w * t / 9.7 + 1.3))
+    y = calm * (0.16 * math.sin(w * t / 17.0 + 0.6))
+    z = -1.1 * R.build(t) * (1.0 - _sc(S["ending"] - 1.0, S["ending"] + 2.0, t)) - 0.35 * calm * math.sin(w * t / 31.0)
+    return (x, y, z)
 
 
 CAMERA = Rig([
@@ -171,13 +186,13 @@ CAMERA = Rig([
     _d((0.0, 1.6, 28.0), (0.0, 2.2, 20.0), S["globe"], S["call"] - 1.5, (0.0, 6.5, -44.0), (0.0, 8.0, -44.0)),
     # the call: the two women whole in the lower left, the globe high behind them (a wider lens for people)
     _d((0.2, 1.45, 13.6), (0.4, 1.45, 12.8), S["call"] - 1.5, S["verse1b"], (-0.8, 4.4, -44.0), (-0.6, 4.6, -44.0),
-       fov=50.0),
+       fov=50.0, blend=3.0),
     # verse 1: a slow arc out to the right and back as the hearts spread and people wave far off
     _d((0.4, 1.45, 12.8), (5.5, 2.3, 17.0), S["verse1b"], S["chorus1"] - 1.5, (-0.6, 4.6, -44.0), (1.0, 7.0, -44.0),
        fov=46.0),
     # chorus 1: in to the pull up (lower right), the globe large behind
     _d((1.6, 1.45, 12.6), (1.4, 1.5, 11.8), S["chorus1"] - 1.5, S["interlude"], (2.0, 4.4, -44.0), (2.2, 4.7, -44.0),
-       fov=50.0),
+       fov=50.0, blend=3.0),
     # interlude: eases back wide and high
     _d((1.4, 1.5, 11.8), (0.0, 3.2, 24.0), S["interlude"], S["verse2"], (2.2, 4.7, -44.0), LOOK, fov=44.0),
     # verse 2: down low to the lone woman under the rain
@@ -194,7 +209,7 @@ CAMERA = Rig([
     _d((0.0, 3.4, 4.5), (0.0, 2.6, 12.0), S["pause"], S["ending"], (0.0, 9.6, -44.0), (0.0, 8.6, -44.0)),
     _d((0.0, 2.6, 12.0), (0.0, 2.2, 22.0), S["ending"], MUSIC_LEN, (0.0, 8.6, -44.0), (0.0, 8.0, -44.0)),
     _d((0.0, 2.2, 22.0), (0.0, 2.15, 21.0), MUSIC_LEN, TOTAL, (0.0, 8.0, -44.0), (0.0, 8.0, -44.0), ease="linear"),
-], blend=2.0, handheld=0.035)
+], blend=2.0, handheld=0.035, parent=Frame(origin=lambda t: _drift(t)))
 
 # ------------------------------------------------------------------------------------------- the people
 # one warm word at a time, person to person (faceless people of light, modest garments, same-gender touch)
