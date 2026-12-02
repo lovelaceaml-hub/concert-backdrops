@@ -669,12 +669,12 @@ P3D = dict(camera=CAMERA, world=BK.world(_WORLD), setup=_setup, bursts=_BURSTS)
 FRAGMENTS = []                      # no lyric lines on screen (bible section 0)
 
 CUES = [
-    ("Opening (title card)", 0.0, None), ("Verse 1: the first home, the carnation opens", OPEN_T, None),
-    ("Greeting: the first word to the neighbour", GREET_T, None), ("The village, house to house", S["verse1b"], None),
-    ("Chorus 1: Gratitude, the thanks come back", S["chorus1"], None), ("Interlude: over the hills", S["interlude"], None),
+    ("Opening (title card)", 0.0, None), ("Verse 1: the first home and the carnation", OPEN_T, None),
+    ("Greeting: the first word to the neighbour", GREET_T, None), ("The village house to house", S["verse1b"], None),
+    ("Chorus 1: Gratitude (the thanks come back)", S["chorus1"], None), ("Interlude: over the hills", S["interlude"], None),
     ("Verse 2: the town under the shade", S["verse2"], None), ("Inclusiveness: the shade lifts", INCL_T, None),
     ("Chorus 2: the countryside in flower", S["climax"], None), ("Pause: the meeting road", S["pause"], None),
     ("Last chorus", S["last_chorus"], None), ("Peak: Concession", PEAK, None), ("The climb", CLIMB, None),
-    ("The Earth and the emblem", END_WORLD, None), ("Hold (15 s, silent)", MUSIC_LEN, TOTAL),
+    ("The Earth and the emblem", END_WORLD, None), ("Hold (15 s silent)", MUSIC_LEN, TOTAL),
 ]
 CUES.sort(key=lambda c: c[1])
