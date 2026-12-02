@@ -1,6 +1,6 @@
 """Frame check of a finished film (cloud, after the parts are joined).
 
-    python tools/full_s01/frame_check.py <video.mp4> <parts> <frames>
+    python tools/full_s01/frame_check.py <video.mp4> <parts> <frames> [fps]
 
 Decodes the whole video small (320x180 grey) and reports:
   black   frames whose mean brightness is under 2 percent after the 1.2 s opening fade (none allowed)
@@ -15,6 +15,7 @@ import sys
 import numpy as np
 
 path, parts, frames = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+fps = int(sys.argv[4]) if len(sys.argv) > 4 else 60
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "scale=320:180", "-f", "rawvideo", "-pix_fmt", "gray",
                       "-"], capture_output=True, check=True).stdout
 v = np.frombuffer(raw, np.uint8).reshape(-1, 180, 320).astype(np.float32)
@@ -22,13 +23,12 @@ n = len(v)
 mean = v.mean(axis=(1, 2)) / 255.0
 diff = np.r_[np.inf, np.abs(np.diff(v, axis=0)).mean(axis=(1, 2))]
 black = np.nonzero(mean < 0.02)[0]
-black = black[black >= 90]          # the approved opening fades in from black over its first 1.2 s
+black = black[black >= int(1.5 * fps)]          # the approved opening fades in from black over its first 1.2 s
 still = diff < 0.02
 run, worst = 0, 0
 for s in still[1:]:
     run = run + 1 if s else 0
     worst = max(worst, run)
-fps = 60
 bad_joins = []
 for k in range(1, parts):
     b = frames * k // parts

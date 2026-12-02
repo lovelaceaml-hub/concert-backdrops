@@ -197,16 +197,33 @@ class Bookends:
 
     # ------------------------------------------------------------------ the ending and the end card
     def ending(self, t_world, t_burst, t_logo, t_card, t_settle=None, card="night", dist=300.0, height=0.62,
-               radius=None, hold_until=1e9):
-        """The Earth forms at t_world ahead of the camera (where the camera looks at t_world, `height` of the
-        picture up, `dist` metres away), the nine symbols circle it until t_burst, it becomes the emblem over
-        t_logo (whole at t_logo[1]), and the end card's words form over t_card. card: "night" or "pastel"."""
+               radius=None, hold_until=1e9, earth=None, screen=None):
+        """The Earth forms at t_world, the nine symbols circle it until t_burst, it becomes the emblem over
+        t_logo (whole at t_logo[1]), and the end card's words form over t_card. card: "night" or "pastel".
+
+        Where the Earth is (one of):
+          earth=(x, y, z)     a point in the world (metres), with radius= in metres (default 0.075 of the
+                              picture's height at that distance, as seen from the camera at t_world)
+          screen=(x, y)       a place in the picture at t_world, as shares from the left and the bottom (0..1),
+                              `dist` metres ahead of the lens; radius= as a share of the picture's height
+          neither             where the camera looks at t_world, `height` of the picture up, `dist` metres away
+        """
         cam = self.camera
         c = cam.state(t_world)
         r_, u_, f_ = c.basis()
-        half = dist * np.tan(np.radians(c.fov) / 2.0)
-        earth = np.asarray(c.pos, np.float64) + f_ * dist + u_ * (2.0 * height - 1.0) * half
-        R = radius or 0.075 * 2.0 * half
+        if earth is not None:
+            earth = np.asarray(earth, np.float64)
+            d = float(np.linalg.norm(earth - np.asarray(c.pos, np.float64)))
+            half = d * np.tan(np.radians(c.fov) / 2.0)
+            R = radius or 0.075 * 2.0 * half
+        else:
+            half = dist * np.tan(np.radians(c.fov) / 2.0)
+            if screen is not None:
+                earth = place(c, t_world, float(screen[0]), float(screen[1]), dist)
+                R = (radius or 0.075) * 2.0 * half
+            else:
+                earth = np.asarray(c.pos, np.float64) + f_ * dist + u_ * (2.0 * height - 1.0) * half
+                R = radius or 0.075 * 2.0 * half
         t_settle = t_settle or (t_logo[0] - 0.9, t_burst)
         bloom = dict(t=t_logo[1] + 0.3, dur=1.2) if card == "pastel" else False
         fin = BR.Finale(pos=tuple(earth), radius=R, camera=cam, look="night", t_world=t_world, spin=6.0,
