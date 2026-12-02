@@ -1,0 +1,19 @@
+{
+ "song": "s03_keepsakes_full",
+ "audio_id": "1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM",
+ "start": 0,
+ "seconds": 370.1,
+ "fade": false,
+ "mode": "stills",
+ "stills": "5,20,40,44,80,117,125,140,180,199,230,245,258,290,322,333,345,365",
+ "fps": 60,
+ "res": "1080p",
+ "parts": 40,
+ "name": "03 I Reminisce About Your Love - Keepsakes - full song 4K60",
+ "folder": "Videos/03 I Reminisce About Your Love/Full song",
+ "preview": [
+  240.0,
+  60.0
+ ],
+ "rev": 1
+}
