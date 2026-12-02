@@ -8,7 +8,7 @@ The shared plan every song builder follows, so the nine films feel like one even
 - "fully fresh but at least some similarity so it looks and feels like the same event. but have them fresh ideas instead of just repeating the same look so that it doesnt look the same for each song"
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
-- That evening (about 23:55 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
+- That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
