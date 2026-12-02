@@ -34,6 +34,8 @@ the water; cymbal hits glitter in the sun rays; piano and string attacks release
 from the note's brightness); the vocal line breathes the sun's glow; the loudness swell raises the sun, rays and
 exposure; the build curve thickens the dust; section changes change look, camera and story.
 """
+import sys
+
 import numpy as np
 
 import songs.s06_full_seeds as F
@@ -46,6 +48,7 @@ from p3d.camera import Rig, dolly
 from p3d.words import COLORS as PRACTICE, LABELS
 
 T = F.T
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 6000))
 TOTAL, NFRAMES, SONG_LEN = F.TOTAL, F.NFRAMES, F.SONG_LEN
 LAND, SHORE_Z, WHEAT, GOLD, NINE = F.LAND, F.SHORE_Z, F.WHEAT, F.GOLD, F.NINE
 _ss = F._ss
@@ -488,6 +491,36 @@ def _view(at, cam_pos):
     return float(np.degrees(np.arctan2(cam_pos[0] - at[0], cam_pos[1] - at[1])))
 
 
+class _BigCache(dict):
+    """The actor's frame cache, kept far larger than its usual 64 entries (it evicts beyond 64 + 6000)."""
+
+    def __len__(self):
+        return max(dict.__len__(self) - 6000, 0)
+
+
+class _Warm:
+    """Two bodies that hold each other (a child in arms, a hand on a shoulder) look at each other a moment earlier
+    every frame (the living hands). From a cold start in the middle of a scene that chain runs all the way back to
+    the start of the contact. This evaluates the pair in time order on the same 2/30 s grid first, so each step finds
+    the one before it cached: the same frames, without the deep recursion."""
+
+    def __init__(self, bodies, t0, t1, step=2.0 / 30.0):
+        self.b, self.t0, self.t1, self.step = bodies, t0, t1, step
+        for b in bodies:
+            b.actor._cache = _BigCache()
+
+    def sample(self, t):
+        if t < self.t0 or t > self.t1:
+            return None
+        k = int((t - self.t0) / self.step)
+        for j in range(k, 0, -1):
+            tt = t - j * self.step
+            for b in self.b:
+                b.actor.frame(tt)
+                b.actor.frame(tt, gest=False)
+        return None
+
+
 def _setup(scene):
     from p3d import acting, pairs
     from p3d.crowd import Crowd
@@ -528,6 +561,7 @@ def _setup(scene):
                                  adult=dict(shape="woman", points=70000, show=show_mc, **GOLD_PEOPLE),
                                  child=dict(shape="child", points=40000, show=show_mc, **GOLD_PEOPLE),
                                  lift=1.2, until=show_mc[1])
+    scene.add("warm mother", _Warm((a, c), t_lift - 1.0, show_mc[1]))
     a.add(scene, "mother", mask=MASK_PEOPLE)
     c.add(scene, "child", mask=MASK_PEOPLE)
 
@@ -554,6 +588,7 @@ def _setup(scene):
                              a=dict(shape="woman", points=80000, show=inc_show, **GOLD_PEOPLE),
                              b=dict(shape="woman", points=80000, show=inc_show, height=1.6, **GOLD_PEOPLE),
                              rise=2.0, reach=1.2)
+    scene.add("warm forgiveness", _Warm((ha, hb), T_INC + 0.8, inc_show[1]))
     ha.add(scene, "forgiver", mask=MASK_PEOPLE)
     hb.add(scene, "forgiven", mask=MASK_PEOPLE)
 
