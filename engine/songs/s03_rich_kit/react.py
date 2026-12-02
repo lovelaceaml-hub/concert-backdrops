@@ -105,6 +105,18 @@ class MusicReact:
     def beat(self, t):
         return self._at(self._beat, t)
 
+    def beat_soft(self, t):
+        """The beat pulse with a short eased rise (about 0.1 s): for things that MOVE on the beat (a swelling heart, a
+        flame stretching), so the motion never jumps in one frame; it still peaks on the beat."""
+        if not hasattr(self, "_beat_soft"):
+            self._beat_soft = _follow(self._beat, self.fps, 0.03, 0.30)
+        return self._at(self._beat_soft, t)
+
+    def down_soft(self, t):
+        if not hasattr(self, "_down_soft"):
+            self._down_soft = _follow(self._down, self.fps, 0.03, 0.6)
+        return self._at(self._down_soft, t)
+
     def down(self, t):
         return self._at(self._down, t)
 

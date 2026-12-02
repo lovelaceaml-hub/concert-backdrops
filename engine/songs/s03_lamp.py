@@ -85,7 +85,7 @@ T["blaze"] = R.nearest_hit(T["emblem"], window=0.5)                      # the l
 T["final"] = R.nearest_hit(T["love_end"] + 0.5, ("cymbal", "timpani", "strings"), window=0.8)
 CLOCK = fx.warp_clock(T["pause"] + 0.2, T["closing"] - 0.2, rate=0.08, ease=0.6)
 TCL = T["closing"]
-BEAT, DOWN = R.beat, R.down
+BEAT, DOWN = R.beat_soft, R.down_soft          # pulses with a two-to-three-frame rise: they never snap
 
 # --------------------------------------------------------------------------------------------- the camera
 # inside the room, looking out through the window; one move per part of the song, and a motion that never stops
@@ -152,7 +152,7 @@ def wind_now(t):
 
 FLAME_RISE = K((TCL + 0.1, 0.0), (TCL + 2.6, 1.0))
 FX_LAMP = L.Lamp(lit=lambda t: LIT(t) * (1 - float(_ss(TCL + 0.3, TCL + 1.5, t))),
-                 height=lambda t: 0.25 * BEAT(t) + 0.45 * R.env("choir", t) + 1.8 * float(_ss(T["prayer"], T["together"], t)
+                 height=lambda t: 0.25 * R.beat_soft(t) + 0.45 * R.env("choir", t) + 1.8 * float(_ss(T["prayer"], T["together"], t)
                                                                             * (1 - _ss(T["chorus2"] - 2, T["chorus2"], t))),
                  bend=lambda t: -0.9 * wind_now(t),
                  glow=lambda t: 0.6 * R.env("choir", t) + 2.0 * float(_ss(T["climax"], T["blaze"], t)
@@ -196,7 +196,7 @@ _hp = _hp / np.ptp(_hp[:, 1])
 def heart_target(size, beat=True):
     def target(i, t):
         q = _hp[(i * 7919) % len(_hp)]
-        s = size * (1.0 + (0.05 * BEAT(t) + 0.03 * DOWN(t) if beat else 0.0))
+        s = size * (1.0 + (0.05 * R.beat_soft(t) + 0.03 * R.down_soft(t) if beat else 0.0))
         return HEART_C[None, :] + np.column_stack([q[:, 0] * s, q[:, 1] * s, np.zeros(len(q))])
     return target
 
