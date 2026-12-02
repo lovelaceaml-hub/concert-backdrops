@@ -6,7 +6,7 @@
   "bpm": 166.7,
   "key": "not measured"
  },
- "idea": "At sunset one home glows with a mother's love; its kind words travel in speech bubbles, in many languages, from window to window, until the street, the valley and the whole world are lit: where a mother's love reaches, peace settles.",
+ "idea": "Real 3D (Blender): at sunset one home glows with a mother's love and carnations; ribbons of light carry kind words, in many languages, from window to window, until the street, the valley and the whole world are lit; the three expressions stand as glowing 3D words in the evening air.",
  "sections": [
   {
    "id": "intro",
@@ -2042,6 +2042,7 @@
   }
  ],
  "direction": [
+  "Real 3D in Blender (Cycles): modelled homes, carnations, blossom trees, sunset sky, volumetric haze, depth of field; expressions as lit 3D words in the scene.",
   "Campaign design: love spreads from one warm home to the whole world, with kind words passing in many languages.",
   "Expressions: Encouragement (0:16), Compliment (1:10), Gratitude (1:41), large, exact wording and colour, at least 4 s each.",
   "Sunset into a glowing evening; warm cream window light, carnations, blossoms and petals.",
