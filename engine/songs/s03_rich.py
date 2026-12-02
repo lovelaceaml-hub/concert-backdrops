@@ -825,7 +825,8 @@ def _react_world(s, t):
     s["sun_glow"] *= 0.9 + 0.2 * R.env("choir", t) + 0.08 * ld
     s["mist"] *= 0.9 + 0.25 * R.env("bass", t)
     s["haze"] *= 0.92 + 0.1 * R.env("bass", t)
-    s["cloud_speed"] *= 0.7 + 0.8 * R.env("strings", t)
+    # (cloud_speed is not moved by the music: the sky shader multiplies it by the whole elapsed time, so changing it
+    # would slide the clouds back and forth instead of speeding them; each look keeps its own steady speed)
     s["exposure"] *= 0.97 + 0.04 * bt + 0.04 * R.hit("timpani", t) * sl + 0.03 * R.hit("cymbal", t)
     if T["pause"] + 0.2 < t < T["closing"]:
         s["exposure"] *= 1.0 - 0.12 * float(_ss(T["pause"], T["pause"] + 0.6, t))
