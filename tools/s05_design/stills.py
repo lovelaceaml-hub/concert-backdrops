@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Song 5 design (concert bible, 2026-12-02): three concept stills of "The Sunrise Pond of Blessing", drawn fresh.
+"""Song 5 design (concert bible section 0, 2026-12-02): three concept stills of "Good Morning, Square".
 
-A lotus pond at sunrise, seen low across the water: blessings travel as rays of the rising sun, a bowed bud is
-lifted and opens into a bright face of light, flowers turn to listen, the whole pond blooms in the nine colours,
-and the light gathers into the Earth for the shared ending. Soft luminous painting (gradients, mist, glow), no
-paper and no people. Pure numpy and Pillow.
+A small town square before sunrise: the bakery, the cafe, the school gate, the bus stop, a round carnation garden
+in the middle. A kind morning word leaves the bakery as a speech bubble; wherever a kind word lands, the sunrise
+arrives there too: a street lamp hands its light to the sun, a shop front warms, an awning opens, a ring of the
+garden blooms. The words pass between the everyday places people meet, then to other places in other languages,
+until the morning light circles the whole Earth, which becomes the globe the emblem's heart holds. Soft luminous painting, no people.
+Pure numpy and Pillow.
 
-    python3 tools/s05_design/stills.py [out_dir]     writes still-1.jpg (the world opens), still-2.jpg (the biggest
-                                                     moment), still-3.jpg (just before the ending), 1920x1080
+    python3 tools/s05_design/stills.py [out_dir]     writes still-1.jpg (the first kind word), still-2.jpg (the
+                                                     biggest moment), still-3.jpg (just before the ending), 1920x1080
 """
 import math
 import os
@@ -107,198 +109,282 @@ def ellipse(cx, cy, rx, ry, n=80, notch=0.0):
     return pts
 
 
-def lotus(C, x, y, size, open_k, tint, glow_k=0.0, bow=0.0, face=0.0):
-    """A lotus from a closed bud (open_k 0) to a full flower (1); bow tilts a weighed-down bud; face turns it."""
-    stem_top = (x + 40 * bow * size / 100 + face * 10, y - 0.0)
-    if glow_k > 0:
-        C.glow(x, y - size * 0.45, size * 0.9, mixc(tint, "#FFF1C9", 0.5), glow_k * 0.6)
-    rows = [(0.55 + 0.45 * open_k, 7, 0.95, 0.30), (0.25 + 0.55 * open_k, 6, 0.85, 0.27), (0.05 + 0.30 * open_k, 5, 0.70, 0.22)]
-    base_ang = bow * 0.9 + face * 0.25
-    for spread, n, L, wdt in rows:
-        for i in range(n):
-            u = (i + 0.5) / n - 0.5
-            ang = base_ang + u * 2.4 * spread
-            p = petal(stem_top[0], stem_top[1], size * L, size * wdt * (0.6 + 0.4 * open_k), ang)
-            C.fill_grad([p], mixc("#FFFFFF", tint, 0.35), mixc(tint, "#FFF6EE", 0.10), y - size, y, 1.0)
-            # a soft line down the middle of each petal
-            mid = petal(stem_top[0], stem_top[1], size * L * 0.92, size * wdt * 0.12, ang)
-            C.fill([mid], mixc(tint, "#FFFFFF", 0.6), 0.35)
-    if open_k > 0.4:
-        C.glow(stem_top[0], stem_top[1] - size * 0.25, size * 0.28, "#FFE08A", 0.9 * open_k)
-        C.fill([ellipse(stem_top[0], stem_top[1] - size * 0.22, size * 0.12, size * 0.07)], "#F6CE46", 1.0)
-
-
-def pad(C, x, y, r, col, rim):
-    C.fill([ellipse(x, y, r, r * 0.26, notch=0.6)], col, 1.0)
-    C.fill([ellipse(x - r * 0.08, y - r * 0.04, r * 0.82, r * 0.18, notch=0.6)], mixc(col, rim, 0.35), 0.6)
-
-
-def water_shimmer(C, y0, sun_x, col, k, seed=1):
-    """Horizontal glints on the water, gathered into a path under the sun."""
-    rng = np.random.default_rng(seed)
-    layer = np.zeros((H, W, 3), np.float32)
-    im = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(im)
-    for _ in range(900):
-        y = y0 + (H - y0) * rng.random() ** 1.6
-        depth = (y - y0) / (H - y0)
-        spread = 60 + 700 * depth
-        x = sun_x + rng.normal(0, spread) if rng.random() < 0.7 else rng.uniform(0, W)
-        L = (6 + 40 * depth) * rng.uniform(0.4, 1.2)
-        d.line([(x - L, y), (x + L, y)], fill=int(120 + 135 * rng.random()), width=max(1, int(1 + 3 * depth)))
-    m = np.asarray(im.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255.0
-    layer += m[..., None] * (rgb(col) if isinstance(col, str) else col)
-    C.screen(layer, k)
-
-
-def mist(C, y, thick, k, col="#FFF1EA", seed=2):
-    rng = np.random.default_rng(seed)
-    polys = []
-    for i in range(9):
-        cx = rng.uniform(-100, W + 100)
-        polys.append(ellipse(cx, y + rng.normal(0, thick * 0.3), rng.uniform(250, 520), thick * rng.uniform(0.3, 0.6)))
-    C.fill(polys, col, k, blur=thick * 0.6)
-
-
-def sun(C, x, y, r, rays_k, n_rays=0, rot=0.0):
-    C.glow(x, y, r * 4.0, "#FFB46A", 0.22)
-    C.glow(x, y, r * 1.6, "#FFE2A0", 0.45)
-    if n_rays:
-        layer = Image.new("L", (W, H), 0)
-        d = ImageDraw.Draw(layer)
-        for i in range(n_rays):
-            a = rot + i * 2 * math.pi / n_rays
-            w = 0.035 + 0.02 * (i % 3)
-            L = 1700
-            d.polygon([(x, y), (x + L * math.cos(a - w), y + L * math.sin(a - w)),
-                       (x + L * math.cos(a + w), y + L * math.sin(a + w))], fill=90 + 40 * (i % 2))
-        m = np.asarray(layer.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255.0
-        C.screen(m[..., None] * rgb("#FFE6B8"), rays_k)
-    C.fill([ellipse(x, y, r, r)], np.array([1.7, 1.6, 1.3], np.float32), 1.0)
-
-
-def reflect(C, y_line, strength=0.35, blur=3.0):
-    """Mirrors everything above the waterline into the water, softened."""
-    above = C.img[int(y_line - (H - y_line)):int(y_line)][::-1]
-    h = above.shape[0]
-    region = C.img[int(y_line):int(y_line) + h]
-    im = Image.fromarray((np.clip(above, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur))
-    refl = np.asarray(im, np.float32) / 255.0
-    fade = np.linspace(1, 0.2, h)[:, None, None]
-    region[:] = region * (1 - strength * fade) + refl[:region.shape[0]] * strength * fade
-
-
-def words(C, label, line1, line2, col, y=170, alpha=1.0):
+def big_words(C, label, lines, col, bright_sky, y=300, size=112):
+    """An expression given large: its label in spaced capitals and its exact campaign wording in its own colour,
+    filling the upper picture (Anthony, 2026-12-02: the words are the story, never a small caption)."""
     fonts = os.path.join(ROOT, "fonts")
-    img = Image.fromarray((np.clip(C.img, 0, 1) * 255).astype(np.uint8))
+    img = Image.fromarray((np.clip(C.img, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
-    lf = ImageFont.truetype(os.path.join(fonts, "jost-latin-500-normal.ttf"), 26)
-    pf = ImageFont.truetype(os.path.join(fonts, "cormorant-garamond-latin-600-italic.ttf"), 56)
-    c = tuple(int(v * 255) for v in rgb(col))
-    d.text((W / 2, y), "  ".join(label.upper()), font=lf, fill=c + (int(255 * alpha),), anchor="ms")
-    d.text((W / 2, y + 66), line1, font=pf, fill=(255, 250, 240, int(255 * alpha)), anchor="ms")
-    d.text((W / 2, y + 128), line2, font=pf, fill=(255, 250, 240, int(255 * alpha)), anchor="ms")
-    halo = lay.filter(ImageFilter.GaussianBlur(10))
-    img = Image.alpha_composite(img.convert("RGBA"), Image.fromarray(
-        (np.asarray(halo, np.float32) * np.array([1, 1, 1, 0.9])).astype(np.uint8)))
-    img = Image.alpha_composite(img, lay)
-    C.img = np.asarray(img.convert("RGB"), np.float32) / 255.0
+    lf = ImageFont.truetype(os.path.join(fonts, "jost-latin-500-normal.ttf"), int(size * 0.32))
+    pf = ImageFont.truetype(os.path.join(fonts, "cormorant-garamond-latin-600-italic.ttf"), size)
+    c = rgb(col)
+    text = c                                    # the exact campaign colour, on any sky
+    tc = tuple(int(v * 255) for v in text) + (255,)
+    d.text((W / 2, y - size * 0.95), "  ".join(label.upper()), font=lf, fill=tc, anchor="ms")
+    for i, ln in enumerate(lines):
+        d.text((W / 2, y + i * size * 1.08), ln, font=pf, fill=tc, anchor="ms")
+    a = np.asarray(lay, np.float32)[..., 3] / 255.0
+    halo = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(size * 0.28)),
+                      np.float32) / 255.0
+    hcol = np.array([1.0, 0.98, 0.95]) if bright_sky else np.clip(c * 0.8, 0, 1)
+    base = np.asarray(img, np.float32)[..., :3] / 255.0
+    h = np.clip(halo * 1.8, 0, 1)[..., None] * (0.85 if bright_sky else 0.55)
+    base = base * (1 - h) + hcol * h
+    out = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+    out = Image.alpha_composite(out, lay)
+    C.img = np.asarray(out.convert("RGB"), np.float32) / 255.0
+
+
+# ================================================================= the three stills
+
+
+# ================================================================= the town and its pieces
+
+CJK = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"     # only for the other-language bubbles in these stills
+
+
+def font(name, size):
+    return ImageFont.truetype(os.path.join(ROOT, "fonts", name), size)
+
+
+def carnation(C, x, y, r, col, k=1.0):
+    """The campaign's flower: a ruffled bloom of layered frilled petals."""
+    if r < 1:
+        return
+    rng = np.random.default_rng(int(x * 7 + y))
+    C.glow(x, y, r * 1.4, col, 0.25 * k)
+    for ring, (rr, n) in enumerate(((1.0, 9), (0.72, 7), (0.45, 5))):
+        polys = []
+        for i in range(n):
+            a = 2 * math.pi * i / n + ring * 0.4 + rng.uniform(-0.1, 0.1)
+            t = np.linspace(-0.55, 0.55, 14)
+            frill = 1 + 0.18 * np.sin(t * 40 + i)
+            px = x + r * rr * frill * np.sin(a + t) * 1.05
+            py = y - r * rr * frill * np.cos(a + t) * 0.8
+            polys.append(np.concatenate([[[x, y]], np.stack([px, py], 1)]))
+        C.fill(polys, mixc(col, "#FFFFFF", 0.12 * ring), 1.0)
+
+
+def blossom_tree(C, x, y, s, k, col="#F7B6C8"):
+    C.fill([[(x - 5 * s, y), (x + 5 * s, y), (x + 2 * s, y - 60 * s), (x - 2 * s, y - 60 * s)]], "#5A3E4A")
+    rng = np.random.default_rng(int(x))
+    for i in range(int(26 * k) + 1):
+        cx, cy = x + rng.normal(0, 38 * s), y - 75 * s + rng.normal(0, 22 * s)
+        C.fill([ellipse(cx, cy, rng.uniform(12, 22) * s, rng.uniform(10, 18) * s)],
+               mixc(col, "#E9789A", rng.uniform(0, 0.5)), 0.95)
+
+
+def petals_drift(C, n, box, seed, cols=("#F7B6C8", "#EA5A5E", "#FFE3EC", "#9CCB8A")):
+    rng = np.random.default_rng(seed)
+    x0, y0, x1, y1 = box
+    for i in range(n):
+        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        C.fill([petal(x, y, rng.uniform(9, 16), rng.uniform(3, 5), rng.uniform(0, 6.3))], cols[i % len(cols)], 0.9)
+
+
+def bubble(C, cx, cy, w, h, tail_to, alpha=0.92, col="#FFF8EC"):
+    """A soft speech bubble (the campaign site's kind-word bubbles) with its tail toward tail_to."""
+    r = h * 0.5
+    a = np.linspace(-math.pi / 2, math.pi / 2, 20)
+    right = np.stack([cx + w / 2 - r + r * np.cos(a), cy + r * np.sin(a)], 1)
+    left = np.stack([cx - w / 2 + r - r * np.cos(a), cy - r * np.sin(a)], 1)
+    body = np.concatenate([right, left])
+    tx, ty = tail_to
+    ang = math.atan2(ty - cy, tx - cx)
+    bx, by = cx + 0.25 * w * math.cos(ang), cy + 0.45 * h * math.copysign(1, math.sin(ang))
+    tail = [(bx - 26, by), (bx + 26, by), (tx, ty)]
+    C.glow(cx, cy, h * 0.6, "#FFF0D8", 0.25 * alpha, sx=w / h, sy=1.0)
+    C.fill([body, tail], "#DDA48E", 0.8 * alpha, blur=4.0)     # a warm soft rim so it reads on a bright sky
+    C.fill([body, tail], col, alpha, blur=1.0)
+
+
+def text(C, x, y, s, size, col, fontfile, alpha=1.0):
+    img = Image.fromarray((np.clip(C.img, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).text((x, y), s, font=ImageFont.truetype(fontfile, size),
+                             fill=tuple(int(v * 255) for v in rgb(col)) + (int(255 * alpha),), anchor="mm")
+    C.img = np.asarray(Image.alpha_composite(img, lay).convert("RGB"), np.float32) / 255.0
+
+
+def small_bubble(C, x, y, s, tail_to, col, cjk=False, size=34):
+    f = CJK if cjk else os.path.join(ROOT, "fonts", "cormorant-garamond-latin-600-italic.ttf")
+    w = max(150, len(s) * size * (0.95 if cjk else 0.5) + 60)
+    bubble(C, x, y, w, size * 1.9, tail_to, 0.88)
+    text(C, x, y - 2, s, size, col, f)
+
+
+# ================================================================= the square
+
+def building(C, x0, x1, y, h, wall, lit, floors=3, awning=None, night=1.0, gable=False):
+    """A narrow town building on the square: rows of windows (lit 0..1 warms them), a shop front with an awning."""
+    roofc = mixc(wall, "#5A3A52", 0.45)
+    C.fill([[(x0, y), (x1, y), (x1, y - h), (x0, y - h)]], wall)
+    if gable:
+        C.fill([[(x0 - 6, y - h), (x1 + 6, y - h), ((x0 + x1) / 2, y - h - (x1 - x0) * 0.4)]], roofc)
+    else:
+        C.fill([[(x0 - 6, y - h), (x1 + 6, y - h), (x1 + 6, y - h - 14), (x0 - 6, y - h - 14)]], roofc)
+    w = x1 - x0
+    n = max(2, int(w // 70))
+    fh = (h - 110) / floors
+    for f in range(floors):
+        for k in range(n):
+            cx = x0 + w * (k + 0.5) / n
+            cy = y - 110 - fh * (f + 0.5)
+            L = lit if (f + k) % 2 == 0 else lit * 0.6
+            col = mixc(mixc(wall, "#2A2850", 0.55), "#FFD79A", L)
+            if L > 0:
+                C.glow(cx, cy, 20, "#FFC27A", 0.35 * L * night)
+            C.fill([[(cx - 13, cy + 20), (cx + 13, cy + 20), (cx + 13, cy - 20), (cx - 13, cy - 20)]], col)
+            C.fill([[(cx - 17, cy + 20), (cx + 17, cy + 20), (cx + 17, cy + 25), (cx - 17, cy + 25)]],
+                   mixc(wall, "#000000", 0.25))
+    sf = mixc(mixc(wall, "#2A2850", 0.6), "#FFD9A6", lit)                          # the shop window
+    C.fill([[(x0 + 14, y), (x1 - 14, y), (x1 - 14, y - 78), (x0 + 14, y - 78)]], sf)
+    if lit > 0:
+        C.glow((x0 + x1) / 2, y - 40, w * 0.35, "#FFB870", 0.4 * lit * night, sx=1.6, sy=0.6)
+    if awning:
+        n_st = max(4, int(w // 26))
+        for k in range(n_st):
+            a0 = x0 + 6 + (w - 12) * k / n_st
+            a1 = x0 + 6 + (w - 12) * (k + 1) / n_st
+            C.fill([[(a0, y - 84), (a1, y - 84), (a1 + 4, y - 60), (a0 - 4 + 4, y - 60)]],
+                   awning if k % 2 == 0 else mixc("#FFF4E4", wall, 0.15 * night))
+
+
+def lamp(C, x, y, on):
+    C.fill([[(x - 3, y), (x + 3, y), (x + 3, y - 170), (x - 3, y - 170)]], "#3E3656")
+    C.fill([ellipse(x, y - 178, 11, 14)], mixc("#4A4266", "#FFE6B0", on))
+    if on > 0:
+        C.glow(x, y - 178, 26, "#FFD08A", 0.9 * on)
+        C.glow(x, y - 10, 70, "#FFC27A", 0.12 * on, sx=2.0, sy=0.3)
+
+
+def flower_garden(C, cx, cy, rx, ry, bloom, night):
+    """The round carnation garden in the middle of the square; bloom 0..1 opens it ring by ring from the centre."""
+    C.fill([ellipse(cx, cy, rx + 14, ry + 6)], mixc("#8C7C88", "#E8D8C8", 1 - night * 0.7))
+    C.fill([ellipse(cx, cy, rx, ry)], mixc("#2E4A3E", "#5E9A62", 1 - night * 0.6))
+    rng = np.random.default_rng(7)
+    rings = 4
+    for ring in range(rings, -1, -1):
+        on = np.clip(bloom * (rings + 1) - ring, 0, 1)
+        n = 6 + ring * 7
+        for k in range(n):
+            a = 2 * math.pi * k / n + ring * 0.3
+            fx = cx + rx * (ring + 0.3) / (rings + 1) * math.cos(a)
+            fy = cy + ry * (ring + 0.3) / (rings + 1) * math.sin(a) - 6
+            C.fill([petal(fx, fy + 8, 14, 3.5, rng.uniform(-0.5, 0.5))], mixc("#2E5A48", "#6FB26A", 0.3 + 0.5 * on))
+            if on > 0:
+                carnation(C, fx, fy, 9 * on, ("#EA5A5E", "#F49AB4", "#FFFFFF", "#EE62A6")[(k + ring) % 4], on)
+    if bloom > 0:
+        C.glow(cx, cy - 20, rx * 0.5, "#FFB0A0", 0.2 * bloom, sx=1.8, sy=0.6)
+
+
+SHOPS = [(-20, 230, 360, "#5A4E80", "#EA5A5E", True), (230, 470, 300, "#4E4C7A", None, False),
+         (470, 760, 400, "#584A7C", "#5ABA5A", False), (760, 1150, 330, "#4C4A7A", None, True),
+         (1150, 1390, 420, "#5C4C7C", "#F2B25E", False), (1390, 1660, 310, "#504A7A", "#62B2FA", True),
+         (1660, 1940, 380, "#564A7C", None, False)]
+DAY_WALLS = ["#F4D9C6", "#EFE2CE", "#F6E3C8", "#EADBD2", "#F5D6C2", "#F1E4D0", "#F3DCCB"]
+
+
+def square(C, lit, garden, lamps, night, y=640, trees=0.0):
+    for i, (x0, x1, h, wall, aw, gable) in enumerate(SHOPS):
+        wcol = mixc(wall, DAY_WALLS[i], (1 - night) * 0.9 + 0.35 * lit[i] * night)
+        building(C, x0, x1, y, h, wcol, lit[i], floors=2 + (h > 340), awning=aw, night=night, gable=gable)
+    if trees > 0:
+        for tx in (120, 640, 1290, 1800):
+            blossom_tree(C, tx, y + 70, 1.5, trees)
+    stone = mixc("#3E3862", "#EADCCB", 1 - night * 0.85)
+    C.fill([[(-20, y), (W + 20, y), (W + 20, H), (-20, H)]], stone)
+    for k in range(1, 9):                                    # paving lines in perspective
+        yy = y + (H - y) * (k / 9) ** 1.6
+        C.fill([[(-20, yy), (W + 20, yy), (W + 20, yy + 1.5), (-20, yy + 1.5)]], mixc(stone, "#000000", 0.08), 0.8)
+    for i, (x0, x1, *_r) in enumerate(SHOPS):
+        if lit[i] > 0:
+            C.glow((x0 + x1) / 2, y + 60, 160, "#FFB98A", 0.14 * lit[i] * night, sx=1.6, sy=0.35)
+    flower_garden(C, 960, y + 240, 420, 110, garden, night)
+    for i, lx in enumerate((300, 760, 1160, 1620)):
+        lamp(C, lx, y + (120 if lx in (760, 1160) else 160), lamps[i])
 
 
 # ================================================================= the three stills
 
 def still_1():
-    """The world opens (about 0:12): the last stars over a misty pond, the first line of gold on the horizon,
-    closed buds asleep on the water; on the left one bud bowed low under a heavy, dark dewdrop."""
+    """The first kind word (about 0:16): the square still asleep before sunrise, street lamps still on; the
+    bakery on the corner is the only warm window, and the morning greeting floats out of it as a large bubble:
+    GREETING, "How are you?". One small ring of carnations has opened in the garden."""
     C = Canvas()
-    C.gradient([(0, "#1E1B4E"), (300, "#4A2F78"), (520, "#B5658E"), (HORIZON, "#F3A27A"), (HORIZON + 1, "#3C3A72"),
-                (H, "#18173E")])
+    C.gradient([(0, "#2F2C62"), (300, "#7C6496"), (560, "#E9B2A4"), (640, "#FFE2BE"), (H, "#3A3460")])
     rng = np.random.default_rng(5)
-    for _ in range(220):
-        x, y = rng.uniform(0, W), rng.uniform(0, 430) ** 1.0
-        C.glow(x, y, rng.uniform(0.6, 1.6), "#FFFFFF", rng.uniform(0.3, 1.0) * (1 - y / 520))
-    C.glow(1180, HORIZON, 120, "#FFB070", 0.7, sx=4.0, sy=0.35)
-    C.fill([np.array([[0, HORIZON], [W, HORIZON], [W, HORIZON + 2.5], [0, HORIZON + 2.5]])], "#FFD49A", 0.9)
-    C.fill([ellipse(500, 590, 700, 40), ellipse(1500, 594, 620, 30)], "#2A2550", 0.9)       # far low shore
-    reflect(C, HORIZON, 0.45, 4)
-    water_shimmer(C, HORIZON, 1180, "#F7B98E", 0.35)
-    mist(C, 640, 70, 0.30, "#C9A6C8")
-    for (x, y, r) in ((300, 870, 120), (720, 760, 80), (1220, 800, 100), (1640, 900, 140), (980, 700, 55)):
-        pad(C, x, y, r, "#24456A", "#6E8FB4")
-    for (x, y, s) in ((760, 735, 60), (1200, 776, 72), (1020, 690, 40), (1580, 860, 96)):
-        lotus(C, x, y, s, 0.0, "#E9A6C0")
-    lotus(C, 330, 850, 110, 0.0, "#B79AB8", bow=0.85)            # the bowed bud
-    C.fill([ellipse(392, 840, 26, 30)], "#4B4A72", 0.95)          # the heavy dark drop weighing on it
-    C.glow(392, 836, 18, "#9C9AC8", 0.25)
-    mist(C, 900, 90, 0.18, "#B696C0", seed=4)
+    for _ in range(60):
+        C.glow(rng.uniform(0, W), rng.uniform(0, 260), 1.6, "#FFFFFF", rng.uniform(0.2, 0.6))
+    square(C, [1.0, 0.15, 0, 0, 0, 0, 0], 0.22, [1, 1, 1, 1], 1.0)
+    rng = np.random.default_rng(9)
+    for i in range(16):            # warm sparks trailing from the bakery toward the next door
+        u = i / 15
+        x, yy = 140 + 330 * u, 520 - 120 * math.sin(math.pi * u) + rng.normal(0, 6)
+        C.glow(x, yy, 3 + 2 * u, "#FFD6A0", 0.8)
+    bubble(C, 1000, 250, 980, 300, (200, 520), 0.9)
+    big_words(C, "Greeting", ["\u201cHow are you?\u201d"], "#EA5A5E", True, y=292, size=132)
     return C
 
 
 def still_2():
-    """The biggest moment (about 2:20, the loudest measured hit): the sun clears the mist in a great fan of rays,
-    the whole pond is in bloom in the nine colours, every flower turned to the light, petals of light lifting,
-    with no words on screen (the picture is the answer to the prayer)."""
+    """The biggest moment (about 1:47): the sun is up over the square; the lamps are out, every window and shop
+    front warm, awnings bright, the carnation garden in full bloom, blossom trees in flower, petals in the air;
+    kind words pass between the shops in other languages; COMPLIMENT fills the sky above."""
     C = Canvas()
-    C.gradient([(0, "#5B8FD8"), (260, "#F4B6B0"), (470, "#FFD7A0"), (HORIZON, "#FFF0C8"), (HORIZON + 1, "#F2C4A0"),
-                (H, "#7E86C0")])
-    sun(C, 960, 470, 70, 0.45, n_rays=26, rot=0.05)
-    C.fill([ellipse(480, 596, 700, 24), ellipse(1480, 598, 600, 20)], "#C89AA8", 0.7)
-    reflect(C, HORIZON, 0.55, 3)
-    water_shimmer(C, HORIZON, 960, "#FFF0C8", 0.55)
-    rng = np.random.default_rng(8)
-    pads = [(x, y, r) for x, y, r in ((200, 930, 150), (560, 820, 110), (860, 720, 70), (1080, 730, 80),
-                                      (1380, 830, 120), (1730, 940, 150), (700, 980, 130), (1250, 990, 120),
-                                      (420, 700, 60), (1520, 705, 66))]
-    for x, y, r in pads:
-        pad(C, x, y, r, "#3F7D6B", "#BFE0B0")
-    flowers = [(250, 900, 120), (590, 800, 92), (880, 705, 58), (1060, 712, 64), (1350, 810, 100), (1700, 905, 124),
-               (740, 960, 110), (1220, 965, 104), (440, 690, 48)]
-    for i, (x, y, s) in enumerate(flowers):
-        lotus(C, x, y, s, 1.0, mixc(NINE[i], "#FFFFFF", 0.25), glow_k=0.3, face=(960 - x) / 900)
-    # petals of light lifting on the music
-    for i in range(160):
-        x = rng.uniform(80, W - 80)
-        y = rng.uniform(200, 900)
-        c = NINE[i % 9]
-        C.glow(x, y, rng.uniform(2, 5), mixc(c, "#FFFFFF", 0.3), 0.8)
+    C.gradient([(0, "#8FB4E8"), (260, "#F8D8C8"), (520, "#FFEED2"), (640, "#FFF4DE"), (H, "#E8C6B0")])
+    C.glow(1560, 560, 260, "#FFD9A0", 0.35)
+    C.glow(1560, 560, 90, "#FFF2C8", 0.6)
+    C.fill([ellipse(1560, 560, 48, 48)], np.array([1.6, 1.5, 1.25], np.float32), 1.0)
+    square(C, [1] * 7, 1.0, [0, 0, 0, 0], 0.12, trees=1.0)
+    petals_drift(C, 90, (0, 330, W, 1000), 21)
+    small_bubble(C, 250, 470, "\u00bfC\u00f3mo est\u00e1s?", (130, 560), "#EA5A5E")
+    small_bubble(C, 640, 520, "\uc798 \uc9c0\ub0c8\uc5b4\uc694?", (600, 610), "#EA5A5E", cjk=True, size=30)
+    small_bubble(C, 1270, 500, "Cheer up!", (1270, 600), "#9E6AF6")
+    small_bubble(C, 1720, 420, "\u304a\u5143\u6c17\u3067\u3059\u304b?", (1780, 560), "#EA5A5E", cjk=True,
+                 size=28)
+    bubble(C, 960, 230, 1120, 330, (900, 470), 0.9)
+    big_words(C, "Compliment", ["\u201cYou\u2019re amazing.", "You\u2019re doing great!\u201d"], "#364E96", True,
+              y=222, size=100)
     return C
 
 
 def still_3():
-    """Just before the ending (about 2:28): the pond quiets, the flowers' light rises and gathers above the water
-    into a glowing sphere (the world), and the nine expression lights circle it in their colours."""
+    """Just before the ending (about 2:28): the camera has risen above the rooftops; kind words in many
+    languages and carnation petals rise from the square and gather into the Earth, the morning light wrapping
+    it; the nine expression lights circle it, ready to become the globe the emblem's heart holds."""
     C = Canvas()
-    C.gradient([(0, "#6FA3E6"), (300, "#F6C9C4"), (HORIZON, "#FFE6C2"), (HORIZON + 1, "#F4D2B8"), (H, "#9AA6D6")])
-    C.glow(1500, 300, 90, "#FFE9B8", 0.25)
-    C.fill([ellipse(1500, 300, 50, 50)], np.array([1.7, 1.6, 1.3], np.float32), 1.0)
-    reflect(C, HORIZON, 0.5, 3)
-    water_shimmer(C, HORIZON, 1500, "#FFF0C8", 0.45)
-    for (x, y, r) in ((260, 930, 150), (640, 820, 100), (1300, 830, 110), (1700, 940, 150)):
-        pad(C, x, y, r, "#3F7D6B", "#BFE0B0")
-    for i, (x, y, s) in enumerate(((290, 900, 110), (660, 800, 84), (1320, 810, 92), (1690, 905, 116))):
-        lotus(C, x, y, s, 1.0, mixc(NINE[(i * 2) % 9], "#FFFFFF", 0.3), glow_k=0.2)
-    cx, cy, r = 960, 330, 120
+    C.gradient([(0, "#9CC0EE"), (420, "#FBE3D2"), (760, "#FFF3DC"), (H, "#F2D2BC")])
+    square(C, [1] * 7, 1.0, [0, 0, 0, 0], 0.12, y=1000, trees=1.0)
+    cx, cy, r = 960, 360, 140
     rng = np.random.default_rng(3)
-    for i in range(120):       # the light rising from the pond toward the sphere
+    for i in range(110):
         u = rng.random()
-        x0, y0 = rng.uniform(200, 1720), rng.uniform(780, 1000)
+        x0, y0 = rng.uniform(100, 1820), rng.uniform(760, 900)
         x, y = x0 + (cx - x0) * u ** 0.6, y0 + (cy - y0) * u ** 0.6
-        C.glow(x, y, 2.5 + 2 * u, "#FFE3A6", 0.7 * (0.4 + u))
-    C.glow(cx, cy, r * 0.9, "#FFF0C8", 0.3)
+        if i % 3 == 0:
+            C.fill([petal(x, y, 12, 4, rng.uniform(0, 6.3))], ("#F7B6C8", "#EA5A5E", "#9CCB8A")[i % 3], 0.9)
+        else:
+            C.glow(x, y, 2.5 + 2 * u, "#FFD9A0", 0.8 * (0.4 + u))
+    for (bx, by, s, col, cj) in ((560, 640, "Bless you", "#EE62A6", False),
+                                 (1380, 650, "\uace0\ub9c8\uc6cc\uc694", "#F2B25E", True),
+                                 (620, 520, "Gracias", "#F2B25E", False)):
+        small_bubble(C, bx, by, s, (bx + (cx - bx) * 0.3, by + 40), col, cjk=cj, size=34)
+    C.glow(cx, cy, r * 1.1, "#FFE8C0", 0.35)
     C.fill_grad([ellipse(cx, cy, r, r, n=120)], "#9FD2FF", "#3E86D6", cy - r, cy + r, 1.0)
-    rng2 = np.random.default_rng(11)    # soft land shapes on the sphere (the Earth forming)
-    blobs = [ellipse(cx + rng2.uniform(-70, 60), cy + rng2.uniform(-70, 70), rng2.uniform(18, 46), rng2.uniform(12, 34))
-             for _ in range(9)]
-    clip = C.mask([ellipse(cx, cy, r - 2, r - 2, n=120)])
-    land = C.mask(blobs) * clip
+    rng2 = np.random.default_rng(11)
+    blobs = [ellipse(cx + rng2.uniform(-80, 70), cy + rng2.uniform(-80, 80), rng2.uniform(20, 52),
+                     rng2.uniform(14, 38)) for _ in range(9)]
+    land = C.mask(blobs) * C.mask([ellipse(cx, cy, r - 2, r - 2, n=120)])
     C.img = C.img * (1 - land[..., None] * 0.85) + rgb("#6CC07A") * land[..., None] * 0.85
-    C.glow(cx - 40, cy - 50, 50, "#FFFFFF", 0.25)
+    C.glow(cx - 50, cy - 60, 60, "#FFFFFF", 0.25)
+    C.glow(cx + r * 0.7, cy - r * 0.2, r * 0.6, "#FFE0A8", 0.35)
     for i, c in enumerate(NINE):
         a = 2 * math.pi * i / 9 + 0.4
         x, y = cx + 1.9 * r * math.cos(a), cy + 0.55 * r * math.sin(a) - 0.2 * r * math.cos(a)
-        C.glow(x, y, 14, c, 0.9)
-        C.fill([ellipse(x, y, 8, 10)], mixc(c, "#FFFFFF", 0.3), 1.0)
+        C.glow(x, y, 16, c, 0.9)
+        C.fill([ellipse(x, y, 9, 11)], mixc(c, "#FFFFFF", 0.3), 1.0)
     return C
 
 
