@@ -529,3 +529,183 @@ def house(m, x, y, w, d, h, roof_h, rot, rng, lit=(), name="house", flowers=True
             sp = M @ Vector((wx, -d / 2 - 0.9, wz + 0.1))
             lamps.append(point(tuple(sp), "#FFD9A6", lamp_power, 0.5, name + "_spill"))
     return grp, lamps
+
+
+# ------------------------------------------------------------------------------------------------ paper, objects
+def paper_mat(name="paper", color="#F3E6CF", lines=True, glow=0.0):
+    """Warm, slightly translucent paper; optional faint rows of handwriting-like strokes (no real text)."""
+    mat = bpy.data.materials.new(name)
+    nt, out = _nodes(mat)
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value = hex_rgb(color)
+    b.inputs["Roughness"].default_value = 0.8
+    b.inputs["Subsurface Weight"].default_value = 0.25
+    b.inputs["Subsurface Radius"].default_value = (0.4, 0.3, 0.2)
+    b.inputs["Transmission Weight"].default_value = 0.08
+    if glow:
+        b.inputs["Emission Color"].default_value = hex_rgb("#FFE2B0")
+        b.inputs["Emission Strength"].default_value = glow
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    fib = nt.nodes.new("ShaderNodeTexNoise")
+    fib.inputs["Scale"].default_value = 90
+    fib.inputs["Detail"].default_value = 8
+    nt.links.new(tc.outputs["UV"], fib.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.08
+    nt.links.new(fib.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    if lines:
+        # rows of strokes: a wave across v, broken up by noise along u, kept inside the page margins
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+        wv = nt.nodes.new("ShaderNodeMath")
+        wv.operation = "MULTIPLY"
+        wv.inputs[1].default_value = 22 * 2 * math.pi
+        nt.links.new(sep.outputs["Y"], wv.inputs[0])
+        sn = nt.nodes.new("ShaderNodeMath")
+        sn.operation = "SINE"
+        nt.links.new(wv.outputs["Value"], sn.inputs[0])
+        row = nt.nodes.new("ShaderNodeMapRange")
+        row.inputs["From Min"].default_value = 0.82
+        row.inputs["From Max"].default_value = 0.97
+        row.clamp = True
+        nt.links.new(sn.outputs["Value"], row.inputs["Value"])
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 35
+        nz.inputs["Detail"].default_value = 3
+        nt.links.new(tc.outputs["UV"], nz.inputs["Vector"])
+        br = nt.nodes.new("ShaderNodeMapRange")
+        br.inputs["From Min"].default_value = 0.42
+        br.inputs["From Max"].default_value = 0.5
+        br.clamp = True
+        nt.links.new(nz.outputs["Fac"], br.inputs["Value"])
+        mx = nt.nodes.new("ShaderNodeMapRange")       # margins
+        mx.inputs["From Min"].default_value = 0.1
+        mx.inputs["From Max"].default_value = 0.13
+        mx.clamp = True
+        nt.links.new(sep.outputs["X"], mx.inputs["Value"])
+        mx2 = nt.nodes.new("ShaderNodeMapRange")
+        mx2.inputs["From Min"].default_value = 0.9
+        mx2.inputs["From Max"].default_value = 0.87
+        mx2.clamp = True
+        nt.links.new(sep.outputs["X"], mx2.inputs["Value"])
+        my = nt.nodes.new("ShaderNodeMapRange")
+        my.inputs["From Min"].default_value = 0.88
+        my.inputs["From Max"].default_value = 0.85
+        my.clamp = True
+        nt.links.new(sep.outputs["Y"], my.inputs["Value"])
+        prod = row
+        for other in (br, mx, mx2, my):
+            m_ = nt.nodes.new("ShaderNodeMath")
+            m_.operation = "MULTIPLY"
+            nt.links.new(prod.outputs[0], m_.inputs[0])
+            nt.links.new(other.outputs[0], m_.inputs[1])
+            prod = m_
+        ink = nt.nodes.new("ShaderNodeMix")
+        ink.data_type = "RGBA"
+        ink.inputs["A"].default_value = hex_rgb(color)
+        ink.inputs["B"].default_value = hex_rgb("#5A4A6A")
+        sc_ = nt.nodes.new("ShaderNodeMath")
+        sc_.operation = "MULTIPLY"
+        sc_.inputs[1].default_value = 0.7
+        nt.links.new(prod.outputs[0], sc_.inputs[0])
+        nt.links.new(sc_.outputs[0], ink.inputs["Factor"])
+        nt.links.new(ink.outputs["Result"], b.inputs["Base Color"])
+    nt.links.new(b.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def sheet(name, w, h, loc, rot, mat, curl=0.0, wave=0.0, nx=24, ny=32, fold=None):
+    """A sheet of paper (w x h) with UVs, gently curled; fold=(axis_v, angle) bends it along a crease at v."""
+    verts, faces, uvs = [], [], []
+    for j in range(ny + 1):
+        v = j / ny
+        for i in range(nx + 1):
+            u = i / nx
+            x = (u - 0.5) * w
+            y = (v - 0.5) * h
+            z = curl * (2 * u - 1) ** 2 * w * 0.5 + wave * math.sin(v * math.pi * 2.0 + u) * 0.01
+            if fold and v > fold[0]:
+                yy = (v - fold[0]) * h
+                y0 = (fold[0] - 0.5) * h
+                y = y0 + yy * math.cos(fold[1])
+                z += yy * math.sin(fold[1])
+            verts.append((x, y, z))
+            uvs.append((u, v))
+    for j in range(ny):
+        for i in range(nx):
+            a = j * (nx + 1) + i
+            faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+    ob = mesh_obj(name, verts, faces, mat, smooth=True)
+    uvl = ob.data.uv_layers.new(name="UVMap")
+    for poly in ob.data.polygons:
+        for li in poly.loop_indices:
+            uvl.data[li].uv = uvs[ob.data.loops[li].vertex_index]
+    sol = ob.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness = 0.0015
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
+
+
+def lathe(name, profile, loc, mat, steps=48):
+    """Turn a (r, z) profile round the Z axis: cups, vases, lamp bases."""
+    verts, faces = [], []
+    n = len(profile)
+    for s in range(steps):
+        a = 2 * math.pi * s / steps
+        for r, z in profile:
+            verts.append((r * math.cos(a), r * math.sin(a), z))
+    for s in range(steps):
+        s2 = (s + 1) % steps
+        for k in range(n - 1):
+            faces.append((s * n + k, s2 * n + k, s2 * n + k + 1, s * n + k + 1))
+    ob = mesh_obj(name, verts, faces, mat, smooth=True)
+    ob.location = loc
+    return ob
+
+
+def crane(name, loc, rot, scale, mat, flap=0.4):
+    """A folded paper bird: diamond body, two flat wings, neck and tail as sharp points."""
+    v = [(0, -0.35, 0), (0, 0.35, 0), (0, 0, 0.12), (0, 0, -0.08),            # body diamond
+         (-0.9, 0.05, 0.12 + flap * 0.6), (-0.15, 0.2, 0.08), (-0.15, -0.15, 0.08),   # left wing
+         (0.9, 0.05, 0.12 + flap * 0.6), (0.15, 0.2, 0.08), (0.15, -0.15, 0.08),      # right wing
+         (0, -0.85, 0.45), (0, -0.92, 0.38),                                    # neck and head
+         (0, 0.8, 0.35)]                                                        # tail
+    f = [(0, 2, 1), (0, 1, 3), (4, 5, 6), (7, 9, 8), (0, 10, 2), (0, 3, 10), (10, 11, 2), (1, 2, 12), (1, 12, 3)]
+    ob = mesh_obj(name, v, f, mat)
+    ob.location = loc
+    ob.rotation_euler = rot
+    ob.scale = (scale, scale, scale)
+    return ob
+
+
+def paper_carnation(loc, scale, mat, rng, layers=4, per=9, rot=(0, 0, 0)):
+    """A folded-paper carnation: layers of crisp zigzag-edged petals."""
+    verts, faces = [], []
+    for L in range(layers):
+        r0 = 0.25 + 0.75 * (1 - L / layers)
+        tilt = 0.25 + 0.9 * (L / layers)
+        n = per - L
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5 * L) / n + rng.uniform(-0.1, 0.1)
+            base = len(verts)
+            pts = [(0, 0)]
+            for k in range(7):                       # serrated tip
+                t = k / 6
+                rr = r0 * (0.92 if k % 2 else 1.0)
+                pts.append((rr, (t - 0.5) * 0.9 * r0))
+            for (rr, side) in pts:
+                ca, sa = math.cos(a), math.sin(a)
+                x = rr * ca - side * sa
+                y = rr * sa + side * ca
+                z = rr * tilt * 0.6 + L * 0.06
+                verts.append((x * scale, y * scale, z * scale))
+            for k in range(1, 7):
+                faces.append((base, base + k, base + k + 1))
+    ob = mesh_obj("paper_carnation", verts, faces, mat)
+    sol = ob.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness = 0.002
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob

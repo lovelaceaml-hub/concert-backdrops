@@ -38,9 +38,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 >/dev/null
           for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Fonts
+        run: |
+          pip install -q pillow numpy fonttools brotli
+          mkdir -p /tmp/fs && (cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null)
+          python tools/setup_fonts.py /tmp/fs fonts
+          ls fonts | grep -c ttf
       - name: Render still ${{ matrix.still }}
         run: |
-          pip install -q pillow numpy
           mkdir -p out
           .tools/blender-5.2.4-linux-x64/blender -b -P engine/blender/s03_stills.py -- \
             --still ${{ matrix.still }} --out out/raw-${{ matrix.still }}.png --samples ${{ inputs.samples || '160' }}

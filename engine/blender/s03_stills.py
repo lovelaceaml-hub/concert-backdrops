@@ -1,10 +1,16 @@
-"""Song 3, I Reminisce About Your Love: "Where Her Love Reaches" in real 3D (Blender, Cycles).
+"""Song 3, I Reminisce About Your Love: "The Keepsake Table" in real 3D (Blender, Cycles).
+
+Close and intimate (concert bible section 0, "Nine different worlds"): a lamp-lit table of keepsakes seen up close,
+letters and pressed flowers; letters unfold and fold into paper carnations and birds; memories glow in the
+lamplight. Signature motion: paper folding and unfolding. Expressions are lit letters standing in the scene.
 
 Three design stills (1920x1080):
-  1  deep night, one cottage window lit on a misty lane; Apology as lit words standing in the mist
-  2  chorus 1 from above the rooftops: every window aglow, carnations, petals drifting, the light spreading
-     over the valley to the far hills; Gratitude lit above the town
-  3  just before the ending: the Earth of warm windows held in a heart of light, the nine colours circling
+  1  the lamp lights the table: a bundle of old letters, a pressed carnation in an open book; one letter has
+     unfolded and Apology rises from it as lit letters
+  2  chorus 1: letters lift and fold into paper carnations and paper birds rising through the lamplight;
+     Gratitude glows above the table
+  3  the climax: a heart folded from a glowing letter, paper birds in the nine colours circling it, paper
+     carnations heaped round it on the table
 
 Run:  blender -b -P engine/blender/s03_stills.py -- --still 1 --out out.png [--scale 0.5 --samples 32]
 """
@@ -15,14 +21,13 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 
-NINE = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#9E6AF6", "#EE62A6", "#364E96"]
+NINE = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#9E6AF6", "#EE62A6", "#8C9FEA"]
 CREAM = "#FFF4E4"
-WINDOW = "#FFE2B0"
 
 
 def args():
@@ -35,367 +40,227 @@ def args():
     return p.parse_args(a)
 
 
-# ------------------------------------------------------------------------------------------------ town
-def ground(size=400):
-    g = kit.principled("grass", "#1E2A22", 0.95, noise=0.4, noise_scale=0.6, bump=0.3, bump_scale=30)
-    kit.mesh_obj("ground", [(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)],
-                 [(0, 1, 2, 3)], g)
-    lane = kit.bpy.data.materials.new("cobbles")
-    lane.use_nodes = True
-    nt = lane.node_tree
+# ------------------------------------------------------------------------------------------------ the room
+def room(sc, lamp_power=60.0, air=0.25):
+    kit.night_sky(sc, top="#0C0B1E", mid="#141228", horizon="#1E1830", strength=0.35, stars=0.0)
+    wood = bpy.data.materials.new("table_wood")
+    wood.use_nodes = True
+    nt = wood.node_tree
     b = nt.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = kit.hex_rgb("#5C5660")
-    b.inputs["Roughness"].default_value = 0.55
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.feature = "DISTANCE_TO_EDGE"
-    vor.inputs["Scale"].default_value = 3.2
-    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 9.0, 1.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type = "RINGS"
+    wv.inputs["Scale"].default_value = 3.0
+    wv.inputs["Distortion"].default_value = 6.0
+    wv.inputs["Detail"].default_value = 4.0
+    nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = kit.hex_rgb("#3A2418")
+    ramp.color_ramp.elements[1].color = kit.hex_rgb("#6B4428")
+    nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.32
+    b.inputs["Coat Weight"].default_value = 0.35
     bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.6
-    bp.inputs["Distance"].default_value = 0.05
-    nt.links.new(vor.outputs["Distance"], bp.inputs["Height"])
+    bp.inputs["Strength"].default_value = 0.08
+    nt.links.new(wv.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
-    # dew: the cobbles are slightly wet, so the windows reflect in them
-    rr = nt.nodes.new("ShaderNodeMapRange")
-    rr.inputs["From Min"].default_value = 0.0
-    rr.inputs["From Max"].default_value = 0.12
-    rr.inputs["To Min"].default_value = 0.85
-    rr.inputs["To Max"].default_value = 0.22
-    nt.links.new(vor.outputs["Distance"], rr.inputs["Value"])
-    nt.links.new(rr.outputs["Result"], b.inputs["Roughness"])
-    ob = kit.box("lane", (5.0, 160, 0.06), (0, 40, 0.03), lane)
-    return ob
+    kit.box("table", (2.4, 1.4, 0.05), (0, 0.2, -0.025), wood, bevel=0.01)
+    # the room far behind: dark wall with a few warm out-of-focus lights (a shelf of candles)
+    wall = kit.principled("wall", "#2A2236", 0.9, noise=0.2, noise_scale=2)
+    kit.box("wall", (8, 0.1, 4), (0, 2.6, 1.0), wall)
+    for i in range(7):
+        kit.uv_sphere("bokeh", 0.025, (-1.4 + i * 0.47 + random.Random(i).uniform(-0.1, 0.1), 2.45,
+                                         0.55 + random.Random(i + 9).uniform(-0.1, 0.3)),
+                      kit.emission(f"bk{i}", "#FFC98A", 25), 12, 6)
+    # the lamp: brass base and stem, a fabric shade glowing from inside
+    brass = kit.principled("brass", "#B8894A", 0.28, metal=1.0)
+    kit.lathe("lamp_base", [(0.0, 0.0), (0.11, 0.0), (0.115, 0.012), (0.08, 0.03), (0.03, 0.05), (0.018, 0.07),
+                            (0.0, 0.07)], (0.55, 0.65, 0), brass)
+    kit.lathe("lamp_stem", [(0.0, 0.07), (0.012, 0.07), (0.012, 0.42), (0.0, 0.42)], (0.55, 0.65, 0), brass)
+    shade = bpy.data.materials.new("shade")
+    shade.use_nodes = True
+    sn = shade.node_tree
+    sb = sn.nodes["Principled BSDF"]
+    sb.inputs["Base Color"].default_value = kit.hex_rgb("#F2DDB8")
+    sb.inputs["Roughness"].default_value = 0.9
+    sb.inputs["Transmission Weight"].default_value = 0.6
+    sb.inputs["Emission Color"].default_value = kit.hex_rgb("#FFD39A")
+    sb.inputs["Emission Strength"].default_value = 3.0
+    kit.lathe("lamp_shade", [(0.09, 0.5), (0.2, 0.34), (0.2015, 0.338), (0.0915, 0.502)], (0.55, 0.65, 0), shade)
+    kit.point((0.55, 0.65, 0.40), "#FFC781", lamp_power, 0.03, "bulb")
+    kit.uv_sphere("bulb_glass", 0.03, (0.55, 0.65, 0.40), kit.emission("bulb_m", "#FFE2B0", 30), 16, 8)
+    # a faint cool fill from the room so the shadows are violet, not black
+    kit.area((-1.5, -1.0, 1.4), (0, 0.2, 0), "#8E90D8", 25, 2.0)
+    # air in the lamplight (dust and a little haze for the glow)
+    kit.mist_volume("air", (3, 3, 1.4), (0, 0.4, 0.7), air, (0.95, 0.88, 0.8, 1))
+    return brass
 
 
-def hills(rng, lit_frac=0.0, z0=0.0):
-    """Rolling hills behind the town, dotted with the windows of other towns."""
-    hm = kit.principled("hill", "#1A1C34", 0.95, noise=0.3, noise_scale=0.05)
-    verts, faces = [], []
-    nx, ny = 120, 40
-    for j in range(ny + 1):
-        for i in range(nx + 1):
-            x = (i / nx - 0.5) * 900
-            y = 140 + j / ny * 420
-            h = (noise.noise(Vector((x * 0.006, y * 0.006, 0.3))) * 0.5 + 0.5) * 70 * (j / ny) ** 0.7
-            h += (8 + 12 * math.sin(x * 0.01 + 1.3)) * (j / ny) - 1.0
-            verts.append((x, y, h + z0))
-    for j in range(ny):
-        for i in range(nx):
-            a = j * (nx + 1) + i
-            faces.append((a, a + 1, a + nx + 2, a + nx + 1))
-    ob = kit.mesh_obj("hills", verts, faces, hm, smooth=True)
-    lights = []
-    if lit_frac > 0:
-        wm = kit.emission("far_windows", WINDOW, 40.0)
-        dot = kit.uv_sphere("dot", 0.35, (0, 0, -50), wm, 6, 4)
-        # clusters: villages on the hills
-        for c in range(40):
-            vi = rng.randrange(len(verts) // 8, len(verts) * 2 // 3)
-            cx, cy, cz = verts[vi]
-            if cy < 180 or abs(cx) > 380:
-                continue
-            for k in range(int(rng.uniform(25, 80) * lit_frac)):
-                px, py = cx + rng.gauss(0, 9), cy + rng.gauss(0, 6)
-                pz = cz + rng.uniform(0.3, 1.6)
-                d = dot.copy()
-                d.location = (px, py, pz)
-                s = rng.uniform(0.6, 1.4)
-                d.scale = (s, s, s)
-                kit.link(d)
-                lights.append(d)
-    return ob, lights
-
-
-def street(rng, m, lit_all=False, first=None, n_pairs=8, spacing=9.5, start=6.0):
-    """Cottages on both sides of the lane (lane along +Y). first: (side, k) of the one lit house."""
-    lamps = []
-    houses = []
-    for k in range(n_pairs):
-        for side in (-1, 1):
-            y = start + k * spacing + rng.uniform(-1.2, 1.2) + (side > 0) * spacing * 0.45
-            w = rng.uniform(5.2, 6.8)
-            d = rng.uniform(4.8, 5.6)
-            h = rng.choice([3.2, 5.6, 5.9])
-            x = side * (2.5 + 2.2 + d / 2 + rng.uniform(0, 0.6))
-            rot = math.radians(-90 if side > 0 else 90)
-            on = lit_all or (first is not None and (side, k) == first)
-            lit = (0, 1, 2, 3) if on else ()
-            if lit_all and rng.random() < 0.12:
-                lit = (0,)
-            g, l = house(m, x, y, w, d, h, rng.uniform(1.8, 2.6), rot, rng, lit, f"h{side}{k}")
-            lamps += l
-            houses.append((side, k, x, y, h))
-    return houses, lamps
-
-
-def house(m, x, y, w, d, h, roof_h, rot, rng, lit, name):
-    # houses are built facing -Y; here they face the lane, so swap width/depth along the street
-    return kit.house(m, x, y, w, d, h, roof_h, rot, rng, lit, name)
-
-
-def fence_and_lamps(rng, n=8, spacing=9.5, lit=True):
-    iron = kit.principled("iron", "#1B1A22", 0.4, metal=0.8)
-    glass = kit.emission("lantern", "#FFD9A0", 14.0 if lit else 0.2)
-    out = []
-    for k in range(n):
-        for side in (-1, 1):
-            if (k + (side > 0)) % 2:
-                continue
-            x = side * 3.2
-            y = 9 + k * spacing
-            kit.box("post", (0.12, 0.12, 3.4), (x, y, 1.7), iron, bevel=0.02)
-            kit.box("arm", (0.5 * 1, 0.07, 0.07), (x - side * 0.2, y, 3.4), iron)
-            kit.box("lant", (0.28, 0.28, 0.42), (x - side * 0.42, y, 3.15), glass, bevel=0.03)
-            kit.box("cap", (0.36, 0.36, 0.08), (x - side * 0.42, y, 3.4), iron)
-            if lit:
-                out.append(kit.point((x - side * 0.42, y, 3.1), "#FFC98A", 90, 0.15))
-    return out
-
-
-def trees(rng, m, n=24, region=((-40, 40), (0, 110)), avoid=10.0):
-    bark = kit.principled("bark", "#2A2020", 0.9, bump=0.4)
-    leaves = [kit.principled("foliage_a", "#24402E", 0.8, sss=0.15, noise=0.3, noise_scale=4, bump=0.5),
-              kit.principled("foliage_b", "#2F4A36", 0.8, sss=0.15, noise=0.3, noise_scale=4, bump=0.5)]
+def dust(rng, center, spread, n, mat=None):
+    m = mat or kit.emission("dust", "#FFE2B0", 6)
+    dot = kit.uv_sphere("dust0", 0.0018, center, m, 6, 4)
     for i in range(n):
-        x = rng.uniform(*region[0])
-        if abs(x) < avoid:
-            x = math.copysign(avoid + rng.uniform(0, 6), x if x else 1)
-        y = rng.uniform(*region[1])
-        hgt = rng.uniform(5, 9)
-        kit.box("trunk", (0.35, 0.35, hgt * 0.5), (x, y, hgt * 0.25), bark)
-        for c in range(5):
-            r = rng.uniform(1.4, 2.4)
-            s = kit.uv_sphere("crown", r, (x + rng.uniform(-1, 1), y + rng.uniform(-1, 1),
-                                           hgt * 0.55 + rng.uniform(0, hgt * 0.4)), rng.choice(leaves), 14, 8)
-            dm = s.modifiers.new("disp", "DISPLACE")
-            tx = kit.bpy.data.textures.new("lumpy", "CLOUDS")
-            tx.noise_scale = 0.6
-            dm.texture = tx
-            dm.strength = 0.6
+        d = dot.copy()
+        d.location = (center[0] + rng.uniform(-1, 1) * spread[0], center[1] + rng.uniform(-1, 1) * spread[1],
+                      center[2] + rng.uniform(-1, 1) * spread[2])
+        s = rng.uniform(0.5, 1.6)
+        d.scale = (s, s, s)
+        kit.link(d)
 
 
-def lit_words(label, lines, color, loc, cam_loc, size, line_size=None, glow=4.5, gap=None):
-    """The expression as lit letters standing in the scene: the label large in its colour, its words below."""
+def keepsakes(rng, pm):
+    """The things on the table: a ribboned bundle of letters, an open book with a pressed carnation, a cup."""
+    pm_old = kit.paper_mat("paper_old", "#E8D3AE")
+    env = kit.paper_mat("envelope", "#EADCC2", lines=False)
+    for i in range(5):
+        kit.sheet(f"bundle{i}", 0.22, 0.13, (-0.55 + rng.uniform(-0.01, 0.01), 0.62 + rng.uniform(-0.01, 0.01),
+                                              0.004 + i * 0.006), (0, 0, 0.25 + rng.uniform(-0.06, 0.06)),
+                  env if i % 2 else pm_old, curl=0.01, nx=10, ny=8)
+    ribbon = kit.principled("ribbon", "#C94F63", 0.45, sss=0.2)
+    kit.box("ribbon_a", (0.018, 0.16, 0.036), (-0.55, 0.62, 0.016), ribbon, rot=(0, 0, 0.25))
+    kit.box("ribbon_b", (0.25, 0.018, 0.036), (-0.55, 0.62, 0.016), ribbon, rot=(0, 0, 0.25))
+    for s in (-1, 1):
+        kit.sheet("bow", 0.045, 0.03, (-0.55 + s * 0.025, 0.62, 0.04), (0.3, s * 0.5, 0.25), ribbon, curl=0.25,
+                  nx=6, ny=4)
+    # open book: page blocks on a cover
+    cover = kit.principled("cover", "#5E3A4E", 0.6, bump=0.2)
+    kit.box("cover", (0.46, 0.32, 0.006), (-0.12, 0.36, 0.003), cover, rot=(0, 0, -0.12), bevel=0.003)
+    for s in (-1, 1):
+        for k in range(6):
+            kit.sheet(f"page{s}{k}", 0.21, 0.29, (-0.12 + s * 0.112, 0.36, 0.008 + k * 0.0025),
+                      (0, s * 0.06, -0.12), pm, curl=0.03, nx=12, ny=10)
+    # the pressed carnation on the right page, flattened
+    pressed = kit.principled("pressed", "#D9606C", 0.6, sss=0.2)
+    pc = kit.paper_carnation((-0.02, 0.37, 0.026), 0.045, pressed, rng, layers=3, per=9)
+    pc.scale = (1, 1, 0.15)
+    kit.box("pressed_stem", (0.004, 0.11, 0.002), (-0.03, 0.31, 0.025),
+            kit.principled("stem", "#6E8F5A", 0.6), rot=(0, 0, 0.3))
+    # teacup
+    china = kit.principled("china", "#F4EEE6", 0.15, sss=0.1)
+    kit.lathe("cup", [(0.0, 0.0), (0.03, 0.0), (0.035, 0.005), (0.045, 0.05), (0.048, 0.07), (0.044, 0.07),
+                      (0.041, 0.052), (0.031, 0.008), (0.0, 0.008)], (0.32, 0.72, 0), china)
+    kit.lathe("saucer", [(0.0, 0.0), (0.07, 0.003), (0.08, 0.012), (0.075, 0.012), (0.06, 0.006), (0.0, 0.006)],
+              (0.32, 0.72, 0), china)
+
+
+def lit_words(label, lines, color, loc, cam_loc, size, glow=5.0):
     lab_m = kit.glow_glass("w_" + label, color, glow, 1.8)
-    line_m = kit.glow_glass("w_lines_" + label, CREAM, glow * 0.75, 1.6)
-    obs = []
+    line_m = kit.glow_glass("w_lines_" + label, CREAM, glow * 0.8, 1.6)
     t = kit.lit_text(label, loc, size, lab_m, font="jost-latin-500-normal.ttf", extrude=size * 0.06,
                      bevel=size * 0.012, spacing=1.05, name="label")
     kit.face_camera(t, cam_loc)
-    obs.append(t)
-    ls = line_size or size * 0.36
-    gap = gap or size * 0.95
+    ls = size * 0.36
     for i, ln in enumerate(lines):
-        p = (loc[0], loc[1], loc[2] - gap - i * ls * 1.25)
+        p = (loc[0], loc[1], loc[2] - size * 0.95 - i * ls * 1.25)
         o = kit.lit_text(ln, p, ls, line_m, font="cormorant-garamond-latin-500-italic.ttf", extrude=ls * 0.05,
                          bevel=ls * 0.01, name="line")
         kit.face_camera(o, cam_loc)
-        obs.append(o)
-    # the words light the mist and the street around them
-    kit.point((loc[0], loc[1] - 0.5, loc[2] - gap * 0.5), color, 220 * size, size * 1.2)
-    return obs
-
-
-def drift(rng, center, spread, n, glow=0.0):
-    mats = [kit.principled("drift_coral", "#F7686F", 0.4, sss=0.4, emit="#F7686F", emit_strength=glow),
-            kit.principled("drift_rose", "#F4A7B9", 0.4, sss=0.4, emit="#F4A7B9", emit_strength=glow),
-            kit.principled("drift_cream", "#FFF4E4", 0.4, sss=0.4, emit="#FFE2B0", emit_strength=glow),
-            kit.principled("drift_leaf", "#7CC47F", 0.5, sss=0.3, emit="#7CC47F", emit_strength=glow * 0.5)]
-    return kit.scatter_petals(n, center, spread, mats, rng, size=(0.12, 0.22))
+    kit.point((loc[0], loc[1] - 0.05, loc[2] - size * 0.5), color, 8 * size, size * 0.8)
 
 
 # ------------------------------------------------------------------------------------------------ stills
 def still_1(sc):
     rng = random.Random(31)
-    kit.night_sky(sc, top="#0E0E2C", mid="#24224E", horizon="#3A3466", strength=0.55, stars=1.0)
-    kit.sun((0.4, 0.8, -0.5), "#7E86D0", 0.4, 1.0)
-    m = kit.HouseMats()
-    ground()
-    houses, lamps = street(rng, m, first=(-1, 1))
-    fence_and_lamps(rng, lit=False)
-    trees(rng, m, 18, ((-45, 45), (20, 120)), 14)
-    hills(random.Random(5), 0.0)
-    kit.mist_volume("mist", (120, 220, 18), (0, 80, 9), 0.018, (0.78, 0.76, 0.92, 1))
-    lit = [h for h in houses if (h[0], h[1]) == (-1, 1)][0]
-    cam = (1.6, lit[3] - 14.0, 1.7)
-    tgt = (-1.5, lit[3] + 6.0, 2.6)
-    kit.camera(cam, tgt, lens=32, fstop=2.4,
-               focus=(Vector((lit[2] + 2.8, lit[3], 1.6)) - Vector(cam)).length)
+    room(sc, 45)
+    pm = kit.paper_mat("paper")
+    keepsakes(rng, pm)
+    # one letter has unfolded in front of the bundle; its words rise
+    glowp = kit.paper_mat("paper_glow", "#F6E8CE", glow=0.6)
+    kit.sheet("letter_open", 0.21, 0.28, (-0.38, 0.12, 0.006), (0, 0, 0.18), glowp, curl=0.04, fold=(0.68, 0.5))
+    cam = (0.05, -0.75, 0.32)
     lit_words("Apology", ["“I’m sorry.", "It must have been hard on you.”"], "#F6CE46",
-              (1.2, lit[3] + 14.0, 5.4), cam, 1.6)
-    # a few petals already stirring from the lit window box
-    drift(rng, (lit[2] + 3.4, lit[3], 1.8), (1.2, 2.5, 0.8), 14, 0.15)
+              (-0.34, 0.24, 0.27), cam, 0.07)
+    dust(rng, (-0.38, 0.14, 0.12), (0.1, 0.08, 0.1), 60, kit.emission("motes", "#FFE7B8", 10))
+    dust(rng, (0.2, 0.5, 0.35), (0.6, 0.4, 0.3), 140)
+    kit.camera(cam, (-0.3, 0.25, 0.15), lens=50, fstop=2.0,
+               focus=(Vector((-0.38, 0.12, 0.05)) - Vector(cam)).length)
 
 
 def still_2(sc):
     rng = random.Random(32)
-    kit.night_sky(sc, top="#14143A", mid="#2E2A5C", horizon="#F0B49A", strength=0.7, stars=0.9)
-    kit.sun((0.2, 0.9, -0.35), "#C9A0B8", 0.25, 2.0)
-    m = kit.HouseMats()
-    ground()
-    houses, lamps = street(rng, m, lit_all=True, n_pairs=9)
-    for l in lamps:
-        l.data.energy *= 1.6
-    fence_and_lamps(rng, n=9)
-    trees(rng, m, 22, ((-50, 50), (10, 120)), 15)
-    hills(random.Random(6), 1.0)
-    kit.mist_volume("mist", (160, 300, 14), (0, 120, 7), 0.006, (0.95, 0.82, 0.8, 1))
-    cam = (-2.0, -8.0, 11.5)
-    tgt = (1.0, 60.0, 8.0)
-    kit.camera(cam, tgt, lens=28, fstop=4.0, focus=38.0)
+    room(sc, 55)
+    pm = kit.paper_mat("paper")
+    keepsakes(rng, pm)
+    paper_t = [kit.paper_mat(f"fold{i}", c, lines=(i % 2 == 0), glow=0.35)
+               for i, c in enumerate(["#F6E8CE", "#F8D8D8", "#FBE3C4", "#E9F0DA"])]
+    # letters lifting and half folded in the air, paper birds rising through the light
+    for i in range(6):
+        a = rng.uniform(0, 6.28)
+        kit.sheet(f"lift{i}", 0.16, 0.2, (rng.uniform(-0.5, 0.3), rng.uniform(0.1, 0.5), rng.uniform(0.12, 0.3)),
+                  (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), a), rng.choice(paper_t), curl=0.08,
+                  fold=(0.5, rng.uniform(0.6, 1.6)), nx=12, ny=14)
+    for i in range(16):
+        p = (rng.uniform(-0.6, 0.6), rng.uniform(0.0, 0.7), rng.uniform(0.2, 0.75))
+        kit.crane(f"bird{i}", p, (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(0, 6.28)),
+                  rng.uniform(0.035, 0.06), rng.choice(paper_t), flap=rng.uniform(-0.2, 0.8))
+    pcm = [kit.paper_mat(f"pc{i}", c, lines=False) for i, c in enumerate(["#F7686F", "#F4A7B9", "#FFF4E4"])]
+    for i in range(11):
+        kit.paper_carnation((rng.uniform(-0.75, 0.45), rng.uniform(-0.05, 0.55), 0.012),
+                            rng.uniform(0.035, 0.05), rng.choice(pcm), rng,
+                            rot=(rng.uniform(-0.3, 0.3), 0, rng.uniform(0, 6)))
+    for i in range(4):
+        kit.paper_carnation((rng.uniform(-0.4, 0.3), rng.uniform(0.15, 0.5), rng.uniform(0.2, 0.5)),
+                            0.045, rng.choice(pcm), rng, rot=(rng.uniform(0, 1.0), rng.uniform(0, 1.0), 0))
+    cam = (-0.1, -1.05, 0.38)
     lit_words("Gratitude", ["“Thank you. It’s all thanks to you.", "You’ve worked hard.”"],
-              "#F2B25E", (0.0, 62.0, 27.5), cam, 5.2)
-    drift(rng, (0, 26, 7), (9, 22, 5), 380, 0.6)
-
-
-def globe_mats():
-    mat = kit.bpy.data.materials.new("earth")
-    mat.use_nodes = True
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    out = nt.nodes["Material Output"]
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    nz = nt.nodes.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 0.9
-    nz.inputs["Detail"].default_value = 6
-    nz.inputs["Roughness"].default_value = 0.55
-    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
-    land = nt.nodes.new("ShaderNodeMapRange")
-    land.inputs["From Min"].default_value = 0.5
-    land.inputs["From Max"].default_value = 0.53
-    land.clamp = True
-    nt.links.new(nz.outputs["Fac"], land.inputs["Value"])
-    col = nt.nodes.new("ShaderNodeMix")
-    col.data_type = "RGBA"
-    col.inputs["A"].default_value = kit.hex_rgb("#1E2C78")
-    col.inputs["B"].default_value = kit.hex_rgb("#241C2C")
-    nt.links.new(land.outputs["Result"], col.inputs["Factor"])
-    nt.links.new(col.outputs["Result"], b.inputs["Base Color"])
-    rough = nt.nodes.new("ShaderNodeMapRange")
-    rough.inputs["To Min"].default_value = 0.25
-    rough.inputs["To Max"].default_value = 0.85
-    nt.links.new(land.outputs["Result"], rough.inputs["Value"])
-    nt.links.new(rough.outputs["Result"], b.inputs["Roughness"])
-    # warm windows: small bright cells on the land only
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.inputs["Scale"].default_value = 90
-    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
-    dots = nt.nodes.new("ShaderNodeMapRange")
-    dots.inputs["From Min"].default_value = 0.07
-    dots.inputs["From Max"].default_value = 0.0
-    dots.clamp = True
-    nt.links.new(vor.outputs["Distance"], dots.inputs["Value"])
-    nz2 = nt.nodes.new("ShaderNodeTexNoise")
-    nz2.inputs["Scale"].default_value = 5
-    nt.links.new(tc.outputs["Object"], nz2.inputs["Vector"])
-    m1 = nt.nodes.new("ShaderNodeMath")
-    m1.operation = "MULTIPLY"
-    nt.links.new(dots.outputs["Result"], m1.inputs[0])
-    nt.links.new(land.outputs["Result"], m1.inputs[1])
-    m2 = nt.nodes.new("ShaderNodeMath")
-    m2.operation = "MULTIPLY"
-    nt.links.new(m1.outputs["Value"], m2.inputs[0])
-    nt.links.new(nz2.outputs["Fac"], m2.inputs[1])
-    m3 = nt.nodes.new("ShaderNodeMath")
-    m3.operation = "MULTIPLY"
-    m3.inputs[1].default_value = 220.0
-    nt.links.new(m2.outputs["Value"], m3.inputs[0])
-    b.inputs["Emission Color"].default_value = kit.hex_rgb(WINDOW)
-    nt.links.new(m3.outputs["Value"], b.inputs["Emission Strength"])
-    atm = kit.bpy.data.materials.new("atmosphere")
-    atm.use_nodes = True
-    an = atm.node_tree
-    for n in list(an.nodes):
-        an.nodes.remove(n)
-    ao = an.nodes.new("ShaderNodeOutputMaterial")
-    lw = an.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.12
-    pw = an.nodes.new("ShaderNodeMath")
-    pw.operation = "POWER"
-    pw.inputs[1].default_value = 3.0
-    an.links.new(lw.outputs["Facing"], pw.inputs[0])
-    em = an.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = kit.hex_rgb("#F0B49A")
-    mul = an.nodes.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 3.5
-    an.links.new(pw.outputs["Value"], mul.inputs[0])
-    an.links.new(mul.outputs["Value"], em.inputs["Strength"])
-    tr = an.nodes.new("ShaderNodeBsdfTransparent")
-    add = an.nodes.new("ShaderNodeAddShader")
-    an.links.new(em.outputs["Emission"], add.inputs[0])
-    an.links.new(tr.outputs["BSDF"], add.inputs[1])
-    an.links.new(add.outputs["Shader"], ao.inputs["Surface"])
-    return mat, atm
-
-
-def heart_curve(name, scale, loc, mat, depth=0.06, tilt=0.0):
-    cu = kit.bpy.data.curves.new(name, "CURVE")
-    cu.dimensions = "3D"
-    cu.bevel_depth = depth
-    cu.bevel_resolution = 4
-    sp = cu.splines.new("POLY")
-    pts = []
-    for i in range(240):
-        t = 2 * math.pi * i / 240
-        x = 16 * math.sin(t) ** 3
-        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-        y = 0.6 * math.sin(3 * t + tilt)
-        pts.append((x * scale, y * scale, z * scale))
-    sp.points.add(len(pts) - 1)
-    for p, c in zip(sp.points, pts):
-        p.co = (*c, 1)
-    sp.use_cyclic_u = True
-    ob = kit.link(kit.bpy.data.objects.new(name, cu))
-    ob.data.materials.append(mat)
-    ob.location = loc
-    return ob
+              "#F2B25E", (-0.05, 0.45, 0.62), cam, 0.11)
+    dust(rng, (0, 0.35, 0.4), (0.7, 0.4, 0.35), 260)
+    kit.camera(cam, (-0.05, 0.3, 0.33), lens=42, fstop=2.8,
+               focus=(Vector((-0.1, 0.25, 0.3)) - Vector(cam)).length)
 
 
 def still_3(sc):
     rng = random.Random(33)
-    kit.night_sky(sc, top="#0E0E2C", mid="#1C1C48", horizon="#3A3466", strength=0.5, stars=1.2)
-    earth, atm = globe_mats()
-    R = 6.0
-    g = kit.uv_sphere("earth", R, (0, 0, 0), earth, 96, 48)
-    g.rotation_euler = (0.4, 0.2, 1.1)
-    kit.uv_sphere("atmo", R * 1.035, (0, 0, 0), atm, 96, 48)
-    # the heart of light holding the globe: several glowing strands, slightly different, like ribbons
-    for i, (col, sc_, dp, st) in enumerate([(CREAM, 0.62, 0.07, 7.0), ("#FFE2B0", 0.635, 0.035, 5.0),
-                                            ("#F4A7B9", 0.605, 0.03, 4.0), ("#F7686F", 0.65, 0.022, 3.5)]):
-        h = heart_curve(f"heart{i}", sc_, (0, 0.4 - i * 0.25, -1.2), kit.glow_glass(f"heart_m{i}", col, st, 1.5),
-                        dp, tilt=i * 0.9)
-    # the nine expression lights circling
+    room(sc, 30, air=0.08)
+    # a heart folded from a glowing letter, standing on the table
+    heart_p = kit.paper_mat("heart_paper", "#FFF1DC", lines=True, glow=0.35)
+    verts, faces = [], []
+    N = 64
+    for i in range(N):
+        t = 2 * math.pi * i / N
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        verts.append((x * 0.009, 0.0, z * 0.009 + 0.2))
+    verts.append((0, -0.07, 0.17))
+    for i in range(N):
+        faces.append((i, (i + 1) % N, N))
+    hf = kit.mesh_obj("heart_front", verts, faces, heart_p)
+    v2 = [(x, 0.03, z) for (x, y, z) in verts]
+    v2[N] = (0, 0.04, 0.17)
+    hb = kit.mesh_obj("heart_back", v2, [(c, b, a) for (a, b, c) in faces], heart_p)
+    hf.location = hb.location = (0, 0.3, 0.0)
+    kit.point((0, 0.36, 0.2), "#FFD39A", 10, 0.05)
+    # nine paper birds in the nine colours circling the heart
     for k, col in enumerate(NINE):
-        a = 2 * math.pi * k / 9 + 0.3
-        p = (math.cos(a) * 12.5, math.sin(a) * 4.0 + 1.0, math.sin(a) * 3.2 + 0.6)
-        kit.uv_sphere(f"orb{k}", 0.38, p, kit.emission(f"orb_m{k}", col, 12.0), 24, 12)
-        kit.point(p, col, 160, 0.4)
-        # a short trail of light behind each orb
-        for j in range(1, 14):
-            b = a - j * 0.028
-            q = (math.cos(b) * 12.5, math.sin(b) * 4.0 + 1.0, math.sin(b) * 3.2 + 0.6)
-            kit.uv_sphere(f"trail{k}_{j}", 0.38 * (1 - j / 15), q,
-                          kit.emission(f"trail_m{k}_{j}", col, 9.0 * (1 - j / 14)), 10, 6)
-    # carnations at the foot of the heart and petals in the air
-    fl = [kit.principled("carn_c", "#F7686F", 0.45, sss=0.35), kit.principled("carn_r", "#F4A7B9", 0.45, sss=0.35),
-          kit.principled("carn_w", "#FFF4E4", 0.45, sss=0.35)]
-    for i in range(11):
-        a = -math.pi / 2 + (i - 5) * 0.17
-        kit.carnation((math.cos(a) * 1.2, -3.6 + rng.uniform(-0.3, 0.3), -9.0 + abs(i - 5) * 0.32),
-                      rng.uniform(2.0, 2.6), fl, rng)
-    drift(rng, (0, -2, 0), (16, 6, 9), 260, 0.8)
-    kit.point((0, -10, 4), "#FFE2B0", 2500, 3)
-    kit.area((-14, -12, 10), (0, 0, 0), "#C9B7F0", 1800, 10)
-    kit.mist_volume("haze", (80, 60, 50), (0, 10, 0), 0.006, (0.85, 0.8, 0.95, 1))
-    kit.camera((0.0, -46.0, 1.0), (0, 0, -1.6), lens=50, fstop=5.6, focus=44.0)
+        a = 2 * math.pi * k / 9 + 0.4
+        p = (math.cos(a) * 0.36, 0.3 + math.sin(a) * 0.16, 0.2 + math.sin(a * 2) * 0.09 + 0.05)
+        m = kit.principled(f"bird_m{k}", col, 0.7, sss=0.3, emit=col, emit_strength=1.6)
+        kit.crane(f"nine{k}", p, (0.1, 0.0, a + math.pi), 0.05, m, flap=0.5)
+        kit.point(p, col, 0.6, 0.02)
+    pcm = [kit.paper_mat(f"pc{i}", c, lines=False) for i, c in enumerate(["#F7686F", "#F4A7B9", "#FFF4E4"])]
+    for i in range(22):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.09, 0.3)
+        kit.paper_carnation((math.cos(a) * r, 0.3 + math.sin(a) * r * 0.6, 0.012), rng.uniform(0.03, 0.05),
+                            rng.choice(pcm), rng, rot=(rng.uniform(-0.3, 0.3), 0, rng.uniform(0, 6)))
+    pm = kit.paper_mat("paper")
+    for i in range(7):
+        kit.sheet(f"fan{i}", 0.21, 0.28, (math.cos(i * 0.5) * 0.25 - 0.1, 0.18 + math.sin(i) * 0.05,
+                                          0.003 + i * 0.001), (0, 0, -0.9 + i * 0.3), pm, curl=0.02, nx=10, ny=12)
+    dust(rng, (0, 0.42, 0.3), (0.5, 0.15, 0.25), 160, kit.emission("motes3", "#FFE7B8", 9))
+    cam = (0.12, -0.72, 0.26)
+    kit.camera(cam, (0.0, 0.3, 0.19), lens=50, fstop=2.4, focus=(Vector((0, 0.3, 0.2)) - Vector(cam)).length)
 
 
 def main():
     a = args()
     sc = kit.reset()
     kit.render_setup(sc, int(1920 * a.scale), int(1080 * a.scale), a.samples)
+    sc.cycles.volume_step_rate = 1.0
     {1: still_1, 2: still_2, 3: still_3}[a.still](sc)
     sc.render.filepath = str(Path(a.out).resolve())
     bpy.ops.render.render(write_still=True)
