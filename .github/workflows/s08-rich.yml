@@ -138,7 +138,7 @@ jobs:
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS )); M=$(( (A + B) / 2 ))
           mkdir -p out sub work/s08_bookends
           # the bookends layer (title card, corner logo, Earth-to-emblem ending, end card) only for parts that need it
-          NEED=$(python3 -c "import json;p=json.load(open('tools/style_tests/s08/hill/bookends_plan.json'));w=[(p['title'][0],p['title'][3])]+[tuple(x) for x in p['corner']]+[(p['ending']['world']-0.5,225.0)];a,b=$A/60,$B/60;print(int(any(x<b and y>a for x,y in w)))")
+          NEED=$(python3 -c "import json;p=json.load(open('tools/style_tests/s08/hill/bookends_plan.json'));w=[(p['title'][0],p['title'][3]+1.0)]+[(x[0],x[1]+2.0) for x in p['corner']]+[(p['ending']['world']-0.5,225.0)];a,b=$A/60,$B/60;print(int(any(x<b and y>a for x,y in w)))")
           BA=""; BB=""
           if [[ "$NEED" == 1 ]]; then
             python3 -c "import numpy as np,soundfile as sf;sf.write('work/s08_bookends/audio.wav',np.zeros(22050*226,np.float32),22050)"
