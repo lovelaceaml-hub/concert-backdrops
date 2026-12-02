@@ -1,6 +1,6 @@
 """One part of the Song 4 3D film: the Blender picture with the shared bookends, encoded as one mp4 part.
 
-The picture is scenes/blender/s04_bridge3d.py (Blender Cycles). The shared bookends come from the p3d engine
+The picture is scenes/blender/s04_lake3d.py (Blender Cycles). The shared bookends come from the p3d engine
 (engine/songs/s04_bridge.py with S04_LAYER): the title card and corner logos rendered on black and added over the
 3D picture (screen blend), and the shared ending (Earth to emblem, pastel end card), into which the 3D dawn
 dissolves on the last "one in your love". Frames A..B-1 of the film at --fps.
@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # the bookend windows of engine/songs/s04_bridge.py (BOOK): the title card, the corner logo windows, the ending
 TITLE = (0.0, 15.6)
 CORNERS = [(16.5, 25.5), (104.0, 113.0), (118.5, 126.5), (166.0, 175.0)]
-E0, E1 = 206.82, 209.8                    # the second "one in your love": the 3D dawn dissolves into the ending
+E0, E1 = 206.82, 209.8                    # the second "one in your love": the 3D dawn lake dissolves into the ending
 
 
 def ss(a, b, x):
@@ -70,7 +70,7 @@ def main():
     env = dict(os.environ, OUT_FPS=str(fps), OUT_RES="1080p")
 
     if A < bl_end:
-        subprocess.run([a.blender, "-b", "-P", os.path.join(ROOT, "scenes/blender/s04_bridge3d.py"), "--",
+        subprocess.run([a.blender, "-b", "-P", os.path.join(ROOT, "scenes/blender/s04_lake3d.py"), "--",
                         "--frames", str(A), str(bl_end - 1), "--fps", str(fps), "--out", os.path.join(work, "bl"),
                         "--samples", str(a.samples), "--res", a.res], check=True)
     ov = os.path.join(work, "overlay.mp4")

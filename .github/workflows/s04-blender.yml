@@ -1,6 +1,6 @@
 name: Song 4 Blender 3D
 
-# Song 4 "The Bridge of Kind Words" in real 3D (scenes/blender/s04_bridge3d.py, Blender Cycles on CPU).
+# Song 4 "Rain on the Still Lake" in real 3D (scenes/blender/s04_lake3d.py, Blender Cycles on CPU).
 # Anthony (2026-12-02): real 3D in Blender; 3 stills first at 1920x1080 in the cloud, then the 1080p60 film.
 # Started by a push to a working branch that changes tools/style_tests/s04_blender.json:
 #   {"mode": "stills", "times": [31, 63.5, 186.5], "samples": 128, "rev": 1}
@@ -18,7 +18,7 @@ permissions:
 env:
   AUDIO_ID: 1zdEjaTvRAA-Xvx5TxAKZRd-cxgCId-Fr
   AUDIO_SHA: a1fa529d6f6dd5f477a429f7c8587c017ed94efebabe669fa8e05e1dd32e7220
-  FOLDER: "Videos/04 I'm Sorry, Please Forgive Me/Full song/Preview - The Bridge of Kind Words 3D"
+  FOLDER: "Videos/04 I'm Sorry, Please Forgive Me/Full song/Preview - Rain on the Still Lake 3D"
   FRAMES: 14070
   FPS: 60
   LIBGL_ALWAYS_SOFTWARE: "1"
@@ -95,7 +95,7 @@ jobs:
           B=$(ls -d .tools/blender-*-linux-x64)/blender
           mkdir -p out
           nproc
-          time "$B" -b -P scenes/blender/s04_bridge3d.py -- --t ${{ matrix.t }} --out "out/s04-t{t}.png" \
+          time "$B" -b -P scenes/blender/s04_lake3d.py -- --t ${{ matrix.t }} --out "out/s04-t{t}.png" \
             --samples ${{ needs.plan.outputs.samples }} --res 1920x1080 2>&1 | grep -vE "^Fra:|EGL Error|Deprecation|use_nodes" | tail -40
           ls -la out
       - uses: actions/upload-artifact@v4
@@ -210,7 +210,7 @@ jobs:
           [[ "$(wc -l < list.txt)" == "${{ needs.plan.outputs.parts }}" ]] || { echo "parts missing"; exit 1; }
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
           total=$(python3 -c "print($FRAMES/$FPS)")
-          NAME="04 I'm Sorry, Please Forgive Me - Preview - The Bridge of Kind Words 3D - 1080p 60fps"
+          NAME="04 I'm Sorry, Please Forgive Me - Preview - Rain on the Still Lake 3D - 1080p 60fps"
           ffmpeg -v error -y -i silent.mp4 -i s04.mp3 -map 0:v -map 1:a -c:v copy \
             -af "apad" -t "$total" -c:a aac -b:a 320k -ar 48000 -movflags +faststart "film/$NAME.mp4"
           python3 tools/style_tests/s04_full_check.py "film/$NAME.mp4" s04.mp3 list.txt --frames "$FRAMES" --fps "$FPS" --res 1080p --out film/check.json
