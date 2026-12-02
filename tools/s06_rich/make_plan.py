@@ -12,8 +12,11 @@ import numpy as np
 SONG_LEN = 134.847
 
 
-def key_of(wav):
-    import librosa
+def key_of(wav, old=None):
+    try:
+        import librosa
+    except ImportError:                      # no audio library here: keep the key from the earlier plan
+        return json.load(open(old))["song"]["key"]
     y, sr = librosa.load(wav, sr=22050, mono=True)
     chroma = librosa.feature.chroma_cqt(y=y, sr=sr).mean(axis=1)
     major = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
@@ -59,8 +62,8 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("words", "Kind words", 26.68, 35.86, 1,
      "Love one another.",
      "Verse continues, warm and steady.",
-     "Kind words pass between windows in speech bubbles in many languages (Thank you, Korean, Spanish, Japanese), "
-     "petals and leaves in the air.", "", "A slow glide up over the roofs."),
+     "Kind words rise from the windows as lit 3D letters in many languages (Thank you, Korean, Spanish, Japanese, "
+     "French), petals and leaves in the air.", "", "A slow glide up over the roofs."),
     ("lanes", "The lanes", 35.86, 44.7, 1,
      "Mother's word reaches a world that needs light.",
      "The verse lifts a little.",
@@ -69,8 +72,8 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("concession", "Concession at the bridge", 44.7, 53.16, 2,
      "The world grows bright; building into the refrain.",
      "Build into the first refrain.",
-     "Two streams of morning light meet at a narrow stone bridge; one waits and the other goes first. 'Please, after "
-     "you.' fills the picture in Concession blue, echoed in Spanish and Korean bubbles.", "Concession",
+     "Two streams of morning light meet at a narrow stone bridge; the coral one waits and the blue one goes first. "
+     "'Please, after you.' stands in lit letters above the bridge in Concession blue.", "Concession",
      "A slow sideways drift at the bridge."),
     ("refrain1", "Refrain 1", 53.16, 69.3, 3,
      "We are God's children, shining for everyone.",
@@ -80,7 +83,7 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("interlude", "Interlude", 69.3, 80.6, 0,
      "Instrumental break.",
      "Softer; a breath between verses.",
-     "A gentle breeze of petals over the village; the corner logo shows.", "", "A slow drift toward the blossom tree."),
+     "A gentle breeze of petals over the village.", "", "A slow drift toward the blossom tree."),
     ("consideration", "Consideration at the blossom tree", 80.6, 88.7, 1,
      "Verse 2: giving yourself again.",
      "Verse 2 begins quietly.",
@@ -90,9 +93,9 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("respect", "Respect in the orchard", 88.7, 97.72, 1,
      "Forgiving one another.",
      "The quietest, most tender part of verse 2.",
-     "In the orchard meadow the kind words from every lane stop talking over each other and form a ring; one voice "
-     "at a time glows while the others turn toward it. 'I'd love to hear more about your thoughts.' in Respect's "
-     "colour.", "Respect", "A slow orbit of the orchard meadow."),
+     "In the orchard meadow greetings in many languages stand in a ring of lit letters; on each beat one glows while "
+     "the others turn toward it. 'I'd love to hear more about your thoughts.' in Respect's colour above the ring.",
+     "Respect", "A slow orbit inside the orchard meadow."),
     ("valley", "The valley", 97.72, 104.88, 2,
      "Mother's word brings life to dry places.",
      "The verse builds again.",
@@ -106,13 +109,14 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("refrain2", "Refrain 2", 115.32, 127.02, 3,
      "We are God's children, carrying this love to the world.",
      "Final refrain, the fullest part of the song.",
-     "Light and petals rise from every home in a slow spiral; kind words in more languages (Cheer up, Merci, Danke, "
-     "Korean, Obrigado).", "", "High, turning with the rising spiral."),
+     "Light rises from every home in a slow spiral toward the sky; kind words in more languages (Cheer up, Merci, "
+     "Danke, Korean, Obrigado, Thank you).", "", "High, turning with the rising spiral."),
     ("ending", "Ending", 127.02, SONG_LEN, 2,
      "The last line and the last note.",
      "The peak at 2:07, then the music resolves.",
-     "The shared ending: the light gathers into the Earth, it becomes the globe in the emblem's heart, and the "
-     "pastel end card settles as the last note ends.", "", "Slow and level while the emblem forms."),
+     "The gathered light forms the Earth in the sky and the emblem's two hearts close around it in 3D; at 2:12 it "
+     "cross-fades into the shared ending and the pastel end card settles as the last note ends.", "",
+     "A slow rise to the emblem in the sky."),
     ("hold", "Calm hold", SONG_LEN, SONG_LEN + 15.0, 0,
      "Silence after the song.",
      "No music (15 s).",
@@ -129,7 +133,12 @@ def main(wav, words, out):
     lv = np.interp(ts, t, loud)
     plan = dict(
         song=dict(num=6, title="Heavenly Mother Tells Us to Be Grains", duration=SONG_LEN,
-                  bpm=round(float(m["tempo_bpm"]), 1), key=key_of(wav)),
+                  bpm=round(float(m["tempo_bpm"]), 1), key=key_of(wav, out)),
+        build=("Real 3D in Blender (Cycles): modelled cottages, carnations, blossom trees and a stone bridge, real "
+               "sunlight and materials, depth of field, drifting petals and light, a camera always moving through one "
+               "continuous village; rendered 1080p60 in the cloud. Shared title card and ending from Song 1's module."),
+        stills=["project-docs/concert-bible/songs/s06/still-1.jpg", "project-docs/concert-bible/songs/s06/still-2.jpg",
+                "project-docs/concert-bible/songs/s06/still-3.jpg"],
         idea=("On a warm morning a mother's love begins in one small home and, like a grain that gives itself away, "
               "spreads door to door to the whole village, the valley and the world: wherever it reaches, carnations "
               "bloom, windows warm, kind words pass between homes in many languages, and peace settles."),
@@ -151,7 +160,8 @@ def main(wav, words, out):
         direction=[
             "Reflects the Mother's Love and Peace campaign: love spreading from one home to the world.",
             "Warm cream morning, carnations, blossoms and leaves, kind words in many languages.",
-            "Concession, Consideration and Respect appear where the story calls for them, large and in their colours.",
+            "Concession, Consideration and Respect appear where the story calls for them as lit letters inside the 3D "
+            "scene, in their colours.",
             "No people; the camera always moves; the music as a whole drives the picture.",
             "Shared title card, corner logo, Earth-to-emblem ending and pastel end card.",
         ],

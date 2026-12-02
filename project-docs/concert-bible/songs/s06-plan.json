@@ -6,6 +6,12 @@
   "bpm": 107.1,
   "key": "Eb major"
  },
+ "build": "Real 3D in Blender (Cycles): modelled cottages, carnations, blossom trees and a stone bridge, real sunlight and materials, depth of field, drifting petals and light, a camera always moving through one continuous village; rendered 1080p60 in the cloud. Shared title card and ending from Song 1's module.",
+ "stills": [
+  "project-docs/concert-bible/songs/s06/still-1.jpg",
+  "project-docs/concert-bible/songs/s06/still-2.jpg",
+  "project-docs/concert-bible/songs/s06/still-3.jpg"
+ ],
  "idea": "On a warm morning a mother's love begins in one small home and, like a grain that gives itself away, spreads door to door to the whole village, the valley and the world: wherever it reaches, carnations bloom, windows warm, kind words pass between homes in many languages, and peace settles.",
  "sections": [
   {
@@ -52,7 +58,7 @@
    "level": 1,
    "summary": "Love one another.",
    "music": "Verse continues, warm and steady.",
-   "picture": "Kind words pass between windows in speech bubbles in many languages (Thank you, Korean, Spanish, Japanese), petals and leaves in the air.",
+   "picture": "Kind words rise from the windows as lit 3D letters in many languages (Thank you, Korean, Spanish, Japanese, French), petals and leaves in the air.",
    "expression": "",
    "camera": "A slow glide up over the roofs."
   },
@@ -76,7 +82,7 @@
    "level": 2,
    "summary": "The world grows bright; building into the refrain.",
    "music": "Build into the first refrain.",
-   "picture": "Two streams of morning light meet at a narrow stone bridge; one waits and the other goes first. 'Please, after you.' fills the picture in Concession blue, echoed in Spanish and Korean bubbles.",
+   "picture": "Two streams of morning light meet at a narrow stone bridge; the coral one waits and the blue one goes first. 'Please, after you.' stands in lit letters above the bridge in Concession blue.",
    "expression": "Concession",
    "camera": "A slow sideways drift at the bridge."
   },
@@ -100,7 +106,7 @@
    "level": 0,
    "summary": "Instrumental break.",
    "music": "Softer; a breath between verses.",
-   "picture": "A gentle breeze of petals over the village; the corner logo shows.",
+   "picture": "A gentle breeze of petals over the village.",
    "expression": "",
    "camera": "A slow drift toward the blossom tree."
   },
@@ -124,9 +130,9 @@
    "level": 1,
    "summary": "Forgiving one another.",
    "music": "The quietest, most tender part of verse 2.",
-   "picture": "In the orchard meadow the kind words from every lane stop talking over each other and form a ring; one voice at a time glows while the others turn toward it. 'I'd love to hear more about your thoughts.' in Respect's colour.",
+   "picture": "In the orchard meadow greetings in many languages stand in a ring of lit letters; on each beat one glows while the others turn toward it. 'I'd love to hear more about your thoughts.' in Respect's colour above the ring.",
    "expression": "Respect",
-   "camera": "A slow orbit of the orchard meadow."
+   "camera": "A slow orbit inside the orchard meadow."
   },
   {
    "id": "valley",
@@ -160,7 +166,7 @@
    "level": 3,
    "summary": "We are God's children, carrying this love to the world.",
    "music": "Final refrain, the fullest part of the song.",
-   "picture": "Light and petals rise from every home in a slow spiral; kind words in more languages (Cheer up, Merci, Danke, Korean, Obrigado).",
+   "picture": "Light rises from every home in a slow spiral toward the sky; kind words in more languages (Cheer up, Merci, Danke, Korean, Obrigado, Thank you).",
    "expression": "",
    "camera": "High, turning with the rising spiral."
   },
@@ -172,9 +178,9 @@
    "level": 2,
    "summary": "The last line and the last note.",
    "music": "The peak at 2:07, then the music resolves.",
-   "picture": "The shared ending: the light gathers into the Earth, it becomes the globe in the emblem's heart, and the pastel end card settles as the last note ends.",
+   "picture": "The gathered light forms the Earth in the sky and the emblem's two hearts close around it in 3D; at 2:12 it cross-fades into the shared ending and the pastel end card settles as the last note ends.",
    "expression": "",
-   "camera": "Slow and level while the emblem forms."
+   "camera": "A slow rise to the emblem in the sky."
   },
   {
    "id": "hold",
@@ -1421,7 +1427,7 @@
  "direction": [
   "Reflects the Mother's Love and Peace campaign: love spreading from one home to the world.",
   "Warm cream morning, carnations, blossoms and leaves, kind words in many languages.",
-  "Concession, Consideration and Respect appear where the story calls for them, large and in their colours.",
+  "Concession, Consideration and Respect appear where the story calls for them as lit letters inside the 3D scene, in their colours.",
   "No people; the camera always moves; the music as a whole drives the picture.",
   "Shared title card, corner logo, Earth-to-emblem ending and pastel end card."
  ],
