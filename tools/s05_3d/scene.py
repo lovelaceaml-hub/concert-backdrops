@@ -820,7 +820,7 @@ def ray_mat():
     nt.links.new(a2.outputs[0], k.inputs[0])
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = hexrgb("#FFE2B8")
-    em.inputs["Strength"].default_value = 1.6
+    em.inputs["Strength"].default_value = 2.2
     M["ray_em"] = em
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     add = nt.nodes.new("ShaderNodeAddShader")
@@ -837,19 +837,19 @@ def ray_mat():
     return m
 
 
-def sun_rays(sun_el, sun_az, n=14, length=2600.0, seed=3):
+def sun_rays(sun_el, sun_az, n=16, length=6200.0, seed=3):
     """Soft shafts of sunlight fanning out from behind the cloud towers toward the viewer (an empty at the sun's
     place holds them; the film turns it to sweep the rays through the clouds)."""
     rng = np.random.default_rng(seed)
     hub = bpy.data.objects.new("ray hub", None)
     link(hub)
     el, az = math.radians(max(sun_el, -1.0)), math.radians(sun_az)
-    d = 1900.0
-    hub.location = (d * math.cos(el) * math.sin(az), d * math.cos(el) * math.cos(az), 60 + d * math.sin(el))
+    d = 5200.0
+    hub.location = (d * math.cos(el) * math.sin(az), d * math.cos(el) * math.cos(az), 150 + d * math.sin(el))
     m = ray_mat()
     for i in range(n):
-        w = rng.uniform(40, 140)
-        V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w * 3.0, -length, 0), (-w * 3.0, -length, 0)]
+        w = rng.uniform(60, 220)
+        V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w * 4.0, -length, 0), (-w * 4.0, -length, 0)]
         o = mesh_obj(f"ray {i}", V, [(0, 1, 2, 3)], m, smooth=False)
         uv = o.data.uv_layers.new()
         for li, lp in enumerate(o.data.loops):
@@ -1015,29 +1015,35 @@ def face_cards(cam_pos):
         o.rotation_euler = d.to_track_quat("-Y", "Z").to_euler()
 
 
-def cloud_sky(seed=5, n_sea=420, path_x=(-300, 300), path_y=(-900, 1400), path_z=110.0):
+def cloud_sky(seed=5, n_sea=1500, path_x=(-300, 300), path_y=(-1400, 1400), path_z=105.0):
     """The sea of clouds as hundreds of rendered volumetric clouds, with great towers far off where the sun
     rises, and a deep cloud floor beneath (no gaps through to nothing)."""
     rng = np.random.default_rng(seed)
     mats = [sprite_mat(i) for i in range(8)]
     k = 0
     while k < n_sea:
-        x, y = rng.uniform(-3200, 3200), rng.uniform(-1500, 5200)
-        w = rng.uniform(180, 520) * (1 + y / 6000)
-        z = rng.uniform(-40, 25)
+        y = -1700 + 7500 * rng.random() ** 1.35          # denser near the camera
+        x = rng.uniform(-3600, 3600) * (0.6 + 0.4 * (y + 1700) / 7500)
+        w = rng.uniform(260, 820) * (1 + max(y, 0) / 3500)
+        z = rng.uniform(-60, 0) + 0.12 * w
         near_path = path_x[0] - 150 < x < path_x[1] + 150 and path_y[0] - 200 < y < path_y[1] + 200
         if near_path and z + w * 0.375 > path_z - 45:
             z = path_z - 45 - w * 0.375                  # keep the camera's flight path clear
         card(f"cloud {k}", mats[k % 8], w, (x, y, z))
         k += 1
-    for j in range(16):                                    # the great towers on the horizon
-        x = rng.uniform(-3600, 3600)
-        y = rng.uniform(3600, 6200)
-        w = rng.uniform(900, 1700)
-        card(f"tower {j}", mats[(j * 3) % 8], w, (x, y, -60 + w * 0.32))
+    for j in range(700):                                   # a low, dense layer so no gap shows the floor
+        y = rng.uniform(-1800, 3200)
+        x = rng.uniform(-2600, 2600)
+        w = rng.uniform(240, 560)
+        card(f"low {j}", mats[(j * 5) % 8], w, (x, y, rng.uniform(-75, -45) + 0.1 * w))
+    for j in range(22):                                    # the great towers on the horizon
+        x = rng.uniform(-5200, 5200)
+        y = rng.uniform(6000, 9000)
+        w = rng.uniform(1800, 3600)
+        card(f"tower {j}", mats[(j * 3) % 8], w, (x, y, -80 + w * 0.3))
     floor = mesh_obj("cloud floor", [(-9000, -4000, -70), (9000, -4000, -70), (9000, 9000, -70), (-9000, 9000, -70)],
                      [(0, 1, 2, 3)], None, smooth=False)
-    fm = mat("cloud floor", "#D8C8D8", rough=1.0, emit="#E8D2D8", strength=0.4)
+    fm = mat("cloud floor", "#C8BCCC", rough=1.0, emit="#D8C8D2", strength=0.6)
     floor.data.materials.append(fm)
     M["floor"] = fm
 
@@ -1050,7 +1056,7 @@ def set_sky_light(day, bright, fog_hex):
     if "floor" in M:
         bs = M["floor"].node_tree.nodes["Principled BSDF"]
         bs.inputs["Emission Color"].default_value = hexrgb(fog_hex)
-        bs.inputs["Emission Strength"].default_value = 0.35 * bright
+        bs.inputs["Emission Strength"].default_value = 0.75 * bright
 
 
 def cloud_world(sun_el, sun_az=10.0, sky_strength=0.6, warm=0.4, sun_energy=4.0, day=0.0, bright=1.0,
@@ -1085,7 +1091,7 @@ def shot1():
 def shot2():
     """The biggest moment (about 1:47): the sun is up behind the towers and its rays sweep through the clouds;
     petals of light fall like a soft rain of blessing; COMPLIMENT stands lit in the sky."""
-    cloud_world(sun_el=6.0, sun_az=12, sky_strength=0.55, warm=0.45, sun_energy=5.0, day=0.75, bright=1.05,
+    cloud_world(sun_el=6.0, sun_az=12, sky_strength=0.55, warm=0.45, sun_energy=5.0, day=0.75, bright=1.3,
                 fog="#F2DCCC")
     _petal_mats_for_time(0.5)
     cam = (40, -760, 120)
@@ -1106,7 +1112,7 @@ def shot2():
 def shot3():
     """Just before the ending (about 2:28): high above the sea of clouds in full morning; the petals rise and
     gather into the Earth, the nine expression lights circling it."""
-    cloud_world(sun_el=14.0, sun_az=12, sky_strength=0.6, warm=0.4, sun_energy=5.0, day=1.0, bright=1.1,
+    cloud_world(sun_el=14.0, sun_az=12, sky_strength=0.6, warm=0.4, sun_energy=5.0, day=1.0, bright=1.35,
                 fog="#F4E4D8")
     _petal_mats_for_time(0.6)
     c = (0, 0, 520)
@@ -1146,7 +1152,7 @@ def main():
     sc.cycles.volume_step_rate = 4.0
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
-    sc.cycles.transparent_max_bounces = 64
+    sc.cycles.transparent_max_bounces = 256
     w, h = (int(v) for v in a.res.split("x"))
     sc.render.resolution_x, sc.render.resolution_y = w, h
     sc.view_settings.view_transform = "AgX"

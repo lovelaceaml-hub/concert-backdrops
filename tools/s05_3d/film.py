@@ -138,12 +138,12 @@ def update(t):
     fogc = mixhex("#C9A6B8", "#F4E2D6", day)
     for d_, b_, f_ in M.get("_cards", []):
         d_.outputs[0].default_value = day
-        b_.outputs[0].default_value = lerp(0.72, 1.08, ss(0.1, 0.9, s)) * (1 + 0.05 * loud)
+        b_.outputs[0].default_value = lerp(0.75, 1.32, ss(0.1, 0.9, s)) * (1 + 0.05 * loud)
         f_.outputs[0].default_value = fogc
     if "floor" in M:
         bs = M["floor"].node_tree.nodes["Principled BSDF"]
         bs.inputs["Emission Color"].default_value = fogc
-        bs.inputs["Emission Strength"].default_value = lerp(0.25, 0.4, s)
+        bs.inputs["Emission Strength"].default_value = lerp(0.5, 0.85, s)
     # ---- the rays: they break through as the sun reaches the horizon and sweep slowly through the clouds,
     # brightening on the downbeats; a great fan at the climax
     rk = 0.25 * ss(T["pray1"], T["face1"], t) + 0.55 * ss(T["face1"] - 0.1, T["face1"] + 1.5, t)
@@ -241,7 +241,7 @@ def main():
     sc.cycles.volume_step_rate = 8.0
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
-    sc.cycles.transparent_max_bounces = 64
+    sc.cycles.transparent_max_bounces = 256
     sc.cycles.seed = 5
     sc.render.use_persistent_data = True
     w, h = (int(v) for v in a.res.split("x"))
