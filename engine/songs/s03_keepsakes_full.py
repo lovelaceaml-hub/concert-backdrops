@@ -179,6 +179,7 @@ def _hero(symbol, t_start, t_arrive, start, t_leave=None, end=None, **kw):
             p = p + (p2 - p1) * float(_ss(t_leave, t_leave + 6.0, t))
         return p
     kw.setdefault("seed", sum(map(ord, symbol)) % 97)
+    kw.setdefault("t_out", TOTAL + 5.0)            # stays (fading by its own dissolve) unless told otherwise
     return card(symbol, path, 2.3, t_in=t_start - 0.5, fade=2.0, **kw), path
 
 
@@ -251,11 +252,11 @@ PIECES = [
                               size=(0.16, 0.30), colors=[ROSE, GOLD], t0=0.0, t1=TOTAL + 5.0, fade=3.0)),
 ]
 # the nine practices draw themselves in light round the middle, one on each downbeat pair of the repeat
-SYMBOLS = []
+PRACTICE_FX = []   # (not SYMBOLS: that name is the 2D engine's own song key)
 for _k, _name in enumerate(NINE):
     _t0 = T["nine"] + 3.1 * _k
     _x, _y = _ring[_k]
-    SYMBOLS.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.6,
+    PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.6,
                              camera=CAMERA, t0=_t0, dur=1.6, hold=2.4, out=1.4, intensity=0.55))
 # the climax: the campaign emblem builds out of light and is painted in its exact colours, held through the
 # grand pause, then rises away as the closing begins
@@ -271,7 +272,7 @@ def _setup(scene):
         scene.add(name, s, reflect=False)
     for i, c in enumerate(CARDS):
         scene.add("keepsake %d" % i, PW.KeepClear(c, WORDS), reflect=False)
-    for i, s in enumerate(SYMBOLS):
+    for i, s in enumerate(PRACTICE_FX):
         scene.add("practice %d" % i, s, reflect=False)
     scene.add("emblem", LOGO, reflect=False)
     WORDS.check(CAMERA, need_all=False, calm=0.335)
