@@ -602,7 +602,7 @@ def _words(scene, camera):
     con = dict(t_in=T_CON - 0.6, t_read0=T_CON + 1.4, t_read1=T_CON + 5.6, t_out=T_CON + 7.0)
     inc = dict(t_in=T_INC + 0.6, t_read0=T_INC + 2.4, t_read1=T_INC + 7.4, t_out=SEC["living"] - 0.2)
     scene.add("word concession", Word(expr="Concession", pos=tuple(GAP + [0.0, 1.05, -0.9]), width=2.8, bright=1.5, halo=1.4, tint=0.6, reflect=False,
-                                      face="camera", camera=camera, arrive="flock", leave="wind", pill=True, **con))
+                                      face="camera", camera=camera, arrive="reveal", leave="wind", pill=True, **con))
     scene.add("word inclusiveness", Word(expr="Inclusiveness", pos=tuple(BOULDER + [0.0, 1.15, -0.9]), width=3.0, bright=1.5, halo=1.4, tint=0.6, reflect=False,
                                          face="camera", camera=camera, arrive="gather", leave="rise", pill=True,
                                          water=0.0, **inc))
