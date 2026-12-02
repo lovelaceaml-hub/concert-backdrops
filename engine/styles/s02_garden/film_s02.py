@@ -172,6 +172,8 @@ def main():
     ap.add_argument("--out", default="work/s02_frames")
     ap.add_argument("--res", default="1080p")
     ap.add_argument("--samples", type=int, default=8)
+    ap.add_argument("--odd", action="store_true",
+                    help="render the in-between 60 fps frames (t = (f + 0.5) / 30) as h%%05d.png, for a true-60 rejoin")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     F = Film()
@@ -186,11 +188,11 @@ def main():
     sc.render.image_settings.file_format = "PNG"
     f0, f1 = a.frames
     for f in range(f0, min(f1, TL.NRFRAMES - 1) + 1):
-        path = os.path.join(a.out, "f%05d.png" % f)
+        path = os.path.join(a.out, ("h%05d.png" if a.odd else "f%05d.png") % f)
         if os.path.exists(path):
             continue
         t0 = time.time()
-        F.update(f / TL.RFPS)
+        F.update((f + (0.5 if a.odd else 0.0)) / TL.RFPS)
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
         print("FRAME", f, round(time.time() - t0, 1), flush=True)
