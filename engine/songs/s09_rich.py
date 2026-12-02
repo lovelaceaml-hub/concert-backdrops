@@ -243,9 +243,25 @@ def _view(p, cam=(0.0, 14.0)):
 
 def _cast():
     C = {}
-    C["greeting"] = acting.perform("Greeting", GREET_T, GREET_T + 8.0, at=P_GREET, view=_view(P_GREET, (-0.8, 12.5)),
-                                   variant="turn", style=dict(points=60000), style_a=dict(WARM, shape="woman"),
-                                   style_b=dict(COOL, shape="woman"), pre=2.0, post=8.0, seed=2.0)
+    # Greeting, staged without contact (a hand-on-shoulder turn makes each pose depend on the other's at every
+    # simulation step, far too slow to render): she notices a woman standing alone looking out over the water,
+    # comes near and greets her with a warm wave, leaning in; the other turns, lays a hand on her heart and nods
+    va = _view(P_GREET, (-0.8, 12.5))
+    st = acting._Stage(P_GREET, va)
+    show = (GREET_T - 2.5, GREET_T + 16.0)
+    C["greeting"] = [
+        Body("woman", at=[(show[0], st.place(1.6, -0.3)), (GREET_T - 0.3, st.place(0.45, 0.0))],
+             facing=st.face(-1.0, 25.0), motion=[(show[0], "walk"), (GREET_T - 0.4, "stand", dict(blend=0.6))],
+             gesture=[(GREET_T, GREET_T + 8.5, "wave", dict(side="R")),
+                      (GREET_T + 0.2, GREET_T + 9.0, "lean_in", dict(amount=0.6)),
+                      (GREET_T + 3.0, GREET_T + 9.0, "nod", dict(period=2.2, amount=4.0))],
+             garment="dress", hair="bun", show=show, fade=1.0, points=60000, seed=21.0, **WARM),
+        Body("woman", at=st.place(-0.45, 0.0),
+             facing=[(show[0], va + 180.0), (GREET_T + 0.7, va + 180.0), (GREET_T + 1.8, st.face(1.0, 25.0))],
+             motion=[(show[0], "stand")],
+             gesture=[(GREET_T + 1.9, GREET_T + 9.0, "hand_on_heart", dict(side="R", bow=6.0)),
+                      (GREET_T + 2.3, GREET_T + 9.0, "nod", dict(period=2.4, amount=5.0))],
+             garment="robe", hair="covered", show=show, fade=1.0, points=60000, seed=22.0, **COOL)]
     C["wave"] = acting.perform("Greeting", 96.0, 112.0, at=P_CROWD, view=_view(P_CROWD), variant="crowd",
                                style=dict(WARM, points=26000), crowd=dict(n=12), pre=3.0, post=2.0, seed=3.0)
     C["consideration"] = acting.perform("Consideration", CONS_T, CONS_T + 8.5, at=P_CONS,
