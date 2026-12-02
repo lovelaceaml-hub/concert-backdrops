@@ -38,6 +38,7 @@ from p3d.camera import Rig, dolly  # noqa: E402
 TOTAL = 225.0
 NFRAMES = int(round(TOTAL * FPS))  # noqa: F405
 BOTTOM_CALM = 0.0
+SKYLINE_LANTERN = 0.0     # no light travelling along the base skyline: this layer holds only the bookends
 FADE = _base.Track([(0.0, 1.0), (TOTAL, 1.0)])
 EXPOSURE = _base.Track([(0.0, 1.0), (TOTAL, 1.0)])
 
