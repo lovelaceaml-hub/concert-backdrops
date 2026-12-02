@@ -416,7 +416,7 @@ def scatter(protos, center, radius, n, seed=3, scale=(0.8, 1.3), avoid=None):
         bpy.context.scene.collection.objects.link(ob)
         s = rng.uniform(*scale)
         ob.scale = (s, s, s)
-        ob.location = (x, y, terrain_h(x, y) - 0.02)
+        ob.location = (x, y, terrain_h(x, y) + 0.4 * s)
         ob.rotation_euler = (rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.random() * 6.28)
         out.append(ob)
     return out
@@ -483,6 +483,7 @@ def lit_words(label, phrase, colour, glow, loc, rot, size=0.5, label_size=0.16, 
         c = hexrgb(colour)
         m = mat("Word" + txt[:6], (c[0] ** 1.8, c[1] ** 1.8, c[2] ** 1.8, 1.0), rough=0.35, emit=glow, strength=strength * 0.08)
         ob.data.materials.append(m)
+        ob.visible_shadow = False
         out.append(ob)
     # a soft light of the word's colour on the scene around it
     lp = bpy.data.lights.new("WordLight", "POINT")
