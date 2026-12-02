@@ -1,0 +1,203 @@
+name: Song 2 full song, watercolour (cloud CPU)
+
+# The whole of Song 2, The Rose, in the watercolour style (engine/styles/s02_watercolor_full.py, timeline in
+# engine/styles/s02_full_plan.py on the Music sync of the organisers' recording), with a 15 second calm hold.
+# Starts when tools/style_tests/s02_full.json changes on a working branch (never on main) or by hand.
+# Public repository: no recording, picture or film is uploaded as an artifact. Stills, parts, the film and a
+# small preview go to the private Drive folder "Videos/02 The Rose/Full song".
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s02_full.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s02-full-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  RECORDING_ID: 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO
+  RECORDING_SHA: 45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9
+  DRIVE_DIR: Videos/02 The Rose/Full song
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.r.outputs.mode }}
+      res: ${{ steps.r.outputs.res }}
+      list: ${{ steps.r.outputs.list }}
+      parts: ${{ steps.r.outputs.parts }}
+      stills: ${{ steps.r.outputs.stills }}
+      name: ${{ steps.r.outputs.name }}
+      frames: ${{ steps.r.outputs.frames }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          sys.path.insert(0, "engine/styles")
+          import s02_full_plan as P
+          v = json.load(open("tools/style_tests/s02_full.json"))
+          mode, res = v.get("mode", "stills"), v.get("res", "4k")
+          parts, stills, name = int(v.get("parts", 40)), str(v.get("stills", "30")), str(v["name"])
+          assert mode in ("stills", "film") and res in ("4k", "1080p", "540p") and 1 <= parts <= 60
+          assert re.fullmatch(r"[0-9.,]+", stills) and re.fullmatch(r"[A-Za-z0-9 _.,-]+", name)
+          n = parts if mode == "film" else 1
+          frames = int(round(P.TOTAL * 60))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\nres={res}\nparts={n}\nlist={json.dumps(list(range(n)))}\nstills={stills}\nname={name}\nframes={frames}\n")
+          print(mode, res, n, "parts,", frames, "frames")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      PART: ${{ matrix.part }}
+      PARTS: ${{ needs.plan.outputs.parts }}
+      FRAMES: ${{ needs.plan.outputs.frames }}
+      RES: ${{ needs.plan.outputs.res }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: System packages (software graphics, ffmpeg)
+        timeout-minutes: 8
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
+      - name: Python packages
+        run: pip install -q numpy moderngl pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env: { STILLS: "${{ needs.plan.outputs.stills }}" }
+        run: |
+          python engine/styles/s02_watercolor_full.py --res "$RES" --stills "$STILLS" --outdir out/stills
+          for f in out/stills/*.png; do
+            b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_ID}-$RES-$b.jpg"
+            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_ID}-$RES-$b.jpg" --path "$DRIVE_DIR/stills"
+          done
+      - name: Film part
+        if: needs.plan.outputs.mode == 'film'
+        run: |
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          P=$(printf "%02d" "$PART")
+          mkdir -p out && python engine/styles/s02_watercolor_full.py --res "$RES" --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$P.mp4" --crf 14
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$P.mp4")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$P.mp4" --path "$DRIVE_DIR/parts" && break; sleep 15; done
+
+  finish:
+    if: needs.plan.outputs.mode == 'film'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      FRAMES: ${{ needs.plan.outputs.frames }}
+      RES: ${{ needs.plan.outputs.res }}
+      NAME: ${{ needs.plan.outputs.name }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Tools
+        timeout-minutes: 8
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy pillow
+      - name: Join the parts and add the music
+        run: |
+          set -e
+          mkdir -p parts
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            P=$(printf "%02d" "$i")
+            python3 tools/drive_sync.py get "run${GITHUB_RUN_ID}-part$P.mp4" --path "$DRIVE_DIR/parts" --to parts/
+            echo "file '$PWD/parts/run${GITHUB_RUN_ID}-part$P.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s02.m4a
+          echo "$RECORDING_SHA  work/src/s02.m4a" | sha256sum -c -
+          DUR=$(python3 -c "print($FRAMES/60)")
+          # the whole recording from its first sample, then silence for the calm hold, to the film's exact length
+          ffmpeg -v error -y -i work/src/s02.m4a -af "apad" -t "$DUR" -ar 48000 -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "$NAME.mp4"
+      - name: Check the film
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          name = os.environ["NAME"] + ".mp4"
+          frames, parts = int(os.environ["FRAMES"]), int(os.environ["PARTS"])
+          W, H = {"4k": (3840, 2160), "1080p": (1920, 1080), "540p": (960, 540)}[os.environ["RES"]]
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+              "stream=codec_type,width,height,avg_frame_rate,nb_read_frames,duration,start_time:format=duration",
+              "-of", "json", name]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          rec = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                               "csv=p=0", "work/src/s02.m4a"]))
+          res = dict(width=v["width"], height=v["height"], fps=v["avg_frame_rate"], frames=int(v["nb_read_frames"]),
+                     video_s=float(v["duration"]), audio_s=float(a[0]["duration"]) if a else None,
+                     audio_start=float(a[0].get("start_time", 0)) if a else None, audio_streams=len(a),
+                     recording_s=rec, film_s=float(j["format"]["duration"]))
+          ok = (v["width"], v["height"]) == (W, H) and v["avg_frame_rate"] == "60/1" and res["frames"] == frames \
+              and len(a) == 1 and abs(res["audio_s"] - frames / 60) < 0.03 and abs(res["audio_start"]) < 0.005
+          print("film:", json.dumps(res), "OK" if ok else "FAILED")
+          # seams: the change across each join compared with the changes just before and after it
+          import numpy as np
+          from PIL import Image
+          bad = []
+          for k in range(1, parts):
+              b = frames * k // parts
+              imgs = []
+              subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{(b - 2) / 60:.4f}", "-i", name, "-frames:v", "4",
+                              "-vf", "scale=480:-2", f"seam{k}_%d.png"], check=True)
+              imgs = [np.asarray(Image.open(f"seam{k}_{i}.png"), np.float32) for i in range(1, 5)]
+              d = [float(np.abs(imgs[i + 1] - imgs[i]).mean()) for i in range(3)]
+              if d[1] > 3.0 * max(d[0], d[2], 0.05) + 0.5:
+                  bad.append((b, d))
+          print("seams checked:", parts - 1, "bad:", bad)
+          # frozen picture: freezedetect over the whole film (the calm hold moves only a little)
+          fr = subprocess.run(["ffmpeg", "-hide_banner", "-i", name, "-vf", "scale=480:-2,freezedetect=n=-70dB:d=2",
+                               "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True).stderr
+          frozen = [l.split("] ")[-1] for l in fr.splitlines() if "freeze_" in l]
+          print("frozen spans (picture unchanged 2 s or more):", frozen[:20])
+          json.dump(dict(film=res, seams_bad=bad, frozen=frozen), open("check.json", "w"), indent=1)
+          raise SystemExit(0 if ok and not bad else 1)
+          PY
+          ffmpeg -hide_banner -nostats -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+          sha256sum "$NAME.mp4" | tee sha256.txt
+      - name: Preview (960x540, small) and save everything to Drive
+        run: |
+          ffmpeg -v error -y -i "$NAME.mp4" -vf "fps=30,scale=960:540:flags=lanczos" -c:v libx264 -preset slow -crf 26 \
+            -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$NAME (preview 540p).mp4"
+          ls -la *.mp4
+          python3 tools/drive_sync.py put "$NAME (preview 540p).mp4" --path "$DRIVE_DIR"
+          cp check.json "$NAME - checks.json"
+          python3 tools/drive_sync.py put "$NAME - checks.json" --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s02-full-checks
+          path: |
+            check.json
+            sha256.txt
+          retention-days: 30
