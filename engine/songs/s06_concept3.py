@@ -5,7 +5,7 @@ window, one carnation on the sill); the carnation gives its seeds away like a gr
 land at the neighbours' doors, carnations bloom, windows warm, and kind words pass from window to window in many
 languages, street by street, until the whole valley and then the world is in bloom. Concession, Consideration and
 Respect appear where the story calls for them (a narrow lane where two streams of petals meet; a branch bowed under
-its load lifted by its neighbours; the square where words from every street are heard).
+its load lifted by its neighbours; the orchard meadow where words from every lane are heard).
 Stills by time:  t=10 the first home,  t=20 the lane where "Please, after you." is said,  t=30 the valley in bloom
 rising to the heart that holds the globe.
 Render: cd engine && SONG=s06_concept3 FEATURES=<any features.npz> python render.py --stills 10,20,30 --scale 1
