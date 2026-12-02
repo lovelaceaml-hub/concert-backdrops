@@ -2,8 +2,7 @@
 
 Not the film: three moments drawn to show the idea, at fixed times of this file (not song time):
   t = 10   the opening of the world: a bright midday shore of countless grains of light; one grain has risen
-           and become a small boat with a coral sail, setting out over the turquoise sea; nine small sails on
-           the horizon (the arch of nine lights, all lit)
+           and become a small boat with a coral sail, setting out over the turquoise sea
   t = 20   the biggest moment (the last chorus peak): a fleet of boats with sails in the nine colours fans out
            across the whole sea, their wakes crossing and knitting into a glowing net
   t = 30   just before the ending: high above the clouds, the whole curved Earth below, the net of light across
@@ -158,8 +157,6 @@ class Fleet:
 
 def _first():
     boats = [((1.6, 0.0, 2.6), math.radians(115), "#EA5A5E", 0.9, 7.0)]
-    for k, c in enumerate(NINE):                     # the arch of nine: nine sails in a row on the horizon
-        boats.append(((-40.0 + 10.0 * k, 0.0, -150.0), math.radians(90), c, 2.2, 0.0001))
     return boats
 
 
