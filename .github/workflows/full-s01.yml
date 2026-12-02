@@ -98,7 +98,7 @@ jobs:
           python -m pip install -q -r tools/music_sync/requirements.txt
       - name: Music sync and reaction data
         run: |
-          eval "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(f\"ID='{v['audio_id']}'; TOTAL={v['total']}; SONG='{v['song']}'\")")"
+          eval "$(python3 -c "import json,os,shlex; v=json.loads(os.environ['REQ']); print('; '.join(k + '=' + shlex.quote(str(x)) for k, x in dict(ID=v['audio_id'], TOTAL=v['total'], SONG=v['song']).items()))")"
           python tools/drive_sync.py get-id "$ID" --as work/src/recording
           ffmpeg -v error -y -i work/src/recording -ac 2 -ar 44100 work/mix.wav
           python -m tools.music_sync analyze work/mix.wav --out work/sync
@@ -206,10 +206,13 @@ jobs:
       - name: Parts and music from Drive, join, add the music, check, save
         run: |
           set -o pipefail
+          # every value shell-quoted (names may hold an apostrophe, as in Mother's)
           eval "$(python3 -c "
-          import json, os
+          import json, os, shlex
           v = json.loads(os.environ['REQ'])
-          print(f\"ID='{v['audio_id']}'; FOLDER='{v['folder']}'; NAME='{v['name']}'; N={v['parts']}; FR={v['frames']}; TOTAL={v['total']}; FPS={v.get('fps', 60)}; RES={v.get('res', '4k')}\")")"
+          kv = dict(ID=v['audio_id'], FOLDER=v['folder'], NAME=v['name'], N=v['parts'], FR=v['frames'], TOTAL=v['total'],
+                    FPS=v.get('fps', 60), RES=v.get('res', '4k'))
+          print('; '.join(k + '=' + shlex.quote(str(x)) for k, x in kv.items()))")"
           python tools/drive_sync.py get-id "$ID" --as work/src/recording
           ffmpeg -v error -y -i work/src/recording -af "apad=whole_dur=$TOTAL" -t "$TOTAL" -ac 2 -ar 48000 work/full.wav
           PARTS_PATH="$FOLDER/parts/run-$GITHUB_RUN_ID" python3 - <<'PY'
