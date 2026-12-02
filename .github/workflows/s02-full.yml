@@ -78,8 +78,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - name: System packages (software graphics, ffmpeg)
-        timeout-minutes: 8
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
+        timeout-minutes: 16
+        run: |
+          PKGS="libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg"
+          O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do
+            timeout 200 sudo apt-get $O install -y -qq --no-install-recommends $PKGS >/dev/null && break
+            echo "install attempt $i failed; refreshing the lists"; timeout 200 sudo apt-get $O update -qq || true
+          done
+          command -v ffmpeg && command -v ffprobe
       - name: Python packages
         run: pip install -q numpy moderngl pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
@@ -121,9 +128,14 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - name: Tools
-        timeout-minutes: 8
+        timeout-minutes: 16
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do
+            timeout 200 sudo apt-get $O install -y -qq --no-install-recommends ffmpeg >/dev/null && break
+            timeout 200 sudo apt-get $O update -qq || true
+          done
+          command -v ffmpeg
           python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy pillow
       - name: Join the parts and add the music
         run: |
