@@ -1,0 +1,25 @@
+"""Song 7 (No bird flies alone): cue markers, recording seconds (automated timing, unverified by ear)."""
+TOTAL = 258.5
+CUES = [
+    ('Title card', 0.0, None),
+    ('The lonely bird', 13.68, None),
+    ('Verse 1', 25.1, None),
+    ('Someone turns back', 37.66, None),
+    ('Greeting', 53.33, None),
+    ('Consideration', 65.72, None),
+    ('Others join', 72.48, None),
+    ('Verse 2: the lost', 83.9, None),
+    ('The call', 90.6, None),
+    ('Lift 2', 112.23, None),
+    ('Inclusiveness', 123.62, None),
+    ('The hush', 136.6, None),
+    ('Verse 3: dusk', 147.18, None),
+    ('Home opens', 160.36, None),
+    ('Long lift: the murmuration', 174.7, None),
+    ('Gratitude: the heart', 191.92, None),
+    ('The flight home', 204.12, None),
+    ('Peak', 209.23, None),
+    ('The two fly on', 223.9, None),
+    ('The Earth', 234.5, None),
+    ('Music ends: the hold', 243.5, None),
+]

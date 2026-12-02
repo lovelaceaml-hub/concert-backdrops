@@ -1,6 +1,7 @@
 name: Song 7 rich film (cloud CPU)
 
-# Song 7, May No One Ever Feel Lonely, the rich "Windows of welcome" film (tools/s07_rich).
+# Song 7, May No One Ever Feel Lonely, "No bird flies alone" (tools/s07_flock, fresh design 2026-12-02;
+# project-docs/concert-bible/songs/s07.md), with the shared bookends drawn by the engine (engine/songs/s07_bookends.py).
 # Starts when tools/s07_rich/request.json changes on a working branch (never on main) or by hand.
 # Modes:
 #   analyze  measure the recording for the picture (tools/s07_rich/react_analyze.py): instruments, loudness, build.
@@ -24,7 +25,7 @@ concurrency:
 
 env:
   RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
-  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/Rich 1080p preview
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/No bird flies alone 1080p preview
   TOTAL: "258.5"
 
 jobs:
@@ -47,7 +48,7 @@ jobs:
           import json, os, re
           v = json.load(open("tools/s07_rich/request.json"))
           mode = v.get("mode", "stills"); parts = int(v.get("parts", 30)); stills = str(v.get("stills", "60"))
-          name = str(v.get("name", "07 May No One Ever Feel Lonely - rich 1080p preview"))
+          name = str(v.get("name", "07 May No One Ever Feel Lonely - No bird flies alone - 1080p preview"))
           assert mode in ("analyze", "stills", "film") and 1 <= parts <= 60 and re.fullmatch(r"[0-9.,]+", stills)
           assert re.fullmatch(r"[A-Za-z0-9 _.,()-]+", name)
           n = parts if mode == "film" else 1
@@ -112,8 +113,15 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli moderngl librosa soundfile google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Silent features for the engine's shared bookends (they need no music)
+        run: |
+          mkdir -p work/s07_bookends
+          ffmpeg -v error -y -f lavfi -i anullsrc=r=22050:cl=mono -t "$TOTAL" work/s07_bookends/audio.wav
+          python engine/analyze.py work/s07_bookends/audio.wav work/s07_bookends/features.npz | tail -1
+          echo "FEATURES=$GITHUB_WORKSPACE/work/s07_bookends/features.npz" >> "$GITHUB_ENV"
+          echo "S07_BOOKENDS=1" >> "$GITHUB_ENV"
       - name: Fonts
         run: |
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
@@ -123,7 +131,7 @@ jobs:
         if: needs.plan.outputs.mode == 'stills'
         env: { STILLS: "${{ needs.plan.outputs.stills }}" }
         run: |
-          python tools/s07_rich/s07_rich.py --stills "$STILLS" --outdir out/stills
+          python tools/s07_flock/s07_flock.py --stills "$STILLS" --outdir out/stills
           for f in out/stills/*.png; do
             b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
             python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
@@ -134,7 +142,7 @@ jobs:
           FRAMES=$(python3 -c "print(round($TOTAL * 60))")
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
           mkdir -p out
-          time python tools/s07_rich/s07_rich.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
+          time python tools/s07_flock/s07_flock.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
           n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
           for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 20; done
@@ -176,6 +184,5 @@ jobs:
         run: |
           set -e
           python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
-          python3 tools/drive_sync.py put tools/s07_rich/cues.csv --path "$DRIVE_DIR"
-          python3 tools/drive_sync.py put tools/s07_rich/cues.py --path "$DRIVE_DIR"
-          python3 tools/drive_sync.py put tools/s07_rich/sync_report.json --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_flock/cues.csv --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_flock/cues.py --path "$DRIVE_DIR"
