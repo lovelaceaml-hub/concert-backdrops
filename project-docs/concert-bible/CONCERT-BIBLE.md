@@ -7,7 +7,7 @@ The shared plan every song builder follows, so the nine films feel like one even
 - "The song builders are just making random things and putting random things together, and referencing old material. They need to make fresh designs based on the song and theme. Make sure they communicate with each other so there's some understanding and consistency instead of complete randomness."
 - "fully fresh but at least some similarity so it looks and feels like the same event. but have them fresh ideas instead of just repeating the same look so that it doesnt look the same for each song"
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
-- He approves all nine designs on one page before any song is built.
+- Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
@@ -114,4 +114,4 @@ Each song owns, and must not share with another song: its **central symbol**, it
 7. **How it differs** from the songs before and after, and what it shares with the whole concert.
 8. **Three concept stills** at 1920x1080, drawn by your own new code (opening of the world, the biggest moment, just before the ending), saved as JPEG under 400 KB each at `project-docs/concert-bible/songs/sNN/still-1.jpg` to `still-3.jpg`. The repository ignores .jpg and .png files, so add them with `git add -f`.
 
-Then stop and wait for Anthony's approval. Build and render nothing else until the coordinator says the design is approved.
+Then build and render your 1080p60 preview without waiting (Anthony approved all designs, 2026-12-02). Upload it as the sNN-preview Actions artifact and save it to Drive with its link in your PR. The coordinator puts designs, stills and videos on the Concert Planner, where Anthony gives notes; it relays them to you. No 4K until he approves a video.
