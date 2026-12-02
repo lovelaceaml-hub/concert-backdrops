@@ -53,3 +53,12 @@ References: `project-docs/references/2026-12-02-cards/` on branch `claude/stoic-
 
 People: Anthony said figures are not needed. The simple faceless figures are kept because they act out the
 words (noticing, coming close, offering a hand, praying, giving thanks); they fade out before the ending.
+
+## Camera (Anthony, 2026-12-02: "the camera shouldn't be stationary. But it should also move.")
+
+`plan_s02.camera()`: a path of eased pushes and drifts that start and land on the music (section changes,
+downbeats, key sung words), pushing toward what matters (the falling star, the seed at the planting and the
+burst, the two women at Inclusiveness, the traveller, the rose at full bloom), plus a slow three-axis drift so
+the view is never still (slowest about 1 pixel per second at 1080p, typical 6, up to about 49 on the big moves).
+The depth layers move at different rates (parallax). Words and the corner emblem are drawn on the screen and
+stay steady; on the word moments the camera frames the people low so the words stay clear of them.

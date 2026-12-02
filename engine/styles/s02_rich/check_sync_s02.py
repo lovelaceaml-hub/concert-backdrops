@@ -45,8 +45,10 @@ def rendered(per_kind):
     P = Painter(w, h)
 
     def region(x, y, r, t):
-        z = PLAN.state(t)["uZoom"]
-        cx, cy = x * z * h + w / 2, h / 2 - y * z * h
+        st = PLAN.state(t)
+        z, (px, py) = st["uZoom"], st["uPan"]
+        sx_, sy_ = (x - px) * z, (y - py) * z            # the near layer: p = s0 / zoom + pan
+        cx, cy = sx_ * h + w / 2, h / 2 - sy_ * h
         rr = r * h
         return (max(0, int(cy - rr)), min(h, int(cy + rr)), max(0, int(cx - rr)), min(w, int(cx + rr)))
 

@@ -127,10 +127,38 @@ HEARTS_IN = [(0, 0.0), (209.48, 0.0), (211.52, 1.0)]   # the two hearts and the 
 END_TEXT = [(0, 0.0), (210.56, 0.0), (212.8, 1.0)]
 SCENE = [(0, 1.0), (203.5, 1.0), (210.5, 0.12)]
 PEOPLE_OUT = [(0, 1.0), (203.5, 1.0), (208.5, 0.0)]
+# ---- the camera never stands still (Anthony, 2026-12-02): a path of eased moves that start and land on the music
+# (section changes, downbeats, the key sung words), each pushing toward what matters (the falling star, the seed,
+# the women, the traveller, the rose), with bigger pushes on the climaxes, plus a slow continuous drift so the view
+# is always alive between moves. (time, zoom, focus x, focus y): the focus stays where it is on screen while the
+# camera pushes toward it. The words and the corner emblem are drawn on the screen, so they stay steady.
+CAMERA = [(0.0, 1.00, 0.0, 0.0), (7.90, 1.015, 0.0, 0.05), (11.64, 1.03, 0.0, -0.08), (22.94, 1.045, 0.35, -0.05),
+          (32.28, 1.04, 0.12, 0.02), (47.98, 1.06, 0.22, 0.03), (54.78, 1.05, -0.10, -0.15),
+          (59.28, 1.13, -0.42, -0.385), (64.14, 1.06, 0.10, -0.12), (70.64, 1.10, 0.52, 0.18),
+          (86.66, 1.08, 0.40, 0.12), (93.54, 1.10, 0.20, -0.10), (96.96, 1.08, -0.30, -0.30),
+          (108.22, 1.02, -0.05, 0.12), (118.98, 1.05, -0.40, -0.30), (126.94, 1.04, 0.60, -0.10),
+          (140.06, 1.07, 0.55, -0.10), (150.36, 1.10, 0.40, 0.18), (160.72, 1.08, 0.45, 0.15),
+          (166.34, 1.10, 0.48, 0.18), (171.74, 1.08, 0.0, -0.10), (175.68, 1.17, -0.42, -0.385),
+          (183.12, 1.06, -0.40, 0.18), (190.68, 1.08, -0.42, 0.06), (196.36, 1.14, -0.42, 0.075),
+          (203.50, 1.05, -0.10, 0.10), (211.52, 1.01, 0.0, 0.0), (TOTAL, 1.015, 0.03, 0.01)]
+
+
+def camera(t, vox=0.0):
+    z = keys([(k[0], k[1]) for k in CAMERA], t)
+    fx = keys([(k[0], k[2]) for k in CAMERA], t)
+    fy = keys([(k[0], k[3]) for k in CAMERA], t)
+    # the slow drift that keeps the view alive between moves: smooth sines on three axes whose quiet moments
+    # never coincide, so the picture is always moving a little
+    z *= (1.0 + 0.004 * vox) * (1.0 + 0.012 * math.sin(t * 0.137 + 0.5) + 0.006 * math.sin(t * 0.311 + 2.1))
+    dx = 0.030 * math.sin(t * 0.083) + 0.014 * math.sin(t * 0.197 + 1.3) + 0.006 * math.sin(t * 0.41 + 0.4)
+    dy = 0.012 * math.sin(t * 0.121 + 2.0) + 0.006 * math.sin(t * 0.29 + 0.7)
+    return z, (fx * (1.0 - 1.0 / z) + dx, fy * (1.0 - 1.0 / z) + dy)
+
+
 ZOOM = [(0, 1.0), (54.8, 1.03), (108.2, 1.05), (164.5, 1.08), (196.4, 1.10), (MUSIC_END, 1.10), (TOTAL, 1.09)]
 # the three cold pictures of verse 1 (river, thorns, bare tree): in on a sung line, out on the next
 COLD = [((8.6, 10.7), (12.68, 15.2)), ((12.68, 14.9), (20.4, 23.0)), ((20.4, 22.6), (28.3, 34.0))]
-HANDS = [(0, 0.0), (176.0, 0.0), (184.2, 1.0), (196.4, 1.0), (205.7, 0.0)]
+HANDS = [(0, 0.0), (176.0, 0.0), (184.2, 1.0), (190.7, 1.0), (196.4, 0.0)]
 RAYS = [(0, 0.0), (175.7, 0.0), (180.4, 0.6), (196.4, 1.0), (MUSIC_END, 0.6), (TOTAL, 0.5)]
 ROOTS = [(0, 0.0), (SEED_DROP, 0.0), (66.0, 0.6), (108.2, 0.75), (SEED_BURST, 0.8), (180.0, 1.0)]
 
@@ -183,7 +211,7 @@ F_SECOND = [  # arrives for the Encouragement from the right
     (205.7, 0.60, 0.0, 0.0, 0.4, 0.4, 1.0)]
 F_THIRD = [  # stands behind, hands raised in prayer
     (161.0, 0.98, 0.0, 0.0, 0.2, 0.2, 0.0), (163.0, 0.94, 0.0, 0.0, 0.2, 0.2, 1.0),
-    (166.3, 0.715, 0.0, 0.0, 2.6, 2.6, 1.0), (175.7, 0.715, 0.0, -0.04, 2.9, 2.9, 1.0),
+    (166.3, 0.715, 0.0, 0.0, 2.3, 2.3, 1.0), (175.7, 0.715, 0.0, -0.04, 2.4, 2.4, 1.0),
     (196.4, 0.72, 0.0, 0.0, 0.5, 0.5, 1.0), (198.2, 0.72, 0.10, 0.18, 1.6, 1.6, 1.0),
     (205.7, 0.72, 0.0, 0.0, 0.4, 0.4, 1.0)]
 PEOPLE = [  # (track, depth scale, robe colour, warm colour, facing: +1 faces left, -1 faces right)
@@ -304,9 +332,9 @@ def state(t):
     wx, gust = wind(t)
     u["uWind"] = (wx, gust)
     # the camera: a slow push in per section, a little drift left and right (parallax), breathing on swells
-    zoom = keys(ZOOM, t) * (1.0 + 0.004 * vox)
+    zoom, pan = camera(t, vox)
     u["uZoom"] = zoom
-    u["uPan"] = (0.025 * math.sin(t * 0.045) + 0.012 * math.sin(t * 0.11 + 1.3), 0.006 * math.sin(t * 0.07))
+    u["uPan"] = pan
     # the cold pictures of verse 1
     u["uCold"] = tuple(ss(a0, a1, t) * (1.0 - ss(b0, b1, t)) for (a0, a1), (b0, b1) in COLD)
     sx, sy, sa = star_pos(t)
@@ -471,6 +499,24 @@ def _season_col(t, i):
     return _mix(cool, hot, min(1.0, w * 1.3))
 
 
+_DROP_PLACE = {}
+
+
+def _drop_place(i):
+    """Where the drop of downbeat i lands: fixed for that downbeat, in the sky, clear of words and people."""
+    if i not in _DROP_PLACE:
+        for attempt in range(200):
+            k = i * 1000 + attempt
+            x = -0.86 + 1.72 * _hash(k, 1)
+            y = -0.02 + 0.48 * _hash(k, 2)
+            okw = not (-0.08 < x < 0.88 and -0.32 < y < 0.36)
+            okr = math.hypot(x - ROSE[0], (y - ROSE[1]) * 1.2) > 0.36
+            if okw and okr:
+                break
+        _DROP_PLACE[i] = (x, y, 0.022 + 0.022 * _hash(i, 9))
+    return _DROP_PLACE[i]
+
+
 def _drops(t):
     """A drop of paint lands on every downbeat: cool tints in winter, the campaign colours as it warms."""
     tm = min(t, MUSIC_END)
@@ -478,16 +524,8 @@ def _drops(t):
     pos, col = [], []
     for i in idx:
         b = R.downbeats[i]
-        while True:
-            k = i * 7 + len(pos) * 13
-            x = -0.86 + 1.72 * _hash(i, 1 + k % 5)
-            y = -0.02 + 0.48 * _hash(i, 2 + k % 7)
-            okw = y > -0.02 and not (-0.08 < x < 0.88 and -0.32 < y < 0.36)   # in the sky, clear of words and people
-            okr = math.hypot(x - ROSE[0], (y - ROSE[1]) * 1.2) > 0.36
-            if okw and okr:
-                break
-            i += 1000
-        pos.append((x, y, t - b, 0.022 + 0.022 * _hash(i, 9)))
+        x, y, size = _drop_place(i)                # depends only on which downbeat made it
+        pos.append((x, y, t - b, size))
         col.append(_season_col(b, i))
     pos += [(0.0, 0.0, -1.0, 0.0)] * (10 - len(pos))
     col += [(1.0, 1.0, 1.0)] * (10 - len(col))
@@ -550,7 +588,8 @@ def _petals(t):
         r0 = 0.17                                        # petals leave from the rim, not the heart
         x = ROSE[0] + math.cos(ang) * (r0 + sp * (1 - math.exp(-age))) + 0.035 * age + 0.02 * math.sin(age * 1.3 + j)
         y = ROSE[1] + math.sin(ang) * (r0 * 0.82 + sp * (1 - math.exp(-age))) - 0.018 * age * age * 0.5
-        out.append((x, y, age * 1.7 + j, min(1.0, age * 3) * (1 - ss(6.0, 9.0, age))))
+        a = min(1.0, age * 3) * (1 - ss(6.0, 9.0, age))
+        out.append((x, y, age * 1.7 + j, a * 0.999 + 2.0 * (j % 2)))   # whole part: which pink
     out = out[-24:]
     out += [(0.0, 0.0, -1.0, 0.0)] * (24 - len(out))
     return out

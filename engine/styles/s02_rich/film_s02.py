@@ -251,7 +251,7 @@ void main(){
         if (n.z < 0.0) continue;
         float grow = (0.004 + 0.016 * n.w) * (0.4 + 0.6 * ss(0.0, 0.5, n.z));
         float fade = 1.0 - ss(1.5, 6.0, n.z);
-        glaze(c, mix(vec3(1.0), uPlinkCol[i], 0.7), 0.65 * fade * wash(length(pF - n.xy) - grow, pF, 80.0 + float(i), 0.003));
+        glaze(c, mix(vec3(1.0), uPlinkCol[i], 0.7), 0.65 * fade * wash(length(pF - n.xy) - grow, pF, 80.0 + n.x * 5.0 + n.y * 3.0, 0.003));
         float dn = length(pF - n.xy);
         lift(c, vec3(1.0, 0.99, 0.96), 0.85 * exp(-n.z / 0.10) * exp(-dn / 0.010));                     // the strike
         glaze(c, mix(vec3(1.0), uPlinkCol[i], 0.8), 0.5 * exp(-n.z / 0.25) * exp(-pow((dn - 0.012 - 0.06 * n.z) / 0.004, 2.0)));
@@ -382,8 +382,9 @@ void main(){
     // ================================================================ the violet light of the words, sinking
     if (uBeam.w > 0.0) {
         vec2 a = uBeam.xy, b = mix(uBeam.xy, SEED, uBeam.z);
-        float d = sdSeg(p + vec2(0.006 * sin(p.y * 40.0 + uT * 4.0), 0.0), a, b + vec2(0.0, 0.0));
-        glaze(c, mix(vec3(1.0), uViolet, 0.75), 0.75 * uBeam.w * exp(-d * 90.0));
+        float d = sdSeg(p + vec2(0.0, 0.012 * sin(p.x * 18.0 - uT * 3.0)), a, b);
+        glaze(c, mix(vec3(1.0), uViolet, 0.7), 0.70 * uBeam.w * exp(-d * 28.0) * (0.7 + 0.3 * fbm(p * 8.0 - uT * 0.3)));
+        lift(c, vec3(0.97, 0.94, 1.0), 0.25 * uBeam.w * exp(-d * 120.0));
         lift(c, vec3(0.98, 0.95, 1.0), 0.35 * uBeam.w * exp(-length(p - b) * 40.0));
     }
 
@@ -525,7 +526,7 @@ void main(){
         if (d.z < 0.0) continue;
         float grow = d.w * (0.45 + 0.55 * ss(0.0, 0.9, d.z));
         float fade = 1.0 - 0.6 * ss(1.0, 9.0, d.z);
-        float dd = wash(length(pN - d.xy) - grow, pN, 40.0 + float(i) * 1.3 + d.x * 7.0, 0.004);
+        float dd = wash(length(pN - d.xy) - grow, pN, 40.0 + d.x * 7.0 + d.y * 3.0, 0.004);
         glaze(c, mix(vec3(1.0), uDropCol[i], 0.75), 0.70 * fade * dd);
         float ring = exp(-pow((length(pN - d.xy) - grow * (1.0 + 2.5 * ss(0.0, 1.2, d.z))) / 0.004, 2.0));
         glaze(c, mix(vec3(1.0), uDropCol[i], 0.5), 0.4 * ring * (1.0 - ss(0.2, 1.2, d.z)));
@@ -553,11 +554,13 @@ void main(){
     for (int i = 0; i < 24; i++) {
         vec4 pt = uPetals[i];
         if (pt.w <= 0.0) continue;
+        float which = floor(pt.w * 0.5);
+        float pa = pt.w - 2.0 * which;
         vec2 d = pN - pt.xy;
         float a = pt.z;
         d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
         float sd = sdEll(d, vec2(0.0), vec2(0.011, 0.006 + 0.003 * sin(a * 2.0)));
-        glaze(c, mix(uPinkB, uPinkA, h11(float(i))), 0.7 * pt.w * wash(sd, pN, 99.0 + float(i), 0.002));
+        glaze(c, mix(uPinkB, uPinkA, which), 0.7 * pa * wash(sd, pN, 99.0 + which, 0.002));
     }
     // motes of gold, one rising from the singer on every sung word
     for (int i = 0; i < 16; i++) {
