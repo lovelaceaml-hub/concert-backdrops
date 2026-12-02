@@ -1,0 +1,26 @@
+"""Song 7 rich film (Windows of welcome): cue markers, recording seconds (unverified by ear)."""
+TOTAL = 258.5
+CUES = [
+    ('Intro: the lonely one by the water', 0.0, None),
+    ('The music fills: fireflies', 13.68, None),
+    ('Verse 1', 25.1, None),
+    ('Footprints of light', 31.7, None),
+    ('Someone notices', 40.72, None),
+    ('Lift 1: Greeting', 53.33, None),
+    ('Consideration', 65.72, None),
+    ('The village joins', 72.48, None),
+    ('Verse 2: the lost on the water', 83.9, None),
+    ("Mother's call", 90.6, None),
+    ('Lift 2: the lanterns go out', 112.23, None),
+    ('Inclusiveness: home', 123.62, None),
+    ('The hush', 136.6, None),
+    ('Verse 3: dawn', 147.18, None),
+    ('Gratitude and the city of light', 160.36, None),
+    ('Long lift', 174.7, None),
+    ('The nine lights', 191.92, None),
+    ('The bridge home', 204.12, None),
+    ('Peak: the gate opens', 209.23, None),
+    ('The title returns', 223.9, None),
+    ('Music ends: the hold', 243.5, None),
+    ('End of hold', 258.5, None),
+]
