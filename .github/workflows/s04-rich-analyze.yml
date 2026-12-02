@@ -1,0 +1,76 @@
+name: Song 4 rich film - music analysis (cloud CPU)
+
+# Separates the Song 4 recording into six instruments (Demucs htdemucs_6s) and measures loudness, builds, every
+# instrument and drum band, and the sung-word times, as numbers only (tools/style_tests/s04_rich_analyze.py).
+# The recording and words.json are read from the private Drive folder and never leave this machine. The numeric
+# results are saved to Drive (Status/Sync) and kept as a short-lived workflow artifact (numbers only).
+# Started by a push to a working branch that changes the analysis script or tools/style_tests/s04_rich_analyze.json.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - tools/style_tests/s04_rich_analyze.py
+      - tools/style_tests/s04_rich_analyze.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s04-rich-analyze-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AUDIO_ID: 1zdEjaTvRAA-Xvx5TxAKZRd-cxgCId-Fr
+  AUDIO_SHA: a1fa529d6f6dd5f477a429f7c8587c017ed94efebabe669fa8e05e1dd32e7220
+  SYNC_PATH: "Status/Sync/04 I'm Sorry, Please Forgive Me (YouTube melody reference, backdrop timing)"
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/torch
+          key: s04-rich-demucs6-v1
+      - name: Packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libsndfile1 >/dev/null
+          pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 librosa==0.11.0 demucs==4.0.1 \
+            google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Recording and word times from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/in
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as work/in/s04.mp3
+          echo "$AUDIO_SHA  work/in/s04.mp3" | sha256sum -c -
+          python tools/drive_sync.py get words.json --path "$SYNC_PATH" --to work/in || echo "no words.json"
+      - name: Measure (numbers only)
+        run: |
+          python tools/style_tests/s04_rich_analyze.py work/in/s04.mp3 work/out --words work/in/words.json
+          ffmpeg -v error -y -i work/in/s04.mp3 -ac 1 -ar 22050 work/in/audio.wav
+          python engine/analyze.py work/in/audio.wav work/out/features.npz | tail -2
+          rm -f work/in/words.json work/in/audio.wav
+          ls -la work/out
+      - name: Save to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in work/out/s04_react.npz work/out/s04_react.json work/out/features.npz; do
+            python tools/drive_sync.py put "$f" --path "$SYNC_PATH/rich" || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-react-numbers
+          path: |
+            work/out/s04_react.npz
+            work/out/s04_react.json
+            work/out/features.npz
+          retention-days: 7
