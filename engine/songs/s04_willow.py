@@ -121,8 +121,10 @@ def dawn(t):
 
 
 def flare(t):
-    return max(_bump(t, T["loud1"] - 0.3, 0.6, 3.2), _bump(t, T["warm2"] - 0.3, 0.5, 3.8),
-               _bump(t, T["one"], 0.4, 3.0), 0.8 * _bump(t, T["one2"], 0.4, 3.0))
+    # each rises over half a second and peaks exactly on its measured moment (the loudest hit of chorus 1, the
+    # sung "warm" of chorus 2, the two sung "one"s)
+    return max(_bump(t, T["loud1"] - 0.5, 0.5, 3.2), _bump(t, T["warm2"] - 0.5, 0.5, 3.8),
+               _bump(t, T["one"] - 0.4, 0.4, 3.0), 0.8 * _bump(t, T["one2"] - 0.4, 0.4, 3.0))
 
 
 def joined(k, t):
