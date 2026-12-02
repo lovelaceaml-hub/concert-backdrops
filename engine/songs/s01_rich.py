@@ -141,24 +141,94 @@ STAR_AT = lambda t: SKY.p(0.0, -42.0 + 154.0 * float(X.ss(T_FALL, T_FALL + 5.5, 
 F.CREDIT.update(t_in=1e9, t_full=1e9 + 1.0, t_move=1e9 + 2.0, t_rest=1e9 + 3.0)
 T_TITLE = (0.8, 3.2, bar(13.5), bar(15.2))   # the title card: forms, readable, dissolves on 13.54, gone 15.18
 # the corner signature's windows: the corner is free of people and words then (the people stand right of it)
-SIGNATURE = [(16.0, 24.0), (52.0, 60.5), (92.5, 100.5), (140.0, 150.0), (156.5, 165.0)]
+SIGNATURE = [(16.0, 24.0), (140.0, 150.0), (156.5, 165.0)]   # only while no person can pass under it
 CREDIT = F.CREDIT
 
 # ------------------------------------------------------------------------------------------- the camera
 # As approved: standing on the ground looking up 59 degrees, the sky turning overhead; the eye drifts a few
 # metres sideways over the song so the near and far layers of stars move against each other (depth).
-_E0, _E1 = F.EYE + (-14.0, 0.0, 0.0), F.EYE + (12.0, 0.0, -12.0)
-_ED = _E1 + (2.0, 0.0, -2.0)
+# Anthony (2026-12-02): "the camera shouldn't be stationary. But it should also move." The view never sits
+# still: one smooth path through keys that sit on bar lines and section starts (slow push-ins on the two acts,
+# rises with the torches, a sweep toward Mother's light, the biggest push landing on the 1:42 climax, a wide
+# sweep up with the comets, the descent to the lake), plus a slow wander so even the holds drift. The words and
+# the corner signature are pinned to the screen (screen_at) so they stay steady while the sky moves behind them.
+from p3d.camera import fly  # noqa: E402
+
 LOW = F.EYE + 350.0 * np.array((0.0, np.sin(np.radians(7.0)), -np.cos(np.radians(7.0))))   # 7 degrees up
-CAMERA = Rig([
-    dolly(tuple(_E0), tuple(_E1), 0.0, T_DESCEND[0], look=(tuple(F.CENTER), tuple(F.CENTER)), fov=42.0,
-          roll=(-5.0, 3.0), aperture=0.0, blend=0.0, ease="linear"),
-    # the final: the gaze comes down from the stars to the horizon (the mirror lake, as in the promo's ending)
-    dolly(tuple(_E1), tuple(_ED), T_DESCEND[0], T_DESCEND[1], look=(tuple(F.CENTER), tuple(LOW)), fov=42.0,
-          roll=(3.0, 0.0), aperture=0.0, blend=1.2, ease="smooth"),
-    dolly(tuple(_ED), tuple(_ED + (0.0, 0.0, -6.0)), T_DESCEND[1], TOTAL, look=(tuple(LOW), tuple(LOW)), fov=42.0,
-          roll=0.0, aperture=0.0, blend=1.0, ease="out"),
-], blend=1.5, handheld=0.04, min_height=0.5)
+_ED = F.EYE + (14.0, 3.0, -24.0)
+E = lambda x, y, z: tuple(F.EYE + (x, y, z))
+L = lambda x, y: tuple(on_sky(x, y))
+CAM_KEYS = [  # time, eye, look, fov, roll
+    (0.0, E(-14, 0, 6), L(0, 0), 45.0, -4.0),
+    (T_FANFARE, E(-12, 1, 0), L(0, 0), 44.0, -3.5),
+    (bar(13.5), E(-9, 2, -6), L(0, 2), 42.5, -3.0),            # the title card dissolves
+    (T_FALL, E(-7, 3, -10), L(0, 8), 42.0, -2.0),              # stars fall
+    (sec(3), E(-3, 2, -14), L(20, 8), 43.0, 0.0),            # down to the youth
+    (T_NOTICE, E(1, 2, -16), L(28, 10), 41.0, 1.0),
+    (C_READ[0], E(4, 0, -22), L(36, 14), 37.0, 1.5),          # in on the Compliment pair
+    (bar(46.8), E(6, 0, -25), L(40, 14), 36.5, 2.0),
+    (T_UNITY, E(8, 2, -18), L(34, 6), 43.5, 1.0),            # back out: the whole row
+    (T_MOTHER, E(10, 4, -18), L(50, 10), 43.0, 0.0),
+    (T_TORCH, E(10, 8, -20), L(40, 12), 42.0, -1.0),          # the torches rise
+    (T_ARISE, E(8, 10, -24), L(60, 16), 41.0, -2.0),            # toward Mother's light
+    (T_GLORY, E(4, 6, -30), L(78, 10), 40.0, -2.0),
+    (T_CLIMAX, E(0, 4, -44), L(60, 14), 34.0, 0.0),             # the biggest push lands on the climax
+    (bar(106.8), E(-4, 4, -24), L(30, 8), 45.0, 1.0),         # and opens out
+    (T_QUIET, E(-6, 2, -20), L(18, 6), 43.0, 2.0),
+    (T_E_TOUCH, E(-8, 0, -28), L(10, 10), 36.0, 2.0),          # in on the Encouragement pair
+    (bar(127.1), E(-6, 0, -30), L(10, 10), 36.5, 1.0),
+    (T_BUILD, E(-4, 2, -20), L(0, -8), 44.0, 0.0),
+    (bar(138.4), E(4, 6, -14), L(0, 22), 47.0, -2.0),          # up with the comets (swell peak 138.13)
+    (bar(146.4), E(10, 6, -16), L(-10, 14), 46.0, -3.0),
+    (T_THEME, E(12, 4, -20), L(0, 4), 43.0, -1.0),
+    (bar(161.1), E(14, 4, -26), L(0, 0), 39.5, 0.0),           # in on the theme (swell peak 160.64)
+    (T_DESCEND[0], E(12, 3, -22), L(0, 0), 42.0, 0.0),
+    (T_DESCEND[1], tuple(_ED), tuple(LOW), 42.0, 0.0),         # down to the mirror lake
+    (T_EMBLEM, tuple(_ED + (0.0, 0.0, -8.0)), tuple(LOW + (0.0, 4.0, 0.0)), 40.0, 0.0),
+    (TOTAL, tuple(_ED + (2.0, 0.0, -14.0)), tuple(LOW + (0.0, 6.0, 0.0)), 39.0, 0.0),
+]
+_kt = np.array([k[0] for k in CAM_KEYS])
+
+
+def _smooth_keys(vals):
+    v = np.array(vals, np.float64)
+
+    def f(t):
+        i = int(np.clip(np.searchsorted(_kt, t) - 1, 0, len(_kt) - 2))
+        u = float(np.clip((t - _kt[i]) / (_kt[i + 1] - _kt[i]), 0.0, 1.0))
+        u = u * u * (3.0 - 2.0 * u)
+        return float(v[i] * (1.0 - u) + v[i + 1] * u)
+    return f
+
+
+class _Wander(fly):
+    """The keyed path, plus a slow wander of the eye so the view is never still (fades out on the lake)."""
+
+    def pose(self, t):
+        p, q = super().pose(t)
+        k = 1.0 - float(X.ss(T_DESCEND[0], T_DESCEND[1], t)) * 0.7
+        w = np.array((3.0 * np.sin(0.13 * t), 1.6 * np.sin(0.09 * t + 1.0), 2.0 * np.sin(0.07 * t + 2.0)))
+        return p + k * w, q
+
+
+CAMERA = Rig([_Wander([(k[0], k[1], k[2]) for k in CAM_KEYS], fov=_smooth_keys([k[3] for k in CAM_KEYS]),
+                      roll=_smooth_keys([k[4] for k in CAM_KEYS]), aperture=0.0, blend=0.0)],
+             blend=1.5, handheld=0.04, min_height=0.5)
+
+_TAN0 = np.tan(np.radians(21.0))
+
+
+def screen_at(x, y):
+    """A place pinned to the picture: (x, y) metres as on the approved sky plane (half height 133.6), kept
+    there whatever the camera does (the distance follows the lens so sizes stay the same)."""
+    def f(t, cam=None):
+        c = CAMERA.state(t)
+        r, u, fw = c.basis()
+        d = 348.0 * _TAN0 / np.tan(np.radians(c.fov) / 2.0)
+        return np.asarray(c.pos, np.float64) + fw * d + r * x + u * y
+    return f
+
+
 # the Earth and the end card stand above the mirror lake, seen level
 _dir = lambda el: np.array((0.0, np.sin(np.radians(el)), -np.cos(np.radians(el))))
 EARTH_AT = _ED + 300.0 * _dir(15.5)
@@ -378,19 +448,14 @@ def _setup(scene):
     # depth layers, far to near
     scene.add("nebula", X.Nebula(SKY, M, gain=lambda t: calm(t) * X.ss(0.0, 5.0, t) * (1.0 - 0.45 * X.ss(SONG_END, TOTAL, t))),
               reflect=False)
-    scene.add("aurora", X.NineAurora(SKY, M, NINE_LIGHT, gain=lambda t: X.win(t, T_THEME - 2.0, T_GATHER + 1.0, 3.0, 3.0)),
-              reflect=False)
-    scene.add("instrument stars far", X.InstrumentStars(SKY, M, n=2100, depth=(250.0, 800.0), seed=17,
+    scene.add("instrument stars far", X.InstrumentStars(SKY, M, n=1100, depth=(250.0, 800.0), seed=17,
                                                          gain=lambda t: X.ss(0.0, 3.0, t)), reflect=False)
-    scene.add("instrument stars near", X.InstrumentStars(SKY, M, n=900, depth=(-160.0, 60.0), seed=19,
+    scene.add("instrument stars near", X.InstrumentStars(SKY, M, n=320, depth=(-160.0, 60.0), seed=19,
                                                           groups=["trumpets", "horns", "snare", "cymbals"],
                                                           gain=lambda t: calm(t) * X.ss(0.0, 3.0, t)), reflect=False)
-    scene.add("shooting", X.ShootingStars(SKY, M, gain=lambda t: 1.0 if t > T_FANFARE else 0.0), reflect=False)
+    scene.add("shooting", X.ShootingStars(SKY, M, groups=(("cymbals", 0.8), ("trumpets", 0.92)), gain=lambda t: 1.0 if t > T_FANFARE else 0.0), reflect=False)
     scene.add("morning star", X.MorningStar(STAR_AT, M, gain=lambda t: X.ss(T_TITLE[2], T_TITLE[3] + 1.0, t) * (1.0 - X.ss(T_GATHER - 3.0, T_GATHER, t))),
               reflect=False)
-    scene.add("timpani rings", X.Rings(SKY, M, at=lambda t: GLORY_AT if T_GLORY - 1 < t < T_QUIET else
-                                       (STAGE.place(A, t, "heart") if t < T_BUILD else SKY.p(0.0, 0.0, 0.0)),
-                                       reach=150.0), reflect=False)
 
     # the nine seeds of the wheel, and the constellations as they are lit
     places = [wheel_pos(i) for i in range(9)]
@@ -418,10 +483,10 @@ def _setup(scene):
 
     # Compliment: both hearts, the sky answers
     mid_ab = lambda t: 0.5 * (STAGE.place(A, t, "heart") + STAGE.place(B, t, "heart")) + SKY.U * 70.0
-    scene.add("compliment bloom", X.Bloom(mid_ab, T_C_ANSWER, T_GATHER, "#8C9FEA", n=240, reach=150.0, sky=SKY,
+    scene.add("compliment bloom", X.Bloom(mid_ab, T_C_ANSWER, T_C_ANSWER + 9.0, "#8C9FEA", n=70, reach=300.0, sky=SKY,
                                           music=M, seed=52, up=True), reflect=False)
     scene.add("compliment words", Word(
-        expr="Compliment", pos=on_sky(0.0, 28.0), width=128.0, face="screen", camera=CAMERA, t_in=T_CLAP,
+        expr="Compliment", pos=screen_at(0.0, 30.0), width=128.0, face="screen", camera=CAMERA, t_in=T_CLAP,
         t_read0=C_READ[0], t_read1=C_READ[1], t_out=C_READ[1] + 1.4, arrive="stars", leave="stars", bright=0.95,
         halo=0.8, sparkle=0.6, n=28000, reflect=False))
 
@@ -434,7 +499,8 @@ def _setup(scene):
         g = 0.55 * X.win(t, T_MOTHER, T_GATHER, 2.5, 3.0)
         g += 0.5 * X.win(t, T_GLORY, T_OUT + 3.0, 0.6, 3.0) + 0.6 * X.win(t, T_CLIMAX - 0.1, T_CLIMAX + 3.0, 0.15, 2.5)
         g *= 1.0 - 0.8 * X.win(t, T_QUIET + 1.0, T_BUILD, 2.0, 2.0)
-        return g * (0.85 + 0.3 * M.swell(t)) + 0.25 * M.hit(t, "tuba") * (t > T_MOTHER)
+        # the timpani and the tuba pulse Mother's light (it answers the drums)
+        return g * (0.85 + 0.3 * M.swell(t) + 0.6 * M.hit(t, "timpani")) + 0.25 * M.hit(t, "tuba") * (t > T_MOTHER)
 
     scene.add("mother's light", MF.Glory(GLORY_AT, n=28, length=(120.0, 380.0), width=(4.0, 12.0), color="#ffe2b0",
                                          color2="#ffb8c8", gain=glory_gain, halo=160.0, turn=0.02), reflect=False)
@@ -443,28 +509,28 @@ def _setup(scene):
     scene.add("torches", torches, reflect=False)
     scene.add("beams", X.Beams(torches, GLORY_AT, BEAM_T, T_OUT + 2.0, M), reflect=False)
     # glory: light falls into every heart; the climax bursts
-    scene.add("rain", X.Rain(STAGE, T_RAIN[0], T_RAIN[1], M), reflect=False)
-    scene.add("climax bloom", X.Bloom(GLORY_AT, T_CLIMAX, T_QUIET - 1.0, "#ffd9a0", n=420, reach=260.0, sky=SKY,
+    scene.add("rain", X.Rain(STAGE, T_RAIN[0], T_RAIN[1], M, n=320), reflect=False)
+    scene.add("climax bloom", X.Bloom(GLORY_AT, T_CLIMAX, T_CLIMAX + 6.0, "#ffd9a0", n=110, reach=320.0, sky=SKY,
                                       music=M, seed=53), reflect=False)
 
     # Encouragement
     scene.add("encouragement stream", X.Stream(hand(B, "palm.R"), lambda t: STAGE.place(A, t, "heart"),
                                                E_READ[0] - 0.4, T_RISE + 0.5, lambda t: M.env(t, "horns", 0.3),
                                                color="#b48cff", arc=10.0, sky=SKY), reflect=False)
-    scene.add("encouragement bloom", X.Bloom(lambda t: STAGE.place(A, t, "heart") + SKY.U * 75.0, T_RISE + 0.3, T_GATHER, "#b48cff",
-                                             n=150, reach=120.0, sky=SKY, music=M, seed=54, up=True), reflect=False)
+    scene.add("encouragement bloom", X.Bloom(lambda t: STAGE.place(A, t, "heart") + SKY.U * 75.0, T_RISE + 0.3, T_RISE + 9.0, "#b48cff",
+                                             n=70, reach=300.0, sky=SKY, music=M, seed=54, up=True), reflect=False)
     scene.add("encouragement words", Word(
-        expr="Encouragement", pos=on_sky(0.0, 30.0), width=150.0, face="screen", camera=CAMERA, t_in=T_E_TOUCH,
+        expr="Encouragement", pos=screen_at(0.0, 32.0), width=150.0, face="screen", camera=CAMERA, t_in=T_E_TOUCH,
         t_read0=E_READ[0], t_read1=E_READ[1], t_out=E_READ[1] + 1.4, arrive="stars", leave="stars", bright=0.95,
         halo=0.8, sparkle=0.6, n=30000, reflect=False))
 
     # to the whole world
-    scene.add("far people", X.FarPeople(SKY, M, FLARE[3], T_HEART), reflect=False)
+    
     scene.add("build hearts", BR.Hearts(
-        "sparkle", n=26, center=on_sky(0.0, 0.0, -150.0), box=(130.0, 70.0, 20.0), size=(0.6, 1.2),
+        "sparkle", n=14, center=on_sky(0.0, 0.0, -150.0), box=(130.0, 70.0, 20.0), size=(0.6, 1.2),
         drift=(0.3, 1.4, 0.0), t0=T_BUILD, t1=T_THEME + 6.0, fade=2.0, dof=0.0), reflect=False)
     scene.add("theme", Word(
-        label="", lines=["The Words of Mother’s Love", "That Bring Peace"], pos=on_sky(0.0, -2.0), width=150.0,
+        label="", lines=["The Words of Mother’s Love", "That Bring Peace"], pos=screen_at(0.0, 0.0), width=150.0,
         face="screen", camera=CAMERA, t_in=T_THEME, t_read0=T_THEME + 2.4, t_read1=T_HEART - 1.2, t_out=T_HEART + 0.4,
         arrive="stars", leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.95, halo=0.9, sparkle=0.7,
         n=34000, reflect=False))
@@ -521,16 +587,16 @@ def _setup(scene):
     # windows when the corner is free, never over the people or the expression words
     for k, (w0, w1) in enumerate(SIGNATURE):
         scene.add("signature logo %d" % k, BR.Logo(
-            pos=on_sky(-206.0, -104.0), size=24.0, face="screen", camera=CAMERA, t_in=w0, t_full=w0 + 1.2,
+            pos=screen_at(-206.0, -104.0), size=24.0, face="screen", camera=CAMERA, t_in=w0, t_full=w0 + 1.2,
             t_out=w1, arrive="gather", bright=0.42, white=0.42, glow=0.2, sparkle=0.1, n=14000, reflect=False),
             reflect=False)
         scene.add("signature title %d" % k, Word(
-            label="", lines=["All You Stars of Zion"], font="title", pos=on_sky(-141.0, -97.0), width=78.0,
+            label="", lines=["All You Stars of Zion"], font="title", pos=screen_at(-141.0, -97.0), width=78.0,
             face="screen", camera=CAMERA, t_in=w0 + 0.3, t_read0=w0 + 1.4, t_read1=w1 - 1.0, t_out=w1,
             arrive="stars", leave="stars", color="#ffffff", glow="#ffe9c4", bright=0.8, halo=0.4, sparkle=0.3,
             n=9000, reflect=False))
         scene.add("signature tag %d" % k, Word(
-            label="", lines=["The Words of Mother\u2019s Love That Bring Peace"], pos=on_sky(-139.0, -111.0),
+            label="", lines=["The Words of Mother\u2019s Love That Bring Peace"], pos=screen_at(-139.0, -111.0),
             width=86.0, face="screen", camera=CAMERA, t_in=w0 + 0.5, t_read0=w0 + 1.6, t_read1=w1 - 1.0, t_out=w1,
             arrive="stars", leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.7, halo=0.3, sparkle=0.3,
             n=8000, reflect=False))

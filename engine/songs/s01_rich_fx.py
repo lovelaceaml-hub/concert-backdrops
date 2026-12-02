@@ -342,7 +342,7 @@ class InstrumentStars:
             fl = np.minimum(fl, 1.5)
             tw = 0.7 + 0.3 * np.sin(t * (1.3 + 2.0 * s["ph"]) + s["ph"] * 40.0)
             soft = s["kind"] == "soft"
-            a = G * (s["base"] * tw + (0.4 if soft else 1.0) * fl)
+            a = G * (0.7 * s["base"] * tw + (0.35 if soft else 0.8) * fl)
             vis = a > 0.01
             if not vis.any():
                 continue
@@ -464,7 +464,7 @@ class Rings:
     """A ring of light spreading from at(t) on each hit of `group` (timpani): radius to `reach` metres."""
 
     def __init__(self, sky, music, at, group="timpani", min_strength=0.3, reach=140.0, life=1.6,
-                 color="#ffc89a", gain=None, n=180):
+                 color="#ffc89a", gain=None, n=260):
         self.sky, self.M, self.at = sky, music, at
         self.ev = music.hits(group, -1.0, 1e9, min_strength)
         self.reach, self.life, self.col, self.n = reach, life, lin(color), n
@@ -483,8 +483,8 @@ class Rings:
             c = np.asarray(self.at(t0) if callable(self.at) else self.at, np.float64)
             r = self.reach * (1.0 - (1.0 - u) ** 2.2) * (0.6 + 0.4 * s)
             pts = c[None] + r * (np.cos(self.a)[:, None] * self.sky.R + 0.62 * np.sin(self.a)[:, None] * self.sky.U)
-            a = G * s * (1.0 - u) ** 1.5 * 0.55
-            out.append(dict(pos=pts, size=1.6 + 2.0 * (1.0 - u), color=self.col, alpha=a, emit=1.4, kind="soft",
+            a = G * s * (1.0 - u) ** 2.0 * 0.3
+            out.append(dict(pos=pts, size=2.5 + 4.0 * u, color=self.col, alpha=a, emit=1.0, kind="soft",
                             dof=0.0, fog=0.0, reflect=False))
         return out
 
@@ -723,7 +723,9 @@ class FarPeople:
     on a hit after t0, a few stars and lines in the shape of a standing person with a light raised; a net of
     gold joins neighbours, growing with the build."""
 
-    def __init__(self, sky, music, t0, t_out, n=72, seed=61, region=(-230.0, 230.0, -120.0, 120.0), depth=(80.0, 420.0)):
+    def __init__(self, sky, music, t0, t_out, n=72, seed=61, region=(-230.0, 230.0, -120.0, 120.0), depth=(80.0, 420.0),
+                 net=True):
+        self.net = net
         self.sky, self.M, self.t_out = sky, music, t_out
         r = _rng(seed)
         hits = sorted(music.hits("horns", t0, t_out - 8.0) + music.hits("trumpets", t0, t_out - 8.0))
@@ -790,6 +792,8 @@ class FarPeople:
         out.append(dict(pos=hr[on] + U * self.h[on, None] * 0.06, size=self.h[on] * 0.5, color=self.cols[ci[on]],
                         alpha=g[on] * (0.35 + 0.3 * b), kind="soft", dof=0.0, fog=0.0, reflect=False))
         # the net: a link lights once both ends are there, brighter with the build and on downbeats
+        if not self.net or len(self.pairs) == 0:
+            return out
         pa, pb = self.pairs[:, 0], self.pairs[:, 1]
         ln = np.minimum(g[pa], g[pb])
         net = ln * (0.08 + 0.16 * self.M.build(t) + 0.22 * self.M.downbeat(t))
