@@ -371,18 +371,8 @@ def bloom(sc):
         print("BLOOM OFF", e)
 
 
-# ------------------------------------------------------------------------------------------------ the world
-def build(shot):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE"
-    sc.render.resolution_x, sc.render.resolution_y = RES * 16 // 9, RES
-    sc.eevee.taa_render_samples = SAMPLES
-    sc.view_settings.view_transform = "AgX"
-    sc.view_settings.look = "AgX - Medium High Contrast"
-    rnd = random.Random(7)
-    dusk = {1: 0.0, 2: 0.55, 3: 1.0}[shot]
-    mats = dict(
+def make_mats():
+    return dict(
         grass=textured("grass", "#6f9a4e", "#b8c876", 0.6, 0.8, bump=0.6),
         plaster=textured("plaster", "#f3e6d2", "#fbf3e6", 6.0, 0.85, bump=0.15),
         roof=textured("roof", "#c46a52", "#9e4c3c", 6.0, 0.7, kind="brick", bump=0.4),
@@ -397,10 +387,11 @@ def build(shot):
         blossom=mat("blossom", "#ffb8c8", 0.45, emit="#ffd0dc", strength=0.6, subsurface=0.5),
         path=textured("path", "#e9d9b8", "#d8c49c", 3.0, 0.95),
     )
-    make_land(mats)
-    # the path winding up the hill
-    pts = [(-6 + 10 * u + 3 * math.sin(u * 7), -2 + 40 * u) for u in [i / 40 for i in range(41)]]
-    # the warm home (front), its neighbours along the path, the home apart up the hill, the valley villages
+
+
+def place_homes(mats, rnd, pts):
+    """The warm home (front), its neighbours along the street, the home apart up the hill, the valley villages.
+    Returns [(window material, window position, role)] and the ground spots taken."""
     homes = []
     wm, hero_win = cottage(-7.0, 1.0, 1.25, mats, math.radians(8), "window hero", with_box=True)
     homes.append((wm, hero_win, "hero"))
@@ -417,28 +408,85 @@ def build(shot):
                              math.radians(rnd.uniform(-12, 12)), f"window {i}") + ("street",))
     homes.append(cottage(14.0, 36.0, 0.95, mats, math.radians(-20), "window apart") + ("apart",))
     taken.append((14.0, 36.0))
-    for i in range(70):                                       # villages across the valley and on the far hills
+    for i in range(70):
         x = rnd.uniform(-70, 70)
         y = rnd.uniform(76, 120)
         if min(math.hypot(x - a, y - b) for a, b in taken) < 5.0:
             continue
         taken.append((x, y))
         homes.append(cottage(x, y, 1.2, mats, math.radians(rnd.uniform(-30, 30)), f"window far {i}") + ("far",))
+    return homes, taken
+
+
+def dress(mats, rnd, taken):
+    """Trees on the hillside and a carnation bed in front of each nearby home."""
     for i in range(55):
         x, y = rnd.uniform(-30, 30), rnd.uniform(-1, 40)
         if min(math.hypot(x - a, y - b) for a, b in taken) > 4.0 and abs(x - (-6 + 0.25 * (y + 2))) > 2.5:
             tree(x, y, rnd.uniform(0.8, 1.4), mats)
-    for (hx, hy) in taken[:14]:                               # a carnation bed in front of each nearby home
+    for (hx, hy) in taken[:14]:
         for k in range(14):
             x, y = hx + rnd.uniform(-1.6, 1.6), hy - rnd.uniform(1.4, 2.2)
             carnation(x, y, hill_height(x, y) + rnd.uniform(0.22, 0.34), 0.07, mats, "carn" if k % 3 else "carn2")
 
+
+def light_rig(sc):
+    """Physical sky, a low sun and warm volumetric haze over the whole land. Returns the parts that change with
+    the time of day: (sky texture, background, sun, haze volume shader)."""
+    world = bpy.data.worlds.new("sky")
+    sc.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "MULTIPLE_SCATTERING"
+    sky.sun_rotation = math.radians(127)
+    sky.sun_intensity = 0.6
+    sky.altitude = 200
+    bg = nt.nodes["Background"]
+    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 300, 35))
+    hz = bpy.context.object
+    hz.name = "haze"
+    hz.scale = (700, 700, 90)
+    hm = bpy.data.materials.new("haze")
+    hm.use_nodes = True
+    hn = hm.node_tree
+    for n in list(hn.nodes):
+        hn.nodes.remove(n)
+    pv = hn.nodes.new("ShaderNodeVolumePrincipled")
+    pv.inputs["Anisotropy"].default_value = 0.55
+    ho = hn.nodes.new("ShaderNodeOutputMaterial")
+    hn.links.new(pv.outputs[0], ho.inputs["Volume"])
+    hz.data.materials.append(hm)
+    sc.eevee.volumetric_end = 600
+    sc.eevee.volumetric_tile_size = "8"
+    sc.eevee.use_volumetric_shadows = True
+    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(80), 0, math.radians(127)))
+    sun = bpy.context.object
+    sun.data.angle = math.radians(2)
+    return sky, bg, sun, pv
+
+
+# ------------------------------------------------------------------------------------------------ the world
+def build(shot):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x, sc.render.resolution_y = RES * 16 // 9, RES
+    sc.eevee.taa_render_samples = SAMPLES
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "AgX - Medium High Contrast"
+    rnd = random.Random(7)
+    dusk = {1: 0.0, 2: 0.55, 3: 1.0}[shot]
+    mats = make_mats()
+    make_land(mats)
+    pts = [(-6 + 10 * u + 3 * math.sin(u * 7), -2 + 40 * u) for u in [i / 40 for i in range(41)]]
+    homes, taken = place_homes(mats, rnd, pts)
+    dress(mats, rnd, taken)
     # which windows glow in each shot
     for wm_, pos, role in homes:
         b = wm_.node_tree.nodes["Principled BSDF"]
-        on = role == "hero" or (shot >= 2) or (shot == 1 and False)
-        if shot == 1 and role != "hero":
-            on = False
+        on = role == "hero" or shot >= 2
         b.inputs["Emission Strength"].default_value = 14.0 if on else 0.0
         if on and role != "far":
             bpy.ops.object.light_add(type="POINT", location=pos)
@@ -446,47 +494,14 @@ def build(shot):
             lt.data.energy = 60 if role == "hero" else 25
             lt.data.color = hexc("#ffbf70")[:3]
             lt.data.shadow_soft_size = 0.4
-
-    # light of the day: golden afternoon to dusk
-    world = bpy.data.worlds.new("sky")
-    sc.world = world
-    world.use_nodes = True
-    nt = world.node_tree
-    sky = nt.nodes.new("ShaderNodeTexSky")
-    sky.sky_type = "MULTIPLE_SCATTERING" if hasattr(sky, "sky_type") and "MULTIPLE_SCATTERING" in \
-        [e.identifier for e in sky.bl_rna.properties["sky_type"].enum_items] else "NISHITA"
+    sky, bg, sun, haze = light_rig(sc)
     sky.sun_elevation = math.radians(9 - 8 * dusk)
-    sky.sun_rotation = math.radians(127)
-    sky.sun_intensity = 0.6
-    sky.altitude = 200
-    bg = nt.nodes["Background"]
     bg.inputs["Strength"].default_value = 0.30 - 0.18 * dusk
-    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
-    # warm haze: a volume over the whole valley (a world volume blacks out EEVEE), thin near, deeper far
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 300, 35))
-    haze = bpy.context.object
-    haze.name = "haze"
-    haze.scale = (700, 700, 90)
-    hm = bpy.data.materials.new("haze")
-    hm.use_nodes = True
-    hn = hm.node_tree
-    for n in list(hn.nodes):
-        hn.nodes.remove(n)
-    pv = hn.nodes.new("ShaderNodeVolumePrincipled")
-    pv.inputs["Density"].default_value = 0.0045 - 0.0015 * dusk
-    pv.inputs["Color"].default_value = hexc("#ffe2bc" if dusk < 0.6 else "#f2b8b8")
-    pv.inputs["Anisotropy"].default_value = 0.55
-    ho = hn.nodes.new("ShaderNodeOutputMaterial")
-    hn.links.new(pv.outputs[0], ho.inputs["Volume"])
-    haze.data.materials.append(hm)
-    sc.eevee.volumetric_end = 600
-    sc.eevee.volumetric_tile_size = "8"
-    sc.eevee.use_volumetric_shadows = True
-    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(80 + 8 * dusk), 0, math.radians(127)))
-    sun = bpy.context.object
     sun.data.energy = 8.0 - 5.0 * dusk
     sun.data.color = hexc("#ffd29a" if dusk < 0.5 else "#ffb58a")[:3]
-    sun.data.angle = math.radians(2)
+    sun.rotation_euler = (math.radians(80 + 8 * dusk), 0, math.radians(127))
+    haze.inputs["Density"].default_value = 0.0045 - 0.0015 * dusk
+    haze.inputs["Color"].default_value = hexc("#ffe2bc" if dusk < 0.6 else "#f2b8b8")
 
     # the camera, the words, the ribbons, the drifting petals
     bpy.ops.object.camera_add()

@@ -6,7 +6,7 @@
   "bpm": 78.95,
   "key": "not measured"
  },
- "idea": "Where love reaches, no one is alone: from one warm home on a quiet hillside, kind words go out to the neighbours, to a home gone dim, to the far towns, until by dusk the whole world is reached.",
+ "idea": "Where love reaches, no one is alone, in real 3D (Blender): from one warm cottage on a golden hillside, kind words travel as ribbons of light to the neighbours, to the lonely home apart, across the valley to the far towns, until by dusk towns all over the land glow and are joined.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "Quiet opening before the singing.",
    "music": "Soft piano and strings, very quiet.",
-   "picture": "The shared title card over the neighbourhood at dusk, dissolving into golden afternoon.",
+   "picture": "The shared title card dissolving into the golden hillside.",
    "expression": "",
-   "camera": "Slow glide over the roofs."
+   "camera": "Slow push toward the village through the haze."
   },
   {
    "id": "fill",
@@ -28,9 +28,9 @@
    "level": 1,
    "summary": "Instrumental build into the first verse.",
    "music": "The arrangement fills in, steady and gentle.",
-   "picture": "A quiet hillside neighbourhood; one home warm with carnations on its sill, the other windows dark; blossoms drift.",
+   "picture": "The 3D village at golden afternoon: cottages, carnation beds, trees, petals drifting; all windows dark but one.",
    "expression": "",
-   "camera": "Slow drift toward the warm home."
+   "camera": "Glide low past the roofs toward the warm home."
   },
   {
    "id": "verse1",
@@ -40,9 +40,9 @@
    "level": 1,
    "summary": "Mother's wish that no one walks the way to heaven alone; Her earnest wish.",
    "music": "Voice enters; medium level with small breaths.",
-   "picture": "The neighbourhood waits; one small home sits apart up the hill, its window dark.",
+   "picture": "Close on the one warm cottage: lit window, carnations on its sill, light spilling on its garden; the neighbours dark.",
    "expression": "",
-   "camera": "Gentle drift along the street."
+   "camera": "Slow orbit round the warm home, shallow depth of field."
   },
   {
    "id": "lift1",
@@ -52,9 +52,9 @@
    "level": 3,
    "summary": "The children's answer: to be loving children who greet and care.",
    "music": "First big lift; brass and full strings.",
-   "picture": "\"How are you?\" fills the sky in coral; greetings pass door to door down the street, one home per beat, windows lighting.",
+   "picture": "A coral ribbon of light arcs from the warm window to the neighbour; windows light down the street one per beat; GREETING \"How are you?\" stands in glowing letters over the street.",
    "expression": "Greeting",
-   "camera": "Follows the greetings along the street."
+   "camera": "Follows the ribbon, then rises along the street."
   },
   {
    "id": "care",
@@ -64,9 +64,9 @@
    "level": 2,
    "summary": "Caring for and uniting with brothers and sisters.",
    "music": "Lift continues, warm and full.",
-   "picture": "\"Can I give you a hand with anything?\" in rose; kind words reach the dim home apart on the hill; its window warms and its garden blooms; then the whole hillside lights.",
+   "picture": "Rose ribbons climb to the dark home apart up the hill; CONSIDERATION \"Can I give you a hand with anything?\" in light; its window warms and its carnation bed glows.",
    "expression": "Consideration",
-   "camera": "Pans up the hill to the home apart, then widens."
+   "camera": "Climbs the hill with the ribbons."
   },
   {
    "id": "verse2",
@@ -76,9 +76,9 @@
    "level": 1,
    "summary": "Mother's wish that the wandering children return.",
    "music": "Medium again, with breaths.",
-   "picture": "The camera rises over the valley: far towns across the hills are still dim and quiet.",
+   "picture": "Over the crest: the valley and the far towns, dark in the haze.",
    "expression": "",
-   "camera": "Rises and widens over the valley."
+   "camera": "Rises slowly over the crest and holds wide."
   },
   {
    "id": "lift2",
@@ -88,9 +88,9 @@
    "level": 3,
    "summary": "Mother's worried heart that misses us; coming home brings Her joy.",
    "music": "Second big lift, a little stronger.",
-   "picture": "\"I'd love to hear more about your thoughts.\" in indigo; kind words cross the valley to each far town and come back, in many languages; the towns light up town by town.",
+   "picture": "Ribbons cross the valley and come back both ways; the far towns light one by one; RESPECT \"I'd love to hear more about your thoughts.\" in light.",
    "expression": "Respect",
-   "camera": "Wide over the valley, gently swaying."
+   "camera": "Sweeps out across the valley."
   },
   {
    "id": "hush",
@@ -100,9 +100,9 @@
    "level": 0,
    "summary": "Quiet interlude.",
    "music": "The quietest passage after the opening.",
-   "picture": "Stillness; petals hang in the warm air; nothing written.",
+   "picture": "Stillness; petals hang in the light; nothing written.",
    "expression": "",
-   "camera": "Almost still, a slow breath."
+   "camera": "Barely drifting."
   },
   {
    "id": "verse3",
@@ -112,9 +112,9 @@
    "level": 1,
    "summary": "Yearning for the eternal kingdom; Mother's earnest wish again.",
    "music": "Medium, gently building.",
-   "picture": "Dusk colours; ribbons of kind words now link town to town across the land.",
+   "picture": "The sun sinks to rose dusk; ribbons link town to town.",
    "expression": "",
-   "camera": "Slow drift across the valley."
+   "camera": "Slow lateral drift along the hills."
   },
   {
    "id": "lift3",
@@ -124,9 +124,9 @@
    "level": 3,
    "summary": "Mother's earnest wish, sung again and building.",
    "music": "The longest lift, growing.",
-   "picture": "\"Please, after you.\" in blue; streams of kind words meet at a crossing, each waits its turn, and they flow on together toward home on the horizon.",
+   "picture": "Streams of light from every home meet at the crossing, give way and flow on together to the far hills; CONCESSION \"Please, after you.\" in light over the village.",
    "expression": "Concession",
-   "camera": "Follows the stream toward the horizon."
+   "camera": "Lifts above the crossing and follows the streams."
   },
   {
    "id": "world",
@@ -136,9 +136,9 @@
    "level": 3,
    "summary": "Practising the boundless love received; going home with Mother.",
    "music": "Loudest stretch; the peak at 3:29.",
-   "picture": "The land curves away at dusk; towns everywhere light outward on the beat, joined by kind words; gold floods the land at the peak.",
+   "picture": "The light spreads over the whole land; at the peak towns to the horizon glow, joined by arcs in the four colours; blossoms fill the air.",
    "expression": "",
-   "camera": "Rises high over the land."
+   "camera": "Climbs high over the land."
   },
   {
    "id": "ending",
@@ -148,9 +148,9 @@
    "level": 1,
    "summary": "The first wish returns: may no one ever feel lonely.",
    "music": "The song settles and fades.",
-   "picture": "High above at dusk every town warm and joined; then the shared Earth, the nine expression lights circling it, the emblem and the night end card.",
+   "picture": "High above at dusk, the land covered in warm towns; at 234.5 the shared Earth-to-emblem ending and end card.",
    "expression": "",
-   "camera": "Climbs until the world curves below, then hands over to the Earth."
+   "camera": "Keeps climbing into the Earth hand-over."
   },
   {
    "id": "hold",
@@ -160,9 +160,9 @@
    "level": 0,
    "summary": "After the music.",
    "music": "Silence.",
-   "picture": "The end card holds calmly, never black.",
+   "picture": "Calm hold on the end card.",
    "expression": "",
-   "camera": "Very slow drift."
+   "camera": "Still."
   }
  ],
  "loudness": [
@@ -2228,7 +2228,7 @@
  "big_moments": [
   {
    "t": 53.33,
-   "what": "first lift: Greeting fills the sky, greetings pass door to door"
+   "what": "first lift: Greeting in light, ribbons pass door to door"
   },
   {
    "t": 65.72,
@@ -2248,7 +2248,7 @@
   },
   {
    "t": 209.23,
-   "what": "peak: gold floods the land"
+   "what": "peak: towns to the horizon glow and are joined"
   },
   {
    "t": 234.5,
@@ -2370,21 +2370,25 @@
   }
  ],
  "direction": [
+  "Real 3D in Blender: modelled geometry, materials, lighting, depth of field, volumetric haze, particles and a moving 3D camera (Anthony, 2026-12-02).",
   "Reflect the Mother's Love and Peace Day campaign: love spreading from one home to the whole world.",
   "Warm cream light, carnations, blossoms and leaves; kind words in many languages.",
   "Four expressions, large, each at least 4 s: Greeting, Consideration, Respect, Concession.",
   "No people; the camera always moves; effects follow the music as a whole.",
   "Shared title card, corner logo and Earth-to-emblem ending."
  ],
- "questions": [
-  {
-   "id": "q1",
-   "section": "lift2",
-   "q": "Speech bubbles in other languages: add Korean and Japanese too (needs a font added to the cloud render)?",
-   "options": [
-    "Yes, add Korean and Japanese (Recommended)",
-    "Keep Latin-letter languages only"
-   ]
-  }
- ]
+ "questions": [],
+ "look": {
+  "engine": "Blender 5.2 EEVEE, rendered in the cloud (tools/s07_3d/scene.py)",
+  "world": "modelled cream cottages with tiled roofs, chimneys, framed windows, carnation window boxes and beds, trees, rolling hills into a valley and far towns to the horizon",
+  "light": "real low sun and sky, golden afternoon to rose dusk; volumetric haze; every lit window is a real light; bloom",
+  "camera": "real 3D camera with depth of field, always moving",
+  "particles": "blossom petals and leaves drifting in the warm air",
+  "words": "the expressions stand in the air as glowing 3D lettering with a halo and light in their colour",
+  "stills": [
+   "s07/still-1.jpg",
+   "s07/still-2.jpg",
+   "s07/still-3.jpg"
+  ]
+ }
 }
