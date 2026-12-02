@@ -125,15 +125,15 @@ CAMERA = Rig([
     # interlude: eases back to rest
     _d((-2.5, 3.1, 9.5), (-1.0, 2.8, 15.0), S["interlude"], S["verse2"], (-0.4, 9.6, -44.0), LOOK),
     # verse 2: the globe to the right of the words (the Encouragement reads in the middle)
-    _d((-1.0, 2.8, 15.0), (-6.0, 3.2, 14.0), S["verse2"], S["enc_form"] - 2.0, LOOK, (-9.0, 11.5, -44.0)),
-    _d((-6.0, 3.2, 14.0), (-6.5, 3.3, 13.0), S["enc_form"] - 2.0, S["climax"], (-9.0, 11.5, -44.0),
-       (-9.2, 11.6, -44.0)),
+    _d((-1.0, 2.8, 15.0), (-6.0, 3.2, 14.0), S["verse2"], S["enc_form"] - 2.0, LOOK, (-11.0, 18.5, -44.0)),
+    _d((-6.0, 3.2, 14.0), (-6.5, 3.3, 13.0), S["enc_form"] - 2.0, S["climax"], (-11.0, 18.5, -44.0),
+       (-11.2, 18.7, -44.0)),
     # climax: back to centre and close, the globe large
-    _d((-6.5, 3.3, 13.0), (0.0, 3.4, 4.0), S["climax"], S["pause"], (-9.2, 11.6, -44.0), (0.0, 10.0, -44.0)),
+    _d((-6.5, 3.3, 13.0), (0.0, 4.2, -12.0), S["climax"], S["pause"], (-11.2, 18.7, -44.0), (0.0, 10.4, -44.0)),
     # pause and last chorus: still, then a slow pull back
-    _d((0.0, 3.4, 4.0), (0.0, 3.2, 8.0), S["pause"], S["ending"], (0.0, 10.0, -44.0), LOOK),
+    _d((0.0, 4.2, -12.0), (0.0, 3.6, -4.0), S["pause"], S["ending"], (0.0, 10.4, -44.0), LOOK),
     # ending and hold: wide and calm
-    _d((0.0, 3.2, 8.0), (0.0, 2.6, 18.0), S["ending"], MUSIC_LEN, LOOK, (0.0, 9.0, -44.0)),
+    _d((0.0, 3.6, -4.0), (0.0, 2.6, 18.0), S["ending"], MUSIC_LEN, LOOK, (0.0, 9.0, -44.0)),
     _d((0.0, 2.6, 18.0), (0.0, 2.55, 17.0), MUSIC_LEN, TOTAL, (0.0, 9.0, -44.0), (0.0, 9.0, -44.0), ease="linear"),
 ], blend=2.0, handheld=0.04)
 
@@ -152,7 +152,7 @@ HEART_TIMES = sorted(
 N_HEARTS = len(HEART_TIMES)
 
 PEAK = S["peak"]
-EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=2.4, front=-150.0, tilt=18.0,
+EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=2.4, front=LAS_VEGAS[1] - 2.4 * SEC["call"] + 8.0, tilt=18.0,
                  scale=lambda t: max(_pop(S["globe"], S["globe"] + 1.8, t), 0.02),
                  amount=lambda t: _sc(S["globe"], S["globe"] + 0.6, t),
                  settle=dict(t0=S["ending"], t1=S["ending"] + 14.0, front=LAS_VEGAS[1]),
@@ -177,8 +177,8 @@ BOKEH = BR.Hearts("bokeh", n=8, center=(0.0, 3.6, 8.0), box=(12.0, 5.0, 3.0), si
                   colors=["#F2B25E", "#EE62A6", "#62B2FA"], t0=0.0, t1=TOTAL + 3.0, fade=2.0)
 
 # the Encouragement symbol (two hands pressed together) traced in its own violet beside the globe, before its words
-ENC_SYMBOL = BR.Traced("Encouragement", style="sparks", pos=(-15.5, 14.0, -40.0), size=6.0, camera=CAMERA,
-                       t0=S["enc_symbol"], dur=1.8, hold=2.2, out=1.4, intensity=0.6, paint=1.0)
+ENC_SYMBOL = BR.Traced("Encouragement", style="sparks", pos=(-10.5, 18.5, -30.0), size=5.0, camera=CAMERA,
+                       t0=S["enc_symbol"] - 1.6, dur=1.8, hold=2.2, out=1.4, intensity=0.6, paint=1.0)
 
 
 def _setup(scene):
