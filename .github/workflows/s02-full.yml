@@ -39,6 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet numpy
       - id: r
         run: |
           python3 - <<'PY'
