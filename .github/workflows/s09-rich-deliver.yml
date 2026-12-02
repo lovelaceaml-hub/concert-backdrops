@@ -1,0 +1,54 @@
+name: Song 09 rich delivery (to Drive)
+
+# Song 9 only: copies a finished Render run's video into the song's Drive folder, next to (never replacing) the
+# earlier files, with the show cue files. Runs when tools/s09_rich/deliver.json changes on the Song 9 working
+# branch (it names the Render run and the file names), or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/s09-rich-v2]
+    paths: [tools/s09_rich/deliver.json]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("tools/s09_rich/deliver.json"))
+          assert re.fullmatch(r"[0-9]+", str(d["run_id"]))
+          for k in ("artifact", "video_name"):
+              assert re.fullmatch(r"[A-Za-z0-9 ,.'()_-]+", d[k]), k
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\nVIDEO_NAME={d['video_name']}\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: work/deliver
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Put it in Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          ls -la work/deliver
+          src=$(ls work/deliver/*.mp4 | head -1)
+          mkdir -p work/out
+          cp "$src" "work/out/$VIDEO_NAME"
+          cp "project-docs/backdrops/s09-rich/cues.csv" "work/out/09 Let's Save the World - rich - cues.csv"
+          cp "project-docs/backdrops/s09-rich/cues.py" "work/out/09 Let's Save the World - rich - cues.py"
+          for f in work/out/*; do
+            python tools/drive_sync.py put "$f" --path "Videos/09 Let's Save the World/Full song"
+          done
