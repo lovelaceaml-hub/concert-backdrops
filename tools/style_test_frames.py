@@ -33,8 +33,10 @@ print(f"frames decoded {n}; median step {np.median(d):.4f}; darkest frame mean {
 frozen = d == 0.0
 runs, run = [], 0
 for i, z in enumerate(frozen):
-    run = run + 1 if z else 0
-    if run == int(fps * 0.5) and fps <= i < n - fps:
+    # only the steps outside the first and last second count, so a run that starts in the opening is still
+    # caught once it has lasted half a second inside the checked stretch
+    run = run + 1 if (z and fps <= i < n - fps) else 0
+    if run == int(fps * 0.5):
         runs.append(i)
 print(f"identical neighbours {int(frozen.sum())}; frozen runs over 0.5 s {len(runs)} {runs[:10]}")
 bad = []
