@@ -6,7 +6,7 @@ campaign colour. Drawn with the engine's 3D point layer (engine/p3d); the timeli
 from the promo file engine/songs/s06_grains.py. Owner direction (Anthony, 2026-12-02): diverse across the nine
 songs, conveying the concert and the Words of Mother's Love; the first Song 3 promo sets the tone and quality only.
 
-Music: audio/style/s06-grains-15s.mp3, 17.5 to 32.5 s of the concert reference (Drive "Heavenly Mother Tells us to
+Music: 17.5 to 32.5 s of the concert reference (Drive "Heavenly Mother Tells us to
 be Grains.m4a", 134.85 s): the first verse's title line and the line about loving one another. Times below are clip
 seconds; the sung landmarks come from a chroma alignment with the sung guide and are estimates until someone listens.
 
@@ -52,7 +52,7 @@ from p3d.api import Mask, lin, show  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
 from p3d.words import COLORS as PRACTICE, LABELS, glyphs  # noqa: E402
 
-AUDIO_FILE = "audio/style/s06-grains-15s.mp3"
+AUDIO_FILE = None   # the 15 s window (17.5 to 32.5 s) is cut from the Drive recording; no song audio in the repo
 TOTAL = 15.0
 NFRAMES = int(round(TOTAL * FPS))
 MUSIC_END = 14.6
