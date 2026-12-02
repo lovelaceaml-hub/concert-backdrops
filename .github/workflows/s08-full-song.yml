@@ -213,7 +213,10 @@ jobs:
         run: |
           W="$DRIVE_FOLDER/work"
           [[ "$MODE" == film ]] && dest="$DRIVE_FOLDER" || dest="$W"
-          for attempt in 1 2 3 4; do python tools/drive_sync.py put "out/$NAME.mp4" --path "$dest" && break; sleep 30; done
+          for attempt in 1 2 3 4; do
+            python tools/drive_sync.py put "out/$NAME.mp4" --path "$dest" && break
+            [ $attempt = 4 ] && { echo "could not save the film to Drive"; exit 1; }; sleep 30
+          done
           for f in out/check.json out/SHA256SUMS.txt out/sheet.jpg out/film-cues.csv; do
             python tools/drive_sync.py put "$f" --path "$W/${{ github.run_id }}"
           done

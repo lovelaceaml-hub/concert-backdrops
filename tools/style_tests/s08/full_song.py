@@ -777,10 +777,12 @@ def write_cues(path):
         f = int(round(s * FPS))
         return f"{f // (3600 * FPS):02d}:{f // (60 * FPS) % 60:02d}:{f // FPS % 60:02d}:{f % FPS:02d}"
 
-    with open(path, "w") as fh:
-        fh.write("name,start_seconds,start_timecode_60fps\n")
+    import csv
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["name", "start_seconds", "start_timecode_60fps"])
         for n, s in ev:
-            fh.write(f"{n},{s:.3f},{tc(s)}\n")
+            w.writerow([n, f"{s:.3f}", tc(s)])
     print("wrote", path, len(ev), "cues")
 
 
