@@ -1,12 +1,12 @@
 {
   "song": "s01_full",
   "audio_id": "1wmWrkUIuIU_zE1Hogp_hPUFYBH0J5YJR",
-  "mode": "video",
-  "stills": "12,36,118,154,175,200",
-  "res": "4k",
+  "mode": "analyze",
+  "stills": "",
+  "res": "1080p",
   "fps": 60,
-  "parts": 40,
-  "name": "01 All You Stars of Zion - Full song - Living Constellations - 4K60",
+  "parts": 1,
+  "name": "01 All You Stars of Zion - Music reaction data",
   "folder": "Videos/01 All You Stars of Zion/Full song",
-  "rev": 2
+  "rev": 3
 }
