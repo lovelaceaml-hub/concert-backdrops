@@ -120,7 +120,7 @@ class Keepsake:
         v = np.clip((g[:, 1] - (cy - ph_h / 2)) / ph_h, 0, 1)[:, None]
         self.fill_col = BR.lin(ROSE) * (1 - v) + BR.lin(GOLD) * v
         self.draw_col = BR.lin(PW.COLORS[symbol] if symbol in PW.COLORS else GOLD)
-        self.tw = rng.random(nb + ns) * 6.28
+        self.tw = rng.random(len(self.frame) + len(self.draw)) * 6.28
 
     def _alpha(self, t):
         a = float(_ss(self.t_in, self.t_in + self.fade, t) * (1.0 - _ss(self.t_out - self.fade, self.t_out, t)))
