@@ -177,8 +177,8 @@ BOKEH = BR.Hearts("bokeh", n=8, center=(0.0, 3.6, 8.0), box=(12.0, 5.0, 3.0), si
                   colors=["#F2B25E", "#EE62A6", "#62B2FA"], t0=0.0, t1=TOTAL + 3.0, fade=2.0)
 
 # the Encouragement symbol (two hands pressed together) traced in its own violet beside the globe, before its words
-ENC_SYMBOL = BR.Traced("Encouragement", style="sparks", pos=(-10.5, 18.5, -30.0), size=5.0, camera=CAMERA,
-                       t0=S["enc_symbol"] - 1.6, dur=1.8, hold=2.2, out=1.4, intensity=0.6, paint=1.0)
+ENC_SYMBOL = BR.Traced("Encouragement", style="fireflies", pos=(-10.5, 18.0, -30.0), size=7.0, camera=CAMERA,
+                       t0=S["enc_symbol"] - 1.6, dur=1.8, hold=2.2, out=1.4, intensity=1.0, paint=1.0, n=1400)
 
 
 def _setup(scene):
