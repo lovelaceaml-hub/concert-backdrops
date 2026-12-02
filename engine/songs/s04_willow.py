@@ -22,6 +22,7 @@ from track import Track
 from p3d import brand as BR
 from p3d.camera import Rig, dolly
 from music_react_s04 import React
+from concert_bookends import Bookends
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -66,6 +67,19 @@ _db2 = [d for d in _RX.downbeats if 156.0 < d < 174.0]
 JOIN = sorted(JOIN) + [float(x) for x in (_db2[::max(1, len(_db2) // 5)] if _db2 else [158, 161, 164, 167, 170])][:5]
 while len(JOIN) < NPAIRS:
     JOIN.append(JOIN[-1] + 3.0)
+
+
+# the shared bookends (engine/concert_bookends.py): the title card over the night rain, the corner logo in calm
+# passages, and the ending: the Earth forms on the second "one in your love", the nine expression symbols
+# circle it, it becomes the emblem on the last chord, and the pastel end card (dawn) settles before the hold
+BOOK = dict(title=(0.8, 3.2, 13.0, 14.8), corner=[(16.5, 25.5), (104.0, 113.0), (129.0, 137.5), (181.0, 188.5)],
+            world=T["one2"] + 0.1, burst=T["last"] - 0.4, logo=(T["last"] - 0.8, T["last"] + 1.2),
+            card=(T["last"] + 1.2, T["last"] + 3.6))
+
+
+def gather(t):
+    """The valley's light leaving for the Earth in the ending (0 .. 1)."""
+    return _ss(BOOK["world"], BOOK["logo"][0], t)
 
 
 def _ss(a, b, x):
@@ -464,6 +478,34 @@ class Stream:
                      alpha=al.astype(np.float32), emit=1.4, kind="petal", twinkle=0.5,
                      rot=np.stack([a * 2.0, a * 1.3], 1).astype(np.float32))]
 
+    def _rise(self, t):
+        """The ending: lights in the nine colours lift from every arch and stream up toward the Earth."""
+        g = _ss(BOOK["world"] - 1.0, BOOK["logo"][1], t)
+        if g <= 0.0 or t > BOOK["card"][1] + 2.0:
+            return []
+        if not hasattr(self, "_rs"):
+            rng = np.random.default_rng(9)
+            n = 2400
+            k = rng.integers(0, NPAIRS + 1, n)
+            z = np.where(k == 0, MID[2], -16.0 - 9.5 * (k - 1) - 0.7)
+            x = np.array([float(river_x(zz)) for zz in z]) + rng.normal(0, 1.2, n)
+            self._rs = dict(p0=np.stack([x, 5.4 + rng.normal(0, 0.4, n), z], 1), d=rng.random(n) * 3.0,
+                            c=np.stack([lin(NINE[i % 9]) for i in range(n)]), ph=rng.random(n) * 6.28)
+            c = CAMERA.state(BOOK["world"])
+            r_, u_, f_ = c.basis()
+            half = 300.0 * math.tan(math.radians(c.fov) / 2.0)
+            self._earth = np.asarray(c.pos, np.float64) + f_ * 300.0 + u_ * (2.0 * 0.62 - 1.0) * half
+        S = self._rs
+        u = np.clip((t - BOOK["world"] - S["d"]) / 4.0, 0.0, 1.0)
+        e = u * u * (3 - 2 * u)
+        # fly from the arch up and toward the Earth, fading as they near it
+        tgt = self._earth[None] * 0.25 + S["p0"] * 0.75 + np.array([0.0, 60.0, 0.0])
+        p = S["p0"] * (1 - e[:, None]) + tgt * e[:, None]
+        p[:, 0] += 1.5 * np.sin(e * 6.0 + S["ph"]) * e
+        al = np.clip(u / 0.1, 0, 1) * (1.0 - e) * 0.9 * (u > 0)
+        return [dict(pos=p.astype(np.float32), size=0.25, color=(S["c"] * 1.8).astype(np.float32),
+                     alpha=al.astype(np.float32), emit=1.5, kind="spark", twinkle=0.6, reflect=True)]
+
     def _thunder(self, t):
         if warmth(t) > 0.6:
             return []
@@ -563,8 +605,9 @@ class Stream:
             jn = joined(k, t)
             wv = wave(t, (k + 1) / (NPAIRS + 1.0))
             sw = 0.35 + 0.4 * RX().env("strings_high", t)
-            out.extend(a.sample(t, col, 0.4 + 0.9 * jn + 1.5 * wv, sway=sw, bright=1.1 + wv, fog=0.3))
-            out.extend(b.sample(t, col, 0.4 + 0.9 * jn + 1.5 * wv, sway=sw, bright=1.1 + wv, fog=0.3))
+            gb = 1.0 - 0.8 * gather(t)
+            out.extend(a.sample(t, col, 0.4 + 0.9 * jn + 1.5 * wv, sway=sw, bright=(1.1 + wv) * gb, fog=0.3))
+            out.extend(b.sample(t, col, 0.4 + 0.9 * jn + 1.5 * wv, sway=sw, bright=(1.1 + wv) * gb, fog=0.3))
             joined_ = jn
             if joined_ > 0.02:
                 p0 = np.array([cx - wd + 1.2, 4.6, z])
@@ -598,6 +641,17 @@ class Stream:
         return out
 
     def sample(self, t):
+        out = self._sample_all(t)
+        fade = 1.0 - 0.9 * _ss(BOOK["world"] + 1.0, BOOK["logo"][1], t)
+        if fade < 0.999:
+            for b in out:
+                b["alpha"] = np.asarray(b.get("alpha", 1.0), np.float32) * fade
+                if "alpha2" in b:
+                    b["alpha2"] = np.asarray(b["alpha2"], np.float32) * fade
+        out.extend(self._rise(t))
+        return out
+
+    def _sample_all(self, t):
         w = warmth(t)
         col_a = lin(LEAF) * (1 - w) + lin(LEAF_WARM) * w
         col_b = lin("#a9b9d0") * (1 - w) + lin("#f5c0c8") * w
@@ -608,7 +662,7 @@ class Stream:
         gust = (0.6 * Rm.hit("cymbal", t) + 0.3 * Rm.hit("drums", t)) * rain(t) if mus else 0.0
         lv = Rm.env("loud_slow", t) if mus else 0.5
         sing = Rm.vocal(t) if mus else 0.0
-        bright = 0.85 + 0.35 * lv * w + 0.25 * wave(t, 0.0)
+        bright = (0.85 + 0.35 * lv * w + 0.25 * wave(t, 0.0)) * (1.0 - 0.75 * gather(t))
         self._sing = sing
         out.extend(self.A.sample(t, col_a, 0.3 + 0.7 * w + flare(t) + 0.3 * sing * w, sway, gust, bright))
         out.extend(self.B.sample(t, col_b, 0.2 + 0.8 * w + flare(t) + 0.3 * sing * w, sway, gust, bright))
@@ -622,7 +676,8 @@ class Stream:
         out.extend(self._leaves(t))
         bcol = col_a * 0.8
         for bw in self.bank:
-            out.extend(bw.sample(t, bcol, 0.25 + 0.5 * w + 0.6 * unity(t), sway * 0.8, 0.0, 0.6, fog=0.5))
+            out.extend(bw.sample(t, bcol, 0.25 + 0.5 * w + 0.6 * unity(t), sway * 0.8, 0.0,
+                                 0.6 * (1.0 - 0.8 * gather(t)), fog=0.5))
         out.extend(self._thunder(t))
         return out
 
@@ -631,6 +686,7 @@ WILLOWS = Stream()
 
 
 def _setup(scene):
+    BK.add_to(scene)
     scene.add("stream", WILLOWS)
 
 
@@ -675,11 +731,16 @@ SHOTS = [
 CAMERA = Rig([dolly(p0, p1, a, b, look=lk, fov=42.0, focus="target", aperture=0.0, ease="smooth")
               for (a, b, p0, p1, lk) in SHOTS], blend=2.6, handheld=0.015)
 
+BK = Bookends(CAMERA, title="I’m Sorry, Please Forgive Me")
+BK.title_card(*BOOK["title"], beats=_RX.beats)
+BK.corner(windows=BOOK["corner"])
+BK.ending(t_world=BOOK["world"], t_burst=BOOK["burst"], t_logo=BOOK["logo"], t_card=BOOK["card"], card="pastel")
+
 _LOOK = dict(base="night", stars=0.0, milky=0.0, mist=0.25, hills=0.6, hill_height=0.6, dust=0.0, bokeh=0.0,
              mirror=0.8, mirror_min=0.5, ripple=0.35, water="#05070f")
 P3D = dict(
     camera=CAMERA,
-    world=dict(
+    world=BK.world(dict(
         looks=dict(
             rain=dict(_LOOK, sky_top="#05081c", sky_mid="#121a3a", sky_hor="#2b3a5c", clouds=0.85, sun_int=0.0,
                       haze=0.6, haze_color="#2b3a5c", hill_color="#0b1024", ripple=0.7),
@@ -696,7 +757,7 @@ P3D = dict(
         look=[(0.0, "rain"), (T["eyes"] - 0.5, "rainbreak", 4.0), (T["chorus1"] - 2.0, "predawn", 8.0), (T["chorus2"] - 4.0, "rose", 10.0)],
         arch=None,
         react=dict(beat=0.03, level=0.12),
-    ),
+    )),
     setup=_setup,
     keep=(),
 )
