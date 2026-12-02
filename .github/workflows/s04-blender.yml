@@ -1,0 +1,70 @@
+name: Song 4 Blender 3D
+
+# Song 4 "The Bridge of Kind Words" in real 3D (scenes/blender/s04_bridge3d.py, Blender Cycles on CPU).
+# Anthony (2026-12-02): real 3D in Blender; 3 stills first at 1920x1080 in the cloud, then the 1080p60 film.
+# Started by a push to a working branch that changes tools/style_tests/s04_blender.json:
+#   {"mode": "stills", "times": [31, 63.5, 186.5], "samples": 128, "rev": 1}
+on:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s04_blender.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      times: ${{ steps.p.outputs.times }}
+      samples: ${{ steps.p.outputs.samples }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("tools/style_tests/s04_blender.json"))
+          print("mode=" + c.get("mode", "stills"))
+          print("times=" + json.dumps([str(t) for t in c.get("times", [31, 63.5, 186.5])]))
+          print("samples=" + str(int(c.get("samples", 128))))
+          EOF
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJSON(needs.plan.outputs.times) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (retry if the site refuses a runner)
+        run: |
+          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Render the still
+        run: |
+          B=$(ls -d .tools/blender-*-linux-x64)/blender
+          mkdir -p out
+          nproc
+          time "$B" -b -P scenes/blender/s04_bridge3d.py -- --t ${{ matrix.t }} --out "out/s04-t{t}.png" \
+            --samples ${{ needs.plan.outputs.samples }} --res 1920x1080 2>&1 | grep -vE "^Fra:|EGL Error" | tail -40
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-still-${{ matrix.t }}
+          path: out/*.png
+          retention-days: 14
