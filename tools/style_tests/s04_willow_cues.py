@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCENE = HERE.parent.parent / "engine" / "songs" / "s04_willow.py"
+SCENE = HERE.parent.parent / "engine" / "songs" / (os.environ.get("SONG", "s04_bridge") + ".py")
 
 
 def rows():
@@ -15,7 +15,7 @@ def rows():
     sys.path.insert(0, str(SCENE.parent.parent))
     os.environ.setdefault("FEATURES", "/nonexistent")
     import importlib.util as u
-    spec = u.spec_from_file_location("s04_willow", SCENE)
+    spec = u.spec_from_file_location(SCENE.stem, SCENE)
     m = u.module_from_spec(spec)
     spec.loader.exec_module(m)
     return [(c[0], round(float(c[1]), 4)) for c in m.CUES], float(m.TOTAL)
@@ -25,7 +25,7 @@ def write(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     cues, total = rows()
-    lines = ['"""Section cues for I\'m Sorry, Please Forgive Me (The Bowing Willow; unverified until reviewed)."""',
+    lines = ['"""Section cues for I\'m Sorry, Please Forgive Me (The Bridge of Kind Words; unverified until reviewed)."""',
              "# Paste CUES into a song file in engine/songs/ to step through sections in engine/live.py.",
              f"TOTAL = {round(total, 4)}", "CUES = ["]
     lines += [f"    ({n!r}, {t!r}, None)," for n, t in cues] + ["]", ""]
