@@ -782,7 +782,7 @@ def draw(P, t):
         py = 1000 - ph * 900
         gat = ss(T["gather"], T["gather"] + 4.0, t)
         px = px + (960 - px) * gat
-        py = py + (262 - py) * gat
+        py = py + (CARDS2D.EMB_C[1] - py) * gat
         cols = np.stack([rgb(NINE[j % 9]) for j in range(n)]) * 0.7 + 0.35
         x, y = V.pt(0, 0, 0.3)
         X = (px - 960) * V.z * k + 960 * k + V.ox * 0.3 * k
@@ -832,7 +832,7 @@ def draw(P, t):
     # ---- the gathering (handed to the shared ending): the light of the pond rises toward one point
     gk = ss(T["gather"], T["gather"] + 4.0, t) * (1 - ss(T["morph"], T["done"], t))
     if gk > 0:
-        glow(img, 960 * k, 262 * k, 140 * k, "#FFF0C8", 0.4 * gk)
+        glow(img, 960 * k, CARDS2D.EMB_C[1] * k, 140 * k, "#FFF0C8", 0.4 * gk)
     # ---- the shared bookends: the title card in the last of the night, the corner logo, the Earth and the emblem
     CARDS2D.draw_night_sky(P, t, R, 10.6)
     CARDS2D.draw_title_card(P, t, R, *T["title"])

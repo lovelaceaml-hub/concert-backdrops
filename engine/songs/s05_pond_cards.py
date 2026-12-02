@@ -27,11 +27,30 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LAND = os.path.join(ROOT, "assets", "p3d", "brand", "land_2048.png")
 W, H = PP.W, PP.H
 SERIF = PP.font("cormorant-garamond-latin-600-normal.ttf")
+BOLD = PP.font("cormorant-garamond-latin-700-normal.ttf")
 ITALIC = PP.font("cormorant-garamond-latin-600-italic.ttf")
 LABEL = PP.font("jost-latin-500-normal.ttf")
 NINE = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#9E6AF6", "#EE62A6", "#364E96"]
 SONG_TITLE = "God Bless You!"
 EVENT = "The Words of Mother’s Love That Bring Peace"
+CARD_LINE = "The Words of Mother’s Love Healing Concert"
+# the shared layout (engine/concert_bookends.py, Song 1, commit 8ea8571): places as shares of the picture from the
+# left and the bottom, sizes as shares of its width or height, so all nine films match
+GLOW9 = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#97A5FA", "#9E6AF6", "#EE62A6", "#8C9FEA"]
+
+
+def X(share):
+    return share * W
+
+
+def Y(share):
+    return (1.0 - share) * H
+
+
+def fit(text, font_file, width):
+    """The font size (design pixels) at which text is `width` design pixels wide."""
+    f = ImageFont.truetype(font_file, 200)
+    return 200.0 * width / max(f.getlength(text), 1.0)
 TAGLINE = "Where a mother’s love reaches, peace settles."
 
 
@@ -121,33 +140,46 @@ def lattice(cov, step, seed):
 
 # ================================================================= 1. the opening title card (night, then dawn)
 
-TITLE_Y, SUB_Y, RULE_Y = 420.0, 488.0, 522.0
+TITLE_Y, SUB_Y, RULE_Y = Y(0.56), Y(0.455), Y(0.385)
 HORIZON_Y = 590.0
+TITLE_SIZE = fit(SONG_TITLE, BOLD, 0.55 * W)
+SUB_SIZE = fit(CARD_LINE, ITALIC, 0.44 * W)
 _T = {}
 
 
 def _title_points():
     if "pts" in _T:
         return _T
-    tm = text_mask(SONG_TITLE, SERIF, 142, (960, TITLE_Y))
-    sm = text_mask(EVENT, ITALIC, 52, (960, SUB_Y))
+    tm = text_mask(SONG_TITLE, BOLD, int(TITLE_SIZE), (960, TITLE_Y), anchor="mm")
+    sm = text_mask(CARD_LINE, ITALIC, int(SUB_SIZE), (960, SUB_Y), anchor="mm")
     p1, p2 = lattice(tm, 3, 1), lattice(sm, 3, 2)
     # the particle heart above: the left half gold, the right half rose
-    hpts = []
+    hpts, side = [], []
     rng = np.random.default_rng(3)
-    while len(hpts) < 3600:
-        u, v = rng.uniform(-1.2, 1.2), rng.uniform(-1.1, 1.2)
-        # implicit heart (x^2 + y^2 - 1)^3 - x^2 y^3 <= 0 (y up)
-        if (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0:
-            hpts.append((960 + u * 82, 232 - v * 74))
+    hh = 0.13 * H                          # each heart's height
+    for k_, cx in enumerate((X(0.478), X(0.522))):     # two overlapping hearts, gold and pink, as in the emblem
+        got = 0
+        while got < 2200:
+            u, v = rng.uniform(-1.2, 1.2), rng.uniform(-1.1, 1.25)
+            # implicit heart (x^2 + y^2 - 1)^3 - x^2 y^3 <= 0 (y up), about 2.25 units tall
+            if (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0:
+                hpts.append((cx + u * hh / 2.25, Y(0.75) - (v - 0.05) * hh / 2.25))
+                side.append(k_)
+                got += 1
     hp = np.array(hpts)
+    side = np.array(side)
     pts = np.concatenate([p1, p2, hp])
     kind = np.concatenate([np.zeros(len(p1)), np.ones(len(p2)), np.full(len(hp), 2)])
     n = len(pts)
     rng = np.random.default_rng(9)
-    gold, rose, white = PP.rgb("#FFD860"), PP.rgb("#FF6F9A"), np.array([1.0, 0.97, 0.9], np.float32)
-    col = np.where((kind == 2)[:, None], np.where((pts[:, 0] < 960)[:, None], gold, rose), white)
-    col = col * rng.uniform(0.75, 1.15, (n, 1))
+    golds = np.stack([PP.rgb(c) for c in ("#F2B25E", "#ffd98a", "#ffe9c4")])
+    pinks = np.stack([PP.rgb(c) for c in ("#EE62A6", "#f6a0c8", "#EA5A5E")])
+    pick = rng.integers(0, 3, n)
+    sides = np.concatenate([np.zeros(len(p1) + len(p2), int), side])
+    hearts = np.where((sides == 0)[:, None], golds[pick], pinks[pick])
+    white = np.where((kind == 0)[:, None], PP.rgb("#fff4e4"), PP.rgb("#ffe9c4"))
+    col = np.where((kind == 2)[:, None], hearts, white)
+    col = col * rng.uniform(0.8, 1.15, (n, 1))
     _T.update(pts=pts, kind=kind, col=col.astype(np.float32), start=np.stack([
         rng.uniform(-200, W + 200, n), rng.uniform(-300, 900, n)], 1), delay=rng.uniform(0, 1, n),
         tw=rng.uniform(0, 2 * np.pi, n), size=rng.uniform(0.6, 2.4, n), drift=rng.normal(0, 1, (n, 2)))
@@ -174,8 +206,7 @@ def draw_night_sky(P, t, R, end_at):
     sz = 0.8 + 1.8 * ((np.sin(i * 3.1) * 999) % 1.0 > 0.9)
     splat(P, sx, sy, np.array([1.0, 0.96, 0.9], np.float32), sz, np.clip(tw, 0, 1.4) * 0.9 * nk)
     # shooting stars: one on each cymbal, snare and strong drum hit of the opening
-    hits = sorted(set([round(float(x), 2) for g in ("cymbal", "snare") for x in R.hits_in(g, 0.3, end_at - 2.0)[0]] +
-                      [round(float(x), 2) for x in R.hits_in("kick", 0.3, end_at - 2.0, 0.6)[0]]))
+    hits = [float(b) for b in R.beats if 0.6 < b < 7.7]       # one shooting star on each beat of the card
     for j, h in enumerate(hits):
         u = t - math.ceil(h * 60 - 1e-6) / 60
         if not 0 <= u < 0.9:
@@ -187,7 +218,7 @@ def draw_night_sky(P, t, R, end_at):
         n = 40
         f = np.linspace(0, 1, n)
         xs, ys = hx - math.cos(ang) * L * f, hy - math.sin(ang) * L * f * 0.37
-        c = PP.rgb(NINE[j % 9])
+        c = PP.rgb(GLOW9[j % 9])
         splat(P, xs, ys, np.clip(c * 1.3, 0, 1), np.where(f < 0.05, 2.5, 1.0), (1 - f) ** 2 * (1 - u / 0.9) * 1.6 * nk)
     # coloured lights on the dark water (reflections of the nine colours), bobbing with the bass
     b = R.env("bass", t)
@@ -203,7 +234,7 @@ def draw_title_card(P, t, R, t_form, t_go):
     """The song title (Cormorant Garamond) with the event line in italic and a thin gold rule, its letters
     assembling out of glittering star particles on the beats and dissolving back into them; a particle heart in
     gold and rose above."""
-    if t > t_go + 2.6:
+    if t > t_go + 1.8:
         return
     D = _title_points()
     pts, start, delay = D["pts"], D["start"], D["delay"]
@@ -216,7 +247,7 @@ def draw_title_card(P, t, R, t_form, t_go):
     x = start[:, 0] + (pts[:, 0] - start[:, 0]) * e
     y = start[:, 1] + (pts[:, 1] - start[:, 1]) * e
     # leaving: they lift and drift away as glitter (left to right), the heart last
-    lv = np.clip((t - (t_go + 0.8 * order / 1.4 + 0.4 * delay)) / 2.2, 0, 1)
+    lv = np.clip((t - (t_go + 0.5 * order / 1.4 + 0.2 * delay)) / 1.0, 0, 1)
     e2 = lv * lv * (3 - 2 * lv)
     x = x + ((x - 960) * 1.8 + D["drift"][:, 0] * 120) * e2          # they spread along the horizon...
     y = y + (HORIZON_Y - y) * e2                                     # ...and settle on it as the first gold
@@ -227,12 +258,14 @@ def draw_title_card(P, t, R, t_form, t_go):
     # the crisp letters settle in as the glitter lands, and fade as it leaves
     ka = ss(t_form + 1.6, t_form + 2.6, t) * (1 - ss(t_go, t_go + 1.0, t))
     if ka > 0.01:
-        glow(P, 960, TITLE_Y - 40, 360, (0.55, 0.5, 0.9), 0.25 * ka)
-        P.text(SONG_TITLE, SERIF, 142, (960, TITLE_Y), "#FFF8EC", shadow=None, alpha=ka)
-        P.text(EVENT, ITALIC, 52, (960, SUB_Y), "#F3EAFB", shadow=None, alpha=ka * 0.95)
-        rw = 150 * ss(t_form + 2.0, t_form + 3.0, t)
-        P.layer(np.array([[960 - rw, RULE_Y - 1.2], [960 + rw, RULE_Y - 1.2], [960 + rw, RULE_Y + 1.2],
-                          [960 - rw, RULE_Y + 1.2]]), "#E9C46A", shadow=None, rim=0.0, alpha=ka)
+        glow(P, 960, TITLE_Y, 300, "#ffd9a0", 0.22 * ka)
+        P.text(SONG_TITLE, BOLD, TITLE_SIZE, (960, TITLE_Y), "#fff4e4", shadow=None, alpha=ka, anchor="mm")
+        P.text(CARD_LINE, ITALIC, SUB_SIZE, (960, SUB_Y), "#ffe9c4", shadow=None, alpha=ka * 0.95, anchor="mm")
+    rk = (1 - ss(t_go, t_go + 1.0, t))
+    rw = 0.045 * W * ss(t_form + 1.2, t_form + 3.2, t)       # the gold rule draws out from its middle
+    if rw > 1 and rk > 0.01:
+        P.layer(np.array([[960 - rw, RULE_Y - 1.3], [960 + rw, RULE_Y - 1.3], [960 + rw, RULE_Y + 1.3],
+                          [960 - rw, RULE_Y + 1.3]]), "#e8c070", shadow=None, rim=0.0, alpha=rk)
 
 
 # ================================================================= 2. the corner logo (bottom left)
@@ -248,29 +281,32 @@ def _logo(height):
 
 
 def draw_corner(P, t, windows):
-    """Anthony's corner logo: the official emblem with the song title (white serif) and the event line in italic
-    beneath, bottom left, in windows chosen where nothing important happens in that corner."""
+    """Anthony's corner logo (shared layout): the official emblem bottom left, the song title (white serif)
+    beside it and "The Words of Mother's Love That Bring Peace" in italic beneath, forming over 1.2 s."""
     k = 0.0
     for a, b in windows:
-        k = max(k, ss(a, a + 0.8, t) * (1 - ss(b - 0.8, b, t)))
+        k = max(k, ss(a, a + 1.2, t) * (1 - ss(b - 1.0, b, t)))
     if k <= 0.01:
         return
-    lh = 96.0
+    lh = 0.085 * H
     lg = _logo(lh)
-    ih = lh * lg.shape[0] / (lg.shape[0] / (1 + 2 * 0.06))    # the picture is the logo plus its padding
-    x0, y0 = 92.0, H - 92.0 - lh
-    from songs.s05_rich import glow
-    glow(P, x0 + 260, y0 + 50, 260, (0.05, 0.08, 0.2), -0.18 * k)    # a soft shade behind the white letters
-    composite(P, lg, x0 - lh * 0.06 * 1.55, y0 - lh * 0.06, alpha=k, height=ih)
-    tx = x0 + lh * 1.55 + 24
-    P.text(SONG_TITLE, SERIF, 44, (tx, y0 + 46), "#FFFFFF", shadow=(2, 3, 5, 0.55), alpha=k, anchor="ls")
-    P.text(EVENT, ITALIC, 31, (tx, y0 + 86), "#FFFFFF", shadow=(2, 3, 5, 0.55), alpha=k * 0.95, anchor="ls")
+    ih = lh * (1 + 2 * 0.06)                       # the picture is the logo plus its padding
+    iw = ih * lg.shape[1] / lg.shape[0]
+    cx, cy = X(0.075), Y(0.085)
+    glow(P, 380, 985, 240, (0.05, 0.08, 0.2), -0.16 * k)    # a soft shade so the white words read on a light scene
+    composite(P, lg, cx - iw / 2, cy - ih / 2, alpha=k, height=ih)
+    ts = fit(SONG_TITLE, BOLD, 0.165 * W)
+    es = fit(EVENT, ITALIC, 0.19 * W)
+    P.text(SONG_TITLE, BOLD, ts, (X(0.205), Y(0.105)), "#FFFFFF", shadow=(2, 3, 5, 0.5), alpha=k, anchor="mm")
+    P.text(EVENT, ITALIC, es, (X(0.215), Y(0.07)), "#ffe9c4", shadow=(2, 3, 5, 0.5), alpha=k * ss(0.4, 1.0, k),
+           anchor="mm")
 
 
 # ================================================================= 3. the world becomes the emblem; 4. the end card
 
-EMB_H = 250.0          # the emblem's height on the end card (design pixels)
-EMB_C = (960.0, 262.0)  # where its globe sits
+EARTH_R = 0.075 * H     # the Earth's radius (shared layout)
+EMB_C = (960.0, Y(0.62))  # where the Earth forms and the emblem's globe sits (shared layout)
+EMB_H = 250.0           # set below so the emblem's globe is exactly the Earth
 _E = {}
 
 
@@ -289,7 +325,17 @@ def _emblem_geom():
 
 
 def earth_radius():
-    return _emblem_geom()[2] * 0.93
+    return EARTH_R
+
+
+def _fit_emblem():
+    global EMB_H
+    g = _emblem_geom()
+    EMB_H = EMB_H * EARTH_R / g[2]
+    _E.pop("g", None)
+
+
+_fit_emblem()
 
 
 def _land():
@@ -416,36 +462,31 @@ def orbit_lights(P, t, R, tl, garland_pos):
 
 
 def draw_end_card(P, t, tl):
-    """The end card: the emblem and the campaign's titles over the morning sky and the mirror water (after the
-    promo's pastel end card). No date, time or place."""
+    """The end card (shared layout, the pastel version for this morning pond): the song title 2.35 Earth radii
+    below the emblem's centre, "The Words of Mother's Love That Bring Peace" 3.05 radii below, painted #3a2a5a and
+    #5a4070 with a white glow, sparkling hearts about the emblem. No date, time or place."""
     from songs import s05_pond as POND
     td = tl["done"]
-    k0 = ss(td - 0.9, td + 0.4, t)
+    k0 = ss(td - 1.6, td, t)
     if k0 <= 0.01:
         return
     k = P.k
-    rows = [("HEALING CONCERT", "jost-latin-500-normal.ttf", 30, 452, "#C9862A", 0.0, True),
-            ("The Words of Mother\u2019s Love", "cormorant-garamond-latin-600-normal.ttf", 80, 532, "#2E3F86", 0.15, False),
-            ("That Bring Peace", "cormorant-garamond-latin-600-italic.ttf", 62, 602, "#D94C8E", 0.3, False),
-            (TAGLINE, "cormorant-garamond-latin-600-italic.ttf", 36, 690, "#2E3F86", 0.6, False)]
-    for s_, f, size, y, c, d, tracked in rows:
-        kk = ss(td - 0.9 + d, td - 0.2 + d, t)
+    R_ = EARTH_R
+    rows = [(SONG_TITLE, "cormorant-garamond-latin-700-normal.ttf", BOLD, 6.2, 2.35, "#3a2a5a", 0.0),
+            (EVENT, "cormorant-garamond-latin-600-italic.ttf", ITALIC, 6.6, 3.05, "#5a4070", 0.5)]
+    for txt, fname, ffile, wr, below, c, d in rows:
+        kk = ss(td - 1.6 + d, td + d * 0.6, t)
         if kk <= 0.01:
             continue
-        txt = "  ".join(s_) if tracked else s_
-        POND.draw_text(P.img, txt, f, size * k, 960 * k, (y + 14 * (1 - kk)) * k, POND.rgb(c), kk, "#FFF8EE", 0.75)
-    rw = 150 * ss(td - 0.4, td + 0.4, t)
-    if rw > 1:
-        POND.fill_poly(P.img, [np.array([[960 - rw, 632], [960 + rw, 632], [960 + rw, 634.5], [960 - rw, 634.5]]) * k],
-                       "#D9A440", k0)
-    # floating hearts of light in the nine colours, rising slowly at the sides
-    for i in range(14):
-        ph = (0.03 * t + rnd(i, 5)) % 1.0
-        x = 120 + 1680 * rnd(i, 6) + 30 * math.sin(0.7 * t + i)
-        if 560 < x < 1360:
-            x += 520 if x > 960 else -520
-        y = 1000 - ph * 900
-        a = k0 * min(1.0, ph * 4) * (1 - ss(0.85, 1.0, ph))
-        P.layer(PP.heart(x, y, 22 + 10 * rnd(i, 7), 1.0, 0.2 * math.sin(t + i)), NINE[i % 9], shadow=None, rim=0.3,
-                alpha=a * 0.9)
-        glow(P, x, y, 26, NINE[i % 9], 0.35 * a)
+        size = fit(txt, ffile, wr * R_)
+        POND.draw_text(P.img, txt, fname, size * k, EMB_C[0] * k, (EMB_C[1] + below * R_) * k, POND.rgb(c), kk,
+                       "#FFFFFF", 0.8, anchor="mm")
+    # sparkling hearts in the nine colours drifting about the emblem
+    for i in range(30):
+        ph = (0.05 * t + rnd(i, 5)) % 1.0
+        x = EMB_C[0] + (rnd(i, 6) - 0.5) * 9.0 * R_ + 20 * math.sin(0.7 * t + i)
+        y = EMB_C[1] + 1.2 * R_ + (rnd(i, 8) - 0.5) * 2.5 * R_ - ph * 1.6 * R_
+        a = k0 * min(1.0, ph * 4) * (1 - ss(0.8, 1.0, ph))
+        sz = R_ * (0.12 + 0.12 * rnd(i, 7))
+        P.layer(PP.heart(x, y, sz, 1.0, 0.2 * math.sin(t + i)), NINE[i % 9], shadow=None, rim=0.4, alpha=a * 0.9)
+        glow(P, x, y, sz * 1.2, NINE[i % 9], 0.4 * a)
