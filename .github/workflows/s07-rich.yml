@@ -1,0 +1,181 @@
+name: Song 7 rich film (cloud CPU)
+
+# Song 7, May No One Ever Feel Lonely, the rich "Windows of welcome" film (tools/s07_rich).
+# Starts when tools/s07_rich/request.json changes on a working branch (never on main) or by hand.
+# Modes:
+#   analyze  measure the recording for the picture (tools/s07_rich/react_analyze.py): instruments, loudness, build.
+#            Numbers only; saved as a short-lived workflow artifact and to Drive.
+#   stills   1080p pictures at the listed times, saved to Drive.
+#   film     the whole song at native 1920x1080, 60 fps, with the original recording unstretched and the calm
+#            15 s hold, rendered in parts, joined, checked, saved to Drive as the rich 1080p preview.
+# The repository is public: no recording, picture or film is uploaded as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/s07_rich/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s07-rich-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/Rich 1080p preview
+  TOTAL: "258.5"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.r.outputs.mode }}
+      list: ${{ steps.r.outputs.list }}
+      parts: ${{ steps.r.outputs.parts }}
+      stills: ${{ steps.r.outputs.stills }}
+      name: ${{ steps.r.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/s07_rich/request.json"))
+          mode = v.get("mode", "stills"); parts = int(v.get("parts", 30)); stills = str(v.get("stills", "60"))
+          name = str(v.get("name", "07 May No One Ever Feel Lonely - rich 1080p preview"))
+          assert mode in ("analyze", "stills", "film") and 1 <= parts <= 60 and re.fullmatch(r"[0-9.,]+", stills)
+          assert re.fullmatch(r"[A-Za-z0-9 _.,()-]+", name)
+          n = parts if mode == "film" else 1
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\nparts={n}\nlist={json.dumps(list(range(n)))}\nstills={stills}\nname={name}\n")
+          PY
+
+  analyze:
+    if: needs.plan.outputs.mode == 'analyze'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/torch
+          key: s07-react-py312-v1
+      - name: Install pinned CPU tools
+        run: |
+          python -m pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 librosa==0.11.0 demucs==4.0.1 \
+            google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Measure the recording
+        run: |
+          set -e
+          mkdir -p work/src out
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          sha256sum work/src/s07.mp3
+          time python tools/s07_rich/react_analyze.py work/src/s07.mp3 --out out/react.json
+          python tools/drive_sync.py put out/react.json --path "$DRIVE_DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s07-react
+          path: out/react.json
+          retention-days: 14
+
+  render:
+    if: needs.plan.outputs.mode != 'analyze'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      OMP_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env: { STILLS: "${{ needs.plan.outputs.stills }}" }
+        run: |
+          python tools/s07_rich/s07_rich.py --stills "$STILLS" --outdir out/stills
+          for f in out/stills/*.png; do
+            b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
+            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
+          done
+      - name: Video part
+        if: needs.plan.outputs.mode == 'film'
+        run: |
+          FRAMES=$(python3 -c "print(round($TOTAL * 60))")
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out
+          time python tools/s07_rich/s07_rich.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 20; done
+
+  finish:
+    if: needs.plan.outputs.mode == 'film'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      NAME: ${{ needs.plan.outputs.name }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy
+      - name: Join the parts and add the music
+        run: |
+          set -e
+          mkdir -p parts work/src
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            for k in 1 2 3; do python3 tools/drive_sync.py get "run${GITHUB_RUN_ID}-part$i.mp4" --path "$DRIVE_DIR/parts" --to parts/ && break; sleep 15; done
+            echo "file '$PWD/parts/run${GITHUB_RUN_ID}-part$i.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          sha256sum work/src/s07.mp3
+          # the whole recording from its first sample, unstretched, then silence to the end of the hold
+          ffmpeg -v error -y -i work/src/s07.mp3 -af "apad" -t "$TOTAL" -ar 48000 -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -t "$TOTAL" -movflags +faststart "$NAME.mp4"
+      - name: Check frames, size, rate, length, sound sync, joins, black and frozen frames
+        run: |
+          set -e
+          python3 tools/s07_rich/check_film.py "$NAME.mp4" work/src/s07.mp3 --total "$TOTAL" --parts "$PARTS"
+          sha256sum "$NAME.mp4"; ls -la "$NAME.mp4"
+      - name: Save to Drive (the film and the cue markers)
+        run: |
+          set -e
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_rich/cues.csv --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_rich/cues.py --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_rich/sync_report.json --path "$DRIVE_DIR"
