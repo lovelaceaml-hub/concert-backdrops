@@ -261,5 +261,95 @@ class Orbit:
         z = rr * np.sin(a) * np.cos(self.tilt)
         pos = self.c + np.stack([x, y, z], 1) + self.jit
         front = 0.55 + 0.45 * (z > 0)
-        return dict(pos=pos, color=self.col * (1.2 + 1.2 * pu), alpha=am * front * (0.6 + 0.4 * pu), size=0.12,
+        return dict(pos=pos, color=self.col * (1.2 + 1.2 * pu), alpha=am * front * (0.6 + 0.4 * pu),
+                    size=0.22 * (1.0 + 0.5 * pu),
                     kind="soft", paint=0.6, emit=1.0 + pu, fog=0.2)
+
+
+class LakeHearts:
+    """Heart lanterns floating on the lake, in the nine colours, bobbing gently; each note of a channel lights
+    the next lantern in turn (round robin), so the whole lake twinkles with the melody. amount(t) 0..1."""
+
+    def __init__(self, times, strengths, amount, n=70, region=(-26.0, 26.0, -70.0, 8.0), size=0.34, seed=23,
+                 decay=0.9):
+        rng = np.random.default_rng(seed)
+        x0, x1, z0, z1 = region
+        self.pos = np.stack([rng.uniform(x0, x1, n), np.full(n, 0.12), rng.uniform(z0, z1, n)], 1)
+        self.ph = rng.uniform(0, 2 * np.pi, n)
+        self.col = np.array([show(NINE[k % 9]) for k in range(n)])
+        self.t, self.s = np.asarray(times, float), np.asarray(strengths, float)
+        self.who = np.arange(len(self.t)) % n
+        rng.shuffle(self.who)
+        self.n, self.amount, self.size, self.decay = n, amount, size, decay
+
+    def sample(self, t):
+        a = self.amount(t)
+        if a < 0.01:
+            return []
+        lit = np.zeros(self.n)
+        m = (self.t <= t + 1e-4) & (self.t > t - 4 * self.decay)
+        for i in np.nonzero(m)[0]:
+            k = self.who[i]
+            lit[k] = max(lit[k], self.s[i] * np.exp(-(t - self.t[i]) / self.decay))
+        bob = 0.05 * np.sin(1.3 * t + self.ph)
+        pos = self.pos + np.stack([np.zeros(self.n), bob, np.zeros(self.n)], 1)
+        return dict(pos=pos, color=self.col * (0.7 + 2.2 * lit[:, None]), alpha=a * (0.45 + 0.55 * np.minimum(lit, 1)),
+                    size=self.size * (1.0 + 0.35 * lit), rot=np.stack([0.15 * np.sin(t + self.ph), np.zeros(self.n)], 1),
+                    kind="heart", paint=0.85, paint_light=0.5, emit=1.0 + 1.5 * lit, fog=0.5, reflect=True)
+
+
+class Birds:
+    """A small flock gliding across the sky along a gentle arc between t0 and t1 (wings beat, each bird on its
+    own phase), as a sign of a world waking."""
+
+    def __init__(self, t0, t1, start, end, n=14, spread=(4.0, 1.5, 3.0), size=0.5, color="#5c6a8a", seed=31,
+                 lift=4.0):
+        rng = np.random.default_rng(seed)
+        self.t0, self.t1 = t0, t1
+        self.a, self.b = np.asarray(start, float), np.asarray(end, float)
+        self.off = rng.normal(0, 1, (n, 3)) * np.asarray(spread)
+        self.lag = rng.uniform(0, 0.08, n)
+        self.n, self.size, self.col, self.lift = n, size, show(color), lift
+
+    def sample(self, t):
+        if not (self.t0 <= t <= self.t1):
+            return []
+        u = np.clip((t - self.t0) / (self.t1 - self.t0) - self.lag, 0, 1)
+        p = self.a[None] + (self.b - self.a)[None] * u[:, None] + self.off
+        p[:, 1] += self.lift * np.sin(np.pi * u) + 0.3 * np.sin(3 * t + self.off[:, 0])
+        d = self.b - self.a
+        head = np.arctan2(d[1], d[0])
+        fade = np.clip(np.minimum(u, 1 - u) / 0.08, 0, 1)
+        return dict(pos=p, color=np.repeat(self.col[None], self.n, 0), alpha=0.85 * fade, size=self.size,
+                    rot=np.stack([np.full(self.n, head), np.zeros(self.n)], 1), kind="bird", paint=0.9,
+                    paint_light=0.2, fog=0.6, seed=np.linspace(0, 1, self.n), vel=np.repeat(
+                        (d / (self.t1 - self.t0))[None], self.n, 0))
+
+
+class Pearl:
+    """A soft pearl of warm light (Mother's calling light): a glowing core with a halo of motes, pulsing with
+    pulse(t), at place(t), amount(t) 0..1."""
+
+    def __init__(self, place, amount, pulse, n=900, radius=0.9, color="#FFD9A0", core="#FFF4E0", seed=41):
+        rng = np.random.default_rng(seed)
+        self.d = rng.normal(0, 1, (n, 3))
+        self.d /= np.linalg.norm(self.d, axis=1, keepdims=True)
+        self.r = rng.random(n) ** 2
+        self.ph = rng.uniform(0, 2 * np.pi, n)
+        self.place, self.amount, self.pulse, self.radius = place, amount, pulse, radius
+        self.c0, self.c1 = show(color), show(core)
+
+    def sample(self, t):
+        a = self.amount(t)
+        if a < 0.01:
+            return []
+        p = np.asarray(self.place(t), float)
+        pu = self.pulse(t)
+        rad = self.radius * (1.0 + 0.25 * pu) * (0.3 + self.r[:, None] * (1.0 + 0.15 * np.sin(0.7 * t + self.ph))[:, None])
+        pos = p + self.d * rad
+        k = (1 - self.r)[:, None]
+        col = self.c0 * (1 - k) + self.c1 * k
+        return [dict(pos=pos, color=col * (1.2 + 1.5 * pu), alpha=a * (0.35 + 0.65 * (1 - self.r)), size=0.12,
+                     kind="soft", emit=1.5 + pu, paint=0.35, fog=0.2),
+                dict(pos=p[None], color=self.c1[None] * (2.0 + 2.0 * pu), alpha=a, size=self.radius * 1.4,
+                     kind="soft", emit=2.0, paint=0.3, fog=0.2, dof=0.0)]

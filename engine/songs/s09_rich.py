@@ -105,7 +105,7 @@ from p3d.body import Body  # noqa: E402
 from p3d.crowd import Crowd  # noqa: E402
 from p3d import brand as BR  # noqa: E402
 from p3d import master_fx as FX  # noqa: E402
-from p3d.brand_world import PASTEL, LAS_VEGAS  # noqa: E402
+from p3d.brand_world import PASTEL, LAS_VEGAS, _day  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
 from songs import s09_rich_fx as RX  # noqa: E402
 
@@ -166,22 +166,28 @@ CAMERA = Rig([
     # opening: low over the misty lake, drifting in
     _d((0.0, 1.3, 34.0), (0.0, 1.6, 28.0), 0.0, S["globe"], (0.0, 5.0, -44.0), (0.0, 6.5, -44.0)),
     # the globe rises; the camera lifts a little to meet it
-    _d((0.0, 1.6, 28.0), (0.0, 2.2, 20.0), S["globe"], S["call"] - 1.0, (0.0, 6.5, -44.0), (0.0, 8.0, -44.0)),
-    # the call: in close to the two women on the lake (lower left), the globe high on the right
-    _d((-1.0, 1.5, 13.0), (-0.6, 1.5, 12.0), S["call"] - 1.0, S["verse1b"], (-1.4, 4.6, -44.0), (-1.0, 5.0, -44.0)),
+    _d((0.0, 1.6, 28.0), (0.0, 2.2, 20.0), S["globe"], S["call"] - 1.5, (0.0, 6.5, -44.0), (0.0, 8.0, -44.0)),
+    # the call: the two women whole in the lower left, the globe high behind them (a wider lens for people)
+    _d((0.2, 1.45, 13.6), (0.4, 1.45, 12.8), S["call"] - 1.5, S["verse1b"], (-0.8, 4.4, -44.0), (-0.6, 4.6, -44.0),
+       fov=50.0),
     # verse 1: a slow arc out to the right and back as the hearts spread and people wave far off
-    _d((-0.6, 1.5, 12.0), (5.5, 2.3, 17.0), S["verse1b"], S["chorus1"] - 1.5, (-1.0, 5.0, -44.0), (1.0, 7.6, -44.0)),
-    # chorus 1: in to the help up (lower right), the globe large behind
-    _d((5.5, 2.3, 17.0), (1.4, 1.5, 12.4), S["chorus1"] - 1.5, S["chorus1"] + 2.5, (1.0, 7.6, -44.0), (1.6, 4.8, -44.0)),
-    _d((1.4, 1.5, 12.4), (1.0, 1.55, 11.6), S["chorus1"] + 2.5, S["interlude"], (1.6, 4.8, -44.0), (1.8, 5.2, -44.0)),
+    _d((0.4, 1.45, 12.8), (5.5, 2.3, 17.0), S["verse1b"], S["chorus1"] - 1.5, (-0.6, 4.6, -44.0), (1.0, 7.0, -44.0),
+       fov=46.0),
+    # chorus 1: in to the pull up (lower right), the globe large behind
+    _d((1.6, 1.45, 12.6), (1.4, 1.5, 11.8), S["chorus1"] - 1.5, S["interlude"], (2.0, 4.4, -44.0), (2.2, 4.7, -44.0),
+       fov=50.0),
     # interlude: eases back wide and high
-    _d((1.0, 1.55, 11.6), (0.0, 3.2, 24.0), S["interlude"], S["verse2"], (1.8, 5.2, -44.0), LOOK),
+    _d((1.4, 1.5, 11.8), (0.0, 3.2, 24.0), S["interlude"], S["verse2"], (2.2, 4.7, -44.0), LOOK, fov=44.0),
     # verse 2: down low to the lone woman under the rain
-    _d((0.0, 3.2, 24.0), (0.4, 1.4, 12.4), S["verse2"], S["enc_symbol"], LOOK, (-0.8, 4.6, -44.0)),
+    _d((0.0, 3.2, 24.0), (0.0, 1.4, 13.6), S["verse2"], S["enc_symbol"], LOOK, (-0.8, 4.4, -44.0), fov=50.0),
     # the Encouragement: still, close
-    _d((0.4, 1.4, 12.4), (0.3, 1.4, 11.6), S["enc_symbol"], S["climax"], (-0.8, 4.6, -44.0), (-0.6, 5.2, -44.0)),
-    # climax: rises and pushes toward the globe over the ring of people
-    _d((0.3, 1.4, 11.6), (0.0, 3.4, 4.5), S["climax"], S["pause"], (-0.6, 5.2, -44.0), (0.0, 9.6, -44.0)),
+    _d((0.0, 1.4, 13.6), (-0.1, 1.42, 12.8), S["enc_symbol"], S["climax"], (-0.8, 4.4, -44.0), (-0.6, 4.8, -44.0),
+       fov=50.0),
+    # climax: rises over the ring of people raising lights, then pushes toward the globe
+    _d((-0.1, 1.42, 12.8), (0.0, 2.8, 10.0), S["climax"], S["climax"] + 18.0, (-0.6, 4.8, -44.0), (0.0, 5.6, -44.0),
+       fov=50.0),
+    _d((0.0, 2.8, 10.0), (0.0, 3.4, 4.5), S["climax"] + 18.0, S["pause"], (0.0, 5.6, -44.0), (0.0, 9.6, -44.0),
+       fov=44.0),
     # pause and last chorus: still, then a slow pull back to see the whole world
     _d((0.0, 3.4, 4.5), (0.0, 2.6, 12.0), S["pause"], S["ending"], (0.0, 9.6, -44.0), (0.0, 8.6, -44.0)),
     _d((0.0, 2.6, 12.0), (0.0, 2.2, 22.0), S["ending"], MUSIC_LEN, (0.0, 8.6, -44.0), (0.0, 8.0, -44.0)),
@@ -190,16 +196,16 @@ CAMERA = Rig([
 
 # ------------------------------------------------------------------------------------------- the people
 # one warm word at a time, person to person (faceless people of light, modest garments, same-gender touch)
-P_GREET = (-3.0, 5.0)
+P_GREET = (-2.0, 5.6)
 P_CONS = (3.4, 4.6)
 P_ENC = (-1.8, 5.2)
 P_RING = (0.0, -2.0)
-P_CROWD = (6.0, -10.0)
+P_CROWD = (7.0, -6.0)
 WARM = dict(look="glitter", color="#FFD08A", color2="#FFB0C8", bright=1.4)
 COOL = dict(look="glitter", color="#C9D6FF", color2="#E0CCFF", bright=1.4)
 # on the bright day sky a figure of fine light grains would vanish, so each person is also a window of light:
 # the giver filled with warm gold, the one who receives with a soft violet that warms as they respond
-WARM_FILL = Mask("sky", sky="flat", color="#F4B46E", edge=0.7, grow=0.035, soft=3.0, slot=0)
+WARM_FILL = Mask("sky", sky="flat", color="#F6BC7A", edge=1.0, strength=0.8, grow=0.035, soft=3.0, slot=0)
 _VIOLET, _PEACH = lin("#9C8FE6"), lin("#F4A98A")
 
 
@@ -210,9 +216,21 @@ def _answer(t):
                _win(CLEAR_T - 2.0, S["climax"] + 3.0, t, 3.0, 2.0))
 
 
-COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET) * _answer(t), edge=0.6,
+COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET) * _answer(t), edge=1.0,
+                 strength=0.8,
                  grow=0.035, soft=3.0, slot=1)
 COOL_ROLES = {}
+FIG = os.environ.get("S09_FIG", "flat")
+if FIG == "dark":       # test: soft backlit silhouettes with a glowing rim in the colour
+    WARM = dict(look=["rim", "glitter"], color="#FFC27A", color2="#FFB0C8", bright=2.2)
+    COOL = dict(look=["rim", "glitter"], color="#B9A2FF", color2="#E0CCFF", bright=2.2)
+    WARM_FILL = Mask("dark", strength=0.45, grow=0.03, soft=3.0)
+    COOL_FILL = Mask("dark", strength=0.45, grow=0.03, soft=3.0)
+elif FIG == "light":    # test: a light fill that lets the light inside show
+    WARM_FILL = Mask("sky", sky="flat", color="#FBD9B0", edge=1.0, strength=0.55, grow=0.02, soft=3.0, slot=0)
+    COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET) * _answer(t), edge=1.0,
+                     strength=0.55, grow=0.02, soft=3.0, slot=1)
+CROWD_FILL = Mask("sky", sky="flat", color="#F6BC7A", edge=1.0, strength=0.75, grow=0.012, soft=2.0, slot=0)
 
 
 class Painted:
@@ -246,12 +264,11 @@ def _cast():
     # Greeting, staged without contact (a hand-on-shoulder turn makes each pose depend on the other's at every
     # simulation step, far too slow to render): she notices a woman standing alone looking out over the water,
     # comes near and greets her with a warm wave, leaning in; the other turns, lays a hand on her heart and nods
-    va = _view(P_GREET, (-0.8, 12.5))
+    va = _view(P_GREET, (0.3, 13.2))
     st = acting._Stage(P_GREET, va)
     show = (GREET_T - 2.5, GREET_T + 16.0)
     C["greeting"] = [
-        Body("woman", at=[(show[0], st.place(1.6, -0.3)), (GREET_T - 0.3, st.place(0.45, 0.0))],
-             facing=st.face(-1.0, 25.0), motion=[(show[0], "walk"), (GREET_T - 0.4, "stand", dict(blend=0.6))],
+        Body("woman", at=st.place(0.45, 0.0), facing=st.face(-1.0, 25.0), motion=[(show[0], "stand")],
              gesture=[(GREET_T, GREET_T + 8.5, "wave", dict(side="R")),
                       (GREET_T + 0.2, GREET_T + 9.0, "lean_in", dict(amount=0.6)),
                       (GREET_T + 3.0, GREET_T + 9.0, "nod", dict(period=2.2, amount=4.0))],
@@ -266,23 +283,23 @@ def _cast():
                                style=dict(WARM, points=26000), crowd=dict(n=12), pre=3.0, post=2.0, seed=3.0)
     # Consideration: the captured pull-up pair (CMU 22_01 and 23_01, no pose depends on the other's): a man sits
     # low and worn out; another walks up, takes his hand and pulls him to standing
-    vc = _view(P_CONS, (1.2, 12.0))
-    sc = (CONS_T - 2.0, CONS_T + 12.0)
+    vc = _view(P_CONS, (1.5, 12.2))
+    sc = (CONS_T - 0.5, CONS_T + 12.0)
     C["consideration"] = list(pairs.pull_up(CONS_T - 1.0, at=P_CONS, facing=vc + 90.0,
                                             a=dict(WARM, show=sc, fade=1.0, points=60000, garment="coat", seed=41.0),
                                             b=dict(COOL, show=sc, fade=1.0, points=60000, garment="tunic",
                                                    seed=42.0)))
-    C["pray"] = acting.perform("Encouragement", PRAY_T, ENC_T - 1.0, at=P_ENC, view=_view(P_ENC, (0.3, 12.0)),
+    C["pray"] = acting.perform("Encouragement", PRAY_T, ENC_T - 1.0, at=P_ENC, view=_view(P_ENC, (0.0, 13.2)),
                                variant="pray", style=dict(COOL, shape="woman", points=60000, bright=1.0), pre=2.5,
                                post=0.6, seed=5.0)
     C["encouragement"] = acting.perform("Encouragement", ENC_T, S["climax"] - 1.0, at=P_ENC,
-                                        view=_view(P_ENC, (0.3, 12.0)), variant="shoulder",
+                                        view=_view(P_ENC, (0.0, 13.2)), variant="shoulder",
                                         style=dict(points=60000), style_a=dict(WARM, shape="woman"),
                                         style_b=dict(COOL, shape="woman"), pre=1.2, post=2.0, seed=6.0)
     C["lights"] = acting.perform("Encouragement", S["climax"] + 1.0, S["pause"] - 0.5, at=P_RING,
                                  view=_view(P_RING), variant="lights", style=dict(WARM, points=24000),
                                  crowd=dict(n=14), pre=2.0, post=1.0, seed=7.0)
-    C["cheer"] = acting.perform("Greeting", S["last_chorus"] + 2.0, S["ending"], at=(0.0, 0.0), view=0.0,
+    C["cheer"] = acting.perform("Greeting", S["last_chorus"] + 2.0, S["ending"], at=(0.0, -16.0), view=0.0,
                                 variant="crowd", style=dict(WARM, points=22000), crowd=dict(n=16), pre=2.5, post=2.0,
                                 seed=8.0)
     return C
@@ -324,7 +341,7 @@ EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=2
 ORBIT = RX.Orbit(GLOBE_AT, GLOBE_R * 1.28, amount=lambda t: 0.85 * _sc(S["globe"] + 2.0, S["globe"] + 5.0, t)
                  * (1.0 - 0.6 * _win(S["verse2"] + 3.0, CLEAR_T - 2.0, t, 3.0, 3.0)),
                  pulse=lambda t: live(t) * max(R.beat(t), 1.3 * R.downbeat(t)),
-                 spin=lambda t: 0.05 * t + 0.6 * R.build(t), n=1100)
+                 spin=lambda t: 0.05 * t + 0.6 * R.build(t), n=2600, width=0.12)
 
 # a pearl of light gathers over the lake before the peak; on the peak it bursts into the nine colours
 GATHER = FX.Gather((0.0, 4.2, -14.0), PEAK - 6.0, PEAK, n=2400, colors=RX.NINE, size=1.0)
@@ -341,14 +358,36 @@ LOW_RINGS = RX.HitRipples(R.hit_t.get("piano_low", []), R.hit_s.get("piano_low",
                           region=(-24.0, 24.0, -60.0, -20.0), speed=5.0, life=3.0, min_s=0.55, n=260, size=0.18,
                           gate=_gate, salt=12, colors=RX.NINE_SOFT)
 PIANO_GLINTS = RX.HitBurst(R.hit_t.get("piano", []), R.hit_s.get("piano", []), box=(0.0, 0.25, -12.0, 16.0, 0.2, 20.0),
-                           kind="spark", colors=["#ffffff", "#ffe6a8", "#ffd0e4", "#cfe3ff"], per=10, life=0.9,
-                           spread=0.25, rise=0.15, size=0.09, min_s=0.15, gate=_gate, salt=13, emit=2.2, paint=0.25)
+                           kind="spark", colors=["#ffe2a0", "#ffc98a", "#ffd0e4", "#fff3d6"], per=14, life=1.0,
+                           spread=0.35, rise=0.18, size=0.16, min_s=0.15, gate=_gate, salt=13, emit=2.4, paint=0.45)
+LANTERNS = RX.LakeHearts(R.hit_t.get("piano_high", []), R.hit_s.get("piano_high", []), n=90,
+                         region=(-18.0, 18.0, -45.0, 24.0), size=0.5,
+                         amount=lambda t: _sc(2.0, 8.0, t) * (1.0 - 0.6 * _win(S["verse2"] + 3.0, CLEAR_T - 2.0, t,
+                                                                               3.0, 3.0)) * (1.0 - 0.5 * live(t) * 0))
+BIRDS = [RX.Birds(8.0, 26.0, (-26.0, 6.5, -20.0), (26.0, 9.0, -28.0), n=12, seed=31, size=0.8),
+         RX.Birds(31.0, 52.0, (30.0, 10.0, -36.0), (-30.0, 12.0, -32.0), n=9, seed=32, size=0.8),
+         RX.Birds(CLEAR_T + 1.0, CLEAR_T + 20.0, (-24.0, 7.0, -18.0), (24.0, 11.0, -30.0), n=16, seed=33, size=0.8),
+         RX.Birds(S["ending"], S["ending"] + 18.0, (28.0, 8.0, -26.0), (-28.0, 10.0, -22.0), n=10, seed=34, size=0.8)]
+
+
+def _pearl_at(t):
+    """Mother's calling light: low on the horizon in the dawn, rising into the place of the globe as it forms."""
+    u = _sc(S["globe"] - 3.0, S["globe"] + 0.6, t)
+    return (0.0, 2.2 + (GLOBE_AT[1] - 2.2) * u, -44.0)
+
+
+CALL_LIGHT = RX.Pearl(_pearl_at, amount=lambda t: _sc(1.0, 6.0, t) * (1.0 - _sc(S["globe"] + 0.2, S["globe"] + 1.6, t))
+                      * (0.6 + 0.4 * R.build(t)), pulse=lambda t: max(R.beat(t), 1.2 * R.downbeat(t)), radius=1.4)
+CALL_RINGS = RX.HitRipples(R.downbeats, np.ones(len(R.downbeats)), region=(-0.5, 0.5, -44.5, -43.5), speed=9.0,
+                           life=5.0, n=420, size=0.22, min_s=0.0,
+                           gate=lambda t: _sc(1.0, 4.0, t) * (1.0 - _sc(S["globe"], S["globe"] + 2.0, t)), salt=17,
+                           colors=["#F6BC7A", "#F4A98A", "#F2B25E"], alpha=1.0)
 BELLS = RX.HitBurst(R.hit_t.get("piano_mid", []), R.hit_s.get("piano_mid", []), box=(0.0, 16.0, -40.0, 36.0, 8.0, 10.0),
                     kind="spark", colors=["#ffffff", "#ffeccc", "#e6d8ff"], per=16, life=1.4, spread=1.4, rise=0.2,
                     size=0.16, min_s=0.5, gate=_gate, salt=14, emit=2.4, paint=0.2)
 MELODY_HEARTS = RX.HitBurst(R.hit_t.get("piano_high", []), R.hit_s.get("piano_high", []), box=(0.0, 3.5, -2.0, 10.0, 1.8, 6.0),
                             kind="heart", colors=RX.NINE, per=2, life=3.4, spread=0.5, rise=0.55, size=0.22,
-                            min_s=0.3, gate=lambda t: _gate(t) * _sc(S["call"] - 2.0, S["call"], t), salt=15,
+                            min_s=0.3, gate=lambda t: _gate(t) * _sc(S["globe"] + 2.0, S["globe"] + 6.0, t), salt=15,
                             emit=1.0, paint=0.9, tumble=True)
 COLUMNS = RX.HitColumns(R.hit_t.get("piano_low", []), R.hit_s.get("piano_low", []), xs=(-70.0, 70.0), z=-130.0,
                         min_s=0.6, gate=lambda t: _gate(t) * _sc(S["globe"], S["globe"] + 4.0, t), salt=16)
@@ -419,11 +458,15 @@ def _setup(scene):
                 warm = name not in COOL_ROLES.get(k, ()) and not (name in ("greeting", "consideration",
                                                                            "encouragement") and k == 1)
                 mask = WARM_FILL if (warm and name != "pray") else COOL_FILL
-            scene.add("%s %d" % (name, k), Painted(s), mask=mask)
+                if isinstance(s, Crowd):
+                    mask = CROWD_FILL
+            # people stay out of the lake's mirror: a filled silhouette and its reflection read as one tall column
+            scene.add("%s %d" % (name, k), Painted(s), mask=mask, reflect=mask is None)
     for name, s in [("drum rings", DRUM_RINGS), ("low rings", LOW_RINGS), ("piano glints", PIANO_GLINTS),
                     ("melody hearts", MELODY_HEARTS), ("greet hearts", GREET_HEARTS), ("cons hearts", CONS_HEARTS),
                     ("enc hearts", ENC_HEARTS), ("calm ring", CALM_RING), ("chorus ring", CHORUS_RING),
-                    ("peak ring", PEAK_RING), ("gather", GATHER), ("shaft", SHAFT), ("rising", RISING)]:
+                    ("peak ring", PEAK_RING), ("gather", GATHER), ("shaft", SHAFT), ("rising", RISING),
+                    ("lanterns", LANTERNS), ("call light", CALL_LIGHT), ("call rings", CALL_RINGS)] + [("birds %d" % k, b) for k, b in enumerate(BIRDS)]:
         scene.add(name, s)
     for name, s in [("bells", BELLS), ("columns", COLUMNS), ("shimmer", SHIMMER), ("rain", RAIN),
                     ("petals chorus 1", PETALS_C1), ("petals climax", PETALS_UP), ("petals peak", PETALS_PEAK),
@@ -435,15 +478,11 @@ def _setup(scene):
 DAY = dict(PASTEL, ripple=0.18, mirror=0.85)
 DAWN = dict(DAY, mist=0.55, mist_height=3.0, sky_hor=PASTEL["sky_hor"] * np.array([1.06, 0.98, 0.94]),
             haze=0.7)
-LILAC = dict(DAY, sky_top=PASTEL["sky_top"] * np.array([1.0, 0.92, 1.05]),
-             sky_hor=PASTEL["sky_hor"] * np.array([1.0, 0.93, 1.04]),
-             haze_color=PASTEL["haze_color"] * np.array([0.98, 0.92, 1.04]))
-GREY = dict(DAY, sky_top=PASTEL["sky_top"] * np.array([0.50, 0.54, 0.62]),
-            sky_mid=PASTEL["sky_mid"] * np.array([0.56, 0.58, 0.64]),
-            sky_hor=PASTEL["sky_hor"] * np.array([0.62, 0.62, 0.68]),
-            haze_color=PASTEL["haze_color"] * np.array([0.6, 0.6, 0.66]), water=PASTEL["water"] * 0.6,
-            mist_color=PASTEL["mist_color"] * np.array([0.62, 0.62, 0.68]),
-            hill_color=PASTEL["hill_color"] * 0.6, sun_int=0.15, clouds=0.95, mist=0.6, haze=0.8)
+GREY = dict(DAY, sky_top=_day("#8d9bb3", 0.86), sky_mid=_day("#b0b8c6", 0.80), sky_hor=_day("#d2d0d4", 0.70),
+            haze_color=_day("#c2c4cc", 0.56), mist_color=_day("#c8cad2", 0.56), hill_color=_day("#7d88a0", 0.56),
+            water=_day("#8a9bb2", 0.50), sun_int=0.15, clouds=0.9, mist=0.55, haze=0.8)
+LILAC = dict(DAY, sky_top=_day("#a9b6ee", 0.9), sky_mid=_day("#e2d8f6", 0.84), sky_hor=_day("#f6e4ee", 0.72),
+             haze_color=_day("#eadcf0", 0.56), hill_color=_day("#b9b4dc", 0.56), water=_day("#b6c0ec", 0.5))
 GOLD = dict(DAY, sky_hor=PASTEL["sky_hor"] * np.array([1.10, 1.0, 0.82]),
             sky_mid=PASTEL["sky_mid"] * np.array([1.06, 1.0, 0.9]),
             haze_color=PASTEL["haze_color"] * np.array([1.1, 0.98, 0.8]), sun_int=1.0, sun_disc=1.5)
@@ -460,6 +499,7 @@ _WORLD = dict(
           (CLEAR_T - 1.5, "day9", 4.0), (S["climax"] + 4.0, "gold9", 8.0), (S["ending"], "day9", 10.0)],
     looks=dict(dawn9=DAWN, day9=DAY, lilac9=LILAC, grey9=GREY, gold9=GOLD),
     ripple=_ripple,
+    sun_el=lambda t: 8.0 + 38.0 * _sc(0.0, S["call"], t),
     rays=lambda t: 0.08 + 0.55 * live(t) * R.env("piano_mid", t) * (1.0 - 0.7 * _win(S["verse2"] + 3, CLEAR_T - 2, t)),
     dust=lambda t: 0.15 + 0.6 * live(t) * R.env("harmonic", t),
     bokeh=lambda t: 0.15 + 0.3 * live(t) * R.beat(t),
@@ -476,7 +516,7 @@ P3D = dict(camera=CAMERA, world=_WORLD, setup=_setup, bursts=_BURSTS)
 FRAGMENTS = [
     dict(text="to save the whole world", t0=S["w_mission"], t1=S["w_mission"] + 1.5, out=S["w_mission"] + 8.0,
          dy=-0.405, size=96, color=NAVY, glow="#ffffff", style="reflection"),
-    dict(text="hope for all humankind", t0=S["w_hope"] - 4.5, t1=S["w_hope"] - 3.0, out=S["w_hope"] + 2.5,
+    dict(text="hope for all humankind", t0=S["w_hope"] - 5.0, t1=S["w_hope"] - 3.5, out=S["w_hope"] + 1.5,
          dy=-0.405, size=96, color=NAVY, glow="#ffffff", style="reflection"),
     dict(text="Let’s save the world", t0=S["w_save"], t1=S["w_save"] + 1.5, out=S["w_save"] + 9.0,
          dy=-0.405, size=104, color=NAVY, glow="#ffffff", style="reflection"),
