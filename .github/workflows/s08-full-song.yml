@@ -126,9 +126,9 @@ jobs:
           pa=$!
           python tools/style_tests/s08/full_song.py $P --range "$M" "$B" --out sub/b.mp4 > sub/b.log 2>&1 &
           pb=$!
-          wait "$pa" || { tail -20 sub/*.log; exit 1; }
-          wait "$pb" || { tail -20 sub/*.log; exit 1; }
-          tail -3 sub/a.log sub/b.log
+          wait "$pa" || { tail -n 20 sub/*.log; exit 1; }
+          wait "$pb" || { tail -n 20 sub/*.log; exit 1; }
+          tail -n 3 sub/a.log sub/b.log
           printf "file '%s'\nfile '%s'\n" "$PWD/sub/a.mp4" "$PWD/sub/b.mp4" > sub/list.txt
           name="out/part$(printf %02d $PART).mp4"
           ffmpeg -v error -y -f concat -safe 0 -i sub/list.txt -c copy "$name"
