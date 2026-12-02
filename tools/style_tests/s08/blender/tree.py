@@ -39,7 +39,7 @@ def terrain():
         v.co.z = summit_height(x, y) + 0.4 * math.sin(x * 0.4 + y * 0.3) * math.exp(-((x / 60) ** 2 + (y / 60) ** 2)) \
             + rnd.uniform(-0.05, 0.05)
     bpy.ops.object.shade_smooth()
-    link(g, mat("rock and grass", base="#3a3428", rough=0.95))
+    link(g, mat("rock and grass", base="#5a4634", rough=0.95))
 
 
 def tree(bloom, rnd, m_bark, m_blooms, m_glow):

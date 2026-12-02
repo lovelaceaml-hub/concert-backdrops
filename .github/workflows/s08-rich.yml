@@ -1,6 +1,7 @@
 name: Song 8 rich film (cloud CPU)
 
-# Song 8, "Out of Heaven, Favor From God", rich "Mother's Embroidery" film (tools/style_tests/s08/rich).
+# Song 8, "Out of Heaven, Favor From God", "The Blossom Tree on the Summit" in real 3D (Blender EEVEE on the CPU,
+# tools/style_tests/s08/blender: film.py renders, compose.py adds glow, fades and the shared bookends layer).
 #   analyze: the music-reaction data (react.json: numbers only) from the recording, the Drive music sync and
 #            the older sung guide; printed to the log as compressed numbers and saved to Drive Status/Sync.
 #   film:    the full song at 1920x1080, 60 fps, in parallel parts, with the recording unstretched and the calm
@@ -38,7 +39,7 @@ env:
   DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Full song"
   FRAMES: "13500"
   TOTAL: "225.0"
-  NAME: "08 Out of Heaven, Favor From God - Favor That Reaches Every Home - 1080p60 preview"
+  NAME: "08 Out of Heaven, Favor From God - The Blossom Tree on the Summit - 1080p60 preview"
 
 jobs:
   plan:
@@ -75,6 +76,15 @@ jobs:
           python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
           echo '{"run": "${{ github.run_id }}"}' > run.json
           python3 tools/drive_sync.py put run.json --path "$DRIVE_FOLDER/work/rich-parts-${{ github.run_id }}"
+      - name: Keep the pinned Blender download between runs
+        if: steps.p.outputs.mode == 'film'
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Fetch the pinned Blender once, so the parallel machines read it from the cache
+        if: steps.p.outputs.mode == 'film'
+        run: for attempt in 1 2 3; do python3 scripts/install-blender.py && exit 0; sleep 45; done; exit 1
 
   analyze:
     needs: plan
@@ -131,7 +141,14 @@ jobs:
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
-      - name: Video part (the shared bookends layer where needed, then the hill in two processes, joined)
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender
+        run: for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Video part (the shared bookends layer where needed, then the 3D summit in two Blender processes)
         env:
           PART: ${{ matrix.part }}
           PARTS: ${{ needs.plan.outputs.parts }}
@@ -152,12 +169,23 @@ jobs:
             wait "$kb" || { tail -n 30 sub/bkb.log; exit 1; }
             BA="--bookends sub/bka.mp4"; BB="--bookends sub/bkb.mp4"
           fi
-          python tools/style_tests/s08/home/home.py --range "$A" "$M" --out sub/a.mp4 $BA > sub/a.log 2>&1 &
+          python tools/style_tests/s08/blender/timeline.py work/timeline.json
+          BL=.tools/blender-5.2.4-linux-x64/blender
+          F="--timeline work/timeline.json --outdir work/frames --samples 8"
+          $BL -b -noaudio --python tools/style_tests/s08/blender/film.py -- $F --range "$A" "$M" > sub/ra.log 2>&1 &
+          ra=$!
+          $BL -b -noaudio --python tools/style_tests/s08/blender/film.py -- $F --range "$M" "$B" > sub/rb.log 2>&1 &
+          rb=$!
+          wait "$ra" || { tail -n 40 sub/ra.log; exit 1; }
+          wait "$rb" || { tail -n 40 sub/rb.log; exit 1; }
+          grep -E "built|done" sub/ra.log sub/rb.log
+          C="tools/style_tests/s08/blender/compose.py --timeline work/timeline.json --frames work/frames"
+          python $C --range "$A" "$M" --out sub/a.mp4 $BA > sub/a.log 2>&1 &
           pa=$!
-          python tools/style_tests/s08/home/home.py --range "$M" "$B" --out sub/b.mp4 $BB > sub/b.log 2>&1 &
+          python $C --range "$M" "$B" --out sub/b.mp4 $BB > sub/b.log 2>&1 &
           pb=$!
-          wait "$pa" || { tail -n 30 sub/*.log; exit 1; }
-          wait "$pb" || { tail -n 30 sub/*.log; exit 1; }
+          wait "$pa" || { tail -n 30 sub/a.log; exit 1; }
+          wait "$pb" || { tail -n 30 sub/b.log; exit 1; }
           tail -n 3 sub/a.log sub/b.log
           printf "file '%s'\nfile '%s'\n" "$PWD/sub/a.mp4" "$PWD/sub/b.mp4" > sub/list.txt
           name="out/part$(printf %02d $PART).mp4"
