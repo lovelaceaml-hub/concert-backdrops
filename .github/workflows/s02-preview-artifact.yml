@@ -1,0 +1,37 @@
+name: Song 2 preview artifact
+
+# Anthony (2026-12-02, relayed by the coordinator): "upload it to github. i want the artifact ... Im fully aware its
+# public." Copies the finished Song 2 1080p60 preview, unchanged, from the private Drive folder to a GitHub
+# Actions artifact named s02-preview. Started by hand, or by a change to tools/style_tests/s02_preview.json.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s02_preview.json]
+
+permissions:
+  contents: read
+
+jobs:
+  artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the preview from Drive
+        run: |
+          NAME=$(python3 -c "import json; print(json.load(open('tools/style_tests/s02_preview.json'))['file'])")
+          DIR=$(python3 -c "import json; print(json.load(open('tools/style_tests/s02_preview.json'))['path'])")
+          mkdir -p preview
+          python3 tools/drive_sync.py get "$NAME" --path "$DIR" --to preview/
+          ls -la preview && sha256sum preview/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s02-preview
+          path: preview/
+          compression-level: 0
+          retention-days: 30
