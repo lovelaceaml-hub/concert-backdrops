@@ -151,6 +151,6 @@ jobs:
                                audio_streams=len(a), duration=d), "OK" if ok else "FAILED")
           raise SystemExit(0 if ok else 1)
           PY
-          ffmpeg -v error -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          ffmpeg -hide_banner -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
           sha256sum "$NAME.mp4"
           python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
