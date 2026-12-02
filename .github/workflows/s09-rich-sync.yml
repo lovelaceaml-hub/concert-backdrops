@@ -1,0 +1,57 @@
+name: Song 09 rich sync (cloud CPU)
+
+# Song 9 only: six-stem split, orchestra bands, per-instrument hits and loudness for the audio-reactive film.
+# Runs on pushes to the Song 9 working branch that change the extractor, or by hand. Numeric output only
+# (react_s09.npz): no audio and no words leave the job. Results also go to Drive under Status/Sync.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/s09-rich-v2]
+    paths: [tools/s09_rich/extract.py, .github/workflows/s09-rich-sync.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libsndfile1 >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/torch
+          key: s09-rich-v1-${{ hashFiles('tools/music_sync/requirements.txt') }}
+      - name: Install
+        run: |
+          python -m pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 librosa==0.11.0 demucs==4.0.1 \
+            google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the recording and its sync
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/s09rich
+          python tools/drive_sync.py get-id 1u4LgRODeqrMaKpdMDjkAVinLjF9QW2-l --as work/s09rich/song.mp3
+          python tools/drive_sync.py get sync.json --path "Status/Sync/09 Let's Save the World (soloist, backdrop timing)" --to work/s09rich
+      - name: Extract
+        run: python tools/s09_rich/extract.py work/s09rich/song.mp3 work/s09rich/sync.json work/s09rich/out
+      - name: Save to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in react_s09.npz react_s09_info.json; do
+            python tools/drive_sync.py put "work/s09rich/out/$f" --path "Status/Sync/09 Let's Save the World (soloist, backdrop timing)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s09-rich-sync
+          path: |
+            work/s09rich/out/react_s09.npz
+            work/s09rich/out/react_s09_info.json
+          retention-days: 14
