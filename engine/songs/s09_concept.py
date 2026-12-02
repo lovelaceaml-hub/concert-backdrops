@@ -147,8 +147,11 @@ def _glyphs(text, px=64, font=None):
 
 LATIN = os.path.join(_ROOT, "fonts", "jost-latin-500-normal.ttf")
 JP = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
+_HAS_JP = os.path.exists(JP)   # the cloud render job does not install it: those bubbles fall back to Latin words
 WORDS = [("Gracias", LATIN), ("ありがとう", JP), ("Merci", LATIN), ("Cheer Up", LATIN), ("ごめんなさい", JP),
          ("Danke", LATIN), ("Obrigado", LATIN), ("How are you?", LATIN), ("Thank you", LATIN)]
+if not _HAS_JP:
+    WORDS = [(w, f) if f != JP else (alt, LATIN) for (w, f), alt in zip(WORDS, ["", "Grazie", "", "", "Hola"] + [""] * 4)]
 
 
 class Bubbles:
