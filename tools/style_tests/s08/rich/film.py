@@ -79,7 +79,7 @@ def hexrgb(h):
 
 def rgb8(h, a=255):
     c = hexrgb(h) if isinstance(h, str) else np.asarray(h, np.float32)
-    return tuple(int(round(255 * float(np.clip(v, 0, 1)))) for v in c) + (int(a),)
+    return tuple(int(round(255 * float(np.clip(v, 0, 1)))) for v in c) + (int(min(max(float(np.real(a)), 0.0), 255.0)),)
 
 
 def mixc(a, b, u):
@@ -713,7 +713,7 @@ class Renderer:
             x = 300 + (W - 600) * rh
             y = HZ + 70 + 230 * hsh(rt, 5)
             rad = 20 + 260 * (age / 2.4) ** 0.7
-            a = (1 - age / 2.4) ** 1.5 * rs * react * vis
+            a = max(1 - age / 2.4, 0.0) ** 1.5 * rs * react * vis
             px_, py_ = P(x, y, 0.85, cam)
             box = (px_ - rad, py_ - rad * 0.22, px_ + rad, py_ + rad * 0.22)
             d.ellipse(box, outline=rgb8("#ffe9c0", 255 * a), width=3)
@@ -881,7 +881,7 @@ class Renderer:
             ring = t - T["meet"]
             if 0 <= ring <= 4.0:
                 rad = 40 + 1100 * (ring / 4.0) ** 0.6
-                a = (1 - ring / 4.0) ** 1.2
+                a = max(1 - ring / 4.0, 0.0) ** 1.2
                 px_, py_ = P(CX, HZ - 120, 0.8, cam)
                 d.ellipse((px_ - rad, py_ - rad, px_ + rad, py_ + rad), outline=rgb8(IVORY, 255 * a), width=4)
                 gd.ellipse((px_ - rad, py_ - rad, px_ + rad, py_ + rad), outline=rgb8(hexrgb("#e0c090") * a), width=12)
@@ -966,7 +966,7 @@ class Renderer:
                        cam, glow=0.3 * sou)
             hb = t - T["home"]
             if 0 <= hb < 5:
-                self.soft(hx, hy, 150 + 450 * (hb / 5) ** 0.5, "#e0a050", 0.7 * (1 - hb / 5) ** 1.5, behind=True)
+                self.soft(hx, hy, 150 + 450 * (hb / 5) ** 0.5, "#e0a050", 0.7 * max(1 - hb / 5, 0.0) ** 1.5, behind=True)
         # the lampstand (line 12): seven flames lit one per downbeat; fine linen (line 13) unfurls over the sky
         lmp = win(t, T["lamp"] - 1.0, T["yarns"] + 2, 1.5, 2.5)
         if lmp > 0:
