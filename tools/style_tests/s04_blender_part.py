@@ -28,7 +28,8 @@ def ss(a, b, x):
 
 
 def overlay_needed(t0, t1):
-    return any(t0 < b + 0.5 and t1 > a - 0.5 for a, b in [TITLE] + CORNERS)
+    # each logo keeps fading for its leave time (1.6 s) after its window ends: include the whole fade
+    return any(t0 < b + 2.0 and t1 > a - 0.5 for a, b in [TITLE] + CORNERS)
 
 
 def p3d(layer, a, b, out, env):
@@ -65,7 +66,7 @@ def main():
     A, B = a.frames * a.part // a.parts, a.frames * (a.part + 1) // a.parts
     fps = a.fps
     bl_end = min(B, int(np.ceil(E1 * fps)) + 1)          # the 3D picture is needed until the dissolve ends
-    work = os.path.join(a.work, "part%03d" % a.part)
+    work = os.path.abspath(os.path.join(a.work, "part%03d" % a.part))   # p3d renders from engine/
     os.makedirs(work, exist_ok=True)
     env = dict(os.environ, OUT_FPS=str(fps), OUT_RES="1080p")
 
@@ -85,6 +86,7 @@ def main():
 
     ov_it = frames_of(ov, W, H) if has_ov else None
     en_it = frames_of(en, W, H) if has_en else None
+    a.out = os.path.abspath(a.out)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H),
                             "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "14",
                             "-pix_fmt", "yuv420p", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE)
