@@ -1,9 +1,14 @@
 name: Song 5 3D (Blender, cloud CPU)
 
-# Song 5 "The Fountain of Blessing" in real 3D (tools/s05_3d/scene.py, Blender in the background on cloud CPU).
+# Song 5 "The Fountain of Blessing" in real 3D (tools/s05_3d/, Blender in the background on cloud CPU).
 # tools/s05_3d/request.json says what to render:
 #   mode     "stills": the three design stills at 1920x1080 (kept as the s05-3d-stills artifact)
+#            "film":   the whole song plus its 15 s hold at 1920x1080, 60 fps, in parallel parts; the parts pass
+#                      through the private Drive folder, are joined, get the recording's sound, are checked and
+#                      saved to Drive, with the show cues; the film is also kept as the s05-preview artifact
 #   samples  Cycles samples per pixel (denoised)
+#   parts    film only: parallel machines (1 to 120)
+#   dest, name  film only: Drive folder under "Concert Backdrops - Songs" and the file name without .mp4
 # Starts when the request file changes on a working branch (never on main), or by hand.
 on:
   workflow_dispatch:
@@ -19,48 +24,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      samples: ${{ steps.p.outputs.samples }}
+      list: ${{ steps.p.outputs.list }}
+      parts: ${{ steps.p.outputs.parts }}
+      dest: ${{ steps.p.outputs.dest }}
+      name: ${{ steps.p.outputs.name }}
+      parts_path: ${{ steps.p.outputs.parts_path }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("tools/s05_3d/request.json"))
+          mode = d["mode"]; assert mode in ("stills", "film")
+          s = int(d["samples"]); assert 1 <= s <= 1024
+          parts = int(d.get("parts", 1)); assert 1 <= parts <= 120
+          dest = d.get("dest", "Videos/05 God Bless You!/Full song")
+          name = d.get("name", "05 God Bless You! - Fountain of Blessing 3D - 1080p60 preview")
+          assert re.fullmatch(r"[A-Za-z0-9 _.,!'()/-]+", dest) and ".." not in dest, "bad dest"
+          assert re.fullmatch(r"[A-Za-z0-9 _.,!'()-]+", name), "bad name"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write(f"mode={mode}\nsamples={s}\nlist={list(range(parts))}\nparts={parts}\n")
+              o.write(f"dest={dest}\nname={name}\nparts_path={dest}/parts/run-{os.environ['GITHUB_RUN_ID']}\n")
+          print(mode, s, parts, dest, name)
+          PY
+      - name: Make this run's private parts folder on Drive (film only)
+        if: steps.p.outputs.mode == 'film'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          echo "{\"run\": \"$GITHUB_RUN_ID\"}" > run.json
+          python3 tools/drive_sync.py put run.json --path "${{ steps.p.outputs.parts_path }}"
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender download (once, before the parallel machines; official site, then checksum-verified mirrors)
+        run: bash tools/s05_3d/get_blender.sh
+
   stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         shot: [1, 2, 3]
+    env:
+      SAMPLES: ${{ needs.plan.outputs.samples }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - name: Read the request
-        run: |
-          python3 - <<'PY'
-          import json, os
-          d = json.load(open("tools/s05_3d/request.json"))
-          assert d["mode"] == "stills"
-          s = int(d["samples"]); assert 1 <= s <= 1024
-          open(os.environ["GITHUB_ENV"], "a").write(f"SAMPLES={s}\n")
-          PY
       - name: System packages (a font for the Korean and Japanese words)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei >/dev/null
       - name: Fonts
-        run: |
-          pip install -q fonttools brotli
-          mkdir -p /tmp/fs && cd /tmp/fs
-          for attempt in 1 2 3 4; do
-            npm pack -q --fetch-timeout=60000 --fetch-retries=4 @fontsource/cormorant-garamond @fontsource/jost >/dev/null && break
-            [ $attempt = 4 ] && exit 1; rm -f *.tgz; sleep $((attempt * 10))
-          done
-          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
-          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+        run: bash tools/s05_3d/get_fonts.sh
       - name: Keep the pinned Blender download between runs
         uses: actions/cache@v4
         with:
           path: .tools/blender-download
           key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Blender (pinned official build, checksum verified)
-        run: |
-          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+        run: bash tools/s05_3d/get_blender.sh
       - name: Render still ${{ matrix.shot }}
         run: |
           B=$(python scripts/install-blender.py --check)
@@ -89,3 +128,134 @@ jobs:
           name: s05-3d-stills
           path: stills/
           retention-days: 30
+
+  render:
+    needs: plan
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      SAMPLES: ${{ needs.plan.outputs.samples }}
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-wqy-zenhei >/dev/null
+      - name: Python packages
+        run: pip install -q numpy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: bash tools/s05_3d/get_fonts.sh
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (pinned official build, checksum verified)
+        run: bash tools/s05_3d/get_blender.sh
+      - name: Render part ${{ matrix.part }} (Blender frames, then the shared 2D bookends)
+        run: |
+          read A B < <(python3 -c "
+          import sys; sys.path.insert(0, 'tools/s05_3d'); import timeline as TL, os
+          n, p, k = TL.NFRAMES, int(os.environ['PARTS']), int(os.environ['PART'])
+          print(n * k // p, n * (k + 1) // p)")
+          echo "frames $A to $B"
+          BL=$(python scripts/install-blender.py --check)
+          "$BL" -b --factory-startup -P tools/s05_3d/film.py -- --frames "$A" "$B" --out work/frames \
+            --res 1920x1080 --samples "$SAMPLES" 2>&1 | grep -E "FRAME|Error|Traceback" | tail -400
+          python3 tools/s05_3d/overlay.py --frames "$A" "$B" --src work/frames --out "out/part$(printf %03d $PART).mp4"
+      - name: Save the part to this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/drive_sync.py put "out/part$(printf %03d $PART).mp4" --path "${{ needs.plan.outputs.parts_path }}"
+
+  film:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      OUTNAME: ${{ needs.plan.outputs.name }}
+      DEST: ${{ needs.plan.outputs.dest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts and the recording from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools"); sys.path.insert(0, "tools/s05_3d")
+          import drive_sync as ds, timeline as TL
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              ds.get(drive, n, path, Path("out/parts"))
+          print(len(names), "parts")
+          ds.get(drive, TL.RECORDING, "", Path("work/rec"))
+          open("window.txt", "w").write(f"{TL.RECORDING}\n{TL.TOTAL}\n{TL.NFRAMES}\n{TL.MUSIC}\n")
+          PY
+      - name: Join, add the music, check (fails before saving if any check fails)
+        run: |
+          mapfile -t W < window.txt
+          REC="${W[0]}"; TOT="${W[1]}"; NF="${W[2]}"; MUS="${W[3]}"
+          n=$(ls out/parts/part*.mp4 | wc -l); [[ "$n" == "$PARTS" ]] || { echo "have $n parts, expected $PARTS"; exit 1; }
+          for f in out/parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          ffmpeg -v error -y -i "work/rec/$REC" -vn -af "apad" -t "$TOT" -ac 2 -ar 48000 -c:a aac -b:a 320k clip.m4a
+          mkdir -p out/film
+          ffmpeg -v error -y -i silent.mp4 -i clip.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "out/film/$OUTNAME.mp4"
+          python3 tools/style_test/check_film.py "out/film/$OUTNAME.mp4" --recording "work/rec/$REC" --start 0 \
+            --total "$TOT" --frames "$NF" --res 1080p --fps 60 --parts out/parts --music "$MUS" --out out/film/check.json
+      - name: Show cues (numbers and scene names only)
+        run: |
+          mkdir -p out/cues
+          python3 - <<'PY'
+          import sys; sys.path.insert(0, "tools/s05_3d"); import timeline as TL
+          def tc(s, fps=60):
+              n = int(round(s * fps)); return f"{n // (fps * 3600):02d}:{(n // (fps * 60)) % 60:02d}:{(n // fps) % 60:02d}:{n % fps:02d}"
+          with open("out/cues/cues.csv", "w") as f:
+              f.write("name,start_seconds,start_timecode_60fps\n")
+              for t, n in TL.SECTIONS: f.write(f"{n},{t:.4f},{tc(t)}\n")
+          with open("out/cues/cues.py", "w") as f:
+              f.write('"""Song 5 "The Fountain of Blessing" (3D): scene cues for engine/live.py."""\n')
+              f.write(f"TOTAL = {TL.TOTAL}\nCUES = [\n")
+              for t, n in TL.SECTIONS: f.write(f"    ({n!r}, {round(t, 4)!r}, {round(TL.TOTAL, 4) if n == 'Calm hold' else None!r}),\n")
+              f.write("]\n")
+          print(open("out/cues/cues.csv").read())
+          PY
+      - name: Save the film, its check and its cues to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py put "out/film/$OUTNAME.mp4" --path "$DEST"
+          python tools/drive_sync.py put out/film/check.json --path "$DEST"
+          for f in cues.csv cues.py; do cp "out/cues/$f" "out/cues/$OUTNAME - $f"; python tools/drive_sync.py put "out/cues/$OUTNAME - $f" --path "$DEST"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s05-3d-check
+          path: out/film/check.json
+          retention-days: 14
+      # Anthony (2026-12-02), aware the repository is public: "upload it to github. i want the artifact."
+      - name: Keep the preview as the s05-preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: s05-preview
+          path: out/film/${{ env.OUTNAME }}.mp4
+          retention-days: 14
+          compression-level: 0

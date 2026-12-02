@@ -320,8 +320,10 @@ def carnation_head(name, material, open_k=1.0):
 
 
 # ------------------------------------------------------------------------------------------- scatter
-def scatter(name, src, points, rots, scales):
-    """Instances of `src` at the points (geometry nodes: Instance on Points), kept as instances (fast)."""
+def scatter(name, src, points, rots, scales, group=None):
+    """Instances of `src` at the points (geometry nodes: Instance on Points), kept as instances (fast). The node
+    group has a "grow" input that scales every instance (the film opens flowers and blossoms with it); `group`
+    names the set the film animates together."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(p) for p in points], [], [])
     me.attributes.new("rot", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(rots, np.float32).ravel())
@@ -332,8 +334,13 @@ def scatter(name, src, points, rots, scales):
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     N = ng.nodes
+    grow = N.new("ShaderNodeValue")
+    grow.name = "grow"
+    grow.outputs[0].default_value = 1.0
     gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
     m2p = N.new("GeometryNodeMeshToPoints")
+    mul = N.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
     info = N.new("GeometryNodeObjectInfo")
     info.inputs["Object"].default_value = src
     info.transform_space = "ORIGINAL"
@@ -349,10 +356,14 @@ def scatter(name, src, points, rots, scales):
     L.new(m2p.outputs["Points"], iop.inputs["Points"])
     L.new(info.outputs["Geometry"], iop.inputs["Instance"])
     L.new(ra.outputs["Attribute"], iop.inputs["Rotation"])
-    L.new(sa.outputs["Attribute"], iop.inputs["Scale"])
+    L.new(sa.outputs["Attribute"], mul.inputs[0])
+    L.new(grow.outputs[0], mul.inputs[1])
+    L.new(mul.outputs[0], iop.inputs["Scale"])
     L.new(iop.outputs["Instances"], go.inputs["Geometry"])
     mod = o.modifiers.new("scatter", "NODES")
     mod.node_group = ng
+    if group:
+        M.setdefault("_grow", {}).setdefault(group, []).append(grow)
     src.hide_render = True
     src.hide_viewport = True
     return o
@@ -367,7 +378,7 @@ def carnation_src(kind):
     return _SRC[kind]
 
 
-def carnation_patch(name, center, radius, n, seed, height=0.0, size=0.11, shape="disc"):
+def carnation_patch(name, center, radius, n, seed, height=0.0, size=0.11, shape="disc", group=None):
     """A bed of carnations (red, pink and white, the campaign's flower) with leaves, as instances."""
     r = np.random.default_rng(seed)
     kinds = ["carnation", "carnation_pink", "carnation_white"]
@@ -383,7 +394,7 @@ def carnation_patch(name, center, radius, n, seed, height=0.0, size=0.11, shape=
                           center[1] + r.uniform(-radius[1], radius[1], m),
                           np.full(m, center[2] + height) + r.uniform(0, 0.08, m)], 1)
         rot = np.stack([r.uniform(-0.5, 0.5, m), r.uniform(-0.5, 0.5, m), r.uniform(0, 6.3, m)], 1)
-        scatter(f"{name} {kind}", carnation_src(kind), P, rot, r.uniform(0.75, 1.2, m) * size)
+        scatter(f"{name} {kind}", carnation_src(kind), P, rot, r.uniform(0.75, 1.2, m) * size, group=group)
     # leaves
     if "leafsrc" not in _SRC:
         lv = [(0, 0, 0), (0.08, 0.02, 0.35), (0.0, 0.0, 0.9), (-0.08, -0.02, 0.35)]
@@ -449,7 +460,7 @@ def fountain(glow=0.0):
     M["falling"] = cm
     set_water_glow(glow)
     # carnations floating on the basin water
-    carnation_patch("floating", (0, 0, 0.62), 2.9, 18, seed=5, size=0.16)
+    carnation_patch("floating", (0, 0, 0.62), 2.9, 18, seed=5, size=0.16, group="floating")
 
 
 def set_water_glow(k):
@@ -488,7 +499,9 @@ def building(name, x0, x1, y, depth, h, facing, plaster, lit=0.0, shutter=0, awn
     # windows on the upper floors
     n = max(2, int(w // 2.6))
     fh = (h - 4.2) / floors
-    glass = M["glass"] if lit <= 0 else window_glass(lit, seed)
+    warm = ["#FFC27A", "#FFD39A", "#FFB86E"][seed % 3]
+    glass = mat(f"{name} glass", "#3A3036", rough=0.08, emit=warm, strength=3.5 * lit, coat=1.0)
+    M.setdefault("_glass", {})[name] = glass
     for f in range(floors):
         zc = 4.2 + fh * (f + 0.5)
         for j in range(n):
@@ -549,15 +562,16 @@ def lamp(name, loc, on=1.0):
     parts = [box(name + " post", (0.14, 0.14, 3.6), (x, y, 1.8), M["iron"], 0.03),
              box(name + " foot", (0.4, 0.4, 0.3), (x, y, 0.15), M["iron"], 0.04)]
     lathe(name + " cap", [(0.32, 3.95), (0.05, 4.25), (0.0, 4.3)], M["iron"], seg=24, loc=(x, y, 0))
-    gl = box(name + " lantern", (0.42, 0.42, 0.55), (x, y, 3.75), M["lamp"] if on > 0 else M["frame"], 0.02)
-    if on > 0:
-        L = bpy.data.lights.new(name, "POINT")
-        L.energy = 260 * on
-        L.color = hexrgb("#FFC07A")[:3]
-        L.shadow_soft_size = 0.25
-        lo = bpy.data.objects.new(name + " light", L)
-        lo.location = (x, y, 3.7)
-        link(lo)
+    lm = mat(name + " glass", "#FFF2D8", rough=0.2, emit="#FFC88A", strength=12.0 * on)
+    box(name + " lantern", (0.42, 0.42, 0.55), (x, y, 3.75), lm, 0.02)
+    L = bpy.data.lights.new(name, "POINT")
+    L.energy = 260 * on
+    L.color = hexrgb("#FFC07A")[:3]
+    L.shadow_soft_size = 0.25
+    lo = bpy.data.objects.new(name + " light", L)
+    lo.location = (x, y, 3.7)
+    link(lo)
+    M.setdefault("_lamps", []).append((name, (x, y), lm, L))
     return parts
 
 
@@ -570,9 +584,10 @@ def blossom_tree(name, loc, scale=1.0, seed=0, bloom=1.0):
           M["wood"], seg=12, loc=(x, y, 0))
     # crown: clusters of blossom, a little leaf green between
     if "bloomsrc" not in _SRC:
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0)
         s = bpy.context.active_object
         s.name = "bloom src"
+        s.data.shade_smooth()
         d = s.modifiers.new("d", "DISPLACE")
         d.texture = bpy.data.textures.new("bloom", "CLOUDS")
         d.texture.noise_scale = 0.35
@@ -587,7 +602,8 @@ def blossom_tree(name, loc, scale=1.0, seed=0, bloom=1.0):
     n = 220
     P = np.array([x, y, 3.4 * scale]) + r.normal(0, 1, (n, 3)) * np.array([1.3, 1.3, 0.75]) * scale
     nb = int(n * bloom)
-    scatter(name + " blossoms", _SRC["bloomsrc"], P[:nb], r.uniform(0, 6.3, (nb, 3)), r.uniform(0.18, 0.32, nb) * scale)
+    scatter(name + " blossoms", _SRC["bloomsrc"], P[:nb], r.uniform(0, 6.3, (nb, 3)), r.uniform(0.18, 0.32, nb) * scale,
+            group=f"{name} blossoms")
     if n - nb > 0:
         scatter(name + " leaves", _SRC["leafball"], P[nb:], r.uniform(0, 6.3, (n - nb, 3)),
                 r.uniform(0.16, 0.28, n - nb) * scale)
@@ -678,7 +694,7 @@ def square(lit, lamps_on=1.0, bloom=1.0):
                     Rt.append((rng.uniform(-0.4, 0.4) - 0.3, rng.uniform(-0.3, 0.3), rng.uniform(0, 6.3)))
                     S.append(rng.uniform(0.09, 0.13) * bloom)
             if P:
-                scatter(f"window carnations {rot} {kind}", carnation_src(kind), P, Rt, S)
+                scatter(f"window carnations {rot} {kind}", carnation_src(kind), P, Rt, S, group="windows")
     # lamps around the square
     for i, (x, y) in enumerate([(-9, -6), (9, -6), (-9, 8), (9, 8), (-15, 1), (15, 1)]):
         lamp(f"lamp{i}", (x, y), lamps_on)
@@ -689,7 +705,8 @@ def square(lit, lamps_on=1.0, bloom=1.0):
     for i, (x, y) in enumerate([(-6.5, 10), (6.5, 10), (-11, -1), (11, -1)]):
         lathe(f"planter{i}", [(1.3, 0.0), (1.45, 0.55), (1.5, 0.65), (1.3, 0.65)], M["stone"], seg=40, loc=(x, y, 0))
         lathe(f"planter soil{i}", [(0.0, 0.58), (1.32, 0.58)], M["soil"], seg=40, loc=(x, y, 0))
-        carnation_patch(f"planter{i}", (x, y, 0.62), 1.15, int(48 * bloom) + 3, seed=40 + i, height=0.32, size=0.13)
+        carnation_patch(f"planter{i}", (x, y, 0.62), 1.15, int(48 * bloom) + 3, seed=40 + i, height=0.32, size=0.13,
+                        group=f"planter{i}")
 
 
 def petals_air(center, size_box, n, seed=3, glow=False):
@@ -731,8 +748,10 @@ def word(text, color, loc, size, face_to, font=SERIF_IT, strength=3.0, glow=None
         L.color = hexrgb(glow or color)[:3]
         L.shadow_soft_size = size * 2
         lo = bpy.data.objects.new("word light", L)
-        lo.location = Vector(loc) + (Vector(face_to) - Vector(loc)).normalized() * 0.6
         link(lo)
+        lo.parent = o
+        lo.location = (0, 0, 0.6)
+        o["light"] = lo.name
     return o
 
 
