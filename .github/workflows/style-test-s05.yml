@@ -174,6 +174,9 @@ jobs:
       - name: Show cues and sync report (the rich film only; numbers, no words)
         if: env.SONG == 's05_rich'
         run: python3 tools/s05_react/review.py --out out/cues
+      - name: Show cues (the sunrise pond film; numbers and scene names only)
+        if: env.SONG == 's05_pond'
+        run: python3 tools/s05_react/pond_cues.py out/cues
       - name: Save the film to Drive
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -182,7 +185,7 @@ jobs:
           python tools/drive_sync.py put out/film/check.json --path "$DEST"
           if [ -d out/cues ]; then
             mkdir -p "out/rich"
-            for f in cues.csv cues.py sync_report.json; do cp "out/cues/$f" "out/rich/$OUTNAME - $f"; done
+            for f in cues.csv cues.py sync_report.json; do [ -f "out/cues/$f" ] && cp "out/cues/$f" "out/rich/$OUTNAME - $f"; done
             for f in out/rich/*; do python tools/drive_sync.py put "$f" --path "$DEST"; done
           fi
       # public repository: only the check report, never the film
