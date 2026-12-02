@@ -42,6 +42,7 @@ jobs:
         run: |
           pip install -q pillow numpy fonttools brotli
           mkdir -p /tmp/fs && (cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null)
+          (cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done)
           python tools/setup_fonts.py /tmp/fs fonts
           ls fonts | grep -c ttf
       - name: Render still ${{ matrix.still }}
