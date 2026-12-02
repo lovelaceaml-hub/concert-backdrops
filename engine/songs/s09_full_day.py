@@ -212,3 +212,14 @@ FRAGMENTS = [
     dict(text="Let’s save the world", t0=S["w_save"], t1=S["w_save"] + 1.5, out=S["w_save"] + 9.0,
          dy=-0.405, size=104, color="#272751", glow="#ffffff", style="reflection"),
 ]
+
+# ------------------------------------------------------------------------------------------- live cues
+# section cues for engine/live.py (the same list is exported for show software in
+# project-docs/backdrops/s09-full-day/cues.csv and cues.py); the hold loops so an operator can wait there
+CUES = [
+    ("Opening", 0.0, None), ("The globe", S["globe"], None), ("Verse 1 the call", S["call"], None),
+    ("Verse 1 hearts spread", S["verse1b"], None), ("Chorus 1", S["chorus1"], None),
+    ("Interlude", S["interlude"], None), ("Verse 2", S["verse2"], None), ("Encouragement", S["enc_symbol"], None),
+    ("Climax", S["climax"], None), ("Pause", S["pause"], None), ("Last chorus", S["last_chorus"], None),
+    ("Peak", S["peak"], None), ("Ending", S["ending"], None), ("Hold (15 s, silent)", MUSIC_LEN, TOTAL),
+]

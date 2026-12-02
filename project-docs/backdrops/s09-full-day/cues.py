@@ -1,7 +1,7 @@
 """Section cues of the Song 09 full video (engine/songs/s09_full_day.py), from the cloud Music sync.
 
 Unverified until someone listens at rehearsal. Times are seconds of the video (= the soloist recording;
-the 15 s hold starts at 276.0)."""
+the 15 s hold starts at 276.0 and loops). The song module engine/songs/s09_full_day.py defines the same CUES for engine/live.py."""
 TOTAL = 291.0
 CUES = [
     ('Opening', 0.0, None),
@@ -17,5 +17,5 @@ CUES = [
     ('Last chorus', 230.5, None),
     ('Peak', 242.0, None),
     ('Ending', 256.76, None),
-    ('Hold (15 s, silent)', 276.0, None),
+    ('Hold (15 s, silent)', 276.0, 291.0),
 ]
