@@ -1,0 +1,35 @@
+name: Song 2 recording into the Drive folder root
+
+# The Music sync job reads a song by its file name in the root of "Concert Backdrops - Songs". Song 2's chosen
+# recording (the organisers' recording, catalog id below) is a file shared with the owner, not in that folder.
+# This copies it there once as "02 The Rose.m4a", checking its catalogued SHA-256. Nothing is uploaded to GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/s02-stage-recording.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Copy the recording into the folder root
+        run: |
+          python3 tools/drive_sync.py get-id 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO --as "work/02 The Rose.m4a"
+          python3 - <<'PY'
+          import hashlib, json
+          b = open("work/02 The Rose.m4a", "rb").read()
+          cat = json.load(open("project-docs/production-system/catalogs/songs.json"))
+          print("bytes", len(b), "sha256", hashlib.sha256(b).hexdigest())
+          assert hashlib.sha256(b).hexdigest() == "45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9", "not the catalogued bytes"
+          PY
+          python3 tools/drive_sync.py put "work/02 The Rose.m4a" --path ""
