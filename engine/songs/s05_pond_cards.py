@@ -424,9 +424,20 @@ def draw_world_to_emblem(P, t, R, tl):
         glow(P, cx, cy, r * 2.6, (1.0, 0.95, 0.8), 0.9 * flash)
 
 
+_SYM = {}
+
+
+def _symbol(i):
+    """The i-th expression's symbol as points of its line art (p3d.brand_symbols, symbol units about 1 across)."""
+    if i not in _SYM:
+        from p3d.words import LABELS
+        _SYM[i] = np.asarray(brand.symbol_points(LABELS[i], n=420)["xy"], np.float64)
+    return _SYM[i]
+
+
 def orbit_lights(P, t, R, tl, garland_pos):
-    """The nine expression lights (the garland's nine hearts) leave the garland one by one, circle the Earth on
-    the beats, and fly into the emblem as it forms. Returns the lights that pass behind the Earth (drawn first)."""
+    """The nine expression lights (each its campaign symbol in its colour) rise from the pond's flowers one by one,
+    circle the Earth, and fly into the emblem as it forms."""
     te, tm = tl["earth"], tl["morph"]
     if t < te - 0.5 or t > tm + 1.6:
         return
@@ -458,7 +469,12 @@ def orbit_lights(P, t, R, tl, garland_pos):
             tx, ty = gx + (tx - gx) * u, gy + 14 + (ty - gy - 14) * u
             tx, ty = tx + (cx - tx) * into, ty + (cy - ty) * into
             P.layer(PP.circle(tx, ty, size * 0.42 * (1 - j / 8), n=14), c, shadow=None, rim=0.0, alpha=a * 0.5 * (1 - j / 7))
-        P.layer(PP.heart(x, y, size * 1.6, 1.0, 0.0), c, shadow=(2, 4, 4, 0.2), rim=0.5, alpha=a)
+        # the expression's own symbol (the campaign's line art, as the other songs show it), drawn in light
+        sym = _symbol(i)
+        S_ = size * 3.2
+        dots = [PP.circle(x + px * S_, y - py * S_, 1.7, n=6) for px, py in sym[::2]]
+        P.layer(dots, NINE[i], shadow=None, rim=0.0, alpha=a)      # painted in its true colour on the bright sky
+        glow(P, x, y, S_ * 0.5, "#FFFFFF", 0.35 * a)
 
 
 def draw_end_card(P, t, tl):
