@@ -68,12 +68,16 @@ DOWNBEATS = np.array(TIMING["downbeats"], np.float64)
 BEATS = np.array(TIMING["beats"], np.float64)
 LOUD_T = np.arange(len(TIMING["loudness"])) / float(TIMING["loudness_rate"])
 LOUD = np.array(TIMING["loudness"], np.float64)
+SECTIONS = [float(s["start"]) for s in TIMING["sections"]]        # 0, 22.5, 34.82, 85.75, 98.5, 121.8
 
 
 def db(t):
-    """The downbeat nearest to t (seconds); t itself where no downbeat is within a second (the free intro)."""
+    """The downbeat nearest to t (seconds); else the nearest beat; t itself in the free intro."""
     x = float(DOWNBEATS[np.argmin(np.abs(DOWNBEATS - t))])
-    return x if abs(x - t) <= 1.0 else float(t)
+    if abs(x - t) <= 1.0:
+        return x
+    y = float(BEATS[np.argmin(np.abs(BEATS - t))])           # no downbeat near: the nearest beat
+    return y if abs(y - t) <= 0.6 else float(t)
 
 
 def beat(t):
@@ -88,16 +92,16 @@ def plan():
     """Every event of the film, on the measured downbeats. (start, end) pairs in seconds."""
     P = {}
     P["song_title"] = (db(4.0), db(12.5))
-    # the nine symbols: one each on the downbeats of the main theme (about 14 to 41 s)
-    d = [x for x in DOWNBEATS if 13.6 <= x <= 41.5]
-    starts = [d[int(round(i * (len(d) - 1) / 9.0))] for i in range(9)]
-    P["symbols"] = [(s, s + min(2.3, 0.85 * ((starts[i + 1] if i < 8 else 41.5) - s))) for i, s in enumerate(starts)]
+    # the nine symbols: about one every 3 s through the main theme, each starting on its nearest downbeat
+    starts = [db(14.2 + 3.0 * i) for i in range(9)]
+    ends = starts[1:] + [41.6]
+    P["symbols"] = [(st, st + min(2.4, 0.85 * (en - st))) for st, en in zip(starts, ends)]
     P["compliment"] = (db(50.5), db(61.0))
-    d = [x for x in DOWNBEATS if 67.0 <= x <= 82.5]
-    P["garland"] = [(d[int(round(i * (len(d) - 1) / 9.0))], d[int(round(i * (len(d) - 1) / 9.0))] + 1.1) for i in range(9)]
-    P["gratitude"] = (db(84.0), db(93.5))
+    g = [db(67.5 + 1.6 * i) for i in range(9)]
+    P["garland"] = [(x, x + 1.1) for x in g]
+    P["gratitude"] = (db(SECTIONS[3]), db(SECTIONS[3] + 9.0))      # whole as section 4 settles
     P["link"] = (db(103.0), db(117.0))
-    P["hearts"] = (db(122.5), db(128.5))
+    P["hearts"] = (db(SECTIONS[5]), db(SECTIONS[5] + 6.0))           # the emblem opens section 6
     h1 = P["hearts"][1]
     P["fills"] = dict(heart_r=(h1, h1 + 1.6), heart_l=(h1 + 0.1, h1 + 1.7), ring=(h1 + 1.5, h1 + 2.6),
                       globe=(h1 + 1.8, h1 + 3.2), grid=(h1 + 3.0, h1 + 4.8), branch_l=(h1 + 4.0, h1 + 5.8),
