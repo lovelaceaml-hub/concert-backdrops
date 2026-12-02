@@ -8,6 +8,10 @@ kit is a generalized copy of its shared parts plus the new Words of Mother's Lov
     python tools/song_kit/render.py <song> --stills 4,13.5 --scale 0.5
     python tools/song_kit/render.py <song> --range 0 600 --out part.mp4
 
+Sections: a song with `SECTIONS` in its `song_data.py` renders each section as its own clip (Song kit cloud job,
+input `sections`: `all` or numbers like `3,10`), so one section can be redone alone; quality `stills` with `times`
+renders chosen moments to Drive. Song 7's record: `project-docs/production-system/S07-SECTIONS.md`.
+
 Cloud CPU only. A song is a folder `songs/<song>/` with `song_data.py` (the music, edit list, phrases,
 expressions, looks; see `songs/kit_demo/song_data.py`) and its own sets (each with `OWNER`, `SHOTS`, `add(scene)`).
 
