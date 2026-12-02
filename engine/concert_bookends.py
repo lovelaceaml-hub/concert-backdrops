@@ -66,8 +66,10 @@ class _CardSparkle:
     shooting stars in the nine colours: all pinned to the picture."""
     wants_camera = True
 
-    def __init__(self, camera, t_in, t_full, t_leave, t_gone, beats=None, heart_y=0.75, rule_y=0.385, n=700):
+    def __init__(self, camera, t_in, t_full, t_leave, t_gone, beats=None, heart_y=0.75, rule_y=0.385, n=700,
+                 depth=DEPTH):
         self.camera, self.t_in, self.t_full, self.t_leave, self.t_gone = camera, t_in, t_full, t_leave, t_gone
+        self.depth, self.k = float(depth), float(depth) / DEPTH
         self.heart_y, self.rule_y = heart_y, rule_y
         r = np.random.default_rng(31)
         self.hp = heart_points(n, fill=True, seed=4)
@@ -92,46 +94,47 @@ class _CardSparkle:
         form = _ss(self.t_in + 0.2, self.t_full, t)
         go = _ss(self.t_leave, self.t_gone, t)
         # the two hearts: sparkles drift in and settle into the hearts, then scatter again
-        half_h = DEPTH * np.tan(np.radians(c.fov) / 2.0)
+        D, k = self.depth, self.k
+        half_h = D * np.tan(np.radians(c.fov) / 2.0)
         size = 0.13 * 2.0 * half_h
-        for k, dx in enumerate((-0.022, 0.022)):
+        for j, dx in enumerate((-0.022, 0.022)):
             g = self.hp * size
             spread = (1.0 - form) * 1.8 + go * 1.6
-            xy = g + self.scat[k] * size * spread
+            xy = g + self.scat[j] * size * spread
             cx = 0.5 + dx
-            pts = place(c, t, cx, self.heart_y, DEPTH)
+            pts = place(c, t, cx, self.heart_y, D)
             r_, u_, _f = c.basis()
             pos = pts[None] + xy[:, 0:1] * r_[None] + xy[:, 1:2] * u_[None]
-            tw = 0.7 + 0.3 * np.sin(t * 6.0 + self.ph[k] * 40.0)
+            tw = 0.7 + 0.3 * np.sin(t * 6.0 + self.ph[j] * 40.0)
             a = (0.35 + 0.65 * form) * (1.0 - go) * tw
-            out.append(dict(pos=pos, size=0.05, color=self.cols[k][self.ci[k]], alpha=a, emit=1.6, kind="spark",
+            out.append(dict(pos=pos, size=0.05 * k, color=self.cols[j][self.ci[j]], alpha=a, emit=1.6, kind="spark",
                             twinkle=0.5, dof=0.0, fog=0.0, reflect=False))
         # the thin gold rule: it draws out from its middle, then goes to sparkles
         g = _ss(self.t_in + 1.2, self.t_full + 0.8, t)
         show = np.abs(self.rule_u) <= g
         if show.any():
             r_, u_, _f = c.basis()
-            o = place(c, t, 0.5, self.rule_y, DEPTH)
+            o = place(c, t, 0.5, self.rule_y, D)
             w = 0.045 * 2.0 * half_h * c.aspect
             pos = o[None] + (self.rule_u[show] * w)[:, None] * r_[None] + (go * 0.6 * np.sin(self.rule_u[show] * 9.0))[:, None] * u_[None]
-            out.append(dict(pos=pos, size=0.035, color=lin("#e8c070"), alpha=(1.0 - go) * 0.9, emit=1.3, kind="soft",
+            out.append(dict(pos=pos, size=0.035 * k, color=lin("#e8c070"), alpha=(1.0 - go) * 0.9, emit=1.3, kind="soft",
                             dof=0.0, fog=0.0, reflect=False))
         # shooting stars in the nine colours, one on each beat, across the card
-        for k, t0 in enumerate(self.comets):
+        for i, t0 in enumerate(self.comets):
             u = (t - t0) / 1.1
             if not 0.0 <= u <= 1.0:
                 continue
-            y0 = 0.15 + 0.75 * _h(k, 1)
-            x0 = -0.05 if _h(k, 2) < 0.5 else 1.05
+            y0 = 0.15 + 0.75 * _h(i, 1)
+            x0 = -0.05 if _h(i, 2) < 0.5 else 1.05
             dirx = 1.0 if x0 < 0 else -1.0
             xs = x0 + dirx * (0.25 + 0.5 * u) * np.linspace(0.75, 1.0, 10)
             ys = y0 - 0.06 * u * np.linspace(0.75, 1.0, 10)
-            pts = np.array([place(c, t, x, y, DEPTH * 1.6) for x, y in zip(xs, ys)])
-            col = lin(NINE[k % 9])
+            pts = np.array([place(c, t, x, y, D * 1.6) for x, y in zip(xs, ys)])
+            col = lin(NINE[i % 9])
             a = np.sin(np.pi * u) * np.linspace(0.0, 1.0, 10)
-            out.append(dict(pos=pts[:-1], pos2=pts[1:], size=0.06, color=col, alpha=a[1:], kind="line", dof=0.0,
+            out.append(dict(pos=pts[:-1], pos2=pts[1:], size=0.06 * k, color=col, alpha=a[1:], kind="line", dof=0.0,
                             fog=0.0, reflect=False))
-            out.append(dict(pos=pts[-1:], size=0.12, color=col * 0.5 + 0.5, alpha=float(a[-1]), emit=2.0, kind="spark",
+            out.append(dict(pos=pts[-1:], size=0.12 * k, color=col * 0.5 + 0.5, alpha=float(a[-1]), emit=2.0, kind="spark",
                             dof=0.0, fog=0.0, reflect=False))
         return out
 
@@ -163,35 +166,39 @@ class Bookends:
                 scene.add(name + " light", ps.lights, reflect=False)
 
     # ------------------------------------------------------------------ opening title card
-    def title_card(self, t_in=0.8, t_read=3.2, t_leave=13.5, t_gone=15.2, beats=None):
-        """The opening card, readable from t_read to t_leave; it dissolves to sparkles by t_gone."""
+    def title_card(self, t_in=0.8, t_read=3.2, t_leave=13.5, t_gone=15.2, beats=None, depth=DEPTH):
+        """The opening card, readable from t_read to t_leave; it dissolves to sparkles by t_gone. depth: metres
+        ahead of the lens (smaller for a camera inside a room, so no wall hides it; the card looks the same)."""
         cam = self.camera
+        D, q = float(depth), float(depth) / DEPTH
         common = dict(face="screen", camera=cam, arrive="stars", leave="stars")
-        self._add("bookend title", Word(label="", lines=[self.lines[0]], font="title", ride=(0.5, 0.56, DEPTH),
-                                        width=30.0, t_in=t_in, t_read0=t_read, t_read1=t_leave, t_out=t_gone,
+        self._add("bookend title", Word(label="", lines=[self.lines[0]], font="title", ride=(0.5, 0.56, D),
+                                        width=30.0 * q, t_in=t_in, t_read0=t_read, t_read1=t_leave, t_out=t_gone,
                                         color="#fff4e4", glow="#ffd9a0", bright=0.95, halo=0.8, sparkle=0.7,
                                         n=40000, **common))
-        self._add("bookend title line", Word(label="", lines=[self.subtitle], ride=(0.5, 0.455, DEPTH), width=24.0,
+        self._add("bookend title line", Word(label="", lines=[self.subtitle], ride=(0.5, 0.455, D), width=24.0 * q,
                                              t_in=t_in + 0.5, t_read0=t_read + 0.4, t_read1=t_leave - 0.2,
                                              t_out=t_gone - 0.2, color="#ffe9c4", glow="#ffd9a0", bright=0.85,
                                              halo=0.7, sparkle=0.6, n=30000, **common))
-        self._add("bookend title sparkle", _CardSparkle(cam, t_in, t_read, t_leave, t_gone, beats=beats))
+        self._add("bookend title sparkle", _CardSparkle(cam, t_in, t_read, t_leave, t_gone, beats=beats, depth=D))
 
     # ------------------------------------------------------------------ corner logo
-    def corner(self, windows):
-        """The bottom-left signature in each (t0, t1) window (it forms over 1.2 s and leaves at t1)."""
+    def corner(self, windows, depth=DEPTH):
+        """The bottom-left signature in each (t0, t1) window (it forms over 1.2 s and leaves at t1). depth as
+        for title_card."""
         cam = self.camera
+        D, q = float(depth), float(depth) / DEPTH
         for k, (w0, w1) in enumerate(windows):
             self._add("bookend corner logo %d" % k, BR.Logo(
-                ride=(0.075, 0.085, DEPTH), frac=0.085, camera=cam, t_in=w0, t_full=w0 + 1.2, t_out=w1,
+                ride=(0.075, 0.085, D), frac=0.085, camera=cam, t_in=w0, t_full=w0 + 1.2, t_out=w1,
                 arrive="gather", paint=1.0, bright=0.42, white=0.42, glow=0.2, sparkle=0.1, n=14000, reflect=False))
             common = dict(face="screen", camera=cam, arrive="stars", leave="stars", reflect=False, label="")
             self._add("bookend corner title %d" % k, Word(
-                lines=[self.title], font="title", ride=(0.205, 0.105, DEPTH), width=9.0, t_in=w0 + 0.3,
+                lines=[self.title], font="title", ride=(0.205, 0.105, D), width=9.0 * q, t_in=w0 + 0.3,
                 t_read0=w0 + 1.4, t_read1=w1 - 1.0, t_out=w1, color="#ffffff", glow="#ffe9c4", bright=0.85, halo=0.4,
                 sparkle=0.3, n=9000, **common))
             self._add("bookend corner tag %d" % k, Word(
-                lines=[TAGLINE], ride=(0.215, 0.07, DEPTH), width=10.5, t_in=w0 + 0.5, t_read0=w0 + 1.6,
+                lines=[TAGLINE], ride=(0.215, 0.07, D), width=10.5 * q, t_in=w0 + 0.5, t_read0=w0 + 1.6,
                 t_read1=w1 - 1.0, t_out=w1, color="#ffe9c4", glow="#ffd9a0", bright=0.75, halo=0.3, sparkle=0.3,
                 n=8000, **common))
 

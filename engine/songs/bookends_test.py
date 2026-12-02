@@ -25,12 +25,13 @@ BOTTOM_CALM = 0.0
 FADE = _base.Track([(0.0, 1.0), (TOTAL, 1.0)])
 EXPOSURE = _base.Track([(0.0, 1.0), (TOTAL, 1.0)])
 CARD = os.environ.get("BOOKEND_CARD", "night")
+DEP = float(os.environ.get("BOOKEND_DEPTH", "40"))
 
 CAMERA = Rig([dolly((-6.0, 6.0, 10.0), (6.0, 7.0, -10.0), 0.0, TOTAL, look=((0.0, 60.0, -400.0), (0.0, 70.0, -400.0)),
                     fov=44.0, roll=(-2.0, 1.0), aperture=0.0, blend=0.0, ease="smooth")], blend=1.0, handheld=0.04)
 BK = Bookends(CAMERA, title="All You Stars of Zion")
-BK.title_card(t_in=0.8, t_read=3.2, t_leave=12.0, t_gone=14.0, beats=np.arange(0.6, 14.0, 0.8))
-BK.corner(windows=[(15.0, 24.0)])
+BK.title_card(t_in=0.8, t_read=3.2, t_leave=12.0, t_gone=14.0, beats=np.arange(0.6, 14.0, 0.8), depth=DEP)
+BK.corner(windows=[(15.0, 24.0)], depth=DEP)
 BK.ending(t_world=30.0, t_burst=36.5, t_logo=(36.0, 38.0), t_card=(38.0, 40.5), card=CARD)
 
 
