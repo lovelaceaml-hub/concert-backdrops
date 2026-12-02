@@ -1,9 +1,10 @@
 name: Song 7 3D (Blender, cloud CPU)
 
-# Song 7, May No One Ever Feel Lonely, the 3D design in Blender (tools/s07_3d; project-docs/concert-bible/songs/s07.md).
+# Song 7, May No One Ever Feel Lonely, the 3D lake of lanterns in Blender (tools/s07_lake/lake.py, helpers in tools/s07_3d;
+# project-docs/concert-bible/songs/s07.md).
 # Starts when tools/s07_3d/request.json changes on a working branch (never on main) or by hand.
 # Modes:
-#   stills  the design's concept stills at 1920x1080, saved to Drive and as a short-lived workflow artifact
+#   stills  the design's concept stills at 1920x1080 (also rendered by every film run), saved to Drive and as a short-lived workflow artifact
 #           (the stills are committed to the repository anyway).
 #   film    the whole song at native 1920x1080, 60 fps: Blender frames rendered in parallel parts, the shared
 #           bookends laid over them, joined, the original recording added unstretched with the calm 15 s hold,
@@ -23,7 +24,7 @@ concurrency:
 
 env:
   RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
-  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/3D design
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/Lanterns 3D
   TOTAL: "258.5"
   BLENDER: .tools/blender-5.2.4-linux-x64/blender
 
@@ -55,7 +56,7 @@ jobs:
           PY
 
   stills:
-    if: needs.plan.outputs.mode == 'stills'
+    if: needs.plan.outputs.mode == 'stills' || needs.plan.outputs.mode == 'film'
     needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -84,14 +85,12 @@ jobs:
           python3 - <<'PY'
           import json, re, subprocess
           v = json.load(open("tools/s07_3d/request.json"))
-          shots = str(v.get("shots", "1,2,3")); samples = int(v.get("samples", 64))
-          assert re.fullmatch(r"[1-3](,[1-3])*", shots) and 1 <= samples <= 512
-          for k in shots.split(","):
-              subprocess.run([".tools/blender-5.2.4-linux-x64/blender", "-b", "--factory-startup", "-P", "tools/s07_3d/scene.py",
-                              "--", "--shot", k, "--res", "1080", "--samples", str(samples), "--out", f"out/still-{k}.png"],
-                             check=True)
+          times = str(v.get("stills", "56.5,178.5,214")); samples = int(v.get("samples", 48))
+          assert re.fullmatch(r"[0-9.]+(,[0-9.]+){0,5}", times) and 1 <= samples <= 512
+          subprocess.run([".tools/blender-5.2.4-linux-x64/blender", "-b", "--factory-startup", "-P", "tools/s07_lake/lake.py",
+                          "--", "--stills", times, "--res", "1080", "--samples", str(samples), "--outdir", "out"], check=True)
           PY
-          for f in out/still-*.png; do ffmpeg -v error -y -i "$f" -q:v 2 "${f%.png}.jpg"; done
+          for f in out/still-*.png; do ffmpeg -v error -y -i "$f" -q:v 3 "${f%.png}.jpg"; done
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
@@ -146,7 +145,7 @@ jobs:
           FRAMES=$(python3 -c "print(round($TOTAL * 60))")
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
           mkdir -p out/frames
-          time "$BLENDER" -b --factory-startup -P tools/s07_3d/film.py -- --range "$A" "$B" --res 1080 --samples 8 --outdir out/frames 2>&1 | grep -E "FRAME|DONE|Error|Traceback|line [0-9]+" | grep -v EGL
+          time "$BLENDER" -b --factory-startup -P tools/s07_lake/lake.py -- --range "$A" "$B" --res 1080 --samples 8 --outdir out/frames 2>&1 | grep -E "FRAME|DONE|Error|Traceback|line [0-9]+" | grep -v EGL
           time python tools/s07_3d/encode_part.py --range "$A" "$B" --frames out/frames --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
           n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
