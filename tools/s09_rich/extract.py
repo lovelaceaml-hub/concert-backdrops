@@ -1,12 +1,15 @@
-"""Song 09 rich sync: per-instrument hits and loudness for the audio-reactive film (cloud CPU only).
+"""Song 09 rich sync: per-instrument (per-register) hits and loudness for the audio-reactive film (cloud CPU only).
 
 Extends the Music sync (tools/music_sync, sync.json) for Song 9, "Let's Save the World":
 
-  * a six-stem Demucs split (htdemucs_6s: vocals/melody, drums, bass, guitar, piano, other)
-  * the "other" stem (the orchestra) split into three bands that stand in for its sections:
-      orch_low   30 to 250 Hz      timpani, cellos and basses, low brass
-      orch_mid   250 to 2000 Hz    horns, brass, the body of the strings
-      orch_high  2000 to 10000 Hz  violins on top, bells, the shimmer
+  * a six-stem Demucs split (htdemucs_6s: vocals/melody, drums, bass, guitar, piano, other). A stem more than
+    MUTE_DB below the whole mix is treated as silent (no hits, flat envelope). The first run (2026-12-02) found
+    the soloist recording is a solo piano: every stem but the piano (and a little bass) is silent.
+  * the piano split into its registers, which play the parts an orchestra would:
+      piano_low   30 to 220 Hz       the left hand's bass notes and octaves (the "timpani" of a piano)
+      piano_mid   220 to 1000 Hz     the chords and the accompaniment
+      piano_high  1000 to 4000 Hz    the right hand's melody (the sung line)
+      piano_top   4000 to 10000 Hz   the bright top notes and the ring of the strings
   * for every channel: an energy envelope at 60 per second (0..1) and its onsets (time, strength 0..1)
   * the whole mix: loudness (0..1), percussive and harmonic envelopes, spectral brightness, onsets
   * beats, downbeats and sections copied from sync.json (Beat This)
@@ -24,7 +27,9 @@ import numpy as np
 RATE = 60                 # envelope samples per second (one per video frame at 60 fps)
 SR = 24000                # analysis rate: hop 400 is exactly 60 per second
 HOP = SR // RATE
-BANDS = dict(orch_low=(30.0, 250.0), orch_mid=(250.0, 2000.0), orch_high=(2000.0, 10000.0))
+BANDS = dict(piano_low=(30.0, 220.0), piano_mid=(220.0, 1000.0), piano_high=(1000.0, 4000.0),
+             piano_top=(4000.0, 10000.0))
+MUTE_DB = 30.0
 
 
 def decode(path, sr, mono=True):
@@ -100,21 +105,23 @@ def main():
     chans = {"mix": mix}
     st = stems6(song, out)
     chans.update({("melody" if k == "vocals" else k): v for k, v in st.items()})
-    other = st.get("other")
     for name, (lo, hi) in BANDS.items():
-        chans[name] = bandpass(other, lo, hi)
+        chans[name] = bandpass(st["piano"], lo, hi)
     yh, yp = librosa.effects.hpss(mix)
     chans["harmonic"], chans["percussive"] = yh, yp
     data, info = {}, {}
-    mix_env, _ = envelope(mix, n)
+    _, mix_top = envelope(mix, n)
     for name, x in chans.items():
         env, top = envelope(x, n)
+        if top < mix_top - MUTE_DB:          # a silent stem: only noise and leakage
+            env = np.zeros_like(env)
         # a stem counts only where it carries real level against the mix
         gate = np.clip((env - 0.25) / 0.35, 0, 1)
         t, s = onsets(x, n, gate)
         data[f"env_{name}"] = np.round(env * 255).astype(np.uint8)
         data[f"hit_t_{name}"], data[f"hit_s_{name}"] = t, s
-        info[name] = dict(top_db=round(top, 2), hits=int(len(t)), mean=round(float(env.mean()), 3))
+        info[name] = dict(top_db=round(top, 2), hits=int(len(t)), mean=round(float(env.mean()), 3),
+                          silent=bool(top < mix_top - MUTE_DB))
     cent = librosa.feature.spectral_centroid(y=mix, sr=SR, hop_length=HOP)[0][:n]
     cent = np.pad(cent, (0, n - len(cent)), mode="edge")
     data["env_bright"] = np.round(np.clip((cent - 500) / 4500, 0, 1) * 255).astype(np.uint8)
