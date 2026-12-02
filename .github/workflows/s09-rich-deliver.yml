@@ -27,10 +27,12 @@ jobs:
           import json, os, re
           d = json.load(open("tools/s09_rich/deliver.json"))
           assert re.fullmatch(r"[0-9]+", str(d["run_id"]))
-          for k in ("artifact", "video_name"):
+          for k in ("artifact", "video_name", "label"):
               assert re.fullmatch(r"[A-Za-z0-9 ,.'()_-]+", d[k]), k
+          assert re.fullmatch(r"s09-[a-z0-9-]+", d["cue_dir"])
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\nVIDEO_NAME={d['video_name']}\n")
+              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\nVIDEO_NAME={d['video_name']}\n"
+                      f"LABEL={d['label']}\nCUE_DIR={d['cue_dir']}\n")
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -48,8 +50,8 @@ jobs:
           src="work/deliver/$ARTIFACT.mp4"          # the finished film with music (the artifact also holds a silent copy)
           [[ -f "$src" ]] || { echo "no $ARTIFACT.mp4 in the artifact"; ls work/deliver; exit 1; }
           cp "$src" "work/out/$VIDEO_NAME"
-          cp "project-docs/backdrops/s09-sea/cues.csv" "work/out/09 Let's Save the World - boats of light - cues.csv"
-          cp "project-docs/backdrops/s09-sea/cues.py" "work/out/09 Let's Save the World - boats of light - cues.py"
+          cp "project-docs/backdrops/$CUE_DIR/cues.csv" "work/out/09 Let's Save the World - $LABEL - cues.csv"
+          cp "project-docs/backdrops/$CUE_DIR/cues.py" "work/out/09 Let's Save the World - $LABEL - cues.py"
           for f in work/out/*; do
             python tools/drive_sync.py put "$f" --path "Videos/09 Let's Save the World/Full song"
           done

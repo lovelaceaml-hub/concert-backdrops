@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/s09-rich-v2]
-    paths: [.github/workflows/s09-preview.yml]
+    paths: [.github/workflows/s09-preview.yml, tools/s09_rich/deliver.json]
 
 permissions:
   contents: read
@@ -25,8 +25,9 @@ jobs:
           d = json.load(open("tools/s09_rich/deliver.json"))
           assert re.fullmatch(r"[0-9]+", str(d["run_id"]))
           assert re.fullmatch(r"[A-Za-z0-9_.-]+", d["artifact"])
+          assert re.fullmatch(r"[A-Za-z0-9 ,.'()_-]+", d["video_name"])
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\n")
+              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\nVIDEO_NAME={d['video_name']}\n")
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -39,7 +40,7 @@ jobs:
           mkdir -p work/out
           src="work/in/$ARTIFACT.mp4"
           [[ -f "$src" ]] || { echo "no $ARTIFACT.mp4"; ls work/in; exit 1; }
-          cp "$src" "work/out/09 Let's Save the World - Full song (boats of light, 1080p60 preview).mp4"
+          cp "$src" "work/out/$VIDEO_NAME"
           ls -la work/out
       - uses: actions/upload-artifact@v4
         with:
