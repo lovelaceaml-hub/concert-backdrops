@@ -123,9 +123,11 @@ jobs:
           P=""; [[ "$MODE" == proxy ]] && P="--proxy"
           mkdir -p out sub
           python tools/style_tests/s08/full_song.py $P --range "$A" "$M" --out sub/a.mp4 > sub/a.log 2>&1 &
+          pa=$!
           python tools/style_tests/s08/full_song.py $P --range "$M" "$B" --out sub/b.mp4 > sub/b.log 2>&1 &
-          wait -n || { tail -20 sub/*.log; exit 1; }
-          wait -n || { tail -20 sub/*.log; exit 1; }
+          pb=$!
+          wait "$pa" || { tail -20 sub/*.log; exit 1; }
+          wait "$pb" || { tail -20 sub/*.log; exit 1; }
           tail -3 sub/a.log sub/b.log
           printf "file '%s'\nfile '%s'\n" "$PWD/sub/a.mp4" "$PWD/sub/b.mp4" > sub/list.txt
           name="out/part$(printf %02d $PART).mp4"
@@ -183,9 +185,9 @@ jobs:
               print(ds.get(drive, n, path, Path("parts")))
           print(len(names), "parts")
           for n in ("cues.csv", "cues.py"):
-              try:
+              try:      # optional: drive_sync exits (SystemExit) when the file or folder is missing
                   print(ds.get(drive, n, os.environ["SYNC_PATH"], Path("out")))
-              except Exception as e:
+              except (Exception, SystemExit) as e:
                   print("no", n, e)
           PY
       - name: Join, add the music and the hold, check everything
