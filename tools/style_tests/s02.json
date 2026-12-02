@@ -1,6 +1,6 @@
 {
-  "mode": "video",
-  "stills": "1,3,6,8.8,11,14.9",
+  "mode": "stills",
+  "stills": "4.5,10.5,14.9",
   "start": 129.8,
   "parts": 12,
   "name": "02 The Rose - style test, watercolour rose"

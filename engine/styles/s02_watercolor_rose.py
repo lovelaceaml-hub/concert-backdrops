@@ -162,9 +162,9 @@ float sdHeart(vec2 p){
 float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
 // a leaf from a (stem end) to b (tip), half width w
 float sdLeaf(vec2 p, vec2 a, vec2 b, float w){
-    vec2 ab = b - a; float L = length(ab); vec2 u = ab / L, v = vec2(-u.y, u.x);
+    vec2 ab = b - a; float L = max(length(ab), 1e-5); vec2 u = ab / L, v = vec2(-u.y, u.x);
     vec2 q = vec2(dot(p - a, u) / L, dot(p - a, v));
-    float half_ = w * pow(sin(PI * clamp(q.x, 0.0, 1.0)), 0.8);
+    float half_ = w * pow(max(sin(PI * clamp(q.x, 0.0, 1.0)), 1e-5), 0.8);
     float d = abs(q.y) - half_;
     float dx = max(-q.x, q.x - 1.0) * L;
     return max(d * 0.8, dx);
@@ -211,7 +211,7 @@ void main(){
 
     // how far the rose has opened (the stem and leaves stay behind it)
     vec2 q = (p - rose) * vec2(1.0, 1.22);
-    float r = length(q), th = atan(q.y, q.x);
+    float r = length(q), th = atan(q.y, q.x + 1e-7);
     float R = 0.30;
     float rOut = 0.0;
     for (int k = 0; k < 5; k++) {
@@ -244,7 +244,7 @@ void main(){
         if (open_ <= 0.0) continue;
         float m = (k == 0) ? 3.0 : 5.0;
         float off = 0.9 * fk + 0.3;
-        float lobe = pow(abs(cos(m * (th - off) * 0.5)), 0.55);
+        float lobe = pow(max(abs(cos(m * (th - off) * 0.5)), 1e-5), 0.55);
         float Rk = R * (0.20 + 0.20 * fk) * (0.45 + 0.55 * open_);
         float edge = Rk * (0.78 + 0.22 * lobe + 0.05 * (fbm(vec2(th * 2.0, fk)) - 0.5));
         float front = r - (0.02 + 1.2 * Rk) * ss(t0, t0 + 1.2, uT);   // painted from the middle outward
@@ -253,7 +253,7 @@ void main(){
         pig = mix(pig, uViolet, 0.18 * (1.0 - fk / 4.0));
         glaze(c, pig, (0.62 - 0.05 * fk) * wash(sd, p, 11.0 + fk * 3.3, 0.004));
         // the fold between two petals: a fine darker line from the middle out
-        float fold = pow(abs(sin(m * (th - off) * 0.5)), 30.0) * step(r, edge) * ss(0.2 * Rk, 0.9 * Rk, r);
+        float fold = pow(max(abs(sin(m * (th - off) * 0.5)), 1e-5), 30.0) * step(r, edge) * ss(0.2 * Rk, 0.9 * Rk, r);
         glaze(c, uPinkC, 0.35 * fold * ss(t0 + 0.6, t0 + 1.8, uT));
     }
     // the heart of the rose: a spiral stroke
