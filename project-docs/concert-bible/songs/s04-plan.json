@@ -6,7 +6,7 @@
   "bpm": 79.0,
   "key": "not measured"
  },
- "idea": "The Bridge of Kind Words, in real 3D (Blender): before dawn in the rain, a stone river town lies on two banks with an arched stone footbridge between them; the apology lights over the bridge from one bank, the answer comes back from the other, the lanterns meet in the middle and carnations bloom, and from that bridge peace spreads down the river, bridge after bridge, to the whole land at dawn.",
+ "idea": "Rain on the Still Lake, in real 3D (Blender): before dawn, rain falls on a still mountain lake and every drop is a ripple; the apology falls as one golden drop whose ring spreads and waits; the answer falls as a green drop whose ring reaches it, the water lights where they meet and carnations surface; the rain eases, the mist lifts, and the last drops catch the first light in the nine colours, their rings crossing the whole lake.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "(instrumental)",
    "music": "Quiet piano and strings, a soft drum fill near the end",
-   "picture": "The shared title card over the 3D stone town in the night rain; the dark arched bridge ahead; every window cold blue; mist on the water",
+   "picture": "The shared title card over the mountain lake in the night rain; every drop a ring; the low moon's path on the water shivers; mist on the water",
    "expression": "",
-   "camera": "Low over the water, drifting up the river toward the bridge"
+   "camera": "Low glide over the water"
   },
   {
    "id": "verse1a",
@@ -28,9 +28,9 @@
    "level": 1,
    "summary": "She apologizes for not seeing her sister's hidden hurt, takes her hands and humbles herself",
    "music": "Voice enters over piano and strings",
-   "picture": "APOLOGY in golden 3D lettering over the left half of the bridge; her bank's windows warm and the lanterns light from her side",
+   "picture": "One golden drop falls; its ring spreads; APOLOGY rises out of the lake in golden 3D lettering, reflected in the water; the golden ring stops and waits",
    "expression": "Apology",
-   "camera": "Slow push toward the bridge with a gentle sway"
+   "camera": "Glides toward where the drop falls"
   },
   {
    "id": "verse1b",
@@ -40,9 +40,9 @@
    "level": 1,
    "summary": "The other answers: you came to me first and comforted me; in your humility I found Mother's love",
    "music": "Bass and light drums join, building",
-   "picture": "INCLUSIVENESS in green 3D lettering over the right half; lanterns light from both ends and meet; carnations bloom on the parapet; petals drift",
+   "picture": "A green drop falls; INCLUSIVENESS rises; its ring reaches the golden one and the water lights cream where they meet; carnations surface there",
    "expression": "Inclusiveness",
-   "camera": "Settles low near the bridge, then lifts"
+   "camera": "Settles low by the meeting place, then lifts"
   },
   {
    "id": "chorus1",
@@ -52,9 +52,9 @@
    "level": 3,
    "summary": "Thanks for a warm heart that can love a sister, and a prayer that this love never changes",
    "music": "Full chorus, loudest at 84.6",
-   "picture": "Windows warm on both banks; the rain stops before the loudest moment; cream light fills the town",
+   "picture": "The rings spread on together; the rain stops before the loudest moment, when a golden ring blooms mid-lake; the mist begins to lift; petals float",
    "expression": "",
-   "camera": "Rises over the bridge toward the town"
+   "camera": "Slow rise over the rings"
   },
   {
    "id": "interlude",
@@ -64,9 +64,9 @@
    "level": 1,
    "summary": "(instrumental)",
    "music": "Strings and piano",
-   "picture": "The next bridge downstream begins to light",
+   "picture": "The calm lake; the moon sinks toward the ridge; the sky pales",
    "expression": "",
-   "camera": "Long climb along the river"
+   "camera": "Long climb over the lake"
   },
   {
    "id": "verse2",
@@ -76,9 +76,9 @@
    "level": 2,
    "summary": "Living God's teaching: understanding one another with compassion makes love complete",
    "music": "Voice returns, building",
-   "picture": "RESPECT in blue 3D lettering over the river ahead; the next bridges light",
+   "picture": "A blue drop falls farther out; RESPECT rises in blue lettering; its ring crosses the old ones",
    "expression": "Respect",
-   "camera": "High glide down the river"
+   "camera": "Glides toward it"
   },
   {
    "id": "chorus2",
@@ -88,9 +88,9 @@
    "level": 3,
    "summary": "The thanks and the prayer again, wanting to tell everyone of God's love",
    "music": "Full chorus, second climax at 163.0",
-   "picture": "Cream and rose dawn; bridge after bridge lights down the river",
+   "picture": "A light rain returns, each drop in one of the nine colours catching the first light; rose and violet rings bloom on the climax",
    "expression": "",
-   "camera": "Higher glide toward the dawn"
+   "camera": "Glide toward the dawn"
   },
   {
    "id": "final",
@@ -100,9 +100,9 @@
    "level": 3,
    "summary": "A prayer that everyone may love beautifully and become one in God's love",
    "music": "Final chorus, peaks on the two sung 'one' (202.1 and 206.8)",
-   "picture": "CONCESSION in blue 3D lettering high over the river; every bridge to the horizon lit",
+   "picture": "CONCESSION rises over a sky-blue ring at dawn; the mist has lifted; on the two 'one's rings of every colour cross the whole lake",
    "expression": "Concession",
-   "camera": "Highest slow glide toward the dawn glow"
+   "camera": "Highest slow glide toward the dawn"
   },
   {
    "id": "outro",
@@ -112,7 +112,7 @@
    "level": 0,
    "summary": "(last chord, then silence)",
    "music": "Last chord fades at 219.4; then a 15 s calm hold",
-   "picture": "The 3D dawn dissolves into the shared ending: the Earth, the emblem's heart, the pastel end card, 15 s hold",
+   "picture": "The dawn lake dissolves into the shared ending: the Earth, the emblem's heart, the pastel end card, 15 s hold",
    "expression": "",
    "camera": "Ending camera of the shared bookends"
   }
@@ -2060,13 +2060,14 @@
   }
  ],
  "direction": [
-  "Reflect the Mother's Love and Peace campaign: where a mother's love reaches, peace settles",
-  "Real 3D in Blender (Cycles): modelled stone houses and bridge, materials, real lights, volumetric mist, rain and petals, depth of field, bloom",
-  "Four kind words as lit 3D lettering in the scene, on the line that means it: Apology, Inclusiveness, Respect, Concession",
-  "Rain and cold blue before the words; warm cream light, carnations and petals after; dawn at the end",
+  "Concert bible section 0, Nine different worlds: Song 4's world is water and rain before dawn; signature motion: ripples spreading and meeting",
+  "No homes, windows, houses, streets, villages or towns; no journey out to the world (only in the shared ending)",
+  "Real 3D in Blender (Cycles): a water surface moved by every ripple, volumetric mist, mountain ridges, reeds, moon and dawn light, depth of field, bloom",
+  "Four kind words as lit 3D lettering rising out of the lake over the drop that carried them: Apology, Inclusiveness, Respect, Concession",
+  "Campaign look: cream light where rings meet, carnations and petals on the water, the drops in the nine colours at dawn",
   "No people; no arch or row of nine lights; the camera always moves; effects follow the music as a whole",
   "Shared title card, corner logo, Earth-to-emblem ending, pastel dawn end card",
-  "1080p60 preview first; 4K only after approval"
+  "1080p60 preview; 4K only after approval"
  ],
  "questions": [
   {
@@ -2077,6 +2078,20 @@
     "Pastel dawn card (Recommended, matches the sunrise Song 5 begins with)",
     "Night card"
    ]
+  }
+ ],
+ "stills": [
+  {
+   "file": "project-docs/concert-bible/songs/s04/still-1.jpg",
+   "caption": "31 s: the golden drop of the apology has fallen; its ring spreads and the words rise out of the lake"
+  },
+  {
+   "file": "project-docs/concert-bible/songs/s04/still-2.jpg",
+   "caption": "65.5 s: the answer's green ring has met the golden one; carnations surface where they met"
+  },
+  {
+   "file": "project-docs/concert-bible/songs/s04/still-3.jpg",
+   "caption": "186.5 s: Concession at dawn; the mist lifted, the last drops in the nine colours"
   }
  ]
 }
