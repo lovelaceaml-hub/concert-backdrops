@@ -6,8 +6,9 @@ The concert is December 6, 2026. Read [CONCERT-BIBLE.md](CONCERT-BIBLE.md) first
 
 ## Anthony's standing directions for this work
 
-- **Do not wait for him.** His words: "I approve EVYERTHING. DONT WAIT FOR ME." Builders go straight from stills to the 1080p60 film. His notes on the planner are relayed to builders as changes; they never block work.
-- **Never ask him for approvals** or show him approval or trust prompts. Pick the higher quality option that finishes before December 5 and keep going.
+- **A full-song film needs his approval, song by song (Anthony, 2026-12-02, about 23:55 UTC).** His words: "No song should be rendering a full song right now. The only one that I've approved is song three." Only Song 3 may render its full film. Every other song stays at stills, plans, design pages and short tests of a few seconds until he approves that song's film on the planner or in chat. This replaces the earlier rule that builders go straight from stills to the film.
+- **Design work does not wait for him.** His earlier words: "I approve EVYERTHING. DONT WAIT FOR ME." His notes on the planner are relayed to builders as changes; they never block stills or plans.
+- **Do not ask him to approve routine steps** or show him approval or trust prompts. Pick the higher quality option that finishes before December 5 and keep going. The one exception is starting a full-song film, above.
 - **Quality bar (his Song 2 answers, applied to every song):** real 3D in Blender, expressions shown as lit words inside the 3D scene, three stills first and then the film, no flat 2D renders, nothing that looks cheap.
 - **Nine different worlds.** No homes, houses, streets, villages or towns in any song. Spreading out to the whole world happens only in the shared ending, and in Song 9.
 - 1080p60 until a film is approved; 4K60 only after his approval. No phone versions.
@@ -29,7 +30,11 @@ The concert is December 6, 2026. Read [CONCERT-BIBLE.md](CONCERT-BIBLE.md) first
 | 8 Out of Heaven, Favor From God | Mountain-top blossom tree at sunset, light pouring down | `claude/s08-rich-v2` | [#140](https://github.com/lovelaceaml-hub/concert-backdrops/pull/140) | [s08](https://claude.ai/code/session_01DSHsMedwsrcynuTKqVpArY) | Builder wrote the plan and 3 stills to the planner itself. Film run 46978167310 started (2bc61d0). |
 | 9 Let's Save the World | The whole Earth in daylight from orbit, kind words circling as ribbons | `claude/s09-rich-v2` | [#143](https://github.com/lovelaceaml-hub/concert-backdrops/pull/143) | [s09](https://claude.ai/code/session_01DSHsMfNbvWB8ULJwguEPZR) | Builder wrote the plan and 3 stills to the planner. Told to render true 60 fps in two rounds (or 30 fps blended to 60 if over 8 hours). Film script pushed (53f04e7). |
 
-The builder pull requests stay open on purpose: their films are still rendering and the builders keep pushing to them. Merge each one only after its film is delivered and checked.
+**Update, 2026-12-02 about 23:55 UTC:** at Anthony's direction every full-song film run except Song 3's was cancelled (runs 46975911505, 46991851301, 46983949054, 46993548816, 46988083569, 46983053354, 46978167310, 46987634534, 46987078672), and each builder was told on its pull request not to start any full-song render until a coordinator comment says Anthony approved it. Song 3's true 60 fps film (run 46988607489) continues. Song 6's stills run (46986709915) continues. Song 7 was told to rerun its stills on their own. The film notes in the table above describe the state before this update.
+
+The cloud account runs at most 40 Actions jobs at once across all songs, so approved films share those machines.
+
+The builder pull requests stay open on purpose: the builders keep pushing stills and plans to them. Merge each one only after its approved film is delivered and checked.
 
 ## How the builders report
 
@@ -69,7 +74,7 @@ The builder pull requests stay open on purpose: their films are still rendering 
 ## Still to do
 
 1. Put the Song 6 and Song 7 stills on the planner when they land, and check them against the quality bar and their world.
-2. As each film finishes: check it, put it on the planner's render tab (`sNN_render/now`, `full` and `sections`), and send Anthony the file.
+2. As each approved film finishes: check it, put it on the planner's render tab (`sNN_render/now`, `full` and `sections`), and send Anthony the file.
 3. Add each song's audio and sung-line text to its plan (lines from the Drive `words.json`, planner only, never Git).
 4. Relay Anthony's planner notes (`sNN_choices`, `sNN_requests`) to the builders as changes.
 5. Keep checking that no builder is stuck, paused or waiting on a question; answer for Anthony with the higher-quality option.

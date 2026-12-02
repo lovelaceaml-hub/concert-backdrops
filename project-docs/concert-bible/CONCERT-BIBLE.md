@@ -8,6 +8,7 @@ The shared plan every song builder follows, so the nine films feel like one even
 - "fully fresh but at least some similarity so it looks and feels like the same event. but have them fresh ideas instead of just repeating the same look so that it doesnt look the same for each song"
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
+- That evening (about 23:55 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
@@ -63,7 +64,7 @@ Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
 - Rethink any idea that reads as a cheap literal picture; keep section 0.
 - The expressions appear as lit words inside the 3D scene, not flat bubbles or captions.
 - Flat versions are stopped and not restarted.
-- Order: 3 Blender stills first (on the Concert Planner), then the 1080p60 film.
+- Order: 3 Blender stills first (on the Concert Planner), then the 1080p60 film once Anthony approves that song's film.
 
 ## 1. Fresh means fresh
 
@@ -137,4 +138,4 @@ Each song owns, and must not share with another song: its **central symbol**, it
 7. **How it differs** from the songs before and after, and what it shares with the whole concert.
 8. **Three concept stills** at 1920x1080, drawn by your own new code (opening of the world, the biggest moment, just before the ending), saved as JPEG under 400 KB each at `project-docs/concert-bible/songs/sNN/still-1.jpg` to `still-3.jpg`. The repository ignores .jpg and .png files, so add them with `git add -f`.
 
-Then build and render your 1080p60 preview without waiting (Anthony approved all designs, 2026-12-02). Upload it as the sNN-preview Actions artifact and save it to Drive with its link in your PR. The coordinator puts designs, stills and videos on the Concert Planner, where Anthony gives notes; it relays them to you. No 4K until he approves a video.
+Then build your 1080p60 film code, but render the full film only after the coordinator posts on your PR that Anthony approved this song's film (his direction, 2026-12-02 evening; Song 3 is the only one approved so far). Short tests of a few seconds are fine. Upload it as the sNN-preview Actions artifact and save it to Drive with its link in your PR. The coordinator puts designs, stills and videos on the Concert Planner, where Anthony gives notes; it relays them to you. No 4K until he approves a video.
