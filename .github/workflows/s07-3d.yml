@@ -1,16 +1,18 @@
 name: Song 7 3D (Blender, cloud CPU)
 
-# Song 7, May No One Ever Feel Lonely, the 3D design in Blender (tools/s07_3d/scene.py;
-# project-docs/concert-bible/songs/s07.md). Starts when tools/s07_3d/request.json changes on a working branch
-# (never on main) or by hand.
+# Song 7, May No One Ever Feel Lonely, the 3D design in Blender (tools/s07_3d; project-docs/concert-bible/songs/s07.md).
+# Starts when tools/s07_3d/request.json changes on a working branch (never on main) or by hand.
 # Modes:
 #   stills  the design's concept stills at 1920x1080, saved to Drive and as a short-lived workflow artifact
 #           (the stills are committed to the repository anyway).
+#   film    the whole song at native 1920x1080, 60 fps: Blender frames rendered in parallel parts, the shared
+#           bookends laid over them, joined, the original recording added unstretched with the calm 15 s hold,
+#           checked, saved to Drive and uploaded as the s07-preview artifact (Anthony, 2026-12-02).
 on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: [tools/s07_3d/request.json, tools/s07_3d/scene.py]
+    paths: [tools/s07_3d/request.json]
 
 permissions:
   contents: read
@@ -20,10 +22,41 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
   DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/3D design
+  TOTAL: "258.5"
+  BLENDER: .tools/blender-5.2.4-linux-x64/blender
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.r.outputs.mode }}
+      list: ${{ steps.r.outputs.list }}
+      parts: ${{ steps.r.outputs.parts }}
+      name: ${{ steps.r.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/s07_3d/request.json"))
+          mode = v.get("mode", "stills"); parts = int(v.get("parts", 120))
+          name = str(v.get("name", "07 May No One Ever Feel Lonely - 3D - 1080p preview"))
+          assert mode in ("stills", "film") and 1 <= parts <= 250
+          assert re.fullmatch(r"[A-Za-z0-9 _.,()-]+", name)
+          n = parts if mode == "film" else 1
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\nparts={n}\nlist={json.dumps(list(range(n)))}\nname={name}\n")
+          PY
+
   stills:
+    if: needs.plan.outputs.mode == 'stills'
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -68,3 +101,100 @@ jobs:
       - name: Save to Drive
         if: env.GOOGLE_DRIVE_OAUTH != ''
         run: for f in out/still-*.jpg; do python tools/drive_sync.py put "$f" --path "$DRIVE_DIR/stills"; done
+
+  render:
+    if: needs.plan.outputs.mode == 'film'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libxi6 libxkbcommon0 libsm6 libxrender1 libxxf86vm1 libxfixes3 >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli moderngl librosa soundfile google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender
+        run: python scripts/install-blender.py | tail -1
+      - name: Silent features for the engine's shared bookends (they need no music)
+        run: |
+          mkdir -p work/s07_bookends
+          ffmpeg -v error -y -f lavfi -i anullsrc=r=22050:cl=mono -t "$TOTAL" work/s07_bookends/audio.wav
+          python engine/analyze.py work/s07_bookends/audio.wav work/s07_bookends/features.npz | tail -1
+          echo "FEATURES=$GITHUB_WORKSPACE/work/s07_bookends/features.npz" >> "$GITHUB_ENV"
+          echo "S07_BOOKENDS=1" >> "$GITHUB_ENV"
+      - name: Video part
+        run: |
+          set -e
+          FRAMES=$(python3 -c "print(round($TOTAL * 60))")
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out/frames
+          time "$BLENDER" -b --factory-startup -P tools/s07_3d/film.py -- --range "$A" "$B" --res 1080 --samples 8 --outdir out/frames 2>&1 | grep -E "FRAME|DONE|Error|Traceback|line [0-9]+" | grep -v EGL
+          time python tools/s07_3d/encode_part.py --range "$A" "$B" --frames out/frames --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 20; done
+
+  finish:
+    if: needs.plan.outputs.mode == 'film'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      NAME: ${{ needs.plan.outputs.name }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy
+      - name: Join the parts and add the music
+        run: |
+          set -e
+          mkdir -p parts work/src
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            for k in 1 2 3; do python3 tools/drive_sync.py get "run${GITHUB_RUN_ID}-part$i.mp4" --path "$DRIVE_DIR/parts" --to parts/ && break; sleep 15; done
+            echo "file '$PWD/parts/run${GITHUB_RUN_ID}-part$i.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          sha256sum work/src/s07.mp3
+          # the whole recording from its first sample, unstretched, then silence to the end of the hold
+          ffmpeg -v error -y -i work/src/s07.mp3 -af "apad" -t "$TOTAL" -ar 48000 -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -t "$TOTAL" -movflags +faststart "$NAME.mp4"
+      - name: Check frames, size, rate, length, sound sync, joins, black and frozen frames
+        run: |
+          set -e
+          python3 tools/s07_rich/check_film.py "$NAME.mp4" work/src/s07.mp3 --total "$TOTAL" --parts "$PARTS"
+          sha256sum "$NAME.mp4"; ls -la "$NAME.mp4"
+      - name: The preview as the s07-preview artifact (Anthony, 2026-12-02, "upload it to github. i want the artifact")
+        uses: actions/upload-artifact@v4
+        with:
+          name: s07-preview
+          path: ${{ env.NAME }}.mp4
+          compression-level: 0
+          retention-days: 14
+      - name: Save to Drive (the film and the cue markers)
+        run: |
+          set -e
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_love/cues.csv --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_love/cues.py --path "$DRIVE_DIR"

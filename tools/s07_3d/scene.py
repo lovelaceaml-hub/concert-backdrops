@@ -459,7 +459,7 @@ def light_rig(sc):
     hn.links.new(pv.outputs[0], ho.inputs["Volume"])
     hz.data.materials.append(hm)
     sc.eevee.volumetric_end = 600
-    sc.eevee.volumetric_tile_size = "8"
+    sc.eevee.volumetric_tile_size = "16"
     sc.eevee.use_volumetric_shadows = True
     bpy.ops.object.light_add(type="SUN", rotation=(math.radians(80), 0, math.radians(127)))
     sun = bpy.context.object

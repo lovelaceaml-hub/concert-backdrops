@@ -35,7 +35,7 @@ def arg(name, default):
 
 FPS = 60
 RES = int(arg("--res", "1080"))
-SAMPLES = int(arg("--samples", "16"))
+SAMPLES = int(arg("--samples", "8"))
 OUTDIR = arg("--outdir", "out/frames")
 R = React()
 
@@ -64,8 +64,8 @@ def bez(a, m1, m2, b, u):
 CAM = [
     (0.0, (-24, -34, 15), (-7, 3, 3), 35, 8),
     (13.7, (-18, -20, 9), (-7, 2, 2.4), 38, 5.6),
-    (25.1, (-13.5, -10.5, 4.6), (-7, 1, 2.2), 42, 2.4),
-    (40.0, (-2.5, -9.0, 3.8), (-7, 1, 2.0), 42, 2.4),
+    (25.1, (-15.5, -12.5, 2.6), (-6.5, 1, 0.9), 40, 2.8),
+    (40.0, (-2.0, -12.0, 2.4), (-7, 1, 0.9), 40, 2.8),
     (53.3, (-1.5, -10.0, 6.0), (-4, 6, 2.6), 36, 4),
     (61.0, (6, -6, 10), (1, 18, 3), 32, 5.6),
     (67.0, (8, 6, 12), (14, 36, 4), 34, 5.6),
@@ -120,6 +120,8 @@ class Film:
         sc.view_settings.look = "AgX - Medium High Contrast"
         sc.render.image_settings.file_format = "PNG"
         sc.render.image_settings.color_mode = "RGB"
+        sc.render.use_persistent_data = True
+        sc.eevee.volumetric_samples = 32
         rnd = random.Random(7)
         self.mats = mats = S.make_mats()
         S.make_land(mats)
@@ -151,6 +153,10 @@ class Film:
             self.make_words(["“Please, after you.”"], "Concession", S.CONCESSION, LIFT3 + 0.3, 183.5, 26),
         ]
         self.petals = self.make_petals(240)
+        for i, (lt, e) in self.home_light.items():          # only the warm home's light casts shadows (speed)
+            lt.data.use_shadow = homes[i][2] == "hero"
+        for w in self.words:
+            w["light"].data.use_shadow = False
         bpy.ops.object.camera_add()
         self.cam = bpy.context.object
         sc.camera = self.cam
@@ -441,11 +447,15 @@ class Film:
 
 
 def main():
-    a, b = (int(x) for x in ARGS[ARGS.index("--range") + 1:ARGS.index("--range") + 3])
+    if "--list" in ARGS:                                 # chosen frames, for checking the look
+        frames = [int(x) for x in arg("--list", "").split(",")]
+    else:
+        a, b = (int(x) for x in ARGS[ARGS.index("--range") + 1:ARGS.index("--range") + 3])
+        frames = range(a, b)
     os.makedirs(OUTDIR, exist_ok=True)
     F = Film()
     t0 = time.time()
-    for f in range(a, b):
+    for f in frames:
         t = f / FPS
         out = os.path.join(OUTDIR, f"f{f:05d}.png")
         if t >= LAST_3D:
@@ -454,7 +464,7 @@ def main():
         F.sc.render.filepath = out
         bpy.ops.render.render(write_still=True)
         print(f"FRAME {f} t={t:.3f} {time.time() - t0:.1f}s", flush=True)
-    print("DONE", a, b, f"{time.time() - t0:.1f}s")
+    print("DONE", len(frames), f"{time.time() - t0:.1f}s")
 
 
 if __name__ == "__main__":
