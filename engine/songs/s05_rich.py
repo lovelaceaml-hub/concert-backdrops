@@ -51,10 +51,13 @@ import math
 
 import numpy as np
 
+import copy
+
 import music_react_s05 as MR
 import paper as PP
 from paper import blob, circle, heart, hills, mix, rotate
 from songs import s05_full_times as TM
+from songs import s05_rich_cards as CARDS_ART
 
 FPS = 30               # the cloud job sets OUT_FPS=60
 HOLD = 15.0
@@ -175,13 +178,23 @@ _peak = 140.5 if _c is None else (int(np.argmax(_c[13300:14800])) + 13300) / 100
 T["climax"] = R.nearest("kick", _peak, 0.3, 0.3)
 T["fruit2"] = V2["fruit"]
 T["end"] = MUSIC
+# Anthony's cards (2026-12-02): the title card at night, then the ending where the nine lights circle the Earth
+# and the Earth becomes the emblem, settled before the calm hold
+T["title"] = (0.8, 6.9)                    # the title assembles from star particles / dissolves back into them
+T["dawn"] = 10.6                           # the night has become morning
+T["earth"] = next_beat(V2["end"] - 0.6, down=True)          # the Earth appears as the music resolves
+T["fold"] = next_beat(T["earth"] + 2.0, down=True)          # the island world folds flat on a downbeat
+T["morph"] = float(R.downs[-1])                             # on the last downbeat the Earth becomes the emblem
+T["done"] = T["morph"] + 1.6                                # the end card is whole (before the music ends)
+CORNER = [(62.5, 71.0), (86.0, 94.0), (106.0, 113.5), (126.0, 131.5)]   # bottom left is free of action there
 
 # story sections: start times (each looks different from the one before)
 SECTIONS = [0.0, V1["start"] - 0.5, T["e1_in"] - 0.3, T["face"] - 0.3, T["c1_in"] - 0.3, T["walk1"][1] - 2.0,
             T["inter"][0], T["v2"] - 0.3, T["e2_in"] - 0.3, T["r_in"] - 0.3, T["c2_in"] - 0.3, T["hands"] - 0.3,
-            T["end"] - 2.0]
-NAMES = ["Pop-up morning", "Noticing", "Encouragement", "Bright face", "Consideration", "Good fruit", "Interlude",
-         "Passing it on", "Encouragement again", "Respect", "Consideration again", "Climax", "Rest"]
+            T["earth"] - 0.3, T["done"] - 1.0]
+NAMES = ["Title card and pop-up morning", "Noticing", "Encouragement", "Bright face", "Consideration", "Good fruit",
+         "Interlude", "Passing it on", "Encouragement again", "Respect", "Consideration again", "Climax",
+         "The nine lights circle the world", "End card"]
 
 
 def section(t):
@@ -207,6 +220,7 @@ PALS = [
     (_m(SKY, 0.36), _m("#F58C8C", 0.78), _m(AMBER, 0.66)),                # coral
     (_m(AMBER, 0.55), _m(GOLD, 0.62), _m(GOLD, 0.40)),                    # golden glory
     (_m(SKY, 0.40), _m(AMBER, 0.70), _m("#efd3a0", 0.15)),               # warm late afternoon (hand-off to 06)
+    (_m(SKY, 0.55), _m(ROSE, 0.86), _m("#F7D9B0", 0.25)),                # the promo's pastel end card
 ]
 
 
@@ -249,10 +263,20 @@ def camera(t):
 class View:
     def __init__(self, t):
         self.ox, self.oy, self.z = camera(t)
+        self.fold = None
+
+    def folded(self, base, sy):
+        """The same view with the paper folded flat toward the line y = base (sy 1 standing, 0 flat)."""
+        v = copy.copy(self)
+        v.fold = (base, sy) if sy < 0.999 else None
+        return v
 
     def p(self, poly, d):
         """Moves design points as seen from the camera at depth d (0 sky ... 1 near shore, more for foreground)."""
         q = np.asarray(poly, np.float64)
+        if self.fold is not None:
+            q = q.copy()
+            q[..., 1] = self.fold[0] + (q[..., 1] - self.fold[0]) * self.fold[1]
         z = 1.0 + (self.z - 1.0) * d
         out = (q - (960.0, 560.0)) * z + (960.0, 560.0)
         out[..., 0] += self.ox * d
@@ -490,7 +514,7 @@ def garland_pos(i):
 
 
 def draw_garland(P, t):
-    a = ss(4.0, 6.0, t)
+    a = ss(T["dawn"] - 1.5, T["dawn"], t) * (1 - ss(T["earth"] + 0.8, T["earth"] + 2.0, t))
     if a <= 0:
         return
     x = np.linspace(560, 1360, 60)
@@ -499,6 +523,8 @@ def draw_garland(P, t):
             rim=0.0, alpha=a)
     for i, (n, col) in enumerate(PRACTICE):
         gx, gy = garland_pos(i)
+        if t >= T["earth"] - 0.3 + 0.12 * i:     # this heart has left to circle the world
+            continue
         lit = n in LIT0 or (n in LIGHT_AT and t >= LIGHT_AT[n])
         fl = 0.0
         for ft, fn in FLARES:
@@ -1241,7 +1267,7 @@ def draw_sun(P, V, t, pal):
     d = 0.08
     loud = R.curve("swell", t)
     kick = R.hit("kick", t, 0.28, 0.3)
-    sx, sy = 1560.0, 250.0 - 320.0 * (1 - ss(0.5, 9.0, t))
+    sx, sy = 1560.0, 250.0 - 420.0 * (1 - ss(T["dawn"] - 3.5, T["dawn"] + 1.5, t))
     gx, gy = V.pt(sx, sy, d)
     glow(P, gx, gy, 260 + 80 * loud, mix(GOLD, WHITE, 0.6), 0.25 + 0.25 * loud)
     n = 16
@@ -1263,9 +1289,10 @@ def draw_clouds(P, V, t):
     for j, (cx, cy, r, v, dd) in enumerate(((260, 300, 62, 7.0, 0.12), (1260, 345, 44, 5.0, 0.15), (430, 470, 38, -4.0, 0.2),
                                             (1800, 470, 50, -6.0, 0.2), (720, 250, 34, 3.0, 0.1))):
         x = (cx + v * t + 400) % (W + 800) - 400
-        k = ss(0.2 + 0.3 * j, 1.4 + 0.3 * j, t)
+        k = ss(T["dawn"] - 2.5 + 0.3 * j, T["dawn"] - 1.3 + 0.3 * j, t)
         puff = 1.0 + 0.06 * lo + 0.03 * math.sin(0.7 * t + j)
-        lay(P, V, cloud(x + (1 - k) * (-600 if v > 0 else 600), cy, r * puff), CREAM, dd, shadow=(4, 7, 8, 0.15), rim=0.0)
+        lay(P, V, cloud(x + (1 - k) * (-600 if v > 0 else 600), cy, r * puff), CREAM, dd, shadow=(4, 7, 8, 0.15), rim=0.0,
+            alpha=k)
 
 
 def draw_rain_cloud(P, V, t, cx, cy, k, seed):
@@ -1289,7 +1316,7 @@ def draw_rain_cloud(P, V, t, cx, cy, k, seed):
 def draw_ribbons(P, V, t):
     """Two paper streamers in the sky that wave with the middle strings (violas, violins, horns)."""
     a = max(window(t, T["face"] + 0.5, T["c1_in"], 1.5, 1.5), window(t, T["inter"][0], T["inter"][1], 1.5, 1.5),
-            window(t, T["climax"] - 1.0, T["end"] + 6, 1.0, 3.0))
+            window(t, T["climax"] - 1.0, T["earth"] + 1.0, 1.0, 2.0))
     if a <= 0.01:
         return
     m = R.env("mid", t)
@@ -1359,7 +1386,7 @@ def draw_pollen(P, V, t, pal):
 
 def draw_far_people(P, V, t):
     """At the climax, the far shores fill with small paper people: pairs and families helping each other."""
-    a = ss(T["climax"] - 0.2, T["climax"] + 0.2, t)
+    a = ss(T["climax"] - 0.2, T["climax"] + 0.2, t) * (1 - ss(T["fold"] - 0.5, T["fold"] + 0.8, t))
     if a <= 0:
         return
     groups = []
@@ -1383,7 +1410,7 @@ def draw_far_people(P, V, t):
     for (px, y, hgt, cols) in groups:
         lay(P, V, [np.array([[px - 0.17 * hgt, y], [px + 0.17 * hgt, y], [px + 0.08 * hgt, y - 0.62 * hgt],
                              [px - 0.08 * hgt, y - 0.62 * hgt]]), circle(px, y - 0.74 * hgt, 0.11 * hgt, n=12)],
-            mix(cols, WHITE, 0.35), 0.35, shadow=(2, 3, 3, 0.15), rim=0.3)
+            mix(cols, WHITE, 0.35), 0.35, shadow=(2, 3, 3, 0.15), rim=0.3, alpha=a)
     for (px, y, hgt, cols) in groups[::5]:
         glow(P, *V.pt(px, y - hgt * 0.5, 0.35), 30, mix(GOLD, WHITE, 0.5), 0.25 * a)
 
@@ -1441,7 +1468,7 @@ def draw_mother_hands(P, V, t, tg):
 
 def draw_burst(P, V, t, tg):
     """The climax: the sun breaks through behind the tree in a paper fan of rays, the road of light rises."""
-    k = ss(T["climax"] - 0.05, T["climax"] + 0.25, t) * (1 - 0.75 * ss(T["end"] - 3, T["end"] + 6, t))
+    k = ss(T["climax"] - 0.05, T["climax"] + 0.25, t) * (1 - ss(T["earth"] - 0.5, T["fold"] + 0.5, t))
     if k <= 0:
         return
     loud = R.curve("loud", t)
@@ -1508,13 +1535,13 @@ def flower(P, V, x, y, col, t, i, open_k, burst):
 
 
 def flower_opens(k):
-    return 0.8 + 0.25 * k if k < 8 else SECTIONS[min(2 + k - 8, len(SECTIONS) - 1)]
+    return T["dawn"] - 1.2 + 0.25 * k if k < 8 else SECTIONS[min(2 + k - 8, len(SECTIONS) - 1)]
 
 
 def snare_flower(m, th):
     """The flower that jumps on snare hit m: one that is open and in the picture at that moment."""
     V = View(th)
-    if th < beats_from(0.6, 8)[5] + 0.8:    # the banks are still folding up in the opening
+    if th < T["dawn"] + 0.6:    # the banks are still folding up in the opening
         return None
     cand = [k for k, (x, y) in enumerate(FLOWERS) if flower_opens(k) + 0.6 <= th
             and 40 < V.pt(x, y - 50, 1.0)[0] < W - 40 and V.pt(x, y - 50, 1.0)[1] < H - 30]
@@ -1614,14 +1641,38 @@ def draw_stones(P, V, t):
 # ================================================================= the frame
 
 def intro_rise(t, k, dist=260.0):
-    """The pop-up landscape: each layer folds up on its own beat of the opening."""
-    bt = beats_from(0.6, 8)
-    return (1.0 - back_out((t - bt[min(k, 7)]) / 0.7)) * dist
+    """The pop-up landscape: the far hills and the lake are there in the night of the title card; the island, the
+    shores and the near banks fold up on their own beats as the morning comes."""
+    if k <= 2:
+        return (1.0 - back_out((t - 0.3 - 0.2 * k) / 0.7)) * dist
+    bt = beats_from(T["dawn"] - 2.6, 6)
+    return (1.0 - back_out((t - bt[min(k - 3, 5)]) / 0.7)) * dist
+
+
+def outro_fold(t):
+    """At the end the island world folds flat again (the reverse of the opening), clearing the sky for the end
+    card: 1 standing, 0 flat."""
+    u = min(max((t - T["fold"]) / 0.9, 0.0), 1.0)
+    return 1.0 - u * u * (2.7 * u - 1.7) if u < 1 else 0.0
+
+
+NIGHT = (PP.rgb("#26307e"), PP.rgb("#3c3696"), PP.rgb("#8a5cbc"))    # before the night grade below
+NAVY_NIGHT = PP.rgb("#070b26")
+DAWN = (PP.rgb("#9C8BD8"), PP.rgb("#F6B3C4"), PP.rgb("#FFD9A6"))
 
 
 def draw(P, t):
     V = View(t)
+    V0 = V
     pal = palette(t)
+    nk = CARDS_ART.night(t, T["dawn"])
+    if nk > 0:      # night, through a rose and peach dawn, to the morning
+        if nk > 0.5:
+            u = (nk - 0.5) * 2
+            pal = [a * (1 - u) + b * u for a, b in zip(DAWN, NIGHT)]
+        else:
+            u = nk * 2
+            pal = [a * (1 - u) + b * u for a, b in zip(pal, DAWN)]
     loud = R.curve("swell", t)
     bright = 0.06 * loud + 0.05 * R.down(t) * 0.5
     top, midc, hor = [np.clip(c * (1 + bright), 0, 1) for c in pal]
@@ -1651,6 +1702,7 @@ def draw(P, t):
     lay(P, V, hills(704 + mr, 1.0 + 0.08 * bass, [(30, 720, 2.0), (11, 300, 0.3)], x0=-500, x1=W + 500),
         mix(GREEN, WHITE, 0.44), 0.45, shadow=(0, -4, 9, 0.12))
     lr = intro_rise(t, 2, 320)
+    fold = outro_fold(t)
     if lr < 300:
         # the lake and everything on it
         PP_off = lr
@@ -1659,8 +1711,11 @@ def draw(P, t):
             Vw = View(t)
             Vw.oy += PP_off
         draw_water(P, Vw, t, pal)
-        draw_tree(P, Vw, t, refl=True)
+        if fold > 0.01:
+            draw_tree(P, Vw.folded(SHORE + 30, fold), t, refl=True)
         draw_glints(P, Vw, t)
+    # from here the island world (island, tree, people, shores) stands up in the morning and folds flat at the end
+    V = V.folded(ISLAND[1] + 50, fold)
     # the island
     ir = intro_rise(t, 3)
     lay(P, V, circle(ISLAND[0], ISLAND[1] + ir, ISLAND[2], ry=ISLAND[3], n=90), mix(GREEN, WHITE, 0.18), 0.7,
@@ -1781,6 +1836,8 @@ def draw(P, t):
     if sis["alpha"] > 0:
         people.append((sis, "dress", 218))
     people.sort(key=lambda q: q[0]["y"])
+    for q in people:
+        q[0]["alpha"] *= min(1.0, fold * 1.4)
     heads = {}
     for p, kind, hh in people:
         g = p.get("glow", 0.0) * (0.7 + 0.5 * choir)
@@ -1831,6 +1888,11 @@ def draw(P, t):
             for colr, q in bits:
                 P.layer(q, colr, shadow=(2, 4, 4, 0.18), rim=0.4, alpha=1 - ss(1.4, 2.2, u))
             glow(P, cx_, cy_, 140, mix(GOLD, WHITE, 0.6), 0.8 * math.exp(-u / 0.4))
+    # the night of the title card: everything so far is dimmed into a deep navy, then the morning comes
+    if nk > 0:
+        P.img *= (1 - 0.62 * nk)
+        P.img += NAVY_NIGHT * (0.62 * nk * 0.5)
+    V = V0
     # ---- foreground living detail
     draw_near(P, V, t, intro_rise(t, 5, 240))
     draw_butterflies(P, V, t)
@@ -1878,47 +1940,15 @@ def draw(P, t):
     }
     for c in CARDS:
         draw_card(P, c, t, src_fns[c["mode"]])
-    # ---- the title: big in the opening, then small in the top left; its words hop on each sung blessing
-    drop = back_out((t - beats_from(0.6, 8)[6]) / 0.9)
-    if drop > 0:
-        sh = ss(9.0, 11.5, t)
-        size = lerp(110, 44, sh)
-        cxt, cyt = lerp(960, 190, sh), lerp(170 - (1 - drop) * 240, 72, sh)
-        words = ["God", "Bless", "You!"]
-        gap = P.text_width(" ", SERIF_B, size)
-        widths = [P.text_width(w, SERIF_B, size) for w in words]
-        x = cxt - (sum(widths) + 2 * gap) / 2
-        for k, w in enumerate(words):
-            hop = 0.0
-            for ts_, wi in HOPS:
-                if wi == k and 0.0 <= t - ts_ < 0.42:
-                    hop = max(hop, math.sin(math.pi * (t - ts_) / 0.42))
-            P.text(w, SERIF_B, size, (x + widths[k] / 2, cyt - 22 * hop * (size / 110)), NAVY, backing=MOUNT,
-                   back_px=9 * size / 110)
-            x += widths[k] + gap
-        sa = ss(beats_from(0.6, 8)[7], beats_from(0.6, 8)[7] + 0.8, t) * (1 - ss(8.5, 10.0, t))
-        P.text("The Words of Mother’s Love That Bring Peace", ITALIC, 46, (960, 236), ROSE, backing=MOUNT,
-               back_px=7, alpha=sa)
-        P.text("The Words of Mother’s Love Healing Concert", ITALIC, 30, (960, 1052), NAVY, backing=MOUNT,
-               back_px=6, alpha=sa)
-    # ---- the rest: the three practised words return for the audience to carry home
-    ra = window(t, T["end"] + 0.5, TOTAL + 5, 1.2, 1.0)
-    if ra > 0:
-        names = ["Encouragement", "Respect", "Consideration"]
-        for k, n in enumerate(names):
-            tk = T["end"] + 0.5 + 0.6 * k
-            kk = back_out((t - tk) / 0.6)
-            if kk <= 0:
-                continue
-            x = 960 + (k - 1) * 520
-            P.layer(rrect(x, 182, 240 * min(kk, 1.1), 74, 24), mix(COLOR[n], WHITE, 0.1), shadow=(4, 7, 7, 0.22), rim=0.35)
-            P.layer(rrect(x, 182, 228 * min(kk, 1.1), 62, 20), CREAM, shadow=None, rim=0.0)
-            if kk > 0.9:
-                P.text("  ".join(n.upper()), LABEL, 17, (x, 150), COLOR[n], shadow=None)
-                for j, ln in enumerate(PHRASE[n]):
-                    P.text(ln, ITALIC, 27, (x, 187 + 31 * j), COLOR[n], shadow=None)
+    # ---- Anthony's cards: the night title card, the corner logo, the world becoming the emblem, the end card
+    CARDS_ART.draw_night_sky(P, t, R, T["dawn"])
+    CARDS_ART.draw_title_card(P, t, R, *T["title"])
+    CARDS_ART.orbit_lights(P, t, R, T, garland_pos)
+    CARDS_ART.draw_world_to_emblem(P, t, R, T)
+    CARDS_ART.draw_end_card(P, t, T)
+    CARDS_ART.draw_corner(P, t, CORNER)
     if t < 0.8:
-        P.fade(ss(0.0, 0.8, t), to=PP.rgb(CREAM))
+        P.fade(ss(0.0, 0.8, t), to=NAVY_NIGHT)
 
 
 # ================================================================= sync report (numbers for the review)

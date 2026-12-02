@@ -1,7 +1,7 @@
 """Song 5 rich film: story section cues (engine/songs/s05_rich.py), for engine/live.py."""
 TOTAL = 168.108
 CUES = [
-    ('Pop-up morning', 0.0, None),
+    ('Title card and pop-up morning', 0.0, None),
     ('Noticing', 14.16, None),
     ('Encouragement', 25.04, None),
     ('Bright face', 35.26, None),
@@ -13,6 +13,7 @@ CUES = [
     ('Respect', 104.8, None),
     ('Consideration again', 115.24, None),
     ('Climax', 132.22, None),
-    ('Rest', 151.108, None),
+    ('The nine lights circle the world', 146.14, None),
+    ('End card', 151.36, None),
     ('Calm hold', 153.108, None),
 ]
