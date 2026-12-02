@@ -1,0 +1,77 @@
+name: Song 6 Blender (stills and film)
+
+# Song 6 in real 3D: Blender Cycles on cloud CPU runners. Started by a change to tools/s06_blender/job.json
+# (mode "stills" renders the three design stills at 1920x1080; mode "film" renders the 1080p60 film in parts).
+on:
+  push:
+    paths:
+      - tools/s06_blender/job.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          j = json.load(open("tools/s06_blender/job.json"))
+          print("mode=" + j["mode"])
+          n = int(j.get("parts", 3)) if j["mode"] == "film" else 3
+          print("parts=" + json.dumps(list(range(1, n + 1))))
+          PY
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        still: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6
+          pip install pillow
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (pinned)
+        run: for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Render still ${{ matrix.still }}
+        run: |
+          RES=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['res'])")
+          SAM=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['samples'])")
+          mkdir -p out
+          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/build.py -- \
+            --still ${{ matrix.still }} --out out/still-${{ matrix.still }}.png --res $RES --samples $SAM
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          n = "${{ matrix.still }}"
+          im = Image.open(f"out/still-{n}.png").convert("RGB")
+          for q in (90, 86, 82, 78, 74, 70):
+              im.save(f"out/still-{n}.jpg", quality=q, optimize=True, progressive=True)
+              if os.path.getsize(f"out/still-{n}.jpg") < 400_000:
+                  break
+          print(n, q, os.path.getsize(f"out/still-{n}.jpg"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-still-${{ matrix.still }}
+          path: out/still-${{ matrix.still }}.jpg
