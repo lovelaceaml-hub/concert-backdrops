@@ -245,7 +245,7 @@ PIECES = [
     # chorus 1: the memories' light gathers into a heart on "engraved deep in my heart", held, and on "Mother is
     # my ev'rything" it bursts into hearts of all nine colours that hang in the air through the chorus
     ("engraved heart", BR.HeartForm(H1, size=3.4, face="camera", camera=CAMERA, n=320, scatter=9.0,
-                                    t0=T["engraved"] - 3.0, t1=T["engraved"], hold=T["everything"] - T["engraved"] - 1.4,
+                                    t0=T["engraved"] - 3.0, t1=T["engraved"], hold=T["everything"] - T["engraved"],
                                     release=1.4, then="burst", color=[ROSE, GOLD, ORANGE, ROSE], point=0.085)),
     ("chorus hearts", BR.Hearts("sparkle", n=46, center=tuple(place(140.0, 0.5, 0.55, 15.0)), box=(20.0, 9.0, 8.0),
                                 colors="nine", t0=T["everything"] - 0.6, t1=T["drop"] - 0.5, fade=3.0)),
@@ -264,8 +264,8 @@ PRACTICE_FX = []   # (not SYMBOLS: that name is the 2D engine's own song key)
 for _k, _name in enumerate(NINE):
     _t0 = T["nine"] + 3.0 * _k
     _x, _y = _ring[_k]
-    PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.6,
-                             camera=CAMERA, t0=_t0, dur=1.6, hold=2.4, out=1.4, intensity=0.55))
+    PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=3.0,
+                             camera=CAMERA, t0=_t0, dur=1.6, hold=2.4, out=1.4, intensity=0.8))
 # the climax: the campaign emblem builds out of light and is painted in its exact colours, held through the
 # grand pause, then rises away as the closing begins
 LOGO = BR.Logo(pos=tuple(place(T["emblem"] + 2.0, 0.5, 0.52, 15.0)), size=4.4, face="camera", camera=CAMERA,

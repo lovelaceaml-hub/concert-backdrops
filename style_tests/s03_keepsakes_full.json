@@ -6,11 +6,14 @@
  "fade": false,
  "mode": "video",
  "stills": "5,20,40,44,80,117,125,140,180,199,230,245,258,290,322,333,345,365",
- "fps": 30,
- "res": "1080p",
- "parts": 30,
- "name": "03 I Reminisce About Your Love - Keepsakes - sync proxy 1080p30",
- "folder": "Videos/03 I Reminisce About Your Love/Full song/Proxy",
- "preview": [],
- "rev": 3
+ "fps": 60,
+ "res": "4k",
+ "parts": 40,
+ "name": "03 I Reminisce About Your Love - Keepsakes - full song 4K60",
+ "folder": "Videos/03 I Reminisce About Your Love/Full song",
+ "preview": [
+  240.0,
+  45.0
+ ],
+ "rev": 4
 }
