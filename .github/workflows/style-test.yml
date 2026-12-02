@@ -23,6 +23,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash      # bash -eo pipefail: a failed check inside a pipe (for example | tee) fails the step
+
 concurrency:
   group: style-test-${{ github.ref }}
   cancel-in-progress: true
@@ -47,7 +51,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           if [[ "$EVENT" == push ]]; then
-            f=$(git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- 'style_tests/*.json' 2>/dev/null | tail -1)
+            f=$( (git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- 'style_tests/*.json' 2>/dev/null || true) | tail -1)
             [[ -n "$f" ]] || f=$(ls -t style_tests/*.json | head -1)
           else
             f="style_tests/$REQ_IN"
