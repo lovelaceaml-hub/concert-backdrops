@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(ROOT, "engine"))
 os.environ.setdefault("SONG", "s09_sea")
 import song as S  # noqa: E402
 
-out = os.path.join(ROOT, "project-docs", "backdrops", os.environ.get("CUE_DIR", "s09-sea"))
+out = os.path.join(ROOT, "project-docs", "backdrops", os.environ.get("CUE_DIR", S.SONG_NAME.replace("_", "-")))
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "cues.csv"), "w") as f:      # the same columns as the earlier Song 9 export
     f.write("name,start_seconds,start_timecode_60fps\n")
