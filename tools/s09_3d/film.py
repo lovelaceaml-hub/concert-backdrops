@@ -228,8 +228,9 @@ def make_ribbons(cam):
     out = []
     for k, (nrm, t0, ci, words) in enumerate(RINGS):
         rr = R * (1.08 + 0.022 * k)
-        rb = SC.ribbon("ribbon %d" % k, SC.ring_points(nrm, rr, wobble=0.008, phase=k), SC.NINE[ci], width=0.32,
-                       strength=8.0)
+        pts = SC.ring_points(nrm, rr, wobble=0.008, phase=k)
+        pts.append(pts[0])                    # an open line whose ends meet: Blender ignores draw-on on closed loops
+        rb = SC.ribbon("ribbon %d" % k, pts, SC.NINE[ci], width=0.32, strength=8.0, cyclic=False)
         cu = rb.data
         cu.bevel_factor_mapping_end = "SPLINE"
         for t, v in [(0, 0.0), (t0, 0.0), (t0 + 7.0, 1.0)]:
@@ -248,7 +249,7 @@ def make_ribbons(cam):
             th = 2 * math.pi * (0.08 + 0.27 * j + 0.05 * k)
             p = a * (rr * math.cos(th)) + b * (rr * math.sin(th))
             w, font = SC.KIND[wi]
-            o = SC.lit_text(w, "#FFF1E4", p + p.normalized() * 2.2, 3.2, font=font, strength=4.0)
+            o = SC.lit_text(w, "#FFF1E4", p + p.normalized() * 3.0, 5.0, font=font, strength=4.0)
             c = o.constraints.new("TRACK_TO")
             c.target = cam
             c.track_axis = "TRACK_Z"
@@ -276,7 +277,8 @@ def make_heart(cam):
             z = 13 * math.cos(s) - 5 * math.cos(2 * s) - 2 * math.cos(3 * s) - math.cos(4 * s)
             kk = R * (1.34 + 0.035 * k) / 16.0
             pts.append(right * (x * kk) + up * (z * kk + R * 0.22) - f * (R * 1.15 - 0.6 * k))
-        rb = SC.ribbon("heart %d" % k, pts, col, width=0.55, strength=7.0)
+        pts.append(pts[0])
+        rb = SC.ribbon("heart %d" % k, pts, col, width=0.55, strength=7.0, cyclic=False)
         cu = rb.data
         cu.bevel_factor_mapping_end = "SPLINE"
         for t, v in [(0, 0.0), (CLIMB - 7.0 + 0.4 * k, 0.0), (CLIMB - 1.0 + 0.4 * k, 1.0)]:
@@ -285,10 +287,10 @@ def make_heart(cam):
 
 
 EXPR_PLACES = [  # name, form time, readable seconds, (x, y) in the picture as a share of the half-height
-    ("Greeting", GREET, 8.0, (0.0, 0.42)),
-    ("Gratitude", GRAT, 9.0, (0.0, 0.40)),
-    ("Inclusiveness", INCL, 8.0, (0.0, 0.42)),
-    ("Concession", CONC, 9.0, (0.0, 0.42)),
+    ("Greeting", GREET, 8.0, (0.0, 0.34)),
+    ("Gratitude", GRAT, 9.0, (0.0, 0.32)),
+    ("Inclusiveness", INCL, 8.0, (0.0, 0.34)),
+    ("Concession", CONC, 9.0, (0.0, 0.34)),
 ]
 
 
