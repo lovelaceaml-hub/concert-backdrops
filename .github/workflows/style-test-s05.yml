@@ -92,7 +92,12 @@ jobs:
         run: pip install -q numpy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
         run: |
-          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          mkdir -p /tmp/fs && cd /tmp/fs
+          # the npm registry sometimes stalls; try again before giving up (one stalled part stops all 40)
+          for attempt in 1 2 3 4; do
+            npm pack -q --fetch-timeout=60000 --fetch-retries=4 @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null && break
+            [ $attempt = 4 ] && exit 1; rm -f *.tgz; sleep $((attempt * 10))
+          done
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
       - name: Render part ${{ matrix.part }} (engine/paper.py, the paper-cut renderer)
