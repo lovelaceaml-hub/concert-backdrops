@@ -1,0 +1,67 @@
+name: Song 2 audio-reactive sync (cloud CPU)
+
+# Measures what the backdrop reacts to, frame by frame (tools/react_sync/analyze.py): six instrument tracks
+# with their own hits and loudness, the strings split into low and high, the mix loudness and build, and the
+# sung-word times (numbers only). Reads the recording, sync.json and the private words.json from Drive;
+# saves react.json (numbers only) to Drive "Status/Sync/02 The Rose" and as a workflow artifact.
+# The recording, stems and words.json are never uploaded as artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/s02-rich-v2]
+    paths: [tools/react_sync/**, .github/workflows/s02-react-sync.yml]
+
+permissions:
+  contents: read
+
+env:
+  RECORDING_ID: 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO
+  RECORDING_SHA: 45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9
+  SYNC_DIR: Status/Sync/02 The Rose
+
+jobs:
+  react:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Host tools
+        run: |
+          for i in 1 2 3; do sudo apt-get install -y -qq --no-install-recommends ffmpeg libsndfile1 >/dev/null && break; sudo apt-get update -qq || true; done
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/torch
+          key: react-sync-${{ hashFiles('tools/music_sync/requirements.txt') }}
+      - name: Python packages
+        run: |
+          python -m pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q -r tools/music_sync/requirements.txt
+      - name: Fetch the recording and the sync
+        run: |
+          mkdir -p work/react
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/react/song.m4a
+          echo "$RECORDING_SHA  work/react/song.m4a" | sha256sum -c -
+          python tools/drive_sync.py get sync.json --path "$SYNC_DIR" --to work/react/
+          python tools/drive_sync.py get words.json --path "$SYNC_DIR" --to work/react/ || echo "no words.json"
+      - name: Analyse
+        run: |
+          python tools/react_sync/analyze.py work/react/song.m4a --sync work/react/sync.json \
+            --words work/react/words.json --out work/react/react.json
+          python - <<'PY'
+          import json; d = json.load(open("work/react/react.json"))
+          for w in d.get("sung", {}).get("words", []): assert all(isinstance(x, float) or isinstance(x, int) for x in w)
+          print("numbers only: ok")
+          PY
+          python tools/drive_sync.py put work/react/react.json --path "$SYNC_DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: react-s02
+          path: work/react/react.json
+          retention-days: 30
