@@ -220,7 +220,7 @@ COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET)
                  strength=0.8,
                  grow=0.035, soft=3.0, slot=1)
 COOL_ROLES = {}
-CROWD_FILL = Mask("sky", sky="flat", color="#F6BC7A", edge=1.0, strength=0.75, grow=0.012, soft=2.0, slot=0)
+CROWD_FILL = Mask("sky", sky="flat", color="#F6BC7A", edge=1.0, strength=0.38, grow=0.010, soft=2.0, slot=0)
 
 
 class Painted:
@@ -270,7 +270,7 @@ def _cast():
                       (GREET_T + 2.3, GREET_T + 9.0, "nod", dict(period=2.4, amount=5.0))],
              garment="robe", hair="covered", show=show, fade=1.0, points=60000, seed=22.0, **COOL)]
     C["wave"] = acting.perform("Greeting", 96.0, 112.0, at=P_CROWD, view=_view(P_CROWD), variant="crowd",
-                               style=dict(WARM, points=26000), crowd=dict(n=12), pre=3.0, post=2.0, seed=3.0)
+                               style=dict(WARM, points=26000), crowd=dict(n=8), pre=3.0, post=2.0, seed=3.0)
     # Consideration: the captured pull-up pair (CMU 22_01 and 23_01, no pose depends on the other's): a man sits
     # low and worn out; another walks up, takes his hand and pulls him to standing
     vc = _view(P_CONS, (1.5, 12.2))
@@ -289,9 +289,6 @@ def _cast():
     C["lights"] = acting.perform("Encouragement", S["climax"] + 1.0, S["pause"] - 0.5, at=P_RING,
                                  view=_view(P_RING), variant="lights", style=dict(WARM, points=24000),
                                  crowd=dict(n=14), pre=2.0, post=1.0, seed=7.0)
-    C["cheer"] = acting.perform("Greeting", S["last_chorus"] + 2.0, S["ending"], at=(0.0, -16.0), view=0.0,
-                                variant="crowd", style=dict(WARM, points=22000), crowd=dict(n=16), pre=2.5, post=2.0,
-                                seed=8.0)
     return C
 
 

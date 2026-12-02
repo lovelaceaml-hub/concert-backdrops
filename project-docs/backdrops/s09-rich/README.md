@@ -17,20 +17,20 @@ morning over a still mirror lake, the campaign globe, hearts in the nine colours
 |---|---|---|
 | 0:00 | Opening | Dawn mist on the lake. Every piano note is a glint on the water. The title. |
 | 0:28 | The globe | The world rises out of the lake and grows. A ring of the nine colours circles it and pulses on every beat. |
-| 0:59 | The call | A woman of light notices another standing alone, lays a hand on her shoulder; she turns and they greet. **Greeting: "How are you?"** Hearts rise from them to the globe and the first heart opens on Las Vegas. |
+| 0:59 | The call | A woman of light notices another standing alone looking out over the water and greets her with a warm wave; she turns, lays a hand on her heart and nods. **Greeting: "How are you?"** Hearts rise from them to the globe and the first heart opens on Las Vegas. |
 | 1:10 | Verse 1 | Hearts open city to city on the downbeats, joined by arcs. Far across the lake more people turn and wave. "to save the whole world". |
-| 1:55 | Chorus 1 | "hope for all humankind". A man reaches down and helps another up. **Consideration: "Can I give you a hand with anything?"** A ring of the nine colours races over the water. |
+| 1:55 | Chorus 1 | "hope for all humankind". A man sits low, worn out; another takes his hand and pulls him to standing. **Consideration: "Can I give you a hand with anything?"** A ring of the nine colours races over the water. |
 | 2:09 | Interlude | A lilac rest; the camera eases back. |
 | 2:21 | Verse 2 | Hardship: the sky greys, rain falls (heavier on the strong notes), the globe dims. A woman kneels alone. |
 | 2:49 | Encouragement | A friend kneels beside her, a hand on her shoulder. A violet shaft of light answers from above. **Encouragement: "I'll pray (or root) for you. Everything will go well."** The rain stops, the clouds part, a violet ring calms the water, she warms from violet to gold. |
 | 3:06 | Climax | Golden light. A ring of people raise lights round the one who knelt; lights rise in a wave over the lake. |
 | 3:48 | Pause | Everything holds still. |
-| 3:50 | Last chorus | Light gathers into a pearl over the lake; on the peak (4:02) it bursts into the nine colours and the globe's hearts flare. "Let's save the world". A crowd waves. |
+| 3:50 | Last chorus | Light gathers into a pearl over the lake; on the peak (4:02) it bursts into the nine colours and the globe's hearts flare; heart petals rise. "Let's save the world" rises from the lake. |
 | 4:17 | Ending | The globe settles with Las Vegas in front; the camera eases back. |
 | 4:36 | Hold | 15 seconds, calm and gently alive. |
 
 The people are faceless figures of light in modest garments; touch is only between people of the same gender
-(two women, two men). Each acted expression's words read for 5 to 9 seconds, above the people, never over them.
+(two women, two men). The people stay out of the lake mirror (a filled figure and its reflection read as one column). Each acted expression's words read for 5 to 9 seconds, above the people, never over them.
 
 ## How the music drives the picture
 
