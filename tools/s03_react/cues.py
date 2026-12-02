@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
-os.environ.setdefault("SONG", "s03_lamp")
+os.environ.setdefault("SONG", "s03_town")
 import song as S  # noqa: E402
 
 out = Path(sys.argv[1])

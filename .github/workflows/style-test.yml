@@ -105,7 +105,7 @@ jobs:
         with: { python-version: "3.11", cache: pip, cache-dependency-path: .github/workflows/style-test.yml }
       - name: Packages and fonts
         run: |
-          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null) &
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-nanum fonts-ipafont-gothic >/dev/null) &
           (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0) &
           (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
           wait
