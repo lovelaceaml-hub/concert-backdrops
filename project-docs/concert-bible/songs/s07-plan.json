@@ -6,7 +6,7 @@
   "bpm": 78.95,
   "key": "not measured"
  },
- "idea": "Where love reaches, no one is alone, in real 3D (Blender): from one warm cottage on a golden hillside, kind words travel as ribbons of light to the neighbours, to the lonely home apart, across the valley to the far towns, until by dusk towns all over the land glow and are joined.",
+ "idea": "No one is left alone: on a golden lake at dusk, single floating lanterns drift alone, find each other two by two, gather into flotillas, and by the peak form one great heart of light (real 3D, Blender).",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "Quiet opening before the singing.",
    "music": "Soft piano and strings, very quiet.",
-   "picture": "The shared title card dissolving into the golden hillside.",
+   "picture": "The shared title card dissolving onto the golden lake.",
    "expression": "",
-   "camera": "Slow push toward the village through the haze."
+   "camera": "Slow glide in low over the water."
   },
   {
    "id": "fill",
@@ -28,9 +28,9 @@
    "level": 1,
    "summary": "Instrumental build into the first verse.",
    "music": "The arrangement fills in, steady and gentle.",
-   "picture": "The 3D village at golden afternoon: cottages, carnation beds, trees, petals drifting; all windows dark but one.",
+   "picture": "The golden lake at dusk: lily pads, far pines, lanterns scattered far apart, each alone.",
    "expression": "",
-   "camera": "Glide low past the roofs toward the warm home."
+   "camera": "Low glide over the water."
   },
   {
    "id": "verse1",
@@ -40,9 +40,9 @@
    "level": 1,
    "summary": "Mother's wish that no one walks the way to heaven alone; Her earnest wish.",
    "music": "Voice enters; medium level with small breaths.",
-   "picture": "Close on the one warm cottage: lit window, carnations on its sill, light spilling on its garden; the neighbours dark.",
+   "picture": "One lantern drifting alone past the lily pads, its reflection in the ripples.",
    "expression": "",
-   "camera": "Slow orbit round the warm home, shallow depth of field."
+   "camera": "Low, slow arc round the lantern, shallow depth of field."
   },
   {
    "id": "lift1",
@@ -52,9 +52,9 @@
    "level": 3,
    "summary": "The children's answer: to be loving children who greet and care.",
    "music": "First big lift; brass and full strings.",
-   "picture": "A coral ribbon of light arcs from the warm window to the neighbour; windows light down the street one per beat; GREETING \"How are you?\" stands in glowing letters over the street.",
+   "picture": "A second lantern reaches the first; they glow brighter together; GREETING \"How are you?\" in light over the water; pairs form across the lake, one per beat.",
    "expression": "Greeting",
-   "camera": "Follows the ribbon, then rises along the street."
+   "camera": "Holds on the meeting, then turns out across the lake."
   },
   {
    "id": "care",
@@ -64,9 +64,9 @@
    "level": 2,
    "summary": "Caring for and uniting with brothers and sisters.",
    "music": "Lift continues, warm and full.",
-   "picture": "Rose ribbons climb to the dark home apart up the hill; CONSIDERATION \"Can I give you a hand with anything?\" in light; its window warms and its carnation bed glows.",
+   "picture": "A lonely lantern has nearly gone out; three pairs come round it and it lights again; CONSIDERATION \"Can I give you a hand with anything?\" in light.",
    "expression": "Consideration",
-   "camera": "Climbs the hill with the ribbons."
+   "camera": "Drifts toward the lonely lantern."
   },
   {
    "id": "verse2",
@@ -76,9 +76,9 @@
    "level": 1,
    "summary": "Mother's wish that the wandering children return.",
    "music": "Medium again, with breaths.",
-   "picture": "Over the crest: the valley and the far towns, dark in the haze.",
+   "picture": "Pairs drift on the gold water.",
    "expression": "",
-   "camera": "Rises slowly over the crest and holds wide."
+   "camera": "Rises slowly over the lake."
   },
   {
    "id": "lift2",
@@ -88,9 +88,9 @@
    "level": 3,
    "summary": "Mother's worried heart that misses us; coming home brings Her joy.",
    "music": "Second big lift, a little stronger.",
-   "picture": "Ribbons cross the valley and come back both ways; the far towns light one by one; RESPECT \"I'd love to hear more about your thoughts.\" in light.",
+   "picture": "Pairs gather into small flotillas, one per beat, from the far side inward; RESPECT \"I'd love to hear more about your thoughts.\" in light.",
    "expression": "Respect",
-   "camera": "Sweeps out across the valley."
+   "camera": "Sweeps across the lake."
   },
   {
    "id": "hush",
@@ -100,7 +100,7 @@
    "level": 0,
    "summary": "Quiet interlude.",
    "music": "The quietest passage after the opening.",
-   "picture": "Stillness; petals hang in the light; nothing written.",
+   "picture": "Stillness; lanterns and petals rest on the water; nothing written.",
    "expression": "",
    "camera": "Barely drifting."
   },
@@ -112,9 +112,9 @@
    "level": 1,
    "summary": "Yearning for the eternal kingdom; Mother's earnest wish again.",
    "music": "Medium, gently building.",
-   "picture": "The sun sinks to rose dusk; ribbons link town to town.",
+   "picture": "Rose dusk; the flotillas drift toward the middle of the lake.",
    "expression": "",
-   "camera": "Slow lateral drift along the hills."
+   "camera": "Slow lateral drift, rising."
   },
   {
    "id": "lift3",
@@ -124,9 +124,9 @@
    "level": 3,
    "summary": "Mother's earnest wish, sung again and building.",
    "music": "The longest lift, growing.",
-   "picture": "Streams of light from every home meet at the crossing, give way and flow on together to the far hills; CONCESSION \"Please, after you.\" in light over the village.",
+   "picture": "Streams of lanterns flow in, giving way to each other, and take their places in a great heart; CONCESSION \"Please, after you.\" in light.",
    "expression": "Concession",
-   "camera": "Lifts above the crossing and follows the streams."
+   "camera": "Lifts above the streams."
   },
   {
    "id": "world",
@@ -136,9 +136,9 @@
    "level": 3,
    "summary": "Practising the boundless love received; going home with Mother.",
    "music": "Loudest stretch; the peak at 3:29.",
-   "picture": "The light spreads over the whole land; at the peak towns to the horizon glow, joined by arcs in the four colours; blossoms fill the air.",
+   "picture": "The heart fills; at the peak it is complete and breathes with light.",
    "expression": "",
-   "camera": "Climbs high over the land."
+   "camera": "Climbs to look down on the heart."
   },
   {
    "id": "ending",
@@ -148,7 +148,7 @@
    "level": 1,
    "summary": "The first wish returns: may no one ever feel lonely.",
    "music": "The song settles and fades.",
-   "picture": "High above at dusk, the land covered in warm towns; at 234.5 the shared Earth-to-emblem ending and end card.",
+   "picture": "The lanterns lift gently off the water; at 234.5 the shared Earth-to-emblem ending and end card.",
    "expression": "",
    "camera": "Keeps climbing into the Earth hand-over."
   },
@@ -2228,27 +2228,23 @@
  "big_moments": [
   {
    "t": 53.33,
-   "what": "first lift: Greeting in light, ribbons pass door to door"
+   "what": "first lift: Greeting, the first two lanterns meet; pairs form on the beat"
   },
   {
    "t": 65.72,
-   "what": "Consideration: kind words reach the home apart, its garden blooms"
+   "what": "Consideration: the lonely lantern is gathered in and lights again"
   },
   {
    "t": 112.23,
-   "what": "second lift: Respect, the far towns are reached and light up"
+   "what": "second lift: Respect, pairs gather into flotillas"
   },
   {
    "t": 174.7,
-   "what": "long lift: Concession, the streams give way and flow on together"
-  },
-  {
-   "t": 191.92,
-   "what": "the whole land: towns everywhere light on the beat"
+   "what": "long lift: Concession, streams give way and flow into the heart"
   },
   {
    "t": 209.23,
-   "what": "peak: towns to the horizon glow and are joined"
+   "what": "peak: the great heart of lanterns is complete"
   },
   {
    "t": 234.5,
@@ -2370,21 +2366,22 @@
   }
  ],
  "direction": [
-  "Real 3D in Blender: modelled geometry, materials, lighting, depth of field, volumetric haze, particles and a moving 3D camera (Anthony, 2026-12-02).",
-  "Reflect the Mother's Love and Peace Day campaign: love spreading from one home to the whole world.",
-  "Warm cream light, carnations, blossoms and leaves; kind words in many languages.",
-  "Four expressions, large, each at least 4 s: Greeting, Consideration, Respect, Concession.",
+  "Song 7's own world (bible section 0, nine different worlds): a golden lake at dusk; lanterns drifting together; no homes, villages or towns.",
+  "Real 3D in Blender: modelled lanterns, water reflections, haze, depth of field, particles, a moving 3D camera.",
+  "Four expressions as lit words in the scene, each at least 4 s: Greeting, Consideration, Respect, Concession.",
   "No people; the camera always moves; effects follow the music as a whole.",
   "Shared title card, corner logo and Earth-to-emblem ending."
  ],
  "questions": [],
  "look": {
-  "engine": "Blender 5.2 EEVEE, rendered in the cloud (tools/s07_3d/scene.py)",
-  "world": "modelled cream cottages with tiled roofs, chimneys, framed windows, carnation window boxes and beds, trees, rolling hills into a valley and far towns to the horizon",
-  "light": "real low sun and sky, golden afternoon to rose dusk; volumetric haze; every lit window is a real light; bloom",
-  "camera": "real 3D camera with depth of field, always moving",
-  "particles": "blossom petals and leaves drifting in the warm air",
-  "words": "the expressions stand in the air as glowing 3D lettering with a halo and light in their colour",
+  "engine": "Blender 5.2 EEVEE, rendered in the cloud (tools/s07_lake/lake.py)",
+  "world": "a wide still lake with mirrored ripples, lily pads with pink blooms, low hills and pines on the far shore; no homes, villages or towns",
+  "light": "golden dusk to rose and lavender, warm haze, bloom",
+  "lanterns": "about 240 floating paper lanterns; brighter together, a warm flare at each meeting",
+  "camera": "real 3D camera with depth of field, always moving, low over the water rising to look down on the heart",
+  "particles": "blossom and carnation petals and leaves over the water",
+  "words": "the expressions as glowing lettering over the water, mirrored in it",
+  "signature_motion": "lanterns drifting together",
   "stills": [
    "s07/still-1.jpg",
    "s07/still-2.jpg",
