@@ -210,6 +210,16 @@ class Rain:
         self.col, self.bright = BR.lin(color), bright
         self.clock, self.hz = clock or (lambda t: t), horizontal
 
+    def _drift(self, t, rate=60.0):
+        """How far the wind has carried the rain by t: the wind (with its gusts) summed over time on a fixed
+        60 per second grid, so a gust speeds the drops up instead of moving the whole field at once."""
+        if not hasattr(self, "_cum"):
+            g = np.arange(0.0, 400.0, 1.0 / rate)
+            v = np.array([float(self.wind(x)) + 2.5 * float(self.gust(x)) for x in g])
+            self._cum = (g, np.concatenate([[0.0], np.cumsum(v[:-1]) / rate]))
+        g, c = self._cum
+        return float(np.interp(t, g, c))
+
     def sample(self, t):
         am = float(self.amount(t))
         if am <= 0.003:
@@ -222,7 +232,7 @@ class Rain:
             q[:, 1] = (q[:, 1] + 0.05 * np.sin(tc * 0.7 + q[:, 2] * 9)) % 1.0
         else:
             q[:, 1] = (q[:, 1] - tc * self.speed * self.sp / self.box[1]) % 1.0
-            q[:, 0] = (q[:, 0] + tc * w * 0.3 / self.box[0]) % 1.0
+            q[:, 0] = (q[:, 0] + self._drift(t) * 0.3 / self.box[0]) % 1.0
         pos = self.c + (q - 0.5) * self.box
         if self.hz:
             d = np.stack([np.full(len(q), 1.0), 0.05 * np.ones(len(q)), np.zeros(len(q))], axis=1)
