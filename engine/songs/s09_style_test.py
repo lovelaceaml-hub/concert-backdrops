@@ -14,11 +14,11 @@ audio=audio/style-tests/s09.mp3).
 
 Clip time (recording time minus 229.0):
    0.0 to  3.6   a soft pastel morning over a still mirror lake (cream, peach, sky blue: the campaign's day);
-                 the song title and "The Words of Mother's Love That Bring Peace" in navy, centred, then they
+                 the song title and "The Words of Mother's Love That Bring Peace" in navy, centred, from 2.4 they
                  glide to rest small in the top left as the line "Let's save the world" is sung
-   0.6 to  2.4   the globe grows in from a point of light with a clean, eased scale (a small overshoot), clear
+   2.5 to  4.1   the globe grows in from a point of light with a clean, eased scale (a small overshoot), clear
                  blue ocean and soft green land, turning slowly; mirrored in the lake
-   3.0 to 12.0   hearts in the nine colours open across it city to city from Las Vegas, joined by soft arcs
+   4.0 to 12.2   hearts in the nine colours open across it city to city from Las Vegas, joined by soft arcs
   12.4 to 15.0   the peak (13.0, 4:02): a soft warm bloom from the globe and heart petals in the nine colours
                  drift up through the frame
 """
@@ -44,7 +44,7 @@ _base.WAVES = []
 # the song title over the concert's words, as in the original promo; painted navy for the bright day sky
 _base.CREDIT.update(song="Let’s Save the World",
                     concert="The Words of Mother’s Love That Bring Peace",
-                    t_in=0.15, t_full=0.9, t_move=3.0, t_rest=4.4, scale=0.36, alpha_rest=0.9,
+                    t_in=0.15, t_full=0.9, t_move=2.4, t_rest=3.6, scale=0.36, alpha_rest=0.9,
                     margin_x=0.030, margin_top=0.048, color="#272751", glow="#ffffff")
 from songs.s03_original import *  # noqa: E402,F401,F403
 
@@ -90,14 +90,14 @@ CAMERA = Rig([
 # ------------------------------------------------------------------------------------------- the world
 # the globe grows in with a clean eased scale; hearts open city to city from Las Vegas
 EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=5.0, front=-130.0, tilt=18.0,
-                 scale=lambda t: max(_pop(0.6, 2.4, t), 0.02),
-                 amount=lambda t: _sc(0.6, 1.2, t),
-                 hearts=dict(t0=3.0, t1=12.0, n=44, size=0.16), arcs=dict(height=0.2, width=0.010, dur=1.0),
+                 scale=lambda t: max(_pop(2.5, 4.1, t), 0.02),
+                 amount=lambda t: _sc(2.5, 3.0, t),
+                 hearts=dict(t0=4.0, t1=12.2, n=44, size=0.2), arcs=dict(height=0.2, width=0.010, dur=1.0),
                  marks=lambda t: 1.0 + 0.3 * math.exp(-((t - PEAK - 0.2) / 0.5) ** 2), n=42000)
 
 # heart petals in the nine colours drift up through the frame at the peak (painted: true on the bright sky)
-PETALS = BR.Hearts("petal", n=46, center=(0.0, 7.0, -22.0), box=(36.0, 14.0, 12.0), colors="nine",
-                   drift=(0.15, 0.55, 0.0), paint=1.0, t0=PEAK - 0.8, t1=TOTAL + 2.0, fade=1.0)
+PETALS = BR.Hearts("petal", n=110, center=(0.0, 6.0, -8.0), box=(30.0, 12.0, 14.0), size=(0.22, 0.42),
+                   colors="nine", drift=(0.15, 0.6, 0.0), paint=1.0, t0=PEAK - 0.9, t1=TOTAL + 2.0, fade=1.0)
 # a few soft heart bokeh near the lens from the start, warm and quiet
 BOKEH = BR.Hearts("bokeh", n=8, center=(0.0, 3.6, 8.0), box=(12.0, 5.0, 3.0), size=(0.3, 0.55),
                   colors=["#F2B25E", "#EE62A6", "#62B2FA"], t0=0.0, t1=TOTAL + 2.0, fade=1.0)
