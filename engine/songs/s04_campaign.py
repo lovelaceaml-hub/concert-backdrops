@@ -1,12 +1,13 @@
-"""Song 04, I'm Sorry, Please Forgive Me: concept scene for the campaign redesign "Where Love Reaches"
+"""Song 04, I'm Sorry, Please Forgive Me: concept scene for the campaign redesign "The Bridge of Kind Words"
 (2026-12-02; concert bible section 0: reflect the Mother's Love and Peace Day campaign). Draws the concept
 stills only.
 
-Before dawn, in rain, a small neighbourhood sleeps with cold windows. From one home a kind word passes to the
-next as a glowing speech bubble (Apology); the answer comes back (Inclusiveness); where the words land, the window
-warms, a carnation blooms in its window box and the rain turns to warm cream light. Petals and leaves drift down
-the street, neighbours pass kind words in many languages, and the warmth spreads street by street, town by town,
-to the whole world (Respect, Concession), until the world itself is held in the emblem's heart.
+Before dawn, in rain, a town lies on two banks of a river, joined by an old dark footbridge. From one bank a kind
+word crosses toward the other as a glowing speech bubble (Apology) and the bridge's lanterns light from that side;
+the answer comes back from the other bank (Inclusiveness) and the lanterns light from the other end until they
+meet in the middle; carnations bloom along the railing and the rain turns to warm cream light. Petals drift on
+the river, kind words pass between the banks in many languages, and bridge after bridge down the river lights as
+the peace spreads to the whole world (Respect, Concession), until the world is held in the emblem's heart.
 """
 import math
 import os
@@ -161,8 +162,11 @@ CORAL, ROSE, GOLD, LEAF, LAVENDER = lin("#ff8f7a"), lin("#f48fb1"), lin("#ffcf6a
 COLD_WIN, RAIN_C = lin("#6f86c8"), lin("#aebbd4")
 CJK = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 
-A_HOME = np.array([-2.6, 0.0, -7.0])      # the home the apology comes from
-B_HOME = np.array([2.8, 0.0, -8.0])       # the home next door, where it is received
+RIVER_HALF = 4.2                          # the river runs away from us down the middle (x = 0)
+BRIDGE_Z = -9.0                           # the old footbridge between the two halves of the town
+A_HOME = np.array([-6.2, 0.0, -10.5])     # the home on the near left bank the apology comes from
+B_HOME = np.array([6.4, 0.0, -11.0])      # the home across the river, where it is received
+BRIDGES_Z = [-30.0, -52.0, -76.0, -104.0]  # further bridges down the river, lit as the peace spreads
 
 
 def _box_edges(c, w, h, d, roof):
@@ -220,15 +224,16 @@ class Town:
         rng = np.random.default_rng(7)
         homes = [A_HOME, B_HOME]
         # the rest of the town on a gentle slope behind, and other towns further out
-        for _ in range(140):
-            z = -10.0 - 70.0 * rng.random() ** 0.9
-            x = rng.uniform(-30, 30) * (0.4 + 0.6 * (-z / 80.0))
+        for k in range(150):
+            z = -6.0 - 100.0 * rng.random() ** 0.9
+            side = -1.0 if k % 2 == 0 else 1.0
+            x = side * (RIVER_HALF + 1.6 + 14.0 * rng.random() ** 1.4)
             homes.append(np.array([x, 0.0, z]))
         self.homes = np.array(homes)
         n = len(self.homes)
         self.w = np.concatenate([[2.2, 2.4], 1.4 + 1.2 * rng.random(n - 2)])
         self.h = np.concatenate([[1.8, 2.0], 1.1 + 1.0 * rng.random(n - 2)])
-        d0 = np.hypot(self.homes[:, 0] - (A_HOME[0] + B_HOME[0]) / 2, self.homes[:, 2] - (A_HOME[2] + B_HOME[2]) / 2)
+        d0 = np.hypot(self.homes[:, 0] * 0.6, self.homes[:, 2] - BRIDGE_Z)
         self.order = d0 / d0.max()            # how far each home is from the first two: the warmth's arrival
         self.seed = rng.random(n)
         segs_a, segs_b, owner = [], [], []
@@ -237,7 +242,8 @@ class Town:
             segs_a.append(a); segs_b.append(b); owner.append(np.full(len(a), k))
         self.ea, self.eb, self.eo = np.concatenate(segs_a), np.concatenate(segs_b), np.concatenate(owner)
         ng = 9000
-        self.gp = np.stack([rng.uniform(-34, 34, ng), np.full(ng, 0.02), -5.5 - 80.0 * rng.random(ng)], 1)
+        gx = rng.uniform(RIVER_HALF + 0.3, 34, ng) * np.where(rng.random(ng) < 0.5, -1.0, 1.0)
+        self.gp = np.stack([gx, np.full(ng, 0.02), -3.0 - 105.0 * rng.random(ng)], 1)
         dx = self.gp[:, None, 0] - self.homes[None, :, 0]
         dz = self.gp[:, None, 2] - self.homes[None, :, 2]
         self.g_near = np.argmin(dx * dx + dz * dz, axis=1)
@@ -264,6 +270,56 @@ class Town:
             ("고마워요", GOLD), ("Gracias", GOLD), ("Merci", GOLD), ("Danke", GOLD),
             ("먼저 하세요", LAVENDER), ("Después de ti", LAVENDER), ("Cheer up", CORAL), ("Grazie", GOLD),
         ]
+
+    def _bridge(self, z, left, right, scale=1.0, bloom=0.0):
+        """Points of one arched footbridge across the river at depth z; left/right: 0..1 how far each half's lanterns
+        are lit from its own bank toward the middle."""
+        out = []
+        n = 80
+        u = np.linspace(-1, 1, n)
+        span = RIVER_HALF + 0.6
+        deck = np.stack([u * span, 0.6 + 1.2 * (1 - u ** 2), np.full(n, z)], 1) * np.array([1, scale, 1])
+        rail = deck + np.array([0.0, 0.9 * scale, 0.0])
+        lit = np.where(u < 0, np.clip((left * 1.05 - (1 + u)) / 0.08, 0, 1), np.clip((right * 1.05 - (1 - u)) / 0.08, 0, 1))
+        col = lin("#3a4466")[None] * (1 - lit[:, None]) + CREAM2[None] * 1.1 * lit[:, None]
+        for line in (deck, rail):
+            out.append(dict(pos=line[:-1].astype(np.float32), pos2=line[1:].astype(np.float32), size=0.06 * scale,
+                            color=col[:-1].astype(np.float32), alpha=0.85, kind="ribbon"))
+        posts = deck[::8]
+        for q in posts:
+            out.append(dict(pos=np.stack([q, q + np.array([0, 0.9 * scale, 0])]).astype(np.float32)[:1],
+                            pos2=np.stack([q + np.array([0, 0.9 * scale, 0])]).astype(np.float32), size=0.04 * scale,
+                            color=CREAM2 * 0.6, alpha=0.6, kind="ribbon"))
+        lamps = rail[4::8]
+        ll = lit[4::8]
+        out.append(dict(pos=(lamps + np.array([0, 0.25 * scale, 0])).astype(np.float32), size=0.22 * scale,
+                        color=(GOLD[None] * 1.6 * ll[:, None] + COLD_WIN[None] * 0.3 * (1 - ll[:, None])).astype(np.float32),
+                        alpha=(0.4 + 0.6 * ll).astype(np.float32), emit=1.6, kind="spark"))
+        out.append(dict(pos=lamps.astype(np.float32), size=1.6 * scale, color=CREAM * 0.4,
+                        alpha=(0.22 * ll).astype(np.float32), kind="soft"))
+        if bloom > 0.02:
+            P, C, G = [], [], []
+            for j, q in enumerate(rail[2::6]):
+                p_, c_, g_ = carnation(q, bloom, rng_seed=abs(int(z * 7)) + j, scale=1.6 * scale)
+                P.append(p_); C.append(c_); G.append(g_)
+            out.append(dict(pos=np.concatenate(P).astype(np.float32), size=0.07 * scale,
+                            color=(np.concatenate(C) * 1.5).astype(np.float32), alpha=0.95, kind="petal",
+                            rot=np.zeros((sum(len(p_) for p_ in P), 2), np.float32)))
+            out.append(dict(pos=np.concatenate(G).astype(np.float32), size=0.03 * scale, color=LEAF, alpha=0.9,
+                            kind="soft"))
+        return out
+
+    def _bridges(self, t):
+        a0, i0 = WORDS["Apology"][0], WORDS["Inclusiveness"][0]
+        left = _ss(a0 + 0.5, a0 + 7.0, t)
+        right = _ss(i0 + 0.5, i0 + 6.0, t)
+        bloom = _ss(i0 + 3.0, i0 + 9.0, t)
+        out = self._bridge(BRIDGE_Z, left, right, 1.0, bloom)
+        spread = 0.25 * _ss(T["chorus1"], T["interlude"], t) + 0.75 * _ss(T["verse2"], T["final"], t)
+        for k, z in enumerate(BRIDGES_Z):
+            f = np.clip((spread * 1.15 - k / len(BRIDGES_Z)) / 0.25, 0, 1)
+            out.extend(self._bridge(z, f, f, 1.0, f))
+        return out
 
     def ground_w(self, W):
         return W[self.g_near]
@@ -302,7 +358,7 @@ class Town:
         bl = np.clip((W - 0.3) / 0.5, 0, 1)
         P, C, G = [], [], []
         for k in np.nonzero(bl > 0.02)[0][:60]:
-            sc = 3.6 if k < 2 else 1.2
+            sc = 1.6 if k < 2 else 1.0
             c = self.homes[k] + np.array([0.0, self.h[k] * 0.32, self.w[k] * 0.42])
             for j, dx in enumerate((-0.28, 0.0, 0.28)):
                 p, col, g = carnation(c + np.array([dx * self.w[k], 0, 0]), bl[k], rng_seed=k * 3 + j, scale=sc)
@@ -311,7 +367,9 @@ class Town:
             out.append(dict(pos=np.concatenate(P).astype(np.float32), size=0.07, color=(np.concatenate(C) * 1.5).astype(np.float32),
                             alpha=0.95, kind="petal", rot=np.zeros((sum(len(p) for p in P), 2), np.float32), twinkle=0.2))
             out.append(dict(pos=np.concatenate(G).astype(np.float32), size=0.03, color=LEAF * 1.0, alpha=0.9, kind="soft"))
-        # ground: soft cream light pooling where it is warm
+        # the bridges: the near one lights from both ends toward the middle (the apology from the left, the answer
+        # from the right), its railing planters bloom with carnations; the far ones light as the peace spreads
+        out.extend(self._bridges(t))
         # rain: cold, turning to warm cream where the love has reached; it stops in the chorus
         rn = (1.0 - _ss(T["loud1"] - 8.0, T["loud1"], t))
         if rn > 0.01:
@@ -326,7 +384,7 @@ class Town:
         # petals and leaves drifting down the street once the words have been given
         pa = inclusive(t) * 0.5 + 0.5 * _ss(T["chorus1"], T["interlude"], t)
         if pa > 0.01:
-            p = self.p0 + self.pv * (t % 40.0)
+            p = self.p0 + (self.pv + np.array([0.0, 0.0, 0.5])) * (t % 40.0)
             p[:, 1] = (p[:, 1] % 7.0) + 0.2
             p[:, 2] = (p[:, 2] + 60.0) % 64.0 - 60.0
             keep = self.pk < pa
@@ -347,8 +405,8 @@ class Town:
 
 
 SHOTS = [
-    (0.0, 50.0, (0.6, 2.4, 6.5), (-0.3, 2.6, 4.2), (0.0, 3.4, -8.0)),
-    (50.0, 110.0, (-0.3, 2.6, 4.2), (0.3, 3.4, 3.6), (0.0, 3.4, -10.0)),
+    (0.0, 50.0, (0.5, 2.2, 7.5), (-0.3, 2.4, 5.0), (0.0, 3.6, -10.0)),
+    (50.0, 110.0, (-0.3, 2.4, 5.0), (0.3, 3.2, 4.0), (0.0, 3.6, -12.0)),
     (110.0, 170.0, (0.3, 6.0, 9.0), (-0.6, 9.0, 12.0), (0.0, 6.5, -20.0)),
     (170.0, TOTAL, (-0.6, 11.0, 13.0), (0.0, 17.0, 17.0), (0.0, 7.0, -40.0)),
 ]
@@ -364,10 +422,10 @@ def _bubbles():
     small bubbles of kind words in other languages that pass between the homes of the town."""
     out = []
     plans = [
-        ("Apology", A_HOME + np.array([1.9, 4.2, 1.2]), A_HOME + np.array([0.7, 2.1, 1.0]), 7.6, 2.3),
-        ("Inclusiveness", B_HOME + np.array([-2.0, 4.0, 1.5]), B_HOME + np.array([-0.6, 2.2, 1.0]), 7.4, 1.7),
-        ("Respect", np.array([0.0, 9.5, -8.0]), np.array([3.0, 3.5, -14.0]), 15.0, 4.2),
-        ("Concession", np.array([0.0, 13.0, -12.0]), np.array([-5.0, 4.0, -22.0]), 17.0, 3.4),
+        ("Apology", np.array([-1.6, 5.6, BRIDGE_Z + 1.0]), A_HOME + np.array([0.9, 2.2, 1.0]), 8.6, 2.5),
+        ("Inclusiveness", np.array([1.6, 5.4, BRIDGE_Z + 1.0]), B_HOME + np.array([-0.9, 2.2, 1.0]), 8.2, 1.8),
+        ("Respect", np.array([0.0, 9.5, -16.0]), np.array([0.0, 3.0, BRIDGES_Z[0]]), 15.0, 4.2),
+        ("Concession", np.array([0.0, 14.0, -24.0]), np.array([0.0, 3.0, BRIDGES_Z[1]]), 17.0, 3.4),
     ]
     for label, c, tail, w, h in plans:
         t0, dur = WORDS[label]
@@ -440,7 +498,7 @@ def _setup(scene):
 
 
 _LOOK = dict(base="night", stars=0.0, milky=0.0, mist=0.3, hills=0.6, hill_height=0.5, dust=0.0, bokeh=0.0,
-             mirror=0.08, mirror_min=0.05, ripple=0.6, water="#06080f")
+             mirror=0.6, mirror_min=0.4, ripple=0.55, water="#06080f")
 P3D = dict(
     camera=CAMERA,
     world=dict(
