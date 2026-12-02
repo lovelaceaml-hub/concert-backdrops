@@ -8,10 +8,6 @@ on:
       samples:
         description: Cycles samples per pixel
         default: "160"
-  push:
-    branches: ["claude/s03-rich*"]
-    paths: ["engine/blender/s03_stills.py", "engine/blender/kit.py", "engine/blender/post.py",
-            ".github/workflows/s03-blender-stills.yml"]
 
 permissions:
   contents: read

@@ -96,8 +96,8 @@ def room(sc, lamp_power=60.0, air=0.25):
     # a faint cool fill from the room so the shadows are violet, not black
     kit.area((-1.5, -1.0, 1.4), (0, 0.2, 0), "#8E90D8", 25, 2.0)
     # air in the lamplight (dust and a little haze for the glow)
-    kit.mist_volume("air", (3, 3, 1.4), (0, 0.4, 0.7), air, (0.95, 0.88, 0.8, 1))
-    return brass
+    air_ob = kit.mist_volume("air", (3, 3, 1.4), (0, 0.4, 0.7), air, (0.95, 0.88, 0.8, 1))
+    return dict(brass=brass, shade=shade, bulb=bpy.data.objects["bulb"], air=air_ob)
 
 
 def dust(rng, center, spread, n, mat=None):
@@ -145,6 +145,7 @@ def keepsakes(rng, pm):
                       (0.041, 0.052), (0.031, 0.008), (0.0, 0.008)], (0.32, 0.72, 0), china)
     kit.lathe("saucer", [(0.0, 0.0), (0.07, 0.003), (0.08, 0.012), (0.075, 0.012), (0.06, 0.006), (0.0, 0.006)],
               (0.32, 0.72, 0), china)
+    return dict(pressed=pc)
 
 
 def lit_words(label, lines, color, loc, cam_loc, size, glow=5.0):
@@ -153,13 +154,16 @@ def lit_words(label, lines, color, loc, cam_loc, size, glow=5.0):
     t = kit.lit_text(label, loc, size, lab_m, font="jost-latin-500-normal.ttf", extrude=size * 0.06,
                      bevel=size * 0.012, spacing=1.05, name="label")
     kit.face_camera(t, cam_loc)
+    objs = []
     ls = size * 0.36
     for i, ln in enumerate(lines):
         p = (loc[0], loc[1], loc[2] - size * 0.95 - i * ls * 1.25)
         o = kit.lit_text(ln, p, ls, line_m, font="cormorant-garamond-latin-500-italic.ttf", extrude=ls * 0.05,
                          bevel=ls * 0.01, name="line")
         kit.face_camera(o, cam_loc)
-    kit.point((loc[0], loc[1] - 0.05, loc[2] - size * 0.5), color, 8 * size, size * 0.8)
+        objs.append(o)
+    lamp = kit.point((loc[0], loc[1] - 0.05, loc[2] - size * 0.5), color, 8 * size, size * 0.8)
+    return [t] + objs, (lab_m, line_m), lamp
 
 
 # ------------------------------------------------------------------------------------------------ stills
@@ -267,4 +271,5 @@ def main():
     print("WROTE", sc.render.filepath)
 
 
-main()
+if __name__ == "__main__":
+    main()
