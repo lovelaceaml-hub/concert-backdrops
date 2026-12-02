@@ -40,7 +40,7 @@ Do NOT take imagery, scenes, story or look from: `project-docs/designs/*`, last 
 
 You MAY reuse plumbing only: the music sync data and your audio-reactive module, the render and delivery workflows, the official emblem and brand code, and the shared title card, corner logo and ending code (section 3).
 
-Start from your song's expressions (section 0) and the peace they bring, then use the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how do these words of Mother's love bring peace in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
+Start from your song's expressions (section 0) and the peace they bring, then use the song's own words and meaning: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how do these words of Mother's love bring peace in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
 
 ## 2. What every song shares (the "same event" feeling)
 
