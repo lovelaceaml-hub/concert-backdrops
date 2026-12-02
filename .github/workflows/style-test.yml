@@ -72,6 +72,16 @@ jobs:
               o.write("matrix=" + json.dumps({"part": list(range(n))}) + "\n")
           print(f, v)
           PY
+      - name: Make the run's private parts folder on Drive once, before the parallel machines
+        if: fromJSON(steps.p.outputs.req).mode == 'video'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          REQ: ${{ steps.p.outputs.req }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          eval "$(python3 tools/style_test_vars.py)"
+          echo "$REQ" > run.json
+          python3 tools/drive_sync.py put run.json --path "$FOLDER/parts/run-$GITHUB_RUN_ID"
 
   render:
     needs: plan
@@ -99,7 +109,7 @@ jobs:
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
       - name: The music window (from Drive, never uploaded anywhere public)
         run: |
-          eval "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(f\"SONG={v['song']} ID={v['audio_id']} S={v['start']} D={v['seconds']}\")")"
+          eval "$(python3 tools/style_test_vars.py)"
           python tools/drive_sync.py get-id "$ID" --as work/src/recording
           mkdir -p "work/$SONG"
           ffmpeg -v error -y -ss "$S" -t "$D" -i work/src/recording -af "afade=t=in:d=0.35,afade=t=out:st=$(python3 -c "print($D-1.0)"):d=1.0" \
@@ -112,7 +122,7 @@ jobs:
       - name: Stills to Drive
         if: fromJSON(needs.plan.outputs.req).mode == 'stills'
         run: |
-          eval "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(f\"ST='{v['stills']}' FOLDER='{v['folder']}' NAME='{v['name']}'\")")"
+          eval "$(python3 tools/style_test_vars.py)"
           cd engine && python render.py --stills "$ST" --outdir ../out/stills 2>&1 | tail -40 && cd ..
           python3 -c "
           from PIL import Image; import glob
@@ -126,7 +136,7 @@ jobs:
       - name: Video part to Drive
         if: fromJSON(needs.plan.outputs.req).mode == 'video'
         run: |
-          eval "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(f\"N={v['parts']} FOLDER='{v['folder']}'\")")"
+          eval "$(python3 tools/style_test_vars.py)"
           FR=$(cd engine && python -c 'import song; print(song.NFRAMES)')
           A=$(( FR * PART / N )); B=$(( FR * (PART + 1) / N ))
           mkdir -p out && cd engine && python render.py --range "$A" "$B" --out "../out/part$(printf %03d $PART).mp4" --crf 14 && cd ..
@@ -159,7 +169,7 @@ jobs:
           pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Parts and music from Drive, join, add the music, check, save
         run: |
-          eval "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(f\"ID={v['audio_id']} S={v['start']} D={v['seconds']} N={v['parts']} FPS={v.get('fps', 60)} FOLDER='{v['folder']}' NAME='{v['name']}'\")")"
+          eval "$(python3 tools/style_test_vars.py)"
           python tools/drive_sync.py get-id "$ID" --as work/src/recording
           ffmpeg -v error -y -ss "$S" -t "$D" -i work/src/recording -af "afade=t=in:d=0.35,afade=t=out:st=$(python3 -c "print($D-1.0)"):d=1.0" \
             -ac 2 -ar 48000 work/clip.wav
