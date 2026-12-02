@@ -37,7 +37,7 @@ MUSIC_END = 212.244
 TOTAL = 227.25
 FPS = 60
 
-CARD = ["The Words of Mother’s Love", "Healing Concert"]
+CARD = ["The Words of Mother’s Love", "HEALING CONCERT"]
 TITLE = "The Rose"
 SUBTITLE = "The Words of Mother’s Love That Bring Peace"
 
@@ -57,7 +57,7 @@ WORDS = [
     ("Inclusiveness", 68.20, 70.64, 86.66, 88.52, 0.40, 0.215),
     ("Consideration", 147.54, 150.36, 160.72, 162.60, 0.40, 0.215),
     ("Encouragement", 164.46, 166.34, 186.08, 188.84, 0.40, 0.215),
-    ("Gratitude", 196.36, 198.22, 209.48, 211.52, 0.40, 0.215),
+    ("Gratitude", 196.36, 198.22, 203.00, 204.50, 0.40, 0.215),
 ]
 
 SEED = (-0.42, -0.385)       # where the star is planted, in the earth below the snow
@@ -95,16 +95,41 @@ WARM = [(0, 0.0), (32.3, 0.0), (44.0, 0.35), (59.3, 0.45), (93.5, 0.55), (104.0,
         (164.5, 0.15), (175.7, 0.4), (190.7, 1.0)]
 DAWN = [(0, 0.0), (175.7, 0.0), (186.0, 1.0)]
 FROST = [(0, 0.0), (100.0, 0.0), (126.9, 1.0), (164.5, 1.0), (176.0, 0.9), (189.0, 0.0)]
-SNOW = [(0, 0.0), (1.5, 0.0), (8.0, 0.55), (32.3, 0.6), (48.0, 0.35), (61.3, 0.25), (100.0, 0.35),
+SNOW = [(0, 0.0), (7.9, 0.0), (10.7, 0.55), (32.3, 0.6), (48.0, 0.35), (61.3, 0.25), (100.0, 0.35),
         (108.2, 0.15), (126.9, 0.45), (150.0, 0.75), (164.5, 0.7), (171.7, 1.0), (SEED_BURST, 1.0),
         (178.5, 0.0)]
-TITLE_REVEAL = [(0, 0.0), (0.8, 0.0), (4.44, 1.0)]
-TITLE_MOVE = [(0, 0.0), (14.44, 0.0), (17.2, 1.0)]
-TITLE_SHOW = [(0, 1.0), (172.0, 1.0), (176.0, 0.0), (MUSIC_END + 0.4, 0.0), (MUSIC_END + 3.0, 1.0)]
-CARD_REVEAL = [(0, 0.0), (MUSIC_END + 1.2, 0.0), (MUSIC_END + 4.8, 1.0)]
+# ---- the opening card (Anthony's reference 1, in watercolour): a navy to purple night page; the title, its
+# italic line and a thin gold rule assemble out of glittering star particles under a gold and pink particle
+# heart, shooting stars in the campaign colours; on the downbeat at 7.90 the particles fall away as the first
+# snow and the night wash lifts off into the winter page
+OPEN_NIGHT = [(0, 1.0), (7.9, 1.0), (11.64, 0.0)]
+OPEN_BUILD = [(0, 0.0), (0.42, 0.0), (4.44, 1.0)]
+OPEN_FALL = [(0, 0.0), (7.9, 0.0), (10.7, 1.0)]
+OPEN_HEART = [(0, 0.0), (0.42, 0.0), (2.74, 1.0), (7.9, 1.0), (10.7, 0.0)]
+SHOOTING = [(1.80, 0), (3.22, 6), (5.52, 7), (6.94, 3)]       # (downbeat, campaign colour index)
+# ---- the corner emblem (Anthony's references 3 and 4; Song 11's signature): the emblem stays bottom left from
+# the end of the opening card to the ending; the song title and the concert line appear beside it in windows
+# clear of the big moments
+CORNER_LOGO = [(0, 0.0), (11.0, 0.0), (13.5, 1.0), (201.0, 1.0), (203.5, 0.0)]
+CORNER_TEXT = [(14.4, 26.5), (40.7, 52.0), (110.1, 123.2), (131.0, 141.9)]
+# ---- the ending (the approved promo's transition, reference 5): the star lifts out of the rose and becomes the
+# Earth; the nine hearts rise as the nine expression lights and circle it; the Earth turns into the globe of the
+# emblem (grid and ring form in place, the hearts and branches assemble); settled on the last downbeat (211.52),
+# before the music ends, then the pastel end card (reference 6) holds through the calm 15 s
+EMB_C = (0.0, 0.10)          # centre of the emblem picture
+EMB_H = 0.40                 # the emblem's height in picture heights
+GLOBE_C = (EMB_C[0] - 0.0065, EMB_C[1] + 0.066)
+GLOBE_R = 0.122
+EARTH = [(0, 0.0), (203.5, 0.0), (205.7, 1.0)]
+ORBIT = [(0, 0.0), (204.4, 0.0), (205.7, 1.0), (209.48, 1.0), (211.0, 0.0)]
+MORPH = [(0, 0.0), (208.54, 0.0), (210.56, 1.0)]       # earth to emblem globe, grid and ring drawn
+HEARTS_IN = [(0, 0.0), (209.48, 0.0), (211.52, 1.0)]   # the two hearts and the branches assemble
+END_TEXT = [(0, 0.0), (210.56, 0.0), (212.8, 1.0)]
+SCENE = [(0, 1.0), (203.5, 1.0), (210.5, 0.12)]
+PEOPLE_OUT = [(0, 1.0), (203.5, 1.0), (208.5, 0.0)]
 ZOOM = [(0, 1.0), (54.8, 1.03), (108.2, 1.05), (164.5, 1.08), (196.4, 1.10), (MUSIC_END, 1.10), (TOTAL, 1.09)]
 # the three cold pictures of verse 1 (river, thorns, bare tree): in on a sung line, out on the next
-COLD = [((5.44, 7.6), (12.68, 15.2)), ((12.68, 14.9), (20.4, 23.0)), ((20.4, 22.6), (28.3, 34.0))]
+COLD = [((8.6, 10.7), (12.68, 15.2)), ((12.68, 14.9), (20.4, 23.0)), ((20.4, 22.6), (28.3, 34.0))]
 HANDS = [(0, 0.0), (176.0, 0.0), (184.2, 1.0), (196.4, 1.0), (205.7, 0.0)]
 RAYS = [(0, 0.0), (175.7, 0.0), (180.4, 0.6), (196.4, 1.0), (MUSIC_END, 0.6), (TOTAL, 0.5)]
 ROOTS = [(0, 0.0), (SEED_DROP, 0.0), (66.0, 0.6), (108.2, 0.75), (SEED_BURST, 0.8), (180.0, 1.0)]
@@ -254,10 +279,10 @@ def star_pos(t):
         return (x, y, 1.0)
     if t < 200.1:
         return (SEED[0], SEED[1], 0.0)
-    u = ss(200.1, 210.6, t)
-    x = ROSE[0] + (home[0] - ROSE[0]) * u
-    y = ROSE[1] + (home[1] - ROSE[1]) * u + 0.16 * math.sin(math.pi * u)
-    return (x, y, ss(200.1, 201.0, t))
+    u = ss(200.1, 203.5, t)
+    x = ROSE[0] + (GLOBE_C[0] - ROSE[0]) * u
+    y = ROSE[1] + (GLOBE_C[1] - ROSE[1]) * u + 0.10 * math.sin(math.pi * u)
+    return (x, y, ss(200.1, 201.0, t) * (1.0 - ss(203.5, 205.7, t)))
 
 
 def state(t):
@@ -305,7 +330,11 @@ def state(t):
     u["uRingP"] = [keys(p, t) for p, _ in RINGS]
     u["uRingO"] = [min(1.0, keys(o, t) + 0.04 * beat * keys(o, t)) for _, o in RINGS]
     hb = [b for b in R.downbeats if b >= FULL_BLOOM - 0.1][:9]
-    u["uHeartG"] = [ss(h, h + 0.7, t) for h in hb] + [0.0] * (9 - len(hb))
+    u["uHeartG"] = [ss(h, h + 0.7, t) * (1.0 - ss(204.4, 205.2, t)) for h in hb] + [0.0] * (9 - len(hb))
+    u["uScene"] = keys(SCENE, t)
+    # the ending
+    u["uEnd"] = (keys(EARTH, t), keys(MORPH, t), keys(HEARTS_IN, t), keys(END_TEXT, t))
+    u["uLights"] = _lights(t, beat)
     u["uHands"] = (keys(HANDS, t), 0.6 + 0.4 * down)
     u["uRays"] = (keys(RAYS, t), down * keys(RAYS, t))
     # people
@@ -324,7 +353,7 @@ def state(t):
             warmth = 0.5 * ss(150.4, 160.7, t) + 0.5 * ss(166.3, 186.0, t)
         else:
             warmth = 1.0
-        figA.append((x, ground_y(x) + bob, FIG_S * depth, al))
+        figA.append((x, ground_y(x) + bob, FIG_S * depth, al * keys(PEOPLE_OUT, t)))
         figB.append((cr, ln, aL, aR))
         figC.append((facing, glow, phase if sp > 0.004 else 0.0, warmth))
         figCol.append(_rgb(robe))
@@ -363,10 +392,14 @@ def state(t):
     u["uPetals"] = _petals(t)
     u["uSpark"] = (R.hit("strings_high", tm, 0.5) * music, float(len(R.recent("strings_high", tm, 1)) and
                                                               R.recent("strings_high", tm, 1)[-1][2]))
-    # the words
-    title_show = keys(TITLE_SHOW, t)
-    u["uTitleS"] = (keys(TITLE_MOVE, t), keys(TITLE_REVEAL, t), title_show, 0.0)
-    u["uCardS"] = (keys(CARD_REVEAL, t), 1.0, 0.50, 0.24)
+    # the opening card and the corner emblem
+    u["uOpen"] = (keys(OPEN_NIGHT, t), keys(OPEN_BUILD, t), keys(OPEN_FALL, t), keys(OPEN_HEART, t))
+    shoot = []
+    for t0, ci in SHOOTING:
+        shoot.append((t0, ci, (t - t0) / 1.6))
+    u["uShoot"] = [(float(a), float(ci), float(g), 0.0) for a, ci, g in shoot]
+    txt = max([ss(a, a + 1.5, t) * (1.0 - ss(b - 1.5, b, t)) for a, b in CORNER_TEXT] + [0.0])
+    u["uCorner"] = (keys(CORNER_LOGO, t), txt * keys(CORNER_LOGO, t))
     ph = None
     for label, r0, r1, f0, f1, cx, cy in WORDS:
         if r0 <= t <= f1:
@@ -382,6 +415,35 @@ def _hand(x, gy, s, cr, ln, a, facing):
     hx = 0.06 + 0.34 * math.sin(a)
     hy = sh - 0.02 - 0.34 * math.cos(a)
     return (x + fwd * s * (hx + ln * hy), gy + s * hy)
+
+
+def _lights(t, beat):
+    """The nine expression lights: they rise from the nine hearts round the rose, circle the Earth (one turn
+    every four beats, swelling on each beat) and gather into the emblem's two hearts as it assembles."""
+    out = []
+    rise = ss(204.4, 205.7, t)
+    gather = ss(209.48, 211.0, t)
+    amt = keys(ORBIT, t)
+    hb = [b for b in R.downbeats if b >= FULL_BLOOM - 0.1][:9]
+    for i in range(9):
+        a0 = math.radians(200.0 - 27.0 * i)
+        hx, hy = ROSE[0] + math.cos(a0) * 0.37, ROSE[1] + math.sin(a0) * 0.31 + 0.01
+        ang = 2 * math.pi * i / 9 + (t - 205.7) * 2 * math.pi / 3.75
+        ox = GLOBE_C[0] + math.cos(ang) * 0.215
+        oy = GLOBE_C[1] + math.sin(ang) * 0.070 - 0.02 * math.cos(ang)
+        front = 1.0 if math.sin(ang) < 0.25 else 0.0
+        side = -1 if i < 5 else 1                            # warm colours to the gold heart, cool to the pink
+        gx, gy = EMB_C[0] + side * 0.11, EMB_C[1] - 0.02
+        x = hx + (ox - hx) * rise
+        y = hy + (oy - hy) * rise
+        x += (gx - x) * gather
+        y += (gy - y) * gather
+        size = 0.010 * (1.0 + 0.5 * beat) * (1.0 + 0.4 * (1 - rise))
+        out.append((x, y, size, amt * (front if rise > 0.99 and gather < 0.5 else 1.0) +
+                    0.35 * amt * (1 - front) * (rise > 0.99)))
+    if not hb or t < 204.4:
+        return [(0.0, 0.0, 0.0, 0.0)] * 9
+    return out
 
 
 def _strike(t0, t, decay):
@@ -498,6 +560,8 @@ def cues():
     """Section and moment markers for show software (cues.csv) and engine/live.py (cues.py)."""
     rows = [("Section %d" % (k + 1), s) for k, s in enumerate(R.sections)]
     rows += [(label + " lands", r1) for label, _, r1, *_ in WORDS]
+    rows += [("Opening card settled", 4.44), ("Earth appears", 203.5), ("Expressions circle the Earth", 205.7),
+             ("Earth becomes the emblem", 208.54), ("End card settled", 211.52)]
     rows += [("Star planted as the seed", SEED_DROP), ("Seed bursts and the snow stops", SEED_BURST),
              ("Full bloom", FULL_BLOOM), ("Music ends and calm hold begins", MUSIC_END), ("End", TOTAL)]
     return sorted(rows, key=lambda r: r[1])

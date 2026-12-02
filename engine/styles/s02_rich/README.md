@@ -31,3 +31,25 @@ Cloud render: workflow "Song 2 rich film" (`.github/workflows/s02-rich.yml`), st
   drums are almost silent. So the accompaniment notes, the high and low strings, the beats, downbeats and every
   sung word drive their own elements; the few real percussion hits push gusts of snow. Hits from near-silent
   tracks are weighted to nothing so the picture never reacts to noise.
+
+## Anthony's card, corner logo and ending direction (2026-12-02, relayed by the coordinating session)
+
+References: `project-docs/references/2026-12-02-cards/` on branch `claude/stoic-brahmagupta-y90ho2`.
+
+1. **Opening title card** (reference 1): the film opens on a deep navy to purple watercolour night; "The Rose",
+   the italic line "The Words of Mother's Love That Bring Peace" and a thin gold rule assemble from glittering
+   star particles under a gold and pink particle heart, with shooting stars in the campaign colours on the
+   downbeats. On the downbeat at 7.90 s the particles fall away as the first snow and the night lifts into the
+   winter page.
+2. **Corner emblem** (references 3 and 4): the official emblem (`engine/p3d/brand.py`) stays bottom left from
+   13.5 s to 203 s; the song title and the italic concert line appear beside it in four windows clear of the
+   big moments (navy ink by day, white at night).
+3. **Ending** (reference 5, the promo's transition): the star lifts out of the rose and becomes a watercolour
+   Earth (203.5 s); the nine hearts rise as the nine expression lights and circle it, swelling on each beat
+   (205.7 s); the Earth turns into the emblem's globe, grid and ring forming in place (208.54 s); the two hearts
+   and olive branches assemble (209.48 to 211.52 s), settled before the music ends at 212.24 s.
+4. **End card** (reference 6, pastel): the emblem with "The Words of Mother's Love" and "HEALING CONCERT" over the
+   pastel dawn, no date, time or place; it holds through the calm 15 s.
+
+People: Anthony said figures are not needed. The simple faceless figures are kept because they act out the
+words (noticing, coming close, offering a hand, praying, giving thanks); they fade out before the ending.

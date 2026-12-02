@@ -52,7 +52,12 @@ uniform float uWinter, uNight, uWarm, uDawn, uFrost, uSnow, uBeat, uDown, uVox, 
 uniform float uStem, uLeaf1, uLeaf2, uSpiral, uWreath, uRingP[5], uRingO[5], uHeartG[9];
 uniform vec2 uPan, uWind, uHands, uRays, uSpark, uFlash;
 uniform vec3 uCold, uInkP;
-uniform vec4 uStar, uSeed, uLantern, uHeld, uBeam, uTitleS, uCardS, uPh;
+uniform vec4 uStar, uSeed, uLantern, uHeld, uBeam, uPh, uOpen, uEnd;
+uniform vec2 uCorner;
+uniform float uScene;
+uniform vec4 uShoot[4], uLights[9];
+uniform sampler2D uLogoS, uCornerTxt, uEmH, uEmRing, uEmGlobe, uEmGrid, uEmBr;
+uniform vec4 uLogoBox, uTxtBox, uEmBox;
 uniform float uShade;
 uniform vec4 uRipple[4], uDrops[10], uPlinks[14], uMotes[16], uPetals[24];
 uniform vec3 uDropCol[10], uPlinkCol[14];
@@ -154,6 +159,20 @@ void main(){
     for (int k = 0; k < 5; k++) roseR = max(roseR, 0.27 * (0.20 + 0.20 * float(k)) * (0.45 + 0.55 * uRingO[k]) * 1.15 * uRingP[k]);
     float roseFree = ss(roseR * 0.9, roseR * 1.15 + 0.01, length((p - ROSE) * vec2(1.0, 1.22)));
 
+    // ================================================================ the opening night page
+    if (uOpen.x > 0.0) {
+        vec3 nav = mix(vec3(0.05, 0.07, 0.24), vec3(0.34, 0.20, 0.50), ss(0.25, -0.50, s0.y));
+        float wn = 0.75 + 0.25 * fbm(s0 * 1.2 + 7.0) + 0.10 * (N(s0 * 6.0).a - 0.5);
+        glaze(c, nav, uOpen.x * 0.92);
+        glaze(c, nav, uOpen.x * wn * 0.55);
+        vec2 g = s0 * 30.0;
+        vec2 hh = h22(floor(g));
+        float st = step(0.82, hh.x);
+        float r = 0.05 + 0.12 * hh.y;
+        float tw = 0.6 + 0.4 * sin(uT * (1.5 + 3.0 * hh.y) + hh.x * 40.0);
+        lift(c, vec3(1.0, 0.99, 0.95), uOpen.x * st * tw * (1.0 - ss(r * 0.3, r, length(fract(g) - 0.5))));
+    }
+
     // ================================================================ sky
     float skyY = ss(-0.05, 0.50, pF.y);
     vec3 winterSky = vec3(0.80, 0.85, 0.96);
@@ -245,7 +264,7 @@ void main(){
     float mid = pM.y - (-0.07 + 0.045 * sin(pM.x * 3.1 + 2.0) + 0.025 * fbm(vec2(pM.x * 2.0, 7.0)));
     vec3 midCol = mix(mix(vec3(0.62, 0.68, 0.86), vec3(0.26, 0.28, 0.52), uNight), mix(vec3(0.60, 0.78, 0.55), vec3(0.80, 0.66, 0.78), 0.3), uDawn);
     glaze(c, midCol, 0.60 * wash(mid, pM, 23.0, 0.01));
-    lift(c, paperc, 0.45 * uWinter * (1.0 - uDawn) * ss(0.03, 0.0, -mid) * ss(-0.05, -0.01, mid));   // snow on the crest
+    lift(c, paperc, 0.55 * uWinter * (1.0 - uDawn) * (1.0 - uOpen.x) * (1.0 - ss(0.0, 0.004, mid)) * ss(-0.018, -0.008, mid));   // snow on the crest
 
     // a far row of birches and firs on the middle hills (their own depth), snow on their branches in winter
     {
@@ -382,13 +401,13 @@ void main(){
     float stemTop = mix(sB.y, sA.y, uStem);
     float curve = 0.012 * sin((p.y - SEED.y) * 9.0);
     float dStem = max(abs(p.x - ROSE.x - curve) - 0.0085, max(sB.y - p.y, p.y - stemTop));
-    glaze(c, uGreen, 0.95 * behind * step(0.0, uStem - 0.001) * wash(dStem, p, 1.3, 0.004));
+    glaze(c, uGreen, uScene * 0.95 * behind * step(0.0, uStem - 0.001) * wash(dStem, p, 1.3, 0.004));
     vec2 l1a = ROSE + vec2(-0.005, -0.22), l1b = ROSE + mix(vec2(-0.06, -0.24), vec2(-0.24, -0.16), uLeaf1);
     vec2 l2a = ROSE + vec2(0.005, -0.26), l2b = ROSE + mix(vec2(0.05, -0.28), vec2(0.21, -0.21), uLeaf2);
     float dL1 = sdLeaf(p, l1a, l1b, 0.050 * uLeaf1 + 0.001);
     float dL2 = sdLeaf(p, l2a, l2b, 0.046 * uLeaf2 + 0.001);
-    glaze(c, uGreen, 0.70 * ss(0.0, 0.2, uLeaf1) * behind * wash(dL1, p, 2.1, 0.004));
-    glaze(c, uGreen, 0.70 * ss(0.0, 0.2, uLeaf2) * behind * wash(dL2, p, 2.9, 0.004));
+    glaze(c, uGreen, uScene * 0.70 * ss(0.0, 0.2, uLeaf1) * behind * wash(dL1, p, 2.1, 0.004));
+    glaze(c, uGreen, uScene * 0.70 * ss(0.0, 0.2, uLeaf2) * behind * wash(dL2, p, 2.9, 0.004));
     for (int k = 4; k >= 0; k--) {
         float fk = float(k);
         float paint = uRingP[k];
@@ -403,9 +422,9 @@ void main(){
         float sd = max(r - edge, front);
         vec3 pig = mix(mix(uPinkA, uPinkB, fk / 4.0), uViolet, 0.18 * (1.0 - fk / 4.0));
         pig = mix(pig, vec3(0.72, 0.19, 0.29), 0.35 * (1.0 - fk / 4.0));        // a deeper crimson heart
-        glaze(c, pig, (0.62 - 0.05 * fk) * wash(sd, p, 11.0 + fk * 3.3, 0.004));
+        glaze(c, pig, uScene * (0.62 - 0.05 * fk) * wash(sd, p, 11.0 + fk * 3.3, 0.004));
         float fold = pow(max(abs(sin(m * (th - off) * 0.5)), 1e-5), 30.0) * step(r, edge) * ss(0.2 * Rk, 0.9 * Rk, r);
-        glaze(c, uPinkC, 0.35 * fold * ss(0.3, 1.0, paint));
+        glaze(c, uPinkC, uScene * 0.35 * fold * ss(0.3, 1.0, paint));
     }
     if (uSpiral > 0.0) {
         float a = 0.010;
@@ -413,7 +432,7 @@ void main(){
         float kk = clamp(floor(turns + 0.5), 0.0, 2.0);
         float dsp = abs(r - a * (th + PI + 2.0 * PI * kk));
         float along = (th + PI + 2.0 * PI * kk) / (6.0 * PI);
-        glaze(c, uPinkC, 0.55 * (1.0 - ss(0.0015, 0.0040, dsp)) * step(along, uSpiral) * (1.0 - ss(0.04, 0.065, r)));
+        glaze(c, uPinkC, uScene * 0.55 * (1.0 - ss(0.0015, 0.0040, dsp)) * step(along, uSpiral) * (1.0 - ss(0.04, 0.065, r)));
     }
     // full bloom: the rose flares and a ring of light runs out across the page
     if (uFlash.y > 0.0) {
@@ -433,7 +452,7 @@ void main(){
         float tilt = 0.25 * sin(fi * 1.7);
         vec2 hp = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt)) * (p - cpos);
         float sd = sdHeart(hp / s + vec2(0.0, 0.55)) * s;
-        glaze(c, uHeart[i], 0.85 * wash(sd, p, 20.0 + fi, 0.003));
+        glaze(c, uHeart[i], uScene * 0.85 * wash(sd, p, 20.0 + fi, 0.003));
     }
     if (uWreath > 0.0) {
         for (int i = 0; i < 9; i++) {
@@ -551,13 +570,133 @@ void main(){
     }
 
     // ================================================================ the words, in ink
-    float mv = uTitleS.x;
-    vec2 tc = mix(vec2(0.0, 0.29), vec2(0.50, 0.40), mv);
-    float tw = mix(1.75, 0.95, mv);
-    vec2 tuv = (s0 - tc) / vec2(tw, tw * 0.25) + 0.5;
-    ink(c, uTitle, tuv, uNavy, uTitleS.y, uTitleS.z, s0);
-    vec2 cuv = (s0 - uCardS.zw) / vec2(1.50, 0.375) + 0.5;
-    ink(c, uCard, cuv, uNavy, uCardS.x, uCardS.y, s0);
+    // ---- the opening card: title, italic line, gold rule and heart made of glittering star particles
+    if (uOpen.y > 0.0 && uOpen.z < 1.0) {
+        vec2 cellG = floor(s0 * 300.0);
+        vec2 ph = h22(cellG + 3.1);
+        vec2 ph2 = h22(cellG + 9.7);
+        float born = ss(ph.x * 0.75, ph.x * 0.75 + 0.25, uOpen.y);           // each particle arrives in its turn
+        float fall = uOpen.z;
+        // where this particle came from (a swirl) and where it falls to (down, like snow)
+        vec2 from_ = (ph2 - 0.5) * vec2(0.9, 0.5) * pow(1.0 - born, 2.0);
+        vec2 drop = vec2(0.03 * sin(ph.y * 20.0 + uT), 0.55 * ph.y + 0.15) * fall * fall;
+        vec2 src = s0 + from_ + drop;
+        vec2 tuv = (src - vec2(0.0, 0.02)) / vec2(1.60, 0.40) + 0.5;
+        float m = 0.0;
+        if (tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) m = texture(uTitle, tuv).r;
+        float rule = (1.0 - ss(0.0010, 0.0022, abs(src.y + 0.125))) * (1.0 - ss(0.085, 0.09, abs(src.x)));
+        vec2 hp = (src - vec2(0.0, 0.255)) / 0.10;
+        float heart = (1.0 - ss(-0.02, 0.02, sdHeart(vec2(hp.x, hp.y + 0.55)))) * uOpen.w;
+        float sparkle = step(0.55, ph.y) * (0.6 + 0.4 * sin(uT * 7.0 + ph.x * 60.0));
+        float dot_ = 1.0 - ss(0.15, 0.45, length(fract(s0 * 300.0) - 0.5));
+        float live = (1.0 - ss(0.6, 1.0, fall));
+        float pa = min(1.0, born * live * dot_ * (0.9 + 1.2 * sparkle));
+        lift(c, vec3(1.0, 0.99, 0.96), pa * m);
+        lift(c, vec3(1.0, 0.86, 0.50), pa * rule * 1.2);
+        vec3 hcol = (hp.x < 0.0) ? vec3(1.0, 0.82, 0.42) : vec3(1.0, 0.62, 0.72);
+        lift(c, hcol, pa * heart);
+        // once assembled the letters settle crisp, with a soft glow; they melt back into particles to fall
+        float solid = ss(0.80, 1.0, uOpen.y) * (1.0 - ss(0.0, 0.35, fall));
+        vec2 tuv0 = (s0 - vec2(0.0, 0.02)) / vec2(1.60, 0.40) + 0.5;
+        if (solid > 0.0 && tuv0.x > 0.0 && tuv0.x < 1.0 && tuv0.y > 0.0 && tuv0.y < 1.0) {
+            vec4 tx = texture(uTitle, tuv0);
+            lift(c, vec3(0.80, 0.80, 0.98), solid * 0.35 * tx.g);
+            lift(c, vec3(1.0, 0.99, 0.97), solid * tx.r);
+        }
+        float ruleS = (1.0 - ss(0.0008, 0.0016, abs(s0.y + 0.125))) * (1.0 - ss(0.085, 0.09, abs(s0.x)));
+        lift(c, vec3(0.96, 0.80, 0.45), solid * ruleS);
+    }
+    // shooting stars in the campaign colours, each on a downbeat of the opening
+    for (int i = 0; i < 4; i++) {
+        vec4 sh = uShoot[i];
+        if (sh.z < 0.0 || sh.z > 1.0) continue;
+        float fi = float(i);
+        vec2 a = vec2(-0.95 + 0.5 * h11(fi + 1.0), 0.30 + 0.15 * h11(fi + 2.0));
+        vec2 dir = normalize(vec2(1.0, -0.35 - 0.2 * h11(fi + 3.0)));
+        vec2 head = a + dir * 1.6 * sh.z;
+        vec2 rel = s0 - head;
+        float along = -dot(rel, dir);
+        float across = abs(dot(rel, vec2(-dir.y, dir.x)));
+        float tail = step(0.0, along) * exp(-along / 0.12) * exp(-across / 0.0025);
+        float k = uOpen.x * sin(3.14159 * sh.z);
+        lift(c, mix(vec3(1.0), uHeart[int(sh.y)], 0.6), k * (tail + 1.5 * exp(-length(rel) / 0.004)));
+    }
+
+    // ---- the ending: the Earth, the nine expression lights round it, and the emblem forming from it
+    if (uEnd.x > 0.0) {
+        vec2 eu = (s0 - uEmBox.xy) / uEmBox.zw + 0.5;
+        bool inE = eu.x > 0.0 && eu.x < 1.0 && eu.y > 0.0 && eu.y < 1.0;
+        vec2 gc = uEmBox.xy + vec2(-0.0065, 0.066) * (uEmBox.w / 0.449);
+        float gr = 0.122 * (uEmBox.w / 0.449);
+        float rE = gr * ss(0.0, 1.0, uEnd.x);
+        float dE = length(s0 - gc);
+        // lights behind the Earth
+        for (int i = 0; i < 9; i++) {
+            vec4 L = uLights[i];
+            if (L.w <= 0.0 || L.w > 0.5) continue;
+            float d = length(s0 - L.xy);
+            glaze(c, mix(vec3(1.0), uHeart[i], 0.7), L.w * exp(-d / (L.z * 1.6)));
+        }
+        // the watercolour Earth: oceans, slowly turning land, cloud lifted out, the night side soft
+        float earthA = (1.0 - uEnd.y);
+        if (rE > 0.0 && earthA > 0.0) {
+            vec2 eq = (s0 - gc) / max(rE, 1e-4);
+            float sph = sqrt(max(1.0 - dot(eq, eq), 0.0));
+            vec2 lon = vec2(eq.x / (sph + 0.35) + uT * 0.03, eq.y / (sph + 0.35));
+            float land = ss(0.52, 0.58, fbm(lon * 1.4 + 3.0));
+            float cov = wash(dE - rE, s0, 66.0, 0.003);
+            vec3 sea = vec3(0.40, 0.62, 0.86), gr2 = vec3(0.52, 0.72, 0.42);
+            glaze(c, mix(sea, gr2, land), earthA * 0.85 * cov);
+            lift(c, vec3(1.0), earthA * 0.45 * ss(0.58, 0.66, fbm(lon * 2.2 + 9.0 + uT * 0.01)) * step(dE, rE));
+            glaze(c, vec3(0.75, 0.70, 0.88), earthA * 0.35 * ss(-0.2, 0.9, eq.x + 0.3 * eq.y) * step(dE, rE));
+            lift(c, vec3(1.0, 0.97, 0.90), earthA * 0.35 * exp(-abs(dE - rE) / 0.006));
+        }
+        // the emblem forms in place: globe colour and grid, ring, then the two hearts and the branches
+        if (inE) {
+            vec4 tg = texture(uEmGlobe, eu), tgr = texture(uEmGrid, eu), tr = texture(uEmRing, eu);
+            vec4 th = texture(uEmH, eu), tb = texture(uEmBr, eu);
+            vec2 rel = s0 - gc;
+            float ang = atan(rel.y, rel.x);
+            float sweep = ss(0.0, 0.08, uEnd.y * 6.6 - (ang + 3.14159));
+            float hs = uEnd.z;
+            vec2 hu = (s0 - uEmBox.xy) / (uEmBox.zw * mix(0.80, 1.0, hs)) + 0.5;
+            vec4 th2 = texture(uEmH, hu);
+            c = mix(c, th2.rgb, th2.a * hs * (0.92 + 0.08 * TOOTH));
+            c = mix(c, tr.rgb, tr.a * sweep * ss(0.3, 1.0, uEnd.y));
+            c = mix(c, tg.rgb, tg.a * uEnd.y);
+            c = mix(c, tgr.rgb, tgr.a * sweep);
+            float bgrow = ss(0.0, 0.15, hs * 1.15 - length(s0 - gc) * 1.6 + 0.1);
+            c = mix(c, tb.rgb, tb.a * bgrow);
+        }
+        // lights in front of the Earth
+        for (int i = 0; i < 9; i++) {
+            vec4 L = uLights[i];
+            if (L.w <= 0.5) continue;
+            float d = length(s0 - L.xy);
+            lift(c, vec3(1.0, 0.98, 0.94), min(L.w, 1.0) * exp(-d / (L.z * 0.7)));
+            glaze(c, mix(vec3(1.0), uHeart[i], 0.9), min(L.w, 1.0) * exp(-d / (L.z * 2.0)));
+        }
+        // the end card's words, beneath the emblem
+        vec2 cuv = (s0 - vec2(uEmBox.x, uEmBox.y - uEmBox.w * 0.5 - 0.085)) / vec2(1.50, 0.375) + 0.5;
+        ink(c, uCard, cuv, uNavy, uEnd.w, 1.0, s0);
+    }
+    // ---- the corner emblem, bottom left, with the song title and the concert line beside it now and then
+    if (uCorner.x > 0.0) {
+        vec2 lu = (s0 - uLogoBox.xy) / uLogoBox.zw + 0.5;
+        if (lu.x > 0.0 && lu.x < 1.0 && lu.y > 0.0 && lu.y < 1.0) {
+            vec4 lg = texture(uLogoS, lu);
+            c = mix(c, lg.rgb, lg.a * uCorner.x * (0.94 + 0.06 * TOOTH));
+        }
+        vec2 xu = (s0 - uTxtBox.xy) / uTxtBox.zw + 0.5;
+        if (uCorner.y > 0.0 && xu.x > 0.0 && xu.x < 1.0 && xu.y > 0.0 && xu.y < 1.0) {
+            vec4 tx = texture(uCornerTxt, xu);
+            float night = max(uNight, uOpen.x);
+            vec3 ink_ = mix(uNavy, vec3(1.0, 0.99, 0.96), night);
+            float rev = ss(0.0, 0.05, uCorner.y * 1.1 - xu.x * 0.1);
+            if (night > 0.5) lift(c, ink_, tx.r * uCorner.y);
+            else glaze(c, ink_, tx.r * uCorner.y * 0.95);
+        }
+    }
     vec2 auv = (s0 - uPh.zw) / vec2(1.36, 0.68) + 0.5;
     if (uShade > 0.0 && uPh.y > 0.0 && auv.x > 0.0 && auv.x < 1.0 && auv.y > 0.0 && auv.y < 1.0) {
         float sh = texture(uPhrase, auv).g;
@@ -597,20 +736,55 @@ class Painter:
         k = 2 if h > 1500 else 1
         self.t_noise = tex(WR.tileable_noise(), repeat=True)
         self.t_paper = tex(WR.paper(w, h))
-        self.t_title = tex(WR.text_layer([(PLAN.TITLE, "cormorant-garamond-latin-700-normal.ttf", 300 * k, 0, 0),
-                                          (PLAN.SUBTITLE, "cormorant-garamond-latin-600-italic.ttf", 118 * k, 0, 10 * k)],
-                                         4400 * k, 1100 * k), mip=True)
-        self.t_card = tex(WR.text_layer([(PLAN.CARD[0], "cormorant-garamond-latin-600-italic.ttf", 130 * k, 0, 0),
-                                         (PLAN.CARD[1], "cormorant-garamond-latin-700-normal.ttf", 170 * k, 0, 6 * k)],
-                                        4400 * k, 1100 * k), mip=True)
         self.t_phrase = {}
         for label, lines in PLAN.PHRASES.items():
             spec = [(label.upper(), "jost-latin-500-normal.ttf", 64 * k, 14 * k, 0)]
             spec += [(ln, "cormorant-garamond-latin-700-italic.ttf", 140 * k, 0, (40 * k if i == 0 else 0))
                      for i, ln in enumerate(lines)]
             self.t_phrase[label] = tex(WR.text_layer(spec, 3200 * k, 1600 * k), mip=True)
-        for name, u in dict(uNoise=0, uPaper=1, uTitle=2, uPhrase=3, uCard=5).items():
-            self.prog[name].value = u
+        # the opening card's title: white letters on the night page (centred, wide enough for the italic line)
+        self.t_title = tex(WR.text_layer([(PLAN.TITLE, "cormorant-garamond-latin-600-normal.ttf", 330 * k, 0, 0),
+                                          (PLAN.SUBTITLE, "cormorant-garamond-latin-500-italic.ttf", 120 * k, 0, 24 * k)],
+                                         4400 * k, 1100 * k), mip=True)
+        self.t_card = tex(WR.text_layer([(PLAN.CARD[0], "cormorant-garamond-latin-600-italic.ttf", 140 * k, 0, 0),
+                                         (PLAN.CARD[1], "jost-latin-500-normal.ttf", 70 * k, 22 * k, 26 * k)],
+                                        4400 * k, 1100 * k), mip=True)
+        # the official emblem (engine/p3d/brand.py), whole for the corner and in parts for the ending
+        sys.path.insert(0, os.path.join(WR.ROOT, "engine"))
+        from p3d import brand as BR
+        sc = h / 1080.0 * 1.1
+        lh = 96 * sc
+        logo = BR.logo_rgba(lh)
+        self.t_logo = tex(logo, mip=True)
+        lw_, lh_ = logo.shape[1] / h, logo.shape[0] / h
+        mx, my = 104 * h / 1080.0 / h, 92 * h / 1080.0 / h
+        x0 = -0.5 * w / h + mx
+        self.logo_box = (x0 + lw_ / 2, -0.5 + my + lh_ / 2 - 0.06 * lh / h, lw_, lh_)
+        txt = self._left_text([(PLAN.TITLE, "cormorant-garamond-latin-600-normal.ttf", 42 * sc, 0),
+                               (PLAN.SUBTITLE, "cormorant-garamond-latin-500-italic.ttf", 34 * sc, 50 * sc)],
+                              int(1000 * sc), int(110 * sc))
+        self.t_ctxt = tex(txt, mip=True)
+        tx0 = x0 + lw_ - 0.06 * lh / h * 2 + 24 * sc / h
+        self.txt_box = (tx0 + txt.shape[1] / h / 2, self.logo_box[1] + 0.004, txt.shape[1] / h, txt.shape[0] / h)
+        eh = PLAN.EMB_H * h
+        parts = dict(h=["heart_l", "heart_r"], ring=["ring"], globe=["globe"], grid=["grid"], br=["branch_l", "branch_r"])
+        self.t_em = {}
+        for key, pp in parts.items():
+            a = BR.logo_rgba(eh, parts=pp)
+            self.t_em[key] = tex(a, mip=True)
+        full = BR.logo_rgba(eh)
+        self.em_box = (PLAN.EMB_C[0], PLAN.EMB_C[1], full.shape[1] / h, full.shape[0] / h)
+        for name, u in dict(uNoise=0, uPaper=1, uTitle=2, uPhrase=3, uCard=5, uLogoS=6, uCornerTxt=7, uEmH=8,
+                            uEmRing=9, uEmGlobe=10, uEmGrid=11, uEmBr=12).items():
+            if name in self.prog:
+                self.prog[name].value = u
+        self.t_logo.use(6)
+        self.t_ctxt.use(7)
+        for key, unit in (("h", 8), ("ring", 9), ("globe", 10), ("grid", 11), ("br", 12)):
+            self.t_em[key].use(unit)
+        for name, v in (("uLogoBox", self.logo_box), ("uTxtBox", self.txt_box), ("uEmBox", self.em_box)):
+            if name in self.prog:
+                self.prog[name].value = tuple(float(x) for x in v)
         self.t_noise.use(0)
         self.t_paper.use(1)
         self.t_title.use(2)
@@ -622,6 +796,18 @@ class Painter:
             if name in self.prog:
                 self.prog[name].value = WR.rgb(v)
         self.fbo = ctx.simple_framebuffer((w, h), components=3)
+
+    @staticmethod
+    def _left_text(lines, w, h):
+        """Left-aligned lines (R the letters, G a blur), as text_layer but starting at the left edge."""
+        from PIL import ImageDraw, ImageFilter, ImageFont
+        img = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(img)
+        for txt, font, size, y in lines:
+            d.text((2, int(y)), txt, font=ImageFont.truetype(os.path.join(WR.FONTS, font), int(round(size))), fill=255)
+        a = np.asarray(img, np.float32) / 255.0
+        b = np.asarray(img.filter(ImageFilter.GaussianBlur(2.0)), np.float32) / 255.0
+        return (np.stack([a, b, np.zeros_like(a), np.ones_like(a)], -1) * 255).astype(np.uint8)
 
     def _set(self, name, value):
         if name not in self.prog:

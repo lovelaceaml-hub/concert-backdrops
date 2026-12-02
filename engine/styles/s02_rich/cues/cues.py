@@ -5,6 +5,10 @@ CUES = [
   0.0
  ],
  [
+  "Opening card settled",
+  4.44
+ ],
+ [
   "Section 2",
   32.28
  ],
@@ -55,6 +59,22 @@ CUES = [
  [
   "Gratitude lands",
   198.22
+ ],
+ [
+  "Earth appears",
+  203.5
+ ],
+ [
+  "Expressions circle the Earth",
+  205.7
+ ],
+ [
+  "Earth becomes the emblem",
+  208.54
+ ],
+ [
+  "End card settled",
+  211.52
  ],
  [
   "Music ends and calm hold begins",
