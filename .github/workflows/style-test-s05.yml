@@ -127,7 +127,7 @@ jobs:
           for f in out/parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
           # the window of the recording, with a short fade at each end to match the picture's fades
-          ffmpeg -v error -y -ss "$A" -to "$B" -i "work/rec/$REC" -af "afade=t=in:d=0.25,afade=t=out:st=$(python3 -c "print($TOT-0.6)"):d=0.6" \
+          ffmpeg -v error -y -ss "$A" -to "$B" -i "work/rec/$REC" -vn -af "afade=t=in:d=0.25,afade=t=out:st=$(python3 -c "print($TOT-0.6)"):d=0.6" \
             -ac 2 -ar 48000 -c:a aac -b:a 256k clip.m4a
           mkdir -p out/film
           ffmpeg -v error -y -i silent.mp4 -i clip.m4a -map 0:v -map 1:a -c:v copy -c:a copy -shortest -movflags +faststart "out/film/$OUTNAME.mp4"
