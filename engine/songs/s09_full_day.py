@@ -60,7 +60,8 @@ for _p in _base.PHRASES:
     _p["form"] = _p["hold"] = _p["star"] = 1e9
 # the Encouragement (Song 9's expression): its campaign words read in navy on the bright sky
 _ENC = _base.PHRASES[6]
-_ENC.update(form=SEC["enc_form"], hold=SEC["enc_form"] + 3.0 + 9.0, star=1e9, color="#272751", glow="#ffffff")
+_ENC.update(form=SEC["enc_form"], hold=SEC["enc_form"] + 3.0 + 9.0, star=1e9, color="#272751", glow="#ffffff",
+            arrive=SEC["enc_form"] + 3.0 + 9.0 + 2.5)       # the words fly off and are gone before the climax
 # the song title over the concert's words, as in the original promo; painted navy for the bright sky
 _base.CREDIT.update(song="Let’s Save the World", concert="The Words of Mother’s Love That Bring Peace",
                     t_in=SEC["title_in"], t_full=SEC["title_in"] + 1.2, t_move=SEC["title_move"],
