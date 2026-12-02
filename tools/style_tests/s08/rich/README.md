@@ -23,7 +23,7 @@ What happens (times on the concert recording)
 
 | Time | Scene | Words of Mother's Love |
 |---|---|---|
-| 0:00 | A needle of light sews the song title in gold on plum silk; the arch of nine practice symbols appears (Gratitude still dark) | |
+| 0:00 | Title card (Anthony's references of 2026-12-02): "Out of Heaven, Favor From God" assembles from glittering star particles under a gold and pink particle heart, a thin gold rule, shooting stars in the nine colours, navy night turning plum; the arch of nine practice symbols appears (Gratitude still dark); the letters dissolve into the falling gold | |
 | 0:07 | Favor falls as gold sequins; the night lake and mountains are embroidered | |
 | 0:16 | Blessings overflow: the sky is re-embroidered in gold, many more sequins | |
 | 0:29 | The wind carries ribbons of rose and lavender with heart petals; lights bloom on the mountains, one per bass note | |
@@ -39,9 +39,9 @@ What happens (times on the concert recording)
 | 2:29 | Fine linen unfurls across the sky; a sheen passes with the violins and brass | |
 | 2:39 | Good deeds rise as gold stitches, one for every note | |
 | 2:50 | Blue, red and gold yarns embroider the curtain, sewn on the beats; nine hearts in the nine colours are sewn across it, one per downbeat | |
-| 3:10 | The emblem is stitched at the centre | |
-| 3:15 | Climax: the curtain opens on the radiance of the heavenly home | |
-| 3:20 to 3:45 | The concert title is sewn under the emblem; calm 15 s hold | "The Words of Mother's Love That Bring Peace" |
+| 3:15 | Climax: the curtain opens on the heavenly light and a glowing Earth; the nine lights of the arch fly down and circle it (as in the promo) | |
+| 3:20 | The Earth becomes the emblem's globe (ring and grid form in place), then the two hearts and the olive branches assemble | |
+| 3:23 to 3:45 | Night end card: emblem, HEALING CONCERT, "The Words of Mother's Love", "That Bring Peace", gold rule (no date, time or place); settled before the music ends; calm 15 s hold | "The Words of Mother's Love That Bring Peace" |
 
 What the music drives: every beat (needles punch, the arch twinkles), every downbeat (rings of light on the
 lake), percussion (sequin bursts), timpani and basses (the lake swells, a warm low glow), strings (flowing
@@ -49,12 +49,17 @@ ribbons, olive leaves), violins and brass (the star's rays, sheen on the linen, 
 and bells (sparkle in front, lamp flames flicker), melody (the star breathes), loudness and build (exposure,
 sequin count, camera pull back), sections (the sky colour is re-sewn and the scene changes).
 
+Corner logo: bottom left, four times (about 0:10 to 0:18, 0:30 to 0:41, 2:23 to 2:34, 2:40 to 2:49): the emblem, the song title in white serif, and "The Words of Mother's Love That Bring Peace" in italic. Never during the expression words or the opening and ending cards.
+
 Decisions recorded
 
 - No lyric text is shown or stored. The design's three lyric fragments were left out; only the campaign
   expressions (exact wording and colours from `engine/p3d/words.py`), the song title and the concert title appear.
 - Line times come from aligning the sung guide (2:39) to the orchestra recording (3:29). They are suggestions
   until someone listens; the alignment places line 10 (thanksgiving) at 1:41 and the closing line at 3:10.
-- Heavenly Mother appears only as light (open arms of light). Figures are faceless, in long robes; no touch
-  between people (the bridegroom and bride bow to each other).
+- Heavenly Mother appears only as light (open arms of light). Anthony said people are not needed; the simple
+  faceless robed figures were kept because they carry the Compliment and Gratitude acting (noticing, honouring,
+  bowing, releasing lights). No touch between people. They can be removed on his notes.
+- The title card, corner logo and ending follow Anthony's references of 2026-12-02 (cards_s08.py), drawn with
+  the official emblem code (engine/p3d/brand.py) in this song's embroidery night rather than the 3D promo engine.
 - 1080p60 preview only. No 4K until Anthony approves. No phone version.

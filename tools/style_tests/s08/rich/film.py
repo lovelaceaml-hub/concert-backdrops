@@ -52,6 +52,7 @@ from p3d import brand as B  # noqa: E402
 from p3d import brand_symbols as BS  # noqa: E402
 from p3d import words as PW  # noqa: E402
 from music_react_s08 import MusicReact  # noqa: E402
+import cards_s08  # noqa: E402
 
 FPS = 60
 MUSIC = 209.084
@@ -138,12 +139,12 @@ STAR9_FLARE = CMP["fold"]
 STAR2_LIT = GRA["fold"]
 
 # section colour of the sky (laid gold work re-embroidered at each scene change)
-SKY = [(0.0, "#5a1f4a"), (T["favor"], "#8a5a1e"), (T["blessings"], "#b88a2a"), (T["wind"], "#a24a6e"),
+SKY = [(0.0, "#1c2458"), (T["favor"], "#8a5a1e"), (T["blessings"], "#b88a2a"), (T["wind"], "#a24a6e"),
        (T["brother"], "#4f6a34"), (T["sister"], "#6b5a8e"), (T["bride"], "#cfc6d6"), (T["gratitude"], "#c08a2e"),
        (T["soul"], "#3a2466"), (T["lamp"], "#a8662a"), (T["linen"], "#d9d2dc"), (T["deeds"], "#8a6a2a"),
-       (T["yarns"], "#2b3f8f"), (T["glory"], "#b02a3a"), (T["open"], "#e8c37a")]
-WATER = [(0.0, "#2a1640"), (T["brother"], "#22304a"), (T["bride"], "#4a4060"), (T["soul"], "#1e1438"),
-         (T["lamp"], "#3a2430"), (T["yarns"], "#1a2450"), (T["open"], "#5a4430")]
+       (T["yarns"], "#2b3f8f"), (T["glory"], "#b02a3a"), (T["open"], "#3a2a6a")]
+WATER = [(0.0, "#161c44"), (T["favor"], "#2a1640"), (T["brother"], "#22304a"), (T["bride"], "#4a4060"), (T["soul"], "#1e1438"),
+         (T["lamp"], "#3a2430"), (T["yarns"], "#1a2450"), (T["open"], "#1c1c48")]
 
 
 def palette(table, t, x=None, sweep=3.0):
@@ -161,7 +162,7 @@ def palette(table, t, x=None, sweep=3.0):
 # ------------------------------------------------------------------------------------------------- camera
 def camera(t):
     """(x, y, zoom): gentle drift, pulled back by the build, still whenever words are on screen."""
-    still = max(win(t, CMP["start"] - 0.5, CMP["fold"] + 0.5, 1.5, 1.5), win(t, GRA["start"] - 0.5, GRA["fold"] + 0.5, 1.5, 1.5))
+    still = max(ss(T["open"] + 3.0, T["open"] + 6.0, t), win(t, CMP["start"] - 0.5, CMP["fold"] + 0.5, 1.5, 1.5), win(t, GRA["start"] - 0.5, GRA["fold"] + 0.5, 1.5, 1.5))
     k = 1.0 - still
     dx = 26.0 * math.sin(t * 0.071 + 0.4) + 14.0 * math.sin(t * 0.031)
     dy = 10.0 * math.sin(t * 0.053 + 1.1)
@@ -353,6 +354,10 @@ class Renderer:
         # the olive tree (world): branches as polylines, leaves along them
         self.olive = self._olive(1500.0, HZ + 150.0)
         self.arch = [(BS.strokes(B.LABELS[i]), self._arch_pos(i)) for i in range(9)]
+        self.cards = cards_s08.Cards(sys.modules[__name__], W, H,
+                                     dict(serif=os.path.join(FONTS, "cormorant-garamond-latin-600-normal.ttf"),
+                                          serif_i=os.path.join(FONTS, "cormorant-garamond-latin-500-italic.ttf"),
+                                          label=F_LABEL))
 
     # ---- fixed geometry
     def _arch_pos(self, i):
@@ -490,6 +495,9 @@ class Renderer:
         back, near, front, glow = Layer(), Layer(), Layer(), Layer()
         heads = []          # needle heads (screen x, y, thread colour)
         self.draw_sky(back, glow, t, cam, react)
+        night = 1.0 - ss(T["favor"], T["favor"] + 5.0, t) + 0.8 * ss(T["open"] + 1.0, T["open"] + 5.0, t)
+        self.cards.starfield(back.d, t, night)
+        self.cards.shooting(back.d, glow.d, t, M.beats)
         self.draw_arch(back, glow, t, cam, beat * react)
         self.draw_lake(near, glow, t, cam, react)
         self.draw_story(back, near, glow, t, cam, heads, react)
@@ -510,6 +518,12 @@ class Renderer:
         img = img * (1 - 0.8 * fa) + fc * 0.8 + fc * 0.5 * fa
         # words, nearest of all (nothing passes over them)
         self.draw_words(img, glowbuf, t, heads)
+        self.cards.opening(img, glowbuf, t, beat)
+        cam_arch = [P(x, y, 0.3, cam) for (_, (x, y)) in self.arch]
+        lu = self.cards.ending(img, glowbuf, t, cam_arch, beat * react)
+        if t >= self.cards.e_hearts[0]:
+            fl = math.exp(-max(t - self.cards.e_hearts[1], 0) / 0.9)
+            self.soft(self.cards.GXY[0], self.cards.GXY[1], 240, "#e0b070", 0.35 * fl)
         st = self.soft_img(self.soft_top)
         if st is not None:
             img = img + st
@@ -632,7 +646,7 @@ class Renderer:
     def draw_arch(self, Lb, G, t, cam, beat):
         """The arch of the nine practice symbols, in their exact colours; Gratitude (2) dark until it is lit."""
         d = Lb.d
-        vis = ss(2.0, 6.0, t)
+        vis = ss(2.0, 6.0, t) * (1.0 - ss(T["open"] + 0.2, T["open"] + 1.6, t))
         if vis <= 0:
             return
         for i, (strokes, (x, y)) in enumerate(self.arch):
@@ -1081,8 +1095,8 @@ class Renderer:
         # the light behind (the heavenly home) when it opens
         if opn > 0:
             hx, hy = P(CX, 520, 0.4, cam)
-            self.soft(hx, hy - 120, 520 * opn ** 0.5, "#c89048", 0.9 * opn, ry=420 * opn ** 0.5, behind=True)
-            self.soft(hx, hy - 120, 200, "#fff0d0", 0.5 * opn, behind=True)
+            self.soft(hx, hy - 120, 560 * opn ** 0.5, "#c89048", 0.45 * opn, ry=420 * opn ** 0.5, behind=True)
+            self.soft(hx, hy - 120, 200, "#fff0d0", 0.12 * opn, behind=True)
             hi = c01(M.env("high", tm)) * (1 - hold) + 0.3
             for k in range(28):            # rays of the heavenly light, breathing with the violins and brass
                 ang = math.pi * (0.04 + 0.92 * k / 27)
@@ -1105,6 +1119,9 @@ class Renderer:
             poly = PP([(x + shift + sway, ytop), (x + bw + shift + sway, ytop), (x + bw + shift + sway * 1.6, ybot),
                        (x + shift + sway * 1.6, ybot)], 1.0, cam)
             c = hexrgb(cols[i % 6]) * (0.85 + 0.15 * hsh(i, 2))
+            a = ss(T["yarns"] - 0.5, T["yarns"] + 1.0, t) * (1.0 - ss(T["open"] + 1.5, T["open"] + 3.5, t))
+            if a <= 0.01:
+                continue
             d.polygon(poly, fill=rgb8(c, 255 * a))
             line(d, [poly[0], poly[3]], rgb8(GOLD, 255 * a), 2)
             # patterned hearts in gold on each band, sewn in on downbeats
@@ -1133,21 +1150,6 @@ class Renderer:
         if hh > 0.05 and fill > 0.3:
             y = 200 + 600 * hsh(M.last_beat(t), 71)
             gd.rectangle((0, y - 20, W, y + 20), fill=rgb8(hexrgb("#e0b060") * hh * 0.6))
-        # the emblem stitched at the centre (line 16), carried open with the light
-        em = ss(T["glory"], T["glory"] + 3.5, t)
-        if em > 0:
-            lim = Image.fromarray(self.logo)
-            sc_ = 0.95 + 0.1 * opn
-            lw, lh = int(lim.width * sc_), int(lim.height * sc_)
-            lim = lim.resize((lw, lh), Image.BILINEAR)
-            arr = np.asarray(lim).copy()
-            ys = np.arange(lh)[:, None] / lh
-            arr[..., 3] = (arr[..., 3] * np.clip((em * 1.1 - (1 - ys)) / 0.08, 0, 1)).astype(np.uint8)
-            ex, ey = P(CX, 420 - 20 * opn, 0.95, cam)
-            self.soft(ex, ey, (160 + 60 * opn), "#d0a060", 0.35 * em * (1 - opn), behind=True)
-            Ln.im.alpha_composite(Image.fromarray(arr), (int(ex - lw / 2), int(ey - lh / 2)))
-            if 0 < em < 1:
-                heads.append((ex, ey + lh / 2 - em * lh, GOLD))
 
     # ---- the front layer: loose gold threads and sequins near the camera, sparkling with cymbals and bells
     def draw_front(self, Lf, G, t, cam, react):
@@ -1201,20 +1203,6 @@ class Renderer:
                               fold=fold, fold_to=(tx, ty))
             if h:
                 heads.append((h[0], h[1], PW.COLORS["Gratitude"]))
-        # the song title (opening) and the concert title (finale and hold)
-        if t < T["title"][1] + 3.0:
-            rev = (t - T["title"][0]) / (T["title"][1] - T["title"][0])
-            alpha = 1.0 - ss(T["title"][1] + 1.5, T["title"][1] + 3.0, t)
-            h = self.put_text(img, glowbuf, "song", [SONG], 86, GOLD, "#d8a040", CX, 470, max(rev, 0), alpha)
-            if h:
-                heads.append((h[0], h[1], GOLD))
-        t0 = T["end"] - 4.0
-        if t >= t0:
-            rev = (t - t0) / 4.0
-            h = self.put_text(img, glowbuf, "title", TITLE_LINES, 70, IVORY, "#d8a040", CX, 690, min(max(rev, 0), 1),
-                              ss(t0, t0 + 0.5, t))
-            if h:
-                heads.append((h[0], h[1], GOLD))
 
     # ---- needles and the signature
     def overlay(self, pic, t, cam, heads, beat):
@@ -1234,9 +1222,7 @@ class Renderer:
             r = 4 + 6 * beat
             d.ellipse((tx - r, ty - r, tx + r, ty + r), fill=(255, 248, 225, int(120 + 120 * beat)))
         pic.paste(ov, (0, 0), ov)
-        sig = Image.new("RGBA", pic.size, (0, 0, 0, 0))
-        ImageDraw.Draw(sig).text((W - 48, H - 34), SONG, font=self.f_sign, fill=(255, 236, 205, 215), anchor="rs")
-        pic.paste(sig, (0, 0), sig)
+        self.cards.corner(pic, t)
 
 
 # ------------------------------------------------------------------------------------------------- outputs
@@ -1246,18 +1232,20 @@ def tc(x):
 
 
 def story_events():
-    names = ["Song title sewn", "Favor falls as gold", "Blessings overflow", "Wind spreads Mother's love",
+    names = ["Title card: the song title forms from star particles", "Favor falls as gold", "Blessings overflow", "Wind spreads Mother's love",
              "Lights bloom on the mountains", "The brother lights lamps for others", "The olive tree grows",
              "The sister lifts a fallen light", "Compliment", "Bridegroom and bride", "Gratitude",
              "A soul comes home", "The lampstand is lit", "Fine linen unfurls", "Good deeds rise as gold",
-             "Blue, red and gold yarns embroider the curtain", "The emblem; the curtain opens", "Music ends, calm hold"]
+             "Blue, red and gold yarns embroider the curtain", "Glory: the garland of nine hearts shines", "Music ends, calm hold"]
     times = [T["title"][0], T["favor"], T["blessings"], T["wind"], T["spread"], T["brother"], T["olive"], T["sister"],
              CMP["start"], T["bride"], GRA["start"], T["soul"], T["lamp"], T["linen"], T["deeds"], T["yarns"],
              T["glory"], MUSIC]
     ev = list(zip(names, times))
     ev += [("Bridegroom and bride meet", T["meet"]), ("Mother's answer", T["answer"]),
            ("Compliment star flares", STAR9_FLARE), ("Gratitude star lit, arch complete", STAR2_LIT),
-           ("Home in the light", T["home"]), ("Curtain opens (climax)", T["open"]), ("End of hold", TOTAL)]
+           ("Home in the light", T["home"]), ("Curtain opens (climax); the Earth appears", T["open"]),
+           ("The nine lights circle the Earth", T["open"] + 0.6), ("The Earth becomes the emblem", T["open"] + 5.6),
+           ("End card settled", T["open"] + 10.2), ("End of hold", TOTAL)]
     return sorted(ev, key=lambda e: e[1])
 
 
