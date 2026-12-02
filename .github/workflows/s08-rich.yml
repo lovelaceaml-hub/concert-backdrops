@@ -229,6 +229,11 @@ jobs:
             python tools/drive_sync.py put "out/$NAME.mp4" --path "$DRIVE_FOLDER" && break
             [ $attempt = 4 ] && { echo "could not save the film to Drive"; exit 1; }; sleep 30
           done
+          # a small viewing copy (1080p, H.264 CRF 24, AAC) for watching on a phone or laptop, private Drive only
+          ffmpeg -v error -y -i "out/$NAME.mp4" -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -movflags +faststart "out/$NAME (viewing copy).mp4"
+          ls -la "out/$NAME (viewing copy).mp4"
+          python tools/drive_sync.py put "out/$NAME (viewing copy).mp4" --path "$DRIVE_FOLDER" || true
           R="$DRIVE_FOLDER/Rich preview support"
           for f in out/check.json out/SHA256SUMS.txt out/sheet.jpg out/cues.csv out/cues.py out/film-cues.csv; do
             [ -e "$f" ] && python tools/drive_sync.py put "$f" --path "$R"
