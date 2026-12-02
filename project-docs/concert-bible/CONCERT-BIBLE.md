@@ -42,6 +42,13 @@ The song's own words, mood and music still decide the setting, time of light and
 
 Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
 
+**Quality bar: real 3D, never cheap (Anthony, 2026-12-02, overrides anything below that disagrees).** He said some videos "look so cheap and low effort": flat simple drawing (plain box shapes), flat speech bubbles and text, the idea itself, and the motion and effects. His choices (given for Song 2, applied to all nine):
+- Real 3D in Blender: modelled geometry, real materials and lighting, depth of field, volumetric atmosphere and particles, a real moving 3D camera. No flat 2D drawing pretending to be a scene. Render in the cloud (GitHub Actions).
+- Rethink any idea that reads as a cheap literal picture; keep section 0.
+- The expressions appear as lit words inside the 3D scene, not flat bubbles or captions.
+- Flat versions are stopped and not restarted.
+- Order: 3 Blender stills first (on the Concert Planner), then the 1080p60 film.
+
 ## 1. Fresh means fresh
 
 Design each film from scratch, from **this song's own words and meaning** and the campaign theme, The Words of Mother's Love That Bring Peace (https://heavenlymotherslove.org/en/about and /en/checklist).
