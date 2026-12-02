@@ -308,7 +308,6 @@ CAMERA = Rig([
 ], blend=1.0, handheld=0.04)
 
 FIELD = Field()
-WORDS = SeedWords(FIELD)
 HEART_RISE = BR.HeartForm((LAND[0], 1.6, LAND[2]), size=0.8, face="camera", camera=CAMERA, n=110, scatter=0.8,
                           start=np.tile(np.array(LAND) + [0.0, 0.05, 0.0], (110, 1)),
                           t0=T_LAND + 0.15, t1=T_LAND + 1.35, hold=1.3, release=1.2, then="up", color=WHEAT,
@@ -326,7 +325,9 @@ def _setup(scene):
     scene.add("field", FIELD)
     scene.add("heart rise", HEART_RISE)
     scene.add("hearts", HEARTS)
-    scene.add("seed words", WORDS)
+    # built here, not at import: the Render workflow imports the song with NumPy alone to count its frames,
+    # and the glyphs need Pillow and the fonts
+    scene.add("seed words", SeedWords(FIELD))
 
 
 # golden hour: a clear sky deepening to blue overhead, warm gold along the far hills, the sun low ahead
