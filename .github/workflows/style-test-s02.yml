@@ -1,6 +1,6 @@
 name: Song 2 style test (cloud CPU)
 
-# The 15 second style test of Song 2, The Rose (engine/songs/s02_style_rose.py), December 2026 style round.
+# The 15 second style test of Song 2, The Rose (engine/styles/s02_watercolor_rose.py, a watercolour rose), December 2026 style round.
 # Starts when tools/style_tests/s02.json changes on a working branch (never on main) or by hand.
 # The repository is public: no recording, picture or film is uploaded as an artifact. The recording is read
 # from the private Drive folder; stills and the finished clip are saved to
@@ -19,7 +19,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SONG: s02_style_rose
   LIBGL_ALWAYS_SOFTWARE: "1"
   OUT_RES: 1080p
   OUT_FPS: "60"
@@ -119,7 +118,6 @@ jobs:
       START: ${{ needs.plan.outputs.start }}
       PARTS: ${{ needs.plan.outputs.parts }}
       PART: ${{ matrix.part }}
-      FEATURES: ${{ github.workspace }}/work/s02_style_rose/features.npz
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -128,24 +126,17 @@ jobs:
       - name: System packages (software graphics, ffmpeg)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
       - name: Python packages
-        run: pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0
+        run: pip install -q numpy moderngl pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
         run: |
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
-      - name: The excerpt and its measurements
-        env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}" }
-        run: |
-          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s02.m4a
-          mkdir -p work/s02_style_rose
-          ffmpeg -v error -y -ss "$START" -i work/src/s02.m4a -t 15 -ac 1 -ar 22050 work/s02_style_rose/audio.wav
-          python engine/analyze.py work/s02_style_rose/audio.wav "$FEATURES" | head -20
       - name: Stills
         if: needs.plan.outputs.mode == 'stills'
         env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", STILLS: "${{ needs.plan.outputs.stills }}" }
         run: |
-          cd engine && python render.py --stills "$STILLS" --outdir ../out/stills && cd ..
+          python engine/styles/s02_watercolor_rose.py --stills "$STILLS" --outdir out/stills
           for f in out/stills/*.png; do
             b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 3 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
             python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
@@ -154,9 +145,9 @@ jobs:
         if: needs.plan.outputs.mode == 'video'
         env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}" }
         run: |
-          FRAMES=$(cd engine && python -c 'import song; print(song.NFRAMES)')
+          FRAMES=900
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
-          mkdir -p out && cd engine && python render.py --range "$A" "$B" --out "../out/part$PART.mp4" --crf 16 && cd ..
+          mkdir -p out && python engine/styles/s02_watercolor_rose.py --range "$A" "$B" --out "out/part$PART.mp4" --crf 16
           n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/part$PART.mp4")
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
           mv "out/part$PART.mp4" "out/run${GITHUB_RUN_ID}-part$PART.mp4"
