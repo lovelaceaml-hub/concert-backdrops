@@ -159,7 +159,7 @@ float sdHeart(vec2 p){
     if (p.y + p.x > 1.0) return sqrt(dot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
     return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
 }
-float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-10), 0.0, 1.0); return length(pa - ba * h); }   // safe when a == b
 // a leaf from a (stem end) to b (tip), half width w
 float sdLeaf(vec2 p, vec2 a, vec2 b, float w){
     vec2 ab = b - a; float L = max(length(ab), 1e-5); vec2 u = ab / L, v = vec2(-u.y, u.x);
