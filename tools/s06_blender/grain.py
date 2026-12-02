@@ -239,7 +239,8 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=
     gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
     dist = N.new("GeometryNodeDistributePointsOnFaces")
     dist.inputs["Density"].default_value = density
-    dist.inputs["Seed"].default_value = len(name)
+    seed = sum((i + 1) * ord(c) for i, c in enumerate(name)) % 100000      # each variant its own fixed seed
+    dist.inputs["Seed"].default_value = seed
     L.new(gi.outputs[0], dist.inputs["Mesh"])
     # level of detail: full density within `near` metres of the camera, thinning as (near / distance)^2 to `floor`,
     # nothing behind the camera (Cam and Fwd values are set every frame). Points are kept by a fixed random value per
@@ -293,6 +294,7 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=
     rnd = N.new("FunctionNodeRandomValue")
     rnd.data_type = "FLOAT"
     rnd.inputs["Max"].default_value = 6.283
+    rnd.inputs["Seed"].default_value = seed + 1
     spin = N.new("ShaderNodeCombineXYZ")
     L.new(rnd.outputs["Value"], spin.inputs["Z"])
     L.new(spin.outputs[0], inst.inputs["Rotation"])
@@ -300,7 +302,7 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=
     rs.data_type = "FLOAT"
     rs.inputs["Min"].default_value = scale[0]
     rs.inputs["Max"].default_value = scale[1]
-    rs.inputs["Seed"].default_value = 7
+    rs.inputs["Seed"].default_value = seed + 7
     pos = N.new("GeometryNodeInputPosition")
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(pos.outputs[0], sep.inputs[0])
@@ -375,7 +377,7 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=
     rf.data_type = "FLOAT"
     rf.inputs["Min"].default_value = -0.06
     rf.inputs["Max"].default_value = 0.06
-    rf.inputs["Seed"].default_value = 3
+    rf.inputs["Seed"].default_value = seed + 3
     bend = N.new("ShaderNodeCombineXYZ")
     L.new(neg.outputs[0], bend.inputs["X"])
     L.new(rf.outputs["Value"], bend.inputs["Y"])
@@ -868,6 +870,7 @@ class Field:
             s["piv"].scale = (1.0, 1.0, 1.0)
             s["stem"].hide_render = not vis
             s["stem"].scale = (1.0, 1.0, max(tall, 0.001))
+            s["stem"].location = (0, 0, max(tall, 0.001) / 2)        # the stem stands on the soil
             sway = lean(s["piv"].location.x, s["piv"].location.y, t) * 0.4
             s["piv"].rotation_euler = (s["tilt"][0] - sway, s["tilt"][1], 0)
             lf = ss(s["t"] + 0.6, s["t"] + 2.6, t)
