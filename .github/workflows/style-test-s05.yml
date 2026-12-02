@@ -87,7 +87,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - name: System packages (ffmpeg)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-wqy-zenhei >/dev/null
       - name: Python packages
         run: pip install -q numpy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
@@ -179,9 +179,9 @@ jobs:
       - name: Show cues and sync report (the rich film only; numbers, no words)
         if: env.SONG == 's05_rich'
         run: python3 tools/s05_react/review.py --out out/cues
-      - name: Show cues (the sunrise pond film; numbers and scene names only)
-        if: env.SONG == 's05_pond'
-        run: python3 tools/s05_react/pond_cues.py out/cues
+      - name: Show cues (numbers and scene names only)
+        if: env.SONG == 's05_pond' || env.SONG == 's05_square'
+        run: python3 tools/s05_react/pond_cues.py out/cues "$SONG"
       - name: Save the film to Drive
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -200,9 +200,9 @@ jobs:
           path: out/film/check.json
           retention-days: 14
       # Anthony (2026-12-02), aware the repository is public: "upload it to github. i want the artifact." The full
-      # 1080p preview of the Sunrise Pond film is kept as the s05-preview artifact (only for that film).
+      # 1080p preview is kept as the s05-preview artifact (the Song 5 concert-bible films).
       - name: Keep the preview as the s05-preview artifact
-        if: env.SONG == 's05_pond'
+        if: env.SONG == 's05_pond' || env.SONG == 's05_square'
         uses: actions/upload-artifact@v4
         with:
           name: s05-preview
