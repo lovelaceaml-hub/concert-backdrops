@@ -87,7 +87,8 @@ void main(){
     vec2 pP = s / (1.0 + 0.5 * (uZoom - 1.0)) + uPan * 0.5;
     vec2 p = s / uZoom + uPan;
     vec2 pN = s / (1.0 + 1.5 * (uZoom - 1.0)) + uPan * 1.5;
-    float light = mix(1.0, 0.45, night) * (0.92 + 0.10 * vox);            // the moon's light on the world
+    float light = mix(1.0, 0.45, night) * (0.92 + 0.10 * vox);
+    vec2 moonN = ((MOON - uPan * 0.2) * (1.0 + 0.2 * (uZoom - 1.0))) / uZoom + uPan;   // the moon, in the near layer            // the moon's light on the world
 
     // ---- sky
     vec3 top = vec3(0.045, 0.065, 0.17), mid = vec3(0.10, 0.14, 0.27), hor = vec3(0.22, 0.29, 0.47);
@@ -187,14 +188,12 @@ void main(){
     }
     // the moonbeam from the moon to the seed; violet when Encouragement is spoken
     if (uBeam.x > 0.0) {
-        vec2 a = MOON * (1.0 + 0.2 * (uZoom - 1.0)) - uPan * 0.2;       // the moon, in screen terms
-        a = (a - uPan) * 1.0;
         vec2 b = SEED;
-        float d = seg(p, MOON, b);
+        float d = seg(p, moonN, b);
         vec3 bc = mix(vec3(0.70, 0.76, 0.95), vec3(0.62, 0.42, 0.96), uBeam.y);
         c += bc * uBeam.x * (0.10 * exp(-d * 18.0) + 0.06 * exp(-d * 90.0)) * (1.0 - 0.7 * cloud);
         if (uBeam.z > 0.0 && uBeam.z < 1.0) {
-            vec2 head = mix(MOON, SEED, uBeam.z);
+            vec2 head = mix(moonN, SEED, uBeam.z);
             c += vec3(0.75, 0.55, 1.0) * 1.2 * exp(-length(p - head) * 70.0);
         }
     }
@@ -285,8 +284,7 @@ void main(){
     c = mix(cBefore, c, uRoseA);                       // the rose gives its light to the Earth and fades
     // the rose's light rising to the moon
     if (uEnd.x > 0.0 && uEnd.x < 1.0) {
-        vec2 mn = ((MOON - uPan * 0.2) * (1.0 + 0.2 * (uZoom - 1.0))) / uZoom + uPan;
-        vec2 pos = mix(ROSE, mn, uEnd.x);
+        vec2 pos = mix(ROSE, moonN, uEnd.x);
         c += vec3(1.0, 0.88, 0.95) * 0.9 * exp(-length(p - pos) * 70.0);
     }
     // in front: large crystals out of focus, and falling snow in three depths pushed by the gusts
@@ -308,8 +306,9 @@ void main(){
             c += vec3(0.85, 0.9, 1.0) * f * uSnow * (0.50 - 0.12 * fl) * (0.6 + 0.4 * light) * (1.0 + 0.5 * uWind.y);
         }
     }
-    // the world fades in from the title card's night
-    c *= uWorld;
+    // under the title card the world is a dim moonlit night (as in the design); it comes up to full as the
+    // card's sparkles fall as the first snow
+    c *= mix(0.55, 1.0, uWorld);
     // ---- the expression words, luminous in their exact colour
     vec2 auv = (s - uPh.zw) / vec2(1.36, 0.68) + 0.5;
     if (uPh.y > 0.0 && auv.x > 0.0 && auv.x < 1.0 && auv.y > 0.0 && auv.y < 1.0) {
