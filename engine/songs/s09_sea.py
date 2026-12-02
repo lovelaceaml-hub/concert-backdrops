@@ -66,8 +66,8 @@ for _p in _base.PHRASES:
 NAVY = "#1d2b5e"
 GREET_FORM = S["chorus1"] + 2.0
 _GREET, _ENC = _base.PHRASES[0], _base.PHRASES[6]
-_GREET.update(form=GREET_FORM, hold=GREET_FORM + 3.0 + 6.0, star=1e9, color=NAVY, glow="#ffffff", size=150,
-              arrive=GREET_FORM + 3.0 + 6.0 + 2.5)
+_GREET.update(form=GREET_FORM, hold=GREET_FORM + 3.0 + 7.0, star=1e9, color=NAVY, glow="#ffffff", size=150,
+              arrive=GREET_FORM + 3.0 + 7.0 + 2.5)
 _ENC.update(form=S["enc_form"], hold=S["enc_form"] + 3.0 + 9.0, star=1e9, color=NAVY, glow="#ffffff",
             arrive=S["enc_form"] + 3.0 + 9.0 + 2.5)
 _base.CREDIT.update(t_in=1e9, t_full=1e9 + 1.0, t_move=1e9 + 2.0, t_rest=1e9 + 3.0)
@@ -533,7 +533,7 @@ _BURSTS = [dict(t=PEAK + 0.1, strength=0.12, rise=0.3, fall=1.2, color="#fff2d6"
 P3D = dict(camera=CAMERA, world=BK.world(_WORLD), setup=_setup, bursts=_BURSTS)
 
 FRAGMENTS = [
-    dict(text="hope for all humankind", t0=S["w_hope"] - 5.0, t1=S["w_hope"] - 3.5, out=S["w_hope"] + 1.5,
+    dict(text="hope for all humankind", t0=S["w_hope"] - 7.0, t1=S["w_hope"] - 5.5, out=S["w_hope"] - 0.5,
          dy=0.0, size=96, color=NAVY, glow="#ffffff", style="reflection"),
     dict(text="Let’s save the world", t0=S["w_save"], t1=S["w_save"] + 1.5, out=S["w_save"] + 9.0,
          dy=0.0, size=104, color=NAVY, glow="#ffffff", style="reflection"),
