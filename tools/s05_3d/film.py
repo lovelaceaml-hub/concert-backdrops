@@ -177,7 +177,7 @@ def update(t):
     STATE["burst"].hide_render = bk <= 0.001
     if bk > 0.001:
         STATE["burst_grow"].outputs[0].default_value = bk * (1 - ss(T["gather"] + 2, T["gather"] + 5, t)) + 0.0001
-        STATE["burst"].location = (0, 520, 60 + 22.0 * (t - T["climax"]) ** 1.1)
+        STATE["burst"].location = (0, 520, 60 + 22.0 * max(t - T["climax"], 0.0) ** 1.1)
         STATE["burst"].rotation_euler = (0, 0, 0.1 * (t - T["climax"]))
     # ---- carnations open in turn among the clouds
     for tb, grows in STATE["blooms"]:
