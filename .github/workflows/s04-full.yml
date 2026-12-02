@@ -1,0 +1,210 @@
+name: Song 4 full film (cloud CPU, Drive only)
+
+# Renders the full Song 4 film (engine/songs/s04_full_rain.py, "Rain on the window") in parallel parts on cloud
+# CPU, joins it with the recording, checks it and saves it only to the private Drive folder
+# "Videos/04 I'm Sorry, Please Forgive Me/Full song". The repository is public: the recording is read from Drive
+# by its catalog id and never committed; no picture, part or film is ever uploaded as an artifact (only the
+# check report). Started by a push to a working branch that changes tools/style_tests/s04_full.json:
+#   {"mode": "stills" | "video", "res": "1080p" | "4k", "fps": 60, "stills": "2,29,...", "parts": 40, "rev": 1}
+on:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s04_full.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s04-full-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SONG: s04_full_rain
+  AUDIO_ID: 1zdEjaTvRAA-Xvx5TxAKZRd-cxgCId-Fr
+  AUDIO_SHA: a1fa529d6f6dd5f477a429f7c8587c017ed94efebabe669fa8e05e1dd32e7220
+  FOLDER: "Videos/04 I'm Sorry, Please Forgive Me/Full song"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      res: ${{ steps.p.outputs.res }}
+      fps: ${{ steps.p.outputs.fps }}
+      stills: ${{ steps.p.outputs.stills }}
+      parts: ${{ steps.p.outputs.parts }}
+      list: ${{ steps.p.outputs.list }}
+      frames: ${{ steps.p.outputs.frames }}
+      path: ${{ steps.p.outputs.path }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q numpy pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: p
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          v = json.load(open("tools/style_tests/s04_full.json"))
+          mode, res, fps = v.get("mode", "stills"), v.get("res", "1080p"), int(v.get("fps", 60))
+          stills = str(v.get("stills", "2,29,62,86,140,165,200,225"))
+          parts = int(v.get("parts", 40)) if mode == "video" else 1
+          assert mode in ("stills", "video") and res in ("1080p", "4k") and fps in (30, 60) and 1 <= parts <= 60
+          assert re.fullmatch(r"[0-9.,]+", stills)
+          env = dict(os.environ, OUT_FPS=str(fps), OUT_RES=res)
+          frames = int(subprocess.check_output(["python", "-c", "import song; print(song.NFRAMES)"], cwd="engine", env=env).split()[-1])
+          path = f"{os.environ['FOLDER']}/{'parts' if mode == 'video' else 'stills'}/run-{os.environ['GITHUB_RUN_ID']}-{res}"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write(f"mode={mode}\nres={res}\nfps={fps}\nstills={stills}\nparts={parts}\nframes={frames}\npath={path}\n")
+              o.write("list=" + json.dumps(list(range(parts))) + "\n")
+          json.dump(dict(v, frames=frames, run=os.environ["GITHUB_RUN_ID"]), open("run.json", "w"))
+          print(mode, res, fps, parts, frames, path)
+          PY
+        env:
+          SONG: ${{ env.SONG }}
+      - name: This run's private Drive folder (once, before the parallel machines)
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python3 tools/drive_sync.py put run.json --path "${{ steps.p.outputs.path }}"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      OUT_RES: ${{ needs.plan.outputs.res }}
+      OUT_FPS: ${{ needs.plan.outputs.fps }}
+      FEATURES: ${{ github.workspace }}/work/s04_full_rain/features.npz
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Packages and fonts
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null) &
+          (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: The recording (from Drive, checked) and its measurements
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/s04_full_rain
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as work/s04_full_rain/s04.mp3
+          echo "$AUDIO_SHA  work/s04_full_rain/s04.mp3" | sha256sum -c -
+          ffmpeg -v error -y -i work/s04_full_rain/s04.mp3 -ac 1 -ar 22050 work/s04_full_rain/audio.wav
+          python engine/analyze.py work/s04_full_rain/audio.wav "$FEATURES" | tail -2
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        run: |
+          cd engine && python render.py --stills "${{ needs.plan.outputs.stills }}" --outdir ../out
+          cd ../out && python3 -c "
+          from PIL import Image; import glob
+          fs = sorted(glob.glob('t*.png')); c = 4; r = (len(fs) + c - 1) // c
+          S = Image.new('RGB', (640 * c, 360 * r))
+          for i, f in enumerate(fs): S.paste(Image.open(f).convert('RGB').resize((640, 360)), ((i % c) * 640, (i // c) * 360))
+          S.save('sheet.jpg', quality=88)"
+      - name: Video part ${{ matrix.part }}
+        if: needs.plan.outputs.mode == 'video'
+        env:
+          FRAMES: ${{ needs.plan.outputs.frames }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+        run: |
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out && cd engine && python render.py --range "$A" "$B" --out "../out/part$(printf %02d $PART).mp4" --crf 14 --preset slow
+          f="../out/part$(printf %02d $PART).mp4"
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$f")
+          wh=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$f")
+          echo "part $PART: $n frames ($A to $B), $wh"
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+      - name: Save to this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in out/*.mp4 out/*.png out/*.jpg; do
+            [ -e "$f" ] || continue
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "${{ needs.plan.outputs.path }}" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+            done
+          done
+
+  film:
+    if: needs.plan.outputs.mode == 'video'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      FRAMES: ${{ needs.plan.outputs.frames }}
+      FPS: ${{ needs.plan.outputs.fps }}
+      RES: ${{ needs.plan.outputs.res }}
+      PARTS_PATH: ${{ needs.plan.outputs.path }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Parts and recording from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("parts")))
+          print(len(names), "parts")
+          PY
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as s04.mp3
+          echo "$AUDIO_SHA  s04.mp3" | sha256sum -c -
+      - name: Join, add the music, check (fails before saving if any check fails)
+        run: |
+          mkdir -p film
+          ls parts/part*.mp4 | sort | sed "s|^|file '$PWD/|; s|$|'|" > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          total=$(python3 -c "print($FRAMES/$FPS)")
+          NAME="04 I'm Sorry, Please Forgive Me - Full song - Rain on the window - ${RES} ${FPS}fps"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          # the recording from 0, at its own timing, then silence to the end of the calm hold
+          ffmpeg -v error -y -i silent.mp4 -i s04.mp3 -map 0:v -map 1:a -c:v copy \
+            -af "apad" -t "$total" -c:a aac -b:a 320k -ar 48000 -movflags +faststart "film/$NAME.mp4"
+          python3 tools/style_tests/s04_full_check.py "film/$NAME.mp4" s04.mp3 list.txt --frames "$FRAMES" --fps "$FPS" --res "$RES" --out film/check.json
+          python3 -c "import sys; sys.path.insert(0, 'tools/style_tests'); import s04_full_cues as c; c.write('film')"
+          (cd film && sha256sum *.mp4 | tee SHA256SUMS.txt)
+      - name: Save the film to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in film/*.mp4 film/check.json film/SHA256SUMS.txt film/cues.py film/cues.csv; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "$FOLDER" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 20))
+            done
+          done
+      # public repository: only the text report, never the film
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-full-check
+          path: |
+            film/check.json
+            film/SHA256SUMS.txt
+          retention-days: 14
