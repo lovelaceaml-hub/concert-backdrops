@@ -44,7 +44,8 @@ jobs:
         run: |
           pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
           ls -la work/deliver
-          src=$(ls work/deliver/*.mp4 | head -1)
+          src="work/deliver/$ARTIFACT.mp4"          # the finished film with music (the artifact also holds a silent copy)
+          [[ -f "$src" ]] || { echo "no $ARTIFACT.mp4 in the artifact"; ls work/deliver; exit 1; }
           mkdir -p work/out
           cp "$src" "work/out/$VIDEO_NAME"
           cp "project-docs/backdrops/s09-rich/cues.csv" "work/out/09 Let's Save the World - rich - cues.csv"
