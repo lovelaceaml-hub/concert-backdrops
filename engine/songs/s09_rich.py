@@ -220,16 +220,6 @@ COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET)
                  strength=0.8,
                  grow=0.035, soft=3.0, slot=1)
 COOL_ROLES = {}
-FIG = os.environ.get("S09_FIG", "flat")
-if FIG == "dark":       # test: soft backlit silhouettes with a glowing rim in the colour
-    WARM = dict(look=["rim", "glitter"], color="#FFC27A", color2="#FFB0C8", bright=2.2)
-    COOL = dict(look=["rim", "glitter"], color="#B9A2FF", color2="#E0CCFF", bright=2.2)
-    WARM_FILL = Mask("dark", strength=0.45, grow=0.03, soft=3.0)
-    COOL_FILL = Mask("dark", strength=0.45, grow=0.03, soft=3.0)
-elif FIG == "light":    # test: a light fill that lets the light inside show
-    WARM_FILL = Mask("sky", sky="flat", color="#FBD9B0", edge=1.0, strength=0.55, grow=0.02, soft=3.0, slot=0)
-    COOL_FILL = Mask("sky", sky="flat", color=lambda t: _VIOLET + (_PEACH - _VIOLET) * _answer(t), edge=1.0,
-                     strength=0.55, grow=0.02, soft=3.0, slot=1)
 CROWD_FILL = Mask("sky", sky="flat", color="#F6BC7A", edge=1.0, strength=0.75, grow=0.012, soft=2.0, slot=0)
 
 
