@@ -321,7 +321,7 @@ def strip_solid(name, xs, top, bot, y0, y1, mat):
     return o
 
 
-def build_bridge(y, mats, scale=1.0, name="bridge"):
+def build_bridge(y, mats, scale=1.0, name="bridge", point_lights=True):
     """A stone arch footbridge across the river at depth y: arched body, parapets, lanterns, planters."""
     span = RIVER + 1.2
     parts = dict(lanterns=[], lights=[], planters=[])
@@ -352,17 +352,27 @@ def build_bridge(y, mats, scale=1.0, name="bridge"):
                 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.16 * scale, location=p, segments=16, ring_count=8)
                 o = bpy.context.object
                 o.data.materials.append(mats["lantern"])
-                lt = bpy.data.lights.new("%s_l%d_%d" % (name, i, sgn), "POINT")
-                lt.color = hexc("#ffcf8a")[:3]
-                lt.shadow_soft_size = 0.2
-                lo = bpy.data.objects.new(lt.name, lt)
-                lo.location = p + Vector((0, 0, 0.05))
-                bpy.context.collection.objects.link(lo)
                 parts["lanterns"].append((um, o))
-                parts["lights"].append((um, lt))
+                if point_lights:
+                    lt = bpy.data.lights.new("%s_l%d_%d" % (name, i, sgn), "POINT")
+                    lt.color = hexc("#ffcf8a")[:3]
+                    lt.shadow_soft_size = 0.2
+                    lo = bpy.data.objects.new(lt.name, lt)
+                    lo.location = p + Vector((0, 0, 0.05))
+                    bpy.context.collection.objects.link(lo)
+                    parts["lights"].append((um, lt))
         if i % 2 == 0:
             for sgn in (-1, 1):
                 parts["planters"].append(Vector((x * scale, y + sgn * 1.12 * scale, (zdeck + 0.8) * scale)))
+    if not point_lights:
+        lt = bpy.data.lights.new(name + "_bar", "AREA")
+        lt.shape = "RECTANGLE"
+        lt.size, lt.size_y = 2 * span * scale, 3.0 * scale
+        lt.color = hexc("#ffcf8a")[:3]
+        lo = bpy.data.objects.new(lt.name, lt)
+        lo.location = (0, y, 5.2 * scale)
+        bpy.context.collection.objects.link(lo)
+        parts["lights"].append((0.0, lt))
     # the arch below (a few stone rings) and its piers
     for sgn in (-1, 1):
         add_box("%s_pier%d" % (name, sgn), (sgn * (span + 0.8) * scale, y, 1.2 * scale), (2.0 * scale, 2.6 * scale, 2.6 * scale), mats["stone"])
@@ -567,18 +577,19 @@ def build(samples, res):
 
     # the bridge (each lantern its own glow) and the bridges down the river
     def lanterns(parts):
-        out = []
-        for (um, lo), (_, lt) in zip(parts["lanterns"], parts["lights"]):
+        glows = []
+        for um, lo in parts["lanterns"]:
             m = mats["lantern"].copy()
             lo.data = lo.data.copy()
             lo.data.materials[0] = m
-            out.append((um, m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"], lt))
-        return out
+            glows.append((um, m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]))
+        return glows, parts["lights"]
     br = build_bridge(BRIDGE_Z, mats)
     R["lanterns"] = lanterns(br)
     tpl = carnation_template(mats)
     R["carnations"] = place_carnations(tpl, br["planters"], 1.0, rng)
-    R["far"] = [lanterns(build_bridge(y, mats, 1.0 + 0.1 * k, name="fb%d" % k)) for k, y in enumerate(FAR_BRIDGES)]
+    R["far"] = [lanterns(build_bridge(y, mats, 1.0 + 0.1 * k, name="fb%d" % k, point_lights=False))
+                for k, y in enumerate(FAR_BRIDGES)]
 
     # mist over the river (volumetric)
     bpy.ops.mesh.primitive_cube_add(location=(0, -150, 2.0))
@@ -682,16 +693,20 @@ def apply(R, t):
         for wobj in h["wins"]:
             wobj.color = (k, k, k, 1.5 + 8.0 * k * (1.0 + 0.15 * pulse))
 
-    for um, strength, lt in R["lanterns"]:
-        lit = (st["left"] * 1.05 - (1 + um)) / 0.12 if um < 0 else (st["right"] * 1.05 - (1 - um)) / 0.12
-        lit = min(max(lit, 0.0), 1.0)
-        strength.default_value = 0.3 + 25.0 * lit * (1.0 + 0.25 * pulse)
-        lt.energy = 2.0 + 120.0 * lit * (1.0 + 0.25 * pulse)
-    for k, ls in enumerate(R["far"]):
+    def lit_at(um):
+        v = (st["left"] * 1.05 - (1 + um)) / 0.12 if um < 0 else (st["right"] * 1.05 - (1 - um)) / 0.12
+        return min(max(v, 0.0), 1.0)
+    glows, lights = R["lanterns"]
+    for um, strength in glows:
+        strength.default_value = 0.3 + 25.0 * lit_at(um) * (1.0 + 0.25 * pulse)
+    for um, lt in lights:
+        lt.energy = 2.0 + 120.0 * lit_at(um) * (1.0 + 0.25 * pulse)
+    for k, (glows, lights) in enumerate(R["far"]):
         f = min(max((st["spread"] * 1.15 - k / len(FAR_BRIDGES)) / 0.25, 0.0), 1.0)
-        for _, strength, lt in ls:
+        for _, strength in glows:
             strength.default_value = 0.2 + 30.0 * f * (1.0 + 0.2 * pulse)
-            lt.energy = 1.0 + 160.0 * f
+        for _, lt in lights:
+            lt.energy = 20.0 + 3000.0 * f
     bloom = st["bloom"]
     for o in R["carnations"]:
         s_ = 0.15 + 1.5 * bloom
