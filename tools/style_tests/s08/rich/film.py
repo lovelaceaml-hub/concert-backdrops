@@ -343,6 +343,7 @@ def figure(L, G, x, y, h, col, pose, cam, depth=1.0, glow=0.5, a=255):
     hx, hy = wpt(0.012 * hh * f, -0.885 * hh)
     hr = 0.062 * hh * (P(1, 0, depth, cam)[0] - P(0, 0, depth, cam)[0])
     c = col if isinstance(col, tuple) else rgb8(col, a)
+    a = min(a, c[3])                     # outlines, sash and hands follow the scene's fade
     gold = rgb8(GOLD, a)
     # glow behind (emission)
     if glow > 0:
