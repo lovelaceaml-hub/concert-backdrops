@@ -124,7 +124,7 @@ def update(t):
         STATE["sky"].sun_elevation = math.radians(el)
     except AttributeError:
         pass
-    STATE["bg"].inputs["Strength"].default_value = lerp(0.85, 0.55, ss(0.3, 0.9, s)) * (1 + 0.06 * loud)
+    STATE["bg"].inputs["Strength"].default_value = lerp(0.85, 0.42, ss(0.3, 0.9, s)) * (1 + 0.06 * loud)
     STATE["warm"].inputs["Factor"].default_value = lerp(0.25, 0.45, ss(0.3, 0.8, s))
     sun = STATE["sun"]
     sun.data.energy = (4.0 + 1.5 * loud + 1.5 * kick) * ss(0.45, 0.66, s)
@@ -132,7 +132,7 @@ def update(t):
     e = math.radians(max(el, 0.5))
     to_sun = Vector((math.cos(e) * math.sin(az), math.cos(e) * math.cos(az), math.sin(e)))
     sun.rotation_euler = (-to_sun).to_track_quat("-Z", "Y").to_euler()
-    sc.view_settings.exposure = lerp(0.35, -0.2, ss(0.15, 0.9, s))
+    sc.view_settings.exposure = lerp(0.35, -0.65, ss(0.15, 0.9, s))
     day = ss(0.35, 0.85, s)
     fog = "#C9A6B8" if day < 0.01 else None
     fogc = mixhex("#C9A6B8", "#F4E2D6", day)
@@ -153,7 +153,10 @@ def update(t):
     M["ray_k"].inputs[1].default_value = rk
     M["ray_em"].inputs["Color"].default_value = mixhex("#FFC896", "#FFF0D8", day)
     hub = STATE["rays"]
-    hub.rotation_euler = (0.0, 0.08 * math.sin(2 * math.pi * t / 19.0), math.radians(190) + 0.18 * math.sin(2 * math.pi * t / 31.0))
+    e_h = math.radians(max(el, 1.0))                       # the fan hangs where the sun is
+    hub.location = (4200 * math.cos(e_h) * math.sin(az), 4200 * math.cos(e_h) * math.cos(az), 320 + 4200 * math.sin(e_h))
+    hub.rotation_euler = (0.0, 0.22 * math.sin(2 * math.pi * t / 23.0) + 0.04 * t / 10.0,
+                          math.radians(190) + 0.05 * math.sin(2 * math.pi * t / 31.0))
     # ---- camera
     p, l, lens, fs = TL.camera(t)
     cam = STATE["cam"]

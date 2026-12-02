@@ -820,7 +820,7 @@ def ray_mat():
     nt.links.new(a2.outputs[0], k.inputs[0])
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = hexrgb("#FFE2B8")
-    em.inputs["Strength"].default_value = 2.2
+    em.inputs["Strength"].default_value = 7.0
     M["ray_em"] = em
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     add = nt.nodes.new("ShaderNodeAddShader")
@@ -837,26 +837,28 @@ def ray_mat():
     return m
 
 
-def sun_rays(sun_el, sun_az, n=16, length=6200.0, seed=3):
-    """Soft shafts of sunlight fanning out from behind the cloud towers toward the viewer (an empty at the sun's
-    place holds them; the film turns it to sweep the rays through the clouds)."""
+def sun_rays(sun_el, sun_az, n=18, length=2600.0, seed=3):
+    """Soft shafts of sunlight fanning out from the sun across the sky and down through the clouds (classic
+    crepuscular rays): long thin wedges in a sheet facing the camera, hung at the sun's place in front of the
+    horizon towers. The film tilts and turns the fan so the rays sweep through the clouds."""
     rng = np.random.default_rng(seed)
     hub = bpy.data.objects.new("ray hub", None)
     link(hub)
     el, az = math.radians(max(sun_el, -1.0)), math.radians(sun_az)
-    d = 5200.0
-    hub.location = (d * math.cos(el) * math.sin(az), d * math.cos(el) * math.cos(az), 150 + d * math.sin(el))
+    d = 4200.0
+    hub.location = (d * math.cos(el) * math.sin(az), d * math.cos(el) * math.cos(az), 320 + d * math.sin(el))
     m = ray_mat()
     for i in range(n):
-        w = rng.uniform(60, 220)
-        V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w * 4.0, -length, 0), (-w * 4.0, -length, 0)]
+        w = rng.uniform(25, 70)
+        spread = rng.uniform(5.0, 9.0)
+        L = length * rng.uniform(0.6, 1.1)
+        V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w * spread, 0, -L), (-w * spread, 0, -L)]
         o = mesh_obj(f"ray {i}", V, [(0, 1, 2, 3)], m, smooth=False)
         uv = o.data.uv_layers.new()
         for li, lp in enumerate(o.data.loops):
             uv.data[li].uv = [(0, 0), (1, 0), (1, 1), (0, 1)][lp.vertex_index]
         o.parent = hub
-        o.rotation_euler = (math.radians(rng.uniform(-14, 4)), math.radians(rng.uniform(-80, 80)),
-                            math.radians(rng.uniform(-40, 40)))
+        o.rotation_euler = (0, math.radians(rng.uniform(-115, 115)), 0)   # the fan, round the sun
         o.visible_shadow = False
         o.visible_diffuse = False
         o.visible_glossy = False
