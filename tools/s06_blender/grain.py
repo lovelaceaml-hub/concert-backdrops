@@ -1049,6 +1049,7 @@ def main():
     ap.add_argument("--res", type=int, default=1920)
     ap.add_argument("--samples", type=int, default=8)
     ap.add_argument("--light", action="store_true", help="fewer stalks, for quick local checks")
+    ap.add_argument("--step", type=int, default=1, help="render every n-th frame (2: 30 fps, blended to 60 later)")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     os.makedirs(a.outdir, exist_ok=True)
     field = Field(light=a.light)
@@ -1057,7 +1058,7 @@ def main():
     if a.at:
         jobs = [(float(x), os.path.join(a.outdir, "at_%06.2f.png" % float(x))) for x in a.at.split(",")]
     else:
-        jobs = [(f / FPS, os.path.join(a.outdir, "f%06d.png" % f)) for f in range(*a.frames)]
+        jobs = [(f / FPS, os.path.join(a.outdir, "f%06d.png" % f)) for f in range(a.frames[0], a.frames[1], a.step)]
     for t, path in jobs:
         if os.path.exists(path):
             continue
