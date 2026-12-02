@@ -198,20 +198,20 @@ class Fleet:
                 back = np.array([self.place(k, t - g)[0] for g in ages])
                 fwd = np.array([math.sin(h), 0.0, -math.cos(h)])
                 side = np.array([math.cos(h), 0.0, math.sin(h)])
-                spread = 0.35 * s["speed"] * ages
+                spread = 0.35 * s["speed"] * ages * (1.0 + 0.08 * np.sin(3.0 * ages + t))
                 for sg in (-1.0, 1.0):
                     q = back + sg * side[None] * spread[:, None] - fwd[None] * 0.6
                     q[:, 1] = 0.03
                     W.append(q)
-                    mix = np.clip(ages / 10.0, 0, 1)[:, None]
+                    mix = np.clip(ages / 3.0, 0, 1)[:, None] ** 0.7
                     WC.append(show("#FFFFFF")[None] * (1 - mix) + show(s["color"])[None] * mix)
-                    WA.append(a * wake_k * (1 - ages / 14.0) ** 1.4 * (1.0 - 0.45 * storm(t)
+                    WA.append(a * wake_k * np.clip(ages / 0.8, 0, 1) * (1 - ages / 14.0) ** 1.8 * (1.0 - 0.45 * storm(t)
                                                                        * (0.5 + 0.5 * math.sin(9 * t + k))))
         out = [dict(pos=np.concatenate(P), color=np.concatenate(C), alpha=np.concatenate(A), size=0.08,
                     kind="soft", paint=1.0, paint_light=0.3, reflect=True, fog=0.35)]
         if W:
-            out.append(dict(pos=np.concatenate(W), color=np.concatenate(WC) * 0.95, alpha=0.6 * np.concatenate(WA),
-                            size=0.30, kind="soft", emit=1.0, paint=0.7, reflect=False, fog=0.45))
+            out.append(dict(pos=np.concatenate(W), color=np.concatenate(WC) * 0.95, alpha=0.45 * np.concatenate(WA),
+                            size=0.34, kind="soft", emit=1.0, paint=0.7, reflect=False, fog=0.45))
         return out
 
 
@@ -231,7 +231,7 @@ class Net:
         L, LC, LA, KN, KC = [], [], [], [], []
         lift = 18.0 * _sc(PEAK, PEAK + 5.0, t) * (1.0 - _sc(PEAK + 9.0, PEAK + 14.0, t))
         flare = 1.0 + 2.0 * math.exp(-((t - PEAK - 0.1) / 0.6) ** 2)
-        u = np.linspace(0, 1, 60)[:, None]
+        u = np.linspace(0, 1, 140)[:, None]
         for i, p in enumerate(pts):
             d = np.linalg.norm(pts - p, axis=1)
             for j in np.argsort(d)[1:3]:
