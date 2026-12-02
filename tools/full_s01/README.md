@@ -29,3 +29,9 @@ and "really match the song beats and sound with their movements and effects".
 - Cues: `rich/cues.csv` and `rich/cues.py` (`python tools/full_s01/write_cues.py --song s01_rich --out tools/full_s01/rich`).
 - Render: `request.json` mode `video`, res `1080p` (preview; no 4K until Anthony approves). The finish step runs
   `frame_check.py` (no black, no frozen stretch, clean joins).
+
+## Concert bible version (2026-12-02, approved design "The Mountain of Kindled Stars")
+
+- Design: `project-docs/concert-bible/songs/s01.md`. Film: `engine/songs/s01_zion.py`; shared bookends:
+  `engine/concert_bookends.py` (title card, corner logo, Earth-to-emblem ending, end card; used by all nine songs).
+- Cues: `zion/cues.csv` and `zion/cues.py`. Render: `request.json` with song `s01_zion`, 1080p preview.
