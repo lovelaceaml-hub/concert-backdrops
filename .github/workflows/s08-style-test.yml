@@ -1,0 +1,221 @@
+name: Song 8 style test (cloud CPU)
+
+# Renders the 15 second Song 8 style test (engine/songs/s08_style_threads.py) on cloud CPU: stills to check the
+# look, or the clip at 1920x1080, 60 fps with the music. The chosen recording comes from the private Drive folder
+# (catalog s08); results go to Drive, Videos/08 Out of Heaven, Favor From God/Style tests. The repository is
+# public: no picture, part, clip or recording is ever uploaded as an artifact.
+# Starts by hand, or when tools/style_tests/s08/request.json changes on a working branch (never on main).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "stills or video"
+        type: choice
+        options: [stills, video]
+        default: stills
+      stills:
+        description: "Clip seconds for stills"
+        default: "0.3,2.0,5.0,6.6,8.0,9.6,11.0,12.5,14.6"
+      parts:
+        description: "Parallel machines for video (1 to 12)"
+        default: "6"
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s08/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s08-style-test-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SONG: s08_style_threads
+  RECORDING_ID: 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn     # catalog s08: "08 Out of Heaven, Favor From God (ensemble, backdrop timing).mp3"
+  RECORDING_SHA256: 7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c
+  CLIP_START: "14.0"
+  CLIP_SECONDS: "15.0"
+  DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Style tests"
+  CLIP_NAME: "08 Out of Heaven, Favor From God - Style test - The Embroidered Sky - 1080p60"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  OUT_RES: 1080p
+  OUT_FPS: "60"
+  FEATURES: ${{ github.workspace }}/work/s08_style_threads/features.npz
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      stills: ${{ steps.p.outputs.stills }}
+      list: ${{ steps.p.outputs.list }}
+      parts: ${{ steps.p.outputs.parts }}
+      tag: ${{ steps.p.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/style_tests/s08/request.json")) if os.environ["EVENT"] == "push" else json.loads(os.environ["INPUTS"])
+          mode = str(v.get("mode", "stills"))
+          stills = str(v.get("stills", "0.3,2.0,5.0,6.6,8.0,9.6,11.0,12.5,14.6"))
+          parts = int(v.get("parts", 6)) if mode == "video" else 1
+          tag = re.sub(r"[^A-Za-z0-9_-]", "", str(v.get("tag", "run"))) or "run"
+          if mode not in ("stills", "video") or not re.fullmatch(r"[0-9.,]+", stills) or not 1 <= parts <= 12:
+              raise SystemExit("bad request")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"mode={mode}\nstills={stills}\nparts={parts}\ntag={tag}\n")
+              out.write("list=" + json.dumps(list(range(parts))) + "\n")
+          PY
+      - name: Make this run's private parts folder on Drive (once, before the parallel machines)
+        if: steps.p.outputs.mode == 'video'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          echo '{"run": "${{ github.run_id }}"}' > run.json
+          python3 tools/drive_sync.py put run.json --path "$DRIVE_FOLDER/work/parts-${{ github.run_id }}"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: System packages (software graphics, ffmpeg)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
+      - name: Python packages
+        run: pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: The chosen recording (private Drive) and the clip's music measured
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/song-sources work/$SONG
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/song-sources/s08.mp3
+          echo "$RECORDING_SHA256  work/song-sources/s08.mp3" | sha256sum -c -
+          ffmpeg -v error -y -ss "$CLIP_START" -t "$CLIP_SECONDS" -i work/song-sources/s08.mp3 -ac 1 -ar 22050 work/$SONG/audio.wav
+          python engine/analyze.py work/$SONG/audio.wav "$FEATURES" | head -20
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env:
+          STILLS: ${{ needs.plan.outputs.stills }}
+        run: cd engine && python render.py --stills "$STILLS" --outdir ../out/stills
+      - name: Video part
+        if: needs.plan.outputs.mode == 'video'
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+        run: |
+          FRAMES=$(cd engine && python -c 'import song; print(song.NFRAMES)')
+          [[ "$FRAMES" == 900 ]] || { echo "expected 900 frames, got $FRAMES"; exit 1; }
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out && cd engine && python render.py --range "$A" "$B" --out "../out/part$(printf %02d $PART).mp4" --crf 14 --preset slow
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 ../out/part*.mp4)
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+      - name: Save to the private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if [[ -d out/stills ]]; then
+            for f in out/stills/*.png; do
+              python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER/work/stills-$TAG-${{ github.run_id }}"
+            done
+          fi
+          for f in out/part*.mp4; do
+            [ -e "$f" ] || continue
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER/work/parts-${{ github.run_id }}" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+            done
+          done
+
+  clip:
+    needs: [plan, render]
+    if: needs.plan.outputs.mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts and the recording
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ env.DRIVE_FOLDER }}/work/parts-${{ github.run_id }}
+        run: |
+          mkdir -p work/song-sources
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/song-sources/s08.mp3
+          echo "$RECORDING_SHA256  work/song-sources/s08.mp3" | sha256sum -c -
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("parts")))
+          print(len(names), "parts")
+          PY
+      - name: Join, add the music, check
+        env:
+          PARTS: ${{ needs.plan.outputs.parts }}
+        run: |
+          ls parts/part*.mp4 | wc -l | grep -qx "$PARTS" || { echo "missing parts"; exit 1; }
+          for f in parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          # the music of the clip window, with a short fade in and out so it starts and ends cleanly
+          ffmpeg -v error -y -ss "$CLIP_START" -t "$CLIP_SECONDS" -i work/song-sources/s08.mp3 \
+            -af "afade=t=in:st=0:d=0.25,afade=t=out:st=14.2:d=0.8" -ar 48000 -ac 2 -c:a aac -b:a 256k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -shortest \
+            -movflags +faststart "$CLIP_NAME.mp4"
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          f = os.environ["CLIP_NAME"] + ".mp4"
+          p = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+              "stream=codec_type,width,height,r_frame_rate,nb_read_frames,duration:format=duration", "-of", "json", f]))
+          v = [s for s in p["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in p["streams"] if s["codec_type"] == "audio"]
+          rep = dict(width=v["width"], height=v["height"], fps=v["r_frame_rate"], frames=int(v["nb_read_frames"]),
+                     duration=float(p["format"]["duration"]), audio_streams=len(a),
+                     audio_seconds=float(a[0]["duration"]) if a else 0.0)
+          print(json.dumps(rep, indent=1))
+          ok = (rep["width"], rep["height"], rep["fps"], rep["frames"]) == (1920, 1080, "60/1", 900) and len(a) == 1 \
+               and abs(rep["duration"] - 15.0) < 0.1 and rep["audio_seconds"] > 14.8
+          json.dump(rep, open("check.json", "w"), indent=1)
+          sys.exit(0 if ok else "clip check failed")
+          PY
+          # loudness of the music in the clip (not silent)
+          ffmpeg -hide_banner -i "$CLIP_NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          mkdir -p sheet && ffmpeg -v error -y -i silent.mp4 -vf "fps=1,scale=480:-2,tile=5x3" -frames:v 1 -q:v 3 "sheet/$CLIP_NAME - sheet.jpg"
+          sha256sum "$CLIP_NAME.mp4" | tee SHA256SUMS.txt
+      - name: Save the clip to the song's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py put "$CLIP_NAME.mp4" --path "$DRIVE_FOLDER"
+          python tools/drive_sync.py put "sheet/$CLIP_NAME - sheet.jpg" --path "$DRIVE_FOLDER/work"
+          python tools/drive_sync.py put check.json --path "$DRIVE_FOLDER/work"
