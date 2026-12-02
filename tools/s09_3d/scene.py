@@ -104,6 +104,7 @@ def earth_material(bloom=0.0):
     nz3.inputs["Detail"].default_value = 4.0
     L.new(uv.outputs["Generated"], nz3.inputs["Vector"])
     gate = N.new("ShaderNodeMapRange")
+    gate.label = "bloom gate"
     reach = 0.62 * bloom
     gate.inputs["From Min"].default_value = 1.0 - reach - 0.04
     gate.inputs["From Max"].default_value = 1.0 - reach + 0.04
