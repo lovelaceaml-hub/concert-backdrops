@@ -16,6 +16,7 @@ import os
 import random
 import sys
 import time
+import zlib
 
 import bpy
 from mathutils import Euler, Matrix, Vector
@@ -101,7 +102,7 @@ class Film:
             cu.materials.append(m)
             o = bpy.data.objects.new("Small_" + txt, cu)
             bpy.context.scene.collection.objects.link(o)
-            rng = random.Random(hash(txt) & 0xFFFF)
+            rng = random.Random(zlib.crc32(txt.encode("utf-8")))   # the same in every part
             a = rng.uniform(0, 2 * math.pi)
             r = rng.uniform(6, 16)
             o["base"] = (r * math.cos(a), r * math.sin(a), rng.uniform(2.0, 4.5))
