@@ -5,7 +5,8 @@ name: Song 8 rich film (cloud CPU)
 #            the older sung guide; printed to the log as compressed numbers and saved to Drive Status/Sync.
 #   film:    the full song at 1920x1080, 60 fps, in parallel parts, with the recording unstretched and the calm
 #            15 s hold (225.0 s, 13500 frames), checked and saved to Drive next to last night's files.
-# The repository is public: no picture, part, film, recording or lyric is ever uploaded as an artifact.
+# The repository is public. Anthony (2026-12-02), as owner, asked for the finished preview film as an Actions
+# artifact (s08-preview), fully aware the repository is public. Parts, the recording and lyrics are never uploaded.
 # Starts by hand, or when tools/style_tests/s08/rich/request.json changes on a working branch (never on main).
 on:
   workflow_dispatch:
@@ -229,8 +230,16 @@ jobs:
             python tools/drive_sync.py put "out/$NAME.mp4" --path "$DRIVE_FOLDER" && break
             [ $attempt = 4 ] && { echo "could not save the film to Drive"; exit 1; }; sleep 30
           done
+          mkdir -p artifact && cp "out/$NAME.mp4" "artifact/$NAME.mp4"
           R="$DRIVE_FOLDER/Rich preview support"
           for f in out/check.json out/SHA256SUMS.txt out/sheet.jpg out/cues.csv out/cues.py out/film-cues.csv; do
             [ -e "$f" ] && python tools/drive_sync.py put "$f" --path "$R"
           done
           cat out/check.json
+      - name: The preview film as the s08-preview Actions artifact (Anthony's request, 2026-12-02)
+        uses: actions/upload-artifact@v4
+        with:
+          name: s08-preview
+          path: artifact/
+          retention-days: 30
+          compression-level: 0
