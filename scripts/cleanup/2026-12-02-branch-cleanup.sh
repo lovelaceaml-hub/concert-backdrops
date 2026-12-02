@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Repository cleanup asked for by Anthony on 2026-12-02:
+# "Make sure all the commits and everything that we've done is pushed, merged, or deleted so that we can clean up the repository."
+#
+# Keeps: main, claude/stoic-brahmagupta-y90ho2 and the nine claude/sNN-rich-v2 branches (work in progress).
+# Merged list: branches whose changes are already in main. They are deleted.
+# Archive list: unfinished or superseded work. Each tip is saved as tag archive/<branch> first, then the branch is deleted.
+# Deleting a branch closes its open pull request automatically. Nothing is lost: restore with
+#   git push origin refs/tags/archive/<branch>:refs/heads/<branch>
+#
+# Safety: a branch is skipped if its tip moved since the list was made (someone pushed to it).
+# Run from a clean clone of lovelaceaml-hub/concert-backdrops:  bash scripts/cleanup/2026-12-02-branch-cleanup.sh
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+DIR=scripts/cleanup
+git fetch --prune --tags origin
+skip=0; archived=0; deleted=0
+check() { local b=$1 sha=$2; local now; now=$(git rev-parse -q --verify "refs/remotes/origin/$b" || true)
+  if [ -z "$now" ]; then echo "gone already: $b"; return 1; fi
+  if [ "$now" != "$sha" ]; then echo "SKIP (moved since the list was made): $b"; skip=$((skip+1)); return 1; fi; }
+while read -r b sha; do
+  [ -n "$b" ] || continue; check "$b" "$sha" || continue
+  git push origin "$sha:refs/tags/archive/$b" && archived=$((archived+1))
+  git push origin --delete "$b" && deleted=$((deleted+1))
+done < "$DIR/2026-12-02-archive.txt"
+while read -r b sha; do
+  [ -n "$b" ] || continue; check "$b" "$sha" || continue
+  git push origin --delete "$b" && deleted=$((deleted+1))
+done < "$DIR/2026-12-02-merged.txt"
+echo "archive tags made: $archived, branches deleted: $deleted, skipped because they moved: $skip"
+git fetch --prune origin && echo "remaining branches:" && git branch -r | grep -v HEAD
