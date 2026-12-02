@@ -1,8 +1,8 @@
 """Song 1 full video: section cues on the video clock (from engine/songs/s01_rich.py CUES)."""
 TOTAL = 203.0
 CUES = [
-    ('Opening', 0.0, None),
-    ('Fanfare and credit', 7.1, None),
+    ('Opening title card', 0.0, None),
+    ('Fanfare', 7.1, None),
     ('Stars fall, the youth form', 19.18, None),
     ('The work', 25.72, None),
     ('Compliment', 38.68, None),
@@ -16,8 +16,10 @@ CUES = [
     ('Encouragement', 113.12, None),
     ('To the whole world', 131.94, None),
     ('Theme words', 151.98, None),
-    ('Final section', 167.58, None),
-    ('Emblem gathers', 177.34, None),
-    ('Emblem whole', 180.58, None),
+    ('Final section, down to the lake', 167.58, None),
+    ('Earth and the nine expressions', 173.32, None),
+    ('Earth becomes the emblem', 179.43, None),
+    ('Emblem whole', 181.43, None),
+    ('End card settled', 183.82, None),
     ('Music ends, calm hold', 187.97, 203.0),
 ]

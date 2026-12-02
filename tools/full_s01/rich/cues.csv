@@ -1,6 +1,6 @@
 name,start_seconds,start_timecode_60fps,frame_60fps
-Opening,0.000,00:00:00:00,0
-Fanfare and credit,7.100,00:00:07:06,426
+Opening title card,0.000,00:00:00:00,0
+Fanfare,7.100,00:00:07:06,426
 "Stars fall, the youth form",19.180,00:00:19:11,1151
 The work,25.720,00:00:25:43,1543
 Compliment,38.680,00:00:38:41,2321
@@ -14,7 +14,9 @@ Let us arise,103.580,00:01:43:35,6215
 Encouragement,113.120,00:01:53:07,6787
 To the whole world,131.940,00:02:11:56,7916
 Theme words,151.980,00:02:31:59,9119
-Final section,167.580,00:02:47:35,10055
-Emblem gathers,177.340,00:02:57:20,10640
-Emblem whole,180.580,00:03:00:35,10835
+"Final section, down to the lake",167.580,00:02:47:35,10055
+Earth and the nine expressions,173.320,00:02:53:19,10399
+Earth becomes the emblem,179.430,00:02:59:26,10766
+Emblem whole,181.430,00:03:01:26,10886
+End card settled,183.820,00:03:03:49,11029
 "Music ends, calm hold",187.970,00:03:07:58,11278

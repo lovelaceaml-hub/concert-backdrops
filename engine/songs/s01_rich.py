@@ -58,6 +58,7 @@ from songs.s01_full import *  # noqa: F401,F403  (the base settings: length, cre
 
 from music_react_s01 import Music
 from p3d import brand as BR
+from p3d import master_brand as MB
 from p3d.actor import Actor
 from p3d.camera import Rig, dolly
 from p3d.words import Word
@@ -123,31 +124,52 @@ FLARE = [float(M.downbeats[_i0 + k]) for k in range(9)]   # the nine, one per ba
 LEAVE_WHO = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}     # constellation i is lit by person LEAVE_WHO[i] rising into it
 T_THEME = sec(10)               # 151.98
 T_FINAL = sec(11)               # 167.58
-T_HEART = bar(168.4)            # 168.36 the great heart is drawn
-T_HEART_FULL = bar(172.5)
-T_GATHER = bar(177.3)           # 177.34 every star lets go into the emblem (melody entry 177.33)
-T_EMBLEM = bar(180.6)           # 180.58 the emblem is whole (swell peak 181.43)
-T_WARM = bar(175.7)
+T_HEART = T_FINAL - 1.4         # the theme words have gone before the final section turns the camera
+T_DESCEND = (T_FINAL, bar(174.1))   # 167.58 to 174.12 the gaze comes down from the stars to the mirror lake
+T_GATHER = bar(173.3)           # 173.32 the sky's constellations have risen away; the Earth forms
+T_SWIRL = (bar(173.3) + 0.2, bar(179.8))   # the nine expression symbols circle the Earth, burst at 179.78
+T_SETTLE = (bar(178.5), bar(179.8))        # 178.54 to 179.78 the Earth slows, its pole swings to the logo's
+T_EMBLEM = 181.43               # the last swell's measured peak (react_s01.json climaxes)
+T_LOGO = (T_EMBLEM - 2.0, T_EMBLEM)        # the Earth becomes the emblem, whole on the last climax
+T_CARD = (T_EMBLEM, bar(183.8))            # the end card's words form, settled at 183.82, before the hold
+T_WARM = T_FINAL
 
 GLORY_AT = SKY.p(205.0, 112.0, 0.0)     # Mother's light: only light, upper right
 STAR_AT = lambda t: SKY.p(0.0, -42.0 + 154.0 * float(X.ss(T_FALL, T_FALL + 5.5, t)), 0.0)   # the morning star rises
 
-F.CREDIT.update(t_in=T_FANFARE, t_full=T_FANFARE + 1.2, t_move=T_FANFARE + 4.5, t_rest=T_FANFARE + 6.0)
+# the old corner credit is replaced by the opening title card and the bottom-left signature (Anthony, 2026-12-02)
+F.CREDIT.update(t_in=1e9, t_full=1e9 + 1.0, t_move=1e9 + 2.0, t_rest=1e9 + 3.0)
+T_TITLE = (0.8, 3.2, bar(13.5), bar(15.2))   # the title card: forms, readable, dissolves on 13.54, gone 15.18
+# the corner signature's windows: the corner is free of people and words then (the people stand right of it)
+SIGNATURE = [(16.0, 24.0), (52.0, 60.5), (92.5, 100.5), (140.0, 150.0), (156.5, 165.0)]
 CREDIT = F.CREDIT
 
 # ------------------------------------------------------------------------------------------- the camera
 # As approved: standing on the ground looking up 59 degrees, the sky turning overhead; the eye drifts a few
 # metres sideways over the song so the near and far layers of stars move against each other (depth).
+_E0, _E1 = F.EYE + (-14.0, 0.0, 0.0), F.EYE + (12.0, 0.0, -12.0)
+_ED = _E1 + (2.0, 0.0, -2.0)
+LOW = F.EYE + 350.0 * np.array((0.0, np.sin(np.radians(7.0)), -np.cos(np.radians(7.0))))   # 7 degrees up
 CAMERA = Rig([
-    dolly(tuple(F.EYE + (-14.0, 0.0, 0.0)), tuple(F.EYE + (14.0, 0.0, -14.0)), 0.0, TOTAL,
-          look=(tuple(F.CENTER), tuple(F.CENTER)), fov=42.0, roll=(-5.0, 4.0), aperture=0.0, blend=0.0,
-          ease="linear"),
+    dolly(tuple(_E0), tuple(_E1), 0.0, T_DESCEND[0], look=(tuple(F.CENTER), tuple(F.CENTER)), fov=42.0,
+          roll=(-5.0, 3.0), aperture=0.0, blend=0.0, ease="linear"),
+    # the final: the gaze comes down from the stars to the horizon (the mirror lake, as in the promo's ending)
+    dolly(tuple(_E1), tuple(_ED), T_DESCEND[0], T_DESCEND[1], look=(tuple(F.CENTER), tuple(LOW)), fov=42.0,
+          roll=(3.0, 0.0), aperture=0.0, blend=1.2, ease="smooth"),
+    dolly(tuple(_ED), tuple(_ED + (0.0, 0.0, -6.0)), T_DESCEND[1], TOTAL, look=(tuple(LOW), tuple(LOW)), fov=42.0,
+          roll=0.0, aperture=0.0, blend=1.0, ease="out"),
 ], blend=1.5, handheld=0.04, min_height=0.5)
+# the Earth and the end card stand above the mirror lake, seen level
+_dir = lambda el: np.array((0.0, np.sin(np.radians(el)), -np.cos(np.radians(el))))
+EARTH_AT = _ED + 300.0 * _dir(15.5)
+EARTH_R = 20.0
+CARD_TITLE_AT = _ED + 300.0 * _dir(6.3)
+CARD_TAG_AT = _ED + 300.0 * _dir(3.6)
 
 # ------------------------------------------------------------------------------------------- the people
 # Five young people of light on one stage, life size metres, x across the picture. Women and men; every touch
 # is between two women (CREATIVE-RULES); the threads of light between neighbours never touch.
-XS = [-3.3, -1.65, 0.0, 1.65, 3.3]
+XS = [-2.75, -1.375, 0.0, 1.375, 2.75]     # shifted right on the sky (origin x 60): the bottom left stays free
 SHAPES = ["woman", "woman", "woman", "man", "man"]
 COLORS = [("#ffe2b0", "#f6c88a"), ("#ffe6c4", "#f2b0c8"), ("#fff0d8", "#c8b8ff"), ("#ffe2b0", "#9fd0ff"),
           ("#ffe2b0", "#f6c88a")]
@@ -274,7 +296,7 @@ for _wi, _who in LEAVE_WHO.items():
     _a = np.pi / 2.0 - 2.0 * np.pi * _wi / 9.0
     PEOPLE[_who].up_to = (F.WHEEL[0] * np.cos(_a), F.WHEEL[1] * np.sin(_a))
 
-STAGE = _People(SKY, PEOPLE, origin=(0.0, -104.0, -60.0), scale=52.0, music=M)
+STAGE = _People(SKY, PEOPLE, origin=(75.0, -104.0, -60.0), scale=52.0, music=M)
 
 
 def hand(i, name="palm.R"):
@@ -364,7 +386,7 @@ def _setup(scene):
                                                           groups=["trumpets", "horns", "snare", "cymbals"],
                                                           gain=lambda t: calm(t) * X.ss(0.0, 3.0, t)), reflect=False)
     scene.add("shooting", X.ShootingStars(SKY, M, gain=lambda t: 1.0 if t > T_FANFARE else 0.0), reflect=False)
-    scene.add("morning star", X.MorningStar(STAR_AT, M, gain=lambda t: X.ss(0.4, 3.0, t) * (1.0 - X.ss(T_GATHER, T_GATHER + 2.5, t))),
+    scene.add("morning star", X.MorningStar(STAR_AT, M, gain=lambda t: X.ss(T_TITLE[2], T_TITLE[3] + 1.0, t) * (1.0 - X.ss(T_GATHER - 3.0, T_GATHER, t))),
               reflect=False)
     scene.add("timpani rings", X.Rings(SKY, M, at=lambda t: GLORY_AT if T_GLORY - 1 < t < T_QUIET else
                                        (STAGE.place(A, t, "heart") if t < T_BUILD else SKY.p(0.0, 0.0, 0.0)),
@@ -447,17 +469,71 @@ def _setup(scene):
         arrive="stars", leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.95, halo=0.9, sparkle=0.7,
         n=34000, reflect=False))
 
-    # the final: the great heart, the gathering into the emblem
-    scene.add("heart", BR.HeartForm(
-        on_sky(0.0, -4.0), size=62.0, face="screen", camera=CAMERA, n=150, scatter=90.0, t0=T_HEART,
-        t1=T_HEART_FULL, hold=T_GATHER - T_HEART_FULL, release=1.4, then="up",
-        color=["#F2B25E", "#EA5A5E", "#ffe2b0", "#EE62A6"], point=1.1, bright=1.1, dof=0.0), reflect=False)
-    scene.add("emblem", BR.Logo(
-        pos=on_sky(0.0, 4.0), size=80.0, face="screen", camera=CAMERA, t_in=T_GATHER, t_full=T_EMBLEM, t_out=None,
-        arrive="gather", bright=0.42, white=0.42, glow=0.28, sparkle=0.2, n=60000, reflect=False), reflect=False)
+    # ---- the ending, as in the promo: the nine expressions circle the Earth, the Earth becomes the emblem's
+    # globe (the ring and grid form in place, the hearts and olive branches assemble), the end card settles
+    fin = BR.Finale(pos=tuple(EARTH_AT), radius=EARTH_R, camera=CAMERA, look="night", t_world=T_GATHER, spin=6.0,
+                    front=-110.0, shrink=0.78, hearts=False, t_settle=T_SETTLE, t_logo=T_LOGO, bloom=False, end=False,
+                    n=50000)
+    fin.add_to(scene)
+    swirl = MB.SymbolSwirl(tuple(EARTH_AT), EARTH_R, BR.LABELS, [BR.EXPRESSION_COLORS[n] for n in BR.LABELS],
+                           T_SWIRL[0], T_SWIRL[1], CAMERA, scale=fin.scale, size=0.52, orbit=(2.6, 1.65),
+                           rise=(-0.2, 0.40), turns=1.5, n=700, life=0.85, bright=0.85, glow_world=0.55)
+    scene.add("swirl", swirl, reflect=False)
+    # the end card (night version): the emblem with the song's title and the campaign's line beneath
+    scene.add("card title", Word(
+        label="", lines=["All You Stars of Zion"], font="title", pos=tuple(CARD_TITLE_AT), width=120.0, face="screen",
+        camera=CAMERA, t_in=T_CARD[0], t_read0=T_CARD[1], t_read1=TOTAL + 5.0, t_out=TOTAL + 8.0, arrive="stars",
+        leave="stars", color="#fff4e4", glow="#ffd9a0", bright=0.9, halo=0.6, sparkle=0.4, n=26000, reflect=False))
+    scene.add("card tag", Word(
+        label="", lines=["The Words of Mother\u2019s Love That Bring Peace"], pos=tuple(CARD_TAG_AT), width=132.0,
+        face="screen", camera=CAMERA, t_in=T_CARD[0] + 0.5, t_read0=T_CARD[1] + 0.3, t_read1=TOTAL + 5.0,
+        t_out=TOTAL + 8.0, arrive="stars", leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.8, halo=0.5,
+        sparkle=0.4, n=22000, reflect=False))
     scene.add("hearts", BR.Hearts(
-        "sparkle", n=30, center=on_sky(0.0, 0.0, -150.0), box=(110.0, 60.0, 20.0), size=(0.7, 1.4),
-        drift=(0.4, 1.6, 0.0), t0=T_EMBLEM - 0.6, t1=TOTAL + 1.0, fade=1.5, dof=0.0), reflect=False)
+        "sparkle", n=30, center=tuple(_ED + 240.0 * _dir(11.0)), box=(170.0, 45.0, 30.0), size=(0.6, 1.2),
+        drift=(0.4, 1.2, 0.0), t0=T_EMBLEM - 0.6, t1=TOTAL + 1.0, fade=1.5, dof=0.0), reflect=False)
+
+    # ---- the opening title card: the letters gather from star particles (and go back to them); a particle
+    # heart in gold and pink above, a thin gold rule beneath, shooting stars in the nine colours on the beats
+    a, r0, r1, z = T_TITLE
+    scene.add("title heart gold", BR.HeartForm(
+        on_sky(-10.0, 74.0), size=30.0, face="screen", camera=CAMERA, n=900, scatter=70.0, t0=a + 0.4, t1=a + 2.6,
+        hold=r1 - (a + 2.6), release=1.6, then="up", fill=True, color=["#F2B25E", "#ffd98a", "#ffe2b0"], point=0.8, bright=0.9,
+        dof=0.0), reflect=False)
+    scene.add("title heart rose", BR.HeartForm(
+        on_sky(10.0, 74.0), size=30.0, face="screen", camera=CAMERA, n=900, scatter=70.0, t0=a + 0.6, t1=a + 2.8,
+        hold=r1 - (a + 2.8), release=1.6, then="up", fill=True, color=["#EE62A6", "#f6a0c8", "#EA5A5E"], point=0.8, bright=0.9,
+        seed=12, dof=0.0), reflect=False)
+    scene.add("title", Word(
+        label="", lines=["All You Stars of Zion"], font="title", pos=on_sky(0.0, 24.0), width=250.0, face="screen",
+        camera=CAMERA, t_in=a, t_read0=r0, t_read1=r1, t_out=z, arrive="stars", leave="stars", color="#fff4e4",
+        glow="#ffd9a0", bright=0.95, halo=0.8, sparkle=0.7, n=40000, reflect=False))
+    scene.add("title line", Word(
+        label="", lines=["The Words of Mother\u2019s Love Healing Concert"], pos=on_sky(0.0, -12.0), width=200.0,
+        face="screen", camera=CAMERA, t_in=a + 0.5, t_read0=r0 + 0.4, t_read1=r1 - 0.2, t_out=z - 0.2, arrive="stars",
+        leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.85, halo=0.7, sparkle=0.6, n=30000, reflect=False))
+    scene.add("title rule", X.Rule(SKY, (0.0, -33.0), 34.0, a + 1.4, a + 2.8, r1, z, music=M), reflect=False)
+    scene.add("title comets", X.ShootingStars(SKY, M, events=[(b, 0.8) for b in M.beats if 0.5 < b < z - 0.8],
+                                              colors=NINE_LIGHT, region=(-230.0, 230.0, -60.0, 110.0), life=1.1),
+              reflect=False)
+
+    # ---- the signature in the bottom left corner (the emblem, the song title, the campaign's line), shown in
+    # windows when the corner is free, never over the people or the expression words
+    for k, (w0, w1) in enumerate(SIGNATURE):
+        scene.add("signature logo %d" % k, BR.Logo(
+            pos=on_sky(-206.0, -104.0), size=24.0, face="screen", camera=CAMERA, t_in=w0, t_full=w0 + 1.2,
+            t_out=w1, arrive="gather", bright=0.42, white=0.42, glow=0.2, sparkle=0.1, n=14000, reflect=False),
+            reflect=False)
+        scene.add("signature title %d" % k, Word(
+            label="", lines=["All You Stars of Zion"], font="title", pos=on_sky(-141.0, -97.0), width=78.0,
+            face="screen", camera=CAMERA, t_in=w0 + 0.3, t_read0=w0 + 1.4, t_read1=w1 - 1.0, t_out=w1,
+            arrive="stars", leave="stars", color="#ffffff", glow="#ffe9c4", bright=0.8, halo=0.4, sparkle=0.3,
+            n=9000, reflect=False))
+        scene.add("signature tag %d" % k, Word(
+            label="", lines=["The Words of Mother\u2019s Love That Bring Peace"], pos=on_sky(-139.0, -111.0),
+            width=86.0, face="screen", camera=CAMERA, t_in=w0 + 0.5, t_read0=w0 + 1.6, t_read1=w1 - 1.0, t_out=w1,
+            arrive="stars", leave="stars", color="#ffe9c4", glow="#ffd9a0", bright=0.7, halo=0.3, sparkle=0.3,
+            n=8000, reflect=False))
 
 
 # the sky: the approved looks, plus a rose and gold glory and a deeper hush
@@ -467,15 +543,21 @@ LOOKS["glory"] = dict(_SPACE, sky_top="#0e0628", sky_mid="#2a1248", sky_hor="#5a
                       dust=0.5, bokeh=0.45, dust_color="#ffd9a0", dust_color2="#f2b0d0")
 LOOKS["unity"] = dict(_SPACE, sky_top="#06041e", sky_mid="#140c3e", sky_hor="#2a1650", stars=1.0, milky=1.0,
                       dust=0.4, bokeh=0.4, dust_color="#ffd9a0", dust_color2="#f2b0d0")
+# the final: the gaze comes down to a mirror lake of coloured lights under the night (the promo's ending)
+LOOKS["lake"] = dict(base="night", sky_top="#070420", sky_mid="#1a0f44", sky_hor="#4a2468", stars=1.0, milky=0.8,
+                     clouds=0.0, hills=0.55, hill_height=0.7, hill_color="#07051a", mist=0.25, mist_color="#5a3a80",
+                     haze=0.35, haze_color="#4a2a6a", sun_int=0.0, water="#04031a", mirror=1.0, ripple=0.25,
+                     dust=0.3, bokeh=0.2, dust_color="#ffd9a0", dust_color2="#f2b0d0")
 LOOKS["hush"] = dict(_SPACE, sky_top="#010110", sky_mid="#04062a", sky_hor="#0c0e3a", stars=1.0, milky=0.7,
                      dust=0.2, bokeh=0.2, dust_color="#e0d0ff", dust_color2="#c8b8ff")
 
-CUES = [("Opening", 0.0, None), ("Fanfare and credit", T_FANFARE, None), ("Stars fall, the youth form", T_FALL, None),
+CUES = [("Opening title card", 0.0, None), ("Fanfare", T_FANFARE, None), ("Stars fall, the youth form", T_FALL, None),
         ("The work", FORM[-2], None), ("Compliment", T_CLAP, None), ("Unity threads", T_UNITY, None),
         ("Mother's light", T_MOTHER, None), ("Torches", T_TORCH, None), ("Arise beams", T_ARISE, None),
         ("Glory", T_GLORY, None), ("Climax", T_CLIMAX, None), ("Let us arise", T_OUT, None),
         ("Encouragement", T_QUIET, None), ("To the whole world", T_BUILD, None), ("Theme words", T_THEME, None),
-        ("Final section", T_FINAL, None), ("Emblem gathers", T_GATHER, None), ("Emblem whole", T_EMBLEM, None),
+        ("Final section, down to the lake", T_FINAL, None), ("Earth and the nine expressions", T_GATHER, None),
+        ("Earth becomes the emblem", T_LOGO[0], None), ("Emblem whole", T_EMBLEM, None), ("End card settled", T_CARD[1], None),
         ("Music ends, calm hold", SONG_END, TOTAL)]
 CUES.sort(key=lambda c: c[1])
 
@@ -484,7 +566,9 @@ P3D = dict(
     world=dict(looks=LOOKS,
                look=[(0.0, "dawnless"), (T_FANFARE, "cosmos", 3.0), (T_UNITY + 6.0, "unity", 5.0),
                      (T_TORCH, "cosmos", 4.0), (T_GLORY, "glory", 1.2), (T_OUT + 4.0, "cosmos", 6.0),
-                     (T_QUIET, "hush", 4.0), (T_BUILD, "cosmos", 4.0), (T_WARM, "cosmos_warm", 4.0)],
+                     (T_QUIET, "hush", 4.0), (T_BUILD, "cosmos", 4.0), (T_WARM, "lake", 5.0)],
+               # the lake's floating lights pulse on the beats and bar lines once the lake is in sight
+               floats=lambda t: float(X.ss(T_FINAL + 2.0, T_DESCEND[1], t)) * (0.45 + 0.3 * M.beat(t) + 0.25 * M.downbeat(t)),
                arch=None, star_turn=lambda t: 0.3 * t, react=dict(beat=0.25, level=0.2)),
     setup=_setup,
 )

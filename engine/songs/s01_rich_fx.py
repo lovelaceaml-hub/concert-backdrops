@@ -418,13 +418,17 @@ class ShootingStars:
     """A streak of light on each strong hit of the groups named, from a place hashed from the hit."""
 
     def __init__(self, sky, music, groups=(("cymbals", 0.55), ("trumpets", 0.8)), gain=None, life=0.9,
-                 color="#fff3dc", region=(-220.0, 220.0, 20.0, 130.0)):
+                 color="#fff3dc", region=(-220.0, 220.0, 20.0, 130.0), events=None, colors=None):
+        """events: your own (time, strength) list instead of the groups' hits; colors: a list of colours the
+        streaks take in turn (the nine colours) instead of one colour."""
         self.sky, self.M = sky, music
         self.gain = gain or (lambda t: 1.0)
         self.life, self.col, self.reg = life, lin(color), region
-        ev = []
-        for g, thr in groups:
-            ev += [(tt, s) for tt, s in music.hits(g, -1.0, 1e9, thr)]
+        self.cols = [lin(c) for c in colors] if colors else None
+        ev = list(events) if events is not None else []
+        if events is None:
+            for g, thr in groups:
+                ev += [(tt, s) for tt, s in music.hits(g, -1.0, 1e9, thr)]
         ev.sort()
         self.ev = ev
 
@@ -448,9 +452,10 @@ class ShootingStars:
             k2 = self.sky.scale(d)
             pts = self.sky.p(np.linspace(tail[0], head[0], 12) * k2, np.linspace(tail[1], head[1], 12) * k2, d)
             a = G * s * np.sin(np.pi * u) ** 0.6
-            out.append(ribbon(pts, width=np.linspace(0.0, 1.4, 12) * k2, color=self.col,
+            col = self.cols[k % len(self.cols)] if self.cols else self.col
+            out.append(ribbon(pts, width=np.linspace(0.0, 1.4, 12) * k2, color=col,
                               alpha=np.linspace(0.0, 1.0, 12) * a, emit=2.0, dof=0.0, fog=0.0, reflect=False))
-            out.append(dict(pos=pts[-1:], size=2.2 * k2, color=self.col, alpha=a, emit=2.5, kind="spark", dof=0.0,
+            out.append(dict(pos=pts[-1:], size=2.2 * k2, color=col * 0.5 + 0.5, alpha=a, emit=2.5, kind="spark", dof=0.0,
                             fog=0.0, reflect=False))
         return out
 
@@ -718,7 +723,7 @@ class FarPeople:
     on a hit after t0, a few stars and lines in the shape of a standing person with a light raised; a net of
     gold joins neighbours, growing with the build."""
 
-    def __init__(self, sky, music, t0, t_out, n=46, seed=61, region=(-230.0, 230.0, -120.0, 120.0), depth=(80.0, 420.0)):
+    def __init__(self, sky, music, t0, t_out, n=72, seed=61, region=(-230.0, 230.0, -120.0, 120.0), depth=(80.0, 420.0)):
         self.sky, self.M, self.t_out = sky, music, t_out
         r = _rng(seed)
         hits = sorted(music.hits("horns", t0, t_out - 8.0) + music.hits("trumpets", t0, t_out - 8.0))
@@ -731,18 +736,20 @@ class FarPeople:
         x, y = r.uniform(region[0], region[1], n), r.uniform(region[2], region[3], n)
         inside = (np.abs(x) < 125.0) & (y > -45.0) & (y < 55.0)      # keep clear of the words in the middle
         y = np.where(inside, np.where(y > 5.0, y + 60.0, y - 55.0), y)
+        corner = (x < -85.0) & (y < -75.0)                            # and of the signature in the bottom left
+        y = np.where(corner, y + 60.0, y)
         self.c = sky.p(x * k, y * k, d)
         self.h = 9.0 * k * (0.8 + 0.4 * r.random(n))
         self.raise_ = r.random(n) < 0.6
         # stick figure in units of height: head, neck, hips, feet, hands
         # the net: each joins its two nearest neighbours on the picture (short links only)
         self.pairs = set()
-        xy = np.stack([x, y], 1)
+        xy = self.c          # neighbours in space (near on the picture and at a similar depth)
         for i in range(n):
             dd = np.linalg.norm(xy - xy[i], axis=1)
             dd[i] = 1e9
             for j in np.argsort(dd)[:2]:
-                if dd[j] < 70.0:
+                if dd[j] < 50.0:
                     self.pairs.add((min(i, int(j)), max(i, int(j))))
         self.pairs = np.array(sorted(self.pairs)).reshape(-1, 2)
         self.col = lin("#ffe2b0")
@@ -821,4 +828,35 @@ class NineAurora:
             al = g * (0.025 + 0.04 * ld) * np.sin(np.linspace(0.0, np.pi, 60)) ** 1.5
             out.append(ribbon(pts, width=(4.0 + 4.0 * ld) * k, color=self.cols[i], alpha=al, emit=1.0, dof=0.0,
                               fog=0.0, reflect=False))
+        return out
+
+
+class Rule:
+    """A thin gold rule under a title: it draws out from its middle, twinkles on the beats, and goes back to
+    sparkles. at (x, y) on the plane; half: half its length (metres)."""
+
+    def __init__(self, sky, at, half, t0, t1, t_off, t_gone, music=None, color="#e8c070", n=90):
+        self.sky, self.at, self.half = sky, at, half
+        self.t0, self.t1, self.t_off, self.t_gone, self.M = t0, t1, t_off, t_gone, music
+        self.col = lin(color)
+        self.u = np.linspace(-1.0, 1.0, n)
+        r = _rng(81)
+        self.j = r.normal(0.0, 1.0, (n, 2))
+
+    def sample(self, t):
+        if t < self.t0 or t > self.t_gone:
+            return None
+        g = float(ss(self.t0, self.t1, t))
+        off = float(ss(self.t_off, self.t_gone, t))
+        show = np.abs(self.u) <= g
+        x = self.at[0] + self.half * self.u + self.j[:, 0] * 14.0 * off
+        y = self.at[1] + self.j[:, 1] * 8.0 * off + 10.0 * off * off
+        pos = self.sky.p(x, y, 0.0)
+        b = self.M.beat(t) if self.M else 0.0
+        a = show * (1.0 - off) * (0.75 + 0.25 * b)
+        out = [dict(pos=pos[show], size=0.9, color=self.col, alpha=a[show], emit=1.3, kind="soft", dof=0.0, fog=0.0,
+                    reflect=False)]
+        if off > 0.0:
+            out.append(dict(pos=pos, size=1.2, color=self.col * 0.6 + 0.4, alpha=np.sin(np.pi * off) * 0.8, emit=1.8,
+                            kind="spark", dof=0.0, fog=0.0, reflect=False))
         return out
