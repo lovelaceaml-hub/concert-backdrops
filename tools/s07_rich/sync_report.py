@@ -67,12 +67,12 @@ def probe(R, a, b, res):
         for (th, sv, k) in R.hits_between(name, a + 0.1, b - 0.3, DRIVERS[name]):
             def f(t, c, k=k, name=name):
                 sy = shore_y(c)
-                return M.hsh(k, 11, len(name)) * W, sy + (0.03 + 0.25 * M.hsh(k, 12, len(name))) * (H - sy)
+                return (0.28 + 0.70 * M.hsh(k, 11, len(name))) * W, sy + (0.03 + 0.25 * M.hsh(k, 12, len(name))) * (H - sy)
             probes.append((f"water ring <- {name}", th, f, 0.012))
     for (th, sv, k) in R.hits_between("perc_high", a + 0.1, b - 0.3, DRIVERS["perc_high"]):
         def f(t, c, k=k):
             sy = shore_y(c)
-            return M.hsh(k, 0, 21) * W, sy + (0.02 + 0.5 * M.hsh(k, 0, 22) ** 1.5) * (H - sy)
+            return (0.28 + 0.70 * M.hsh(k, 0, 21)) * W, sy + (0.02 + 0.5 * M.hsh(k, 0, 22) ** 1.5) * (H - sy)
         probes.append(("water glint <- cymbal", th, f, 0.006))
     for (th, sv, k) in R.hits_between("strings_high", a + 0.1, b - 0.3, 0.3):
         probes.append(("star sparkle <- high strings", th, lambda t, c, k=k: (M.hsh(k, 1) * W, M.hsh(k, 2) * H * 0.38),
@@ -80,7 +80,11 @@ def probe(R, a, b, res):
     for (th, sv, k) in R.hits_between("piano", a + 0.1, b - 0.3, DRIVERS["piano"]):
         pass
     for tb in R.beats[(R.beats > a + 0.1) & (R.beats < b - 0.3)]:
-        probes.append(("whole picture <- beat", float(tb), None, 0))
+        lit = [i for i in range(len(film.L.houses)) if film.S.t_light[i] < tb - 0.5]
+        if lit:
+            h = film.L.houses[lit[0]]
+            probes.append(("windows <- beat", float(tb),
+                           lambda t, c, h=h: M.to_screen(c, h["wins"][0][0], h["wins"][0][1]), 0.006))
     vals = {i: {} for i in range(len(probes))}
     for i in range(n0, n1):
         t = i / FPS

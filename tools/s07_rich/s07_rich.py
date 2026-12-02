@@ -580,7 +580,7 @@ def text_block(lines, label=None, label_color=None, glow_color=WARM_WHITE, size=
                 ink=a)
 
 
-def put_text(F, blk, cx, cy, amount, reveal=1.0, seed=0, glow_boost=1.0):
+def put_text(F, blk, cx, cy, amount, reveal=1.0, seed=0, glow_boost=1.0, shade=0.0):
     if amount <= 0.001:
         return None
     x0, y0 = int(cx * W - blk["w"] / 2), int(cy * H - blk["h"] / 2)
@@ -598,6 +598,10 @@ def put_text(F, blk, cx, cy, amount, reveal=1.0, seed=0, glow_boost=1.0):
         m = np.ones((fy1 - fy0, fx1 - fx0), np.float32)
     a = blk["alpha"][sl] * m * amount
     region = F[fy0:fy1, fx0:fx1]
+    if shade > 0:                              # a soft ink wash behind the words, for contrast on bright skies
+        if "wash" not in blk:
+            blk["wash"] = np.clip(ndimage.gaussian_filter(blk["alpha"], blk["h"] * 0.18) * 4.0, 0, 1)
+        region *= (1.0 - shade * amount * blk["wash"][sl])[..., None]
     region += blk["light"][sl] * glow_boost * (m * amount)[..., None] * (1.0 - np.clip(region, 0, 1))
     region *= (1.0 - a[..., None])
     region += a[..., None] * blk["col"][sl]
@@ -1257,10 +1261,11 @@ class Film:
         for name, ms, colr in (("piano", 0.2, "#e9e2cf"), ("bass", 0.35, "#c7cfdb")):
             for (th, sv, k) in R.hits_between(name, t - 1.6, t, ms, what="rings on the water"):
                 a = t - th
-                x = hsh(k, 11, len(name)) * W
+                x = (0.28 + 0.70 * hsh(k, 11, len(name))) * W
                 yy_ = sy + (0.03 + 0.25 * hsh(k, 12, len(name))) * (H - sy)
                 rad = (4 + 60 * a) * H / 1080 * (0.5 + (yy_ - sy) / max(H - sy, 1))
-                ring(F, x, yy_, rad, 0.25, 1.4 * H / 1080, C3(colr), 0.35 * sv * (1 - a / 1.6) ** 2, y_min=y0)
+                ring(F, x, yy_, rad, 0.25, 1.4 * H / 1080, C3(colr), 0.45 * sv * (1 - a / 1.6) ** 2, y_min=y0)
+                add_light(F, x, yy_, 2.2 * H / 1080, C3("#fff4dc"), 1.3 * sv * math.exp(-a / 0.10))
         # the low percussion: a wide ring from the shore
         for (th, sv, k) in R.hits_between("perc_low", t - 3.0, t, 0.45, what="shore shock ring"):
             a = t - th
@@ -1270,7 +1275,7 @@ class Film:
         for (th, sv, k) in R.hits_between("perc_high", t - 0.5, t, 0.2, what="glints on the water"):
             a = t - th
             for m in range(6):
-                x = hsh(k, m, 21) * W
+                x = (0.28 + 0.70 * hsh(k, m, 21)) * W
                 yy_ = sy + (0.02 + 0.5 * hsh(k, m, 22) ** 1.5) * (H - sy)
                 add_light(F, x, yy_, 1.2 * H / 1080, C3("#fff8e8"), 1.2 * sv * math.exp(-a / 0.12))
 
@@ -1386,7 +1391,7 @@ class Film:
             rv = float(smooth((t - 0.8) / 2.2)) if t < 50 else float(smooth((t - W_TITLE) / 2.4))
             self._box(put_text(F, self.title_big, 0.36, 0.20, big, reveal=rv, seed=3))
             self._box(put_text(F, self.tag_big, 0.36, 0.275, big * 0.95, reveal=rv, seed=4))
-        corner = ease(t, 10.5, 12.5) * (1 - ease(t, W_REFRAIN, W_REFRAIN + 2.0)) + ease(t, 238.0, 240.5)
+        corner = ease(t, 10.5, 12.5) * (1 - ease(t, W_REFRAIN, W_REFRAIN + 2.0))
         corner *= 0.8
         if corner > 0.001:
             self._box(put_text(F, self.title, 0.03 + self.title["w"] / (2 * W), 0.07, corner))
@@ -1397,19 +1402,19 @@ class Film:
                 # the words breathe with the voice that sings them
                 gb = 1.0 + 0.5 * R.env("vocals", t, what="the expression words breathe with the voice") + \
                     1.5 * math.exp(-max(t - a0, 0.0) / 0.3)
-                self._box(put_text(F, blk, x, y, amt, reveal=rv, seed=j + 1, glow_boost=gb))
+                self._box(put_text(F, blk, x, y, amt, reveal=rv, seed=j + 1, glow_boost=gb, shade=0.25))
         # the nine names: one appears with each light (one a beat), and they all stay to be read together
         nt = S.nine_t
         for k in range(9):
             amt = ease(t, nt[k] + 0.15, nt[k] + 0.5) * (1.0 - ease(t, 203.0, 204.0))
             if amt > 0.001:
                 col_k, row = k % 3, k // 3
-                x = 0.13 + col_k * 0.175
-                y = 0.36 + row * 0.065
-                self._box(put_text(F, self.nine_labels[k], x, y, amt))
+                x = 0.12 + col_k * 0.16
+                y = 0.37 + row * 0.065
+                self._box(put_text(F, self.nine_labels[k], x, y, amt, shade=0.45, glow_boost=1.6))
         wl = window(t, nt[8] + 2.2, nt[8] + 3.4, 207.0, 208.6)
         if wl > 0.001:
-            self._box(put_text(F, self.wml, 0.305, 0.57, wl, reveal=float(smooth((t - (nt[8] + 2.2)) / 1.6)), seed=9))
+            self._box(put_text(F, self.wml, 0.28, 0.53, wl, shade=0.3, reveal=float(smooth((t - (nt[8] + 2.2)) / 1.6)), seed=9))
 
     def _box(self, b):
         if b:
