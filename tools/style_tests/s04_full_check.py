@@ -106,6 +106,15 @@ def main():
             longest, at = run, i - run + 1
     rep["longest_still_frames"], rep["longest_still_at_s"] = int(longest), round(at / a.fps, 2)
     if longest >= a.fps: bad.append("frozen frames")
+    # every frame's change against the ordinary changes round it; encoder keyframes give small regular bumps,
+    # so a join only counts as a seam when it stands out beyond the bumps found everywhere else
+    ratios = np.zeros(len(d))
+    for k in range(len(d)):
+        loc = np.median(np.concatenate([d[max(k - 30, 0):k], d[k + 1:k + 31]]))
+        ratios[k] = d[k] / max(loc, 0.05)
+    others = np.delete(ratios, [j - 1 for j in joins if 0 <= j - 1 < len(d)])
+    usual = float(np.percentile(others, 99.5)) if len(others) else 1.0
+    rep["usual_bump_ratio_p995"] = round(usual, 2)
     seams = []
     for j in joins:
         k = j - 1                         # d[k] is the change from frame j-1 to frame j
@@ -113,13 +122,13 @@ def main():
         ratio = float(d[k] / max(local, 0.05))
         seams.append(dict(frame=j, seconds=round(j / a.fps, 3), change=round(float(d[k]), 4),
                           ordinary=round(float(local), 4), ratio=round(ratio, 2)))
-        if ratio > 3.0 and d[k] > 0.5: bad.append(f"seam at frame {j}")
+        if ratio > max(3.0, 1.5 * usual) and d[k] > 0.5: bad.append(f"seam at frame {j}")
     rep["joins"] = seams
     rep["worst_join_ratio"] = max((s["ratio"] for s in seams), default=0.0)
     rep["problems"] = bad
     rep["ok"] = not bad
-    json.dump(rep, open(a.out, "w"), indent=1)
-    print(json.dumps({k: rep[k] for k in rep if k not in ("joins", "audio")}, indent=1))
+    json.dump(rep, open(a.out, "w"), indent=1, default=float)
+    print(json.dumps({k: rep[k] for k in rep if k not in ("joins", "audio")}, indent=1, default=float))
     sys.exit(1 if bad else 0)
 
 
