@@ -1,0 +1,91 @@
+name: Song 5 3D (Blender, cloud CPU)
+
+# Song 5 "The Fountain of Blessing" in real 3D (tools/s05_3d/scene.py, Blender in the background on cloud CPU).
+# tools/s05_3d/request.json says what to render:
+#   mode     "stills": the three design stills at 1920x1080 (kept as the s05-3d-stills artifact)
+#   samples  Cycles samples per pixel (denoised)
+# Starts when the request file changes on a working branch (never on main), or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/s05_3d/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s05-3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("tools/s05_3d/request.json"))
+          assert d["mode"] == "stills"
+          s = int(d["samples"]); assert 1 <= s <= 1024
+          open(os.environ["GITHUB_ENV"], "a").write(f"SAMPLES={s}\n")
+          PY
+      - name: System packages (a font for the Korean and Japanese words)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei >/dev/null
+      - name: Fonts
+        run: |
+          pip install -q fonttools brotli
+          mkdir -p /tmp/fs && cd /tmp/fs
+          for attempt in 1 2 3 4; do
+            npm pack -q --fetch-timeout=60000 --fetch-retries=4 @fontsource/cormorant-garamond @fontsource/jost >/dev/null && break
+            [ $attempt = 4 ] && exit 1; rm -f *.tgz; sleep $((attempt * 10))
+          done
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (pinned official build, checksum verified)
+        run: |
+          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - name: Render still ${{ matrix.shot }}
+        run: |
+          B=$(python scripts/install-blender.py --check)
+          "$B" -b --factory-startup -P tools/s05_3d/scene.py -- --shot ${{ matrix.shot }} --out out \
+            --res 1920x1080 --samples "$SAMPLES" 2>&1 | grep -v "^Fra:" | tail -40
+          test -s out/still-${{ matrix.shot }}.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s05-3d-still-${{ matrix.shot }}
+          path: out/still-${{ matrix.shot }}.png
+          retention-days: 14
+
+  collect:
+    needs: stills
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s05-3d-still-*
+          merge-multiple: true
+          path: stills
+      - run: ls -la stills
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s05-3d-stills
+          path: stills/
+          retention-days: 30
