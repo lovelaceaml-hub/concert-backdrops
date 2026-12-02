@@ -142,14 +142,22 @@ def lattice(cov, step, seed):
 
 TITLE_Y, SUB_Y, RULE_Y = Y(0.56), Y(0.455), Y(0.385)
 HORIZON_Y = 590.0
-TITLE_SIZE = fit(SONG_TITLE, BOLD, 0.55 * W)
-SUB_SIZE = fit(CARD_LINE, ITALIC, 0.44 * W)
+_SIZES = {}
+
+
+def sizes():
+    """The title card's font sizes (worked out on first use, so loading the film needs no font files)."""
+    if not _SIZES:
+        _SIZES["title"] = fit(SONG_TITLE, BOLD, 0.55 * W)
+        _SIZES["sub"] = fit(CARD_LINE, ITALIC, 0.44 * W)
+    return _SIZES["title"], _SIZES["sub"]
 _T = {}
 
 
 def _title_points():
     if "pts" in _T:
         return _T
+    TITLE_SIZE, SUB_SIZE = sizes()
     tm = text_mask(SONG_TITLE, BOLD, int(TITLE_SIZE), (960, TITLE_Y), anchor="mm")
     sm = text_mask(CARD_LINE, ITALIC, int(SUB_SIZE), (960, SUB_Y), anchor="mm")
     p1, p2 = lattice(tm, 3, 1), lattice(sm, 3, 2)
@@ -258,6 +266,7 @@ def draw_title_card(P, t, R, t_form, t_go):
     # the crisp letters settle in as the glitter lands, and fade as it leaves
     ka = ss(t_form + 1.6, t_form + 2.6, t) * (1 - ss(t_go, t_go + 1.0, t))
     if ka > 0.01:
+        TITLE_SIZE, SUB_SIZE = sizes()
         glow(P, 960, TITLE_Y, 300, "#ffd9a0", 0.22 * ka)
         P.text(SONG_TITLE, BOLD, TITLE_SIZE, (960, TITLE_Y), "#fff4e4", shadow=None, alpha=ka, anchor="mm")
         P.text(CARD_LINE, ITALIC, SUB_SIZE, (960, SUB_Y), "#ffe9c4", shadow=None, alpha=ka * 0.95, anchor="mm")
