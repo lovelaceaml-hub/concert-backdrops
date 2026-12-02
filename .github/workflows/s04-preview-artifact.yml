@@ -1,0 +1,41 @@
+name: Song 4 preview artifact (from Drive)
+
+# Anthony (2026-12-02): "Yes, upload the Song 4 preview as a GitHub artifact ... Im fully aware its public."
+# Fetches the finished Song 4 1080p60 preview from the private Drive folder and attaches it, unchanged, to this
+# run as the artifact "s04-preview". Started by a push to a working branch that changes
+# tools/style_tests/s04_preview_artifact.json: {"name": "<film file name in the Drive folder>"}.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s04_preview_artifact.json]
+
+permissions:
+  contents: read
+
+env:
+  FOLDER: "Videos/04 I'm Sorry, Please Forgive Me/Full song/Rich preview - The Bowing Willow"
+
+jobs:
+  artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: The film from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          NAME=$(python3 -c "import json; print(json.load(open('tools/style_tests/s04_preview_artifact.json'))['name'])")
+          mkdir -p preview
+          python tools/drive_sync.py get "$NAME" --path "$FOLDER" --to preview
+          ls -la preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-preview
+          path: preview/*.mp4
+          retention-days: 30
+          compression-level: 0
