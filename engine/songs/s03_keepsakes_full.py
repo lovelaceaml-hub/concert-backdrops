@@ -51,26 +51,32 @@ FADE = _base.FADE
 EXPOSURE = _base.EXPOSURE
 
 # ------------------------------------------------------------------------------------- the music's times
-# Section map (reference seconds). Measured; each snapped to the nearest downbeat of the Music sync job.
+# Section map (reference seconds), from the Music sync job (Drive Status/Sync/03 ...: sync.json beats, downbeats
+# and sections; words.json sung-word starts, kept on Drive) and the measured loudness of the pause and ending.
 SYNC = dict(
-    swell=15.5,            # the introduction swells
-    verse1=25.0,           # verse 1, quiet
-    rise1=72.0,            # verse 1 second half, rising
-    chorus1=96.0,          # chorus 1
-    engraved=115.0,        # "engraved deep in my heart"
-    everything=134.8,      # "Mother is my ev'rything"
-    settle1=160.0,         # chorus 1 calms
-    drop=173.5,            # the sudden drop: verse 2
-    comfort=186.0,         # "Mother comforted my heart"
-    hands=198.0,           # "Her warm hands"
+    swell=15.6,            # the introduction swells (downbeat)
+    verse1=24.2,           # verse 1 begins (first sung word)
+    apology=37.1,          # second line of verse 1: the Apology is whole here
+    gather=48.7,           # "Gathering my memories": more keepsakes come
+    rise1=71.6,            # verse 1 second half, rising
+    chorus1=96.8,          # chorus 1 (downbeat)
+    engraved=107.4,        # "engraved deep in my heart" (first time)
+    everything=120.5,      # "Oh Mother, ... my everything"
+    settle1=159.8,         # chorus 1 calms (downbeat)
+    drop=173.5,            # the sudden drop: verse 2 ("In the rising winds" 173.7)
+    comfort=187.6,         # "Mother comforted my heart"
+    hands=197.8,           # "I used to feel Her warm hands"
     prayer=222.0,          # "Putting Her hands together"
-    chorus2=241.3,         # chorus 2 arrives
-    repeat=272.7,          # the repeated passage
-    nine=285.0,            # the nine practices draw themselves
-    climax=316.0,          # building to the loudest moment (323)
-    pause=332.0,           # grand pause
+    together=224.9,        # "...together": the Encouragement is whole here
+    chorus2=240.5,         # chorus 2 arrives
+    heart2=252.6,          # the second "Mother's" of chorus 2
+    repeat=273.1,          # the repeated passage
+    nine=282.8,            # section change: the nine practices draw themselves
+    climax=314.6,          # building to the loudest moment (321 to 324)
+    emblem=320.9,          # the emblem is whole
+    pause=332.0,           # grand pause (near silence to 333.9)
     closing=333.9,         # "I love You Mother", soft
-    fade=351.0,            # the music has faded
+    fade=350.0,            # the music has faded; silence to 355.09, then the hold
 )
 T = SYNC
 
@@ -111,29 +117,31 @@ NINE = list(PW.LABELS)
 _rng = np.random.default_rng(2026)
 
 
-def _slot(rng):
-    """A screen place round the edges, clear of the middle where words and hero keepsakes are read."""
-    k = rng.random()
-    if k < 0.36:
-        return (0.05 + 0.17 * rng.random(), 0.14 + 0.78 * rng.random())
-    if k < 0.72:
-        return (0.78 + 0.17 * rng.random(), 0.14 + 0.78 * rng.random())
-    if k < 0.90:
-        return (0.26 + 0.48 * rng.random(), 0.80 + 0.14 * rng.random())
-    return (0.30 + 0.40 * rng.random(), 0.06 + 0.10 * rng.random())
+_ZONES = [((0.05, 0.20), (0.55, 0.90)), ((0.80, 0.95), (0.20, 0.55)), ((0.30, 0.70), (0.84, 0.95)),
+          ((0.05, 0.20), (0.18, 0.52)), ((0.80, 0.95), (0.58, 0.92)), ((0.22, 0.34), (0.70, 0.90)),
+          ((0.66, 0.78), (0.70, 0.90))]
+
+
+def _slot(rng, i):
+    """A screen place round the edges, clear of the middle where words and hero keepsakes are read: the zones
+    are taken in turn so that the keepsakes spread out instead of piling up."""
+    (x0, x1), (y0, y1) = _ZONES[(i * 3) % len(_ZONES)]
+    return (x0 + (x1 - x0) * rng.random(), y0 + (y1 - y0) * rng.random())
 
 
 def _density(t):
-    """Seconds between new keepsakes: fewer in the quiet parts, many in the choruses."""
+    """Seconds between new keepsakes: fewer in the quiet parts, more in the choruses."""
     if t < T["verse1"]:
+        return 4.0
+    if T["gather"] <= t < T["gather"] + 10.0:
         return 3.2
     if T["chorus1"] <= t < T["drop"] or T["chorus2"] <= t < T["pause"]:
-        return 2.3
+        return 3.4
     if T["drop"] <= t < T["prayer"]:
-        return 6.0
+        return 8.0
     if t >= T["closing"]:
-        return 5.0
-    return 3.6
+        return 6.0
+    return 5.0
 
 
 def _drift(a, b, depth, t0, t1):
@@ -144,10 +152,10 @@ def _drift(a, b, depth, t0, t1):
 CARDS = []
 _t, _i = 1.5, 0
 while _t < TOTAL - 6.0:
-    life = 28.0 + 12.0 * _rng.random()
-    a = _slot(_rng)
+    life = 24.0 + 10.0 * _rng.random()
+    a = _slot(_rng, _i)
     b = (a[0] + 0.06 * (_rng.random() - 0.5), a[1] + 0.03 + 0.05 * _rng.random())
-    depth = 9.0 + 25.0 * _rng.random() ** 0.8
+    depth = 12.0 + 22.0 * _rng.random() ** 0.8
     t_out = min(_t + life, TOTAL + 4.0)
     CARDS.append(card(NINE[_i % 9], _drift(a, b, depth, _t, _t + life), 0.105 * depth + 0.6, t_in=_t,
                       t_out=t_out, fade=3.0, roll=float(_rng.normal(0, 7)), spin=0.2 * (1 if _i % 2 else -1),
@@ -184,8 +192,8 @@ def _hero(symbol, t_start, t_arrive, start, t_leave=None, end=None, **kw):
 
 
 # Apology: a remembered face with a tear comes forward in the quiet verse and becomes the words
-AP_IN, AP_READ0, AP_READ1, AP_OUT = 36.5, 38.6, 48.2, 50.6
-HERO_AP, PATH_AP = _hero("Apology", 30.0, AP_IN + 0.4, (0.70, 0.64), dissolve=(AP_IN + 0.2, AP_READ0),
+AP_IN, AP_READ0, AP_READ1, AP_OUT = T["apology"] - 2.1, T["apology"], T["gather"] - 2.1, T["gather"]
+HERO_AP, PATH_AP = _hero("Apology", AP_IN - 6.5, AP_IN + 0.4, (0.70, 0.64), dissolve=(AP_IN + 0.2, AP_READ0),
                          roll=5.0, spin=-1.2)
 # Her warm hands: alone after the drop, hands round a heart (Consideration), lit up on "Her warm hands"
 HERO_HANDS, PATH_HANDS = _hero("Consideration", T["drop"] + 4.0, T["comfort"], (0.34, 0.62), t_leave=T["hands"] + 6.0,
@@ -193,16 +201,16 @@ HERO_HANDS, PATH_HANDS = _hero("Consideration", T["drop"] + 4.0, T["comfort"], (
                                glow=lambda t: 1.6 * float(_ss(T["hands"] - 1.0, T["hands"] + 0.8, t)
                                                           * (1 - _ss(T["hands"] + 6.0, T["hands"] + 10.0, t))))
 # Her prayer: praying hands come forward and become the words of Encouragement
-EN_IN, EN_READ0, EN_READ1, EN_OUT = T["prayer"] + 4.0, T["prayer"] + 6.2, T["prayer"] + 15.6, T["prayer"] + 18.4
-HERO_EN, PATH_EN = _hero("Encouragement", T["prayer"] - 3.0, EN_IN + 0.4, (0.66, 0.60),
+EN_IN, EN_READ0, EN_READ1, EN_OUT = T["prayer"], T["together"], T["together"] + 10.1, T["together"] + 13.1
+HERO_EN, PATH_EN = _hero("Encouragement", T["prayer"] - 6.5, EN_IN + 0.4, (0.66, 0.60),
                          dissolve=(EN_IN + 0.2, EN_READ0), roll=-6.0, spin=1.4)
 # the closing: Mother's hands round a heart, centred, breathing softly to the very end
-HERO_END, PATH_END = _hero("Consideration", T["closing"] + 2.0, T["closing"] + 10.0, (0.5, 0.72),
+HERO_END, PATH_END = _hero("Consideration", T["closing"] + 0.8, T["closing"] + 9.0, (0.5, 0.72),
                            glow=lambda t: 0.5 * float(_ss(T["closing"] + 8.0, T["closing"] + 12.0, t))
                            * (1.0 + 0.25 * np.sin(t * 0.9)), seed=7)
 
 WORDS = PW.Words([
-    dict(expr="Apology", pos=tuple(place(43.0, 0.5, 0.50, WORD_DEPTH)), em=PW.em_for(_LAYOUT, 43.0, WORD_DEPTH, 84.0),
+    dict(expr="Apology", pos=tuple(place(AP_READ0 + 4.0, 0.5, 0.50, WORD_DEPTH)), em=PW.em_for(_LAYOUT, AP_READ0 + 4.0, WORD_DEPTH, 84.0),
          t_in=AP_IN, t_read0=AP_READ0, t_read1=AP_READ1, t_out=AP_OUT, arrive="morph", source=HERO_AP,
          leave="wind", pill=True),
     dict(expr="Encouragement", pos=tuple(place(EN_READ0 + 4.0, 0.5, 0.50, WORD_DEPTH)),
@@ -214,8 +222,8 @@ WORDS = PW.Words([
 
 def _focus_default(t):
     """Between the words the lens rests on the hero keepsake of the moment (or the middle distance)."""
-    for path, a, b in ((PATH_AP, 28.0, AP_IN), (PATH_HANDS, T["drop"] + 2.0, T["hands"] + 12.0),
-                       (PATH_EN, T["prayer"] - 4.0, EN_IN), (PATH_END, T["closing"] + 1.0, TOTAL + 1.0)):
+    for path, a, b in ((PATH_AP, AP_IN - 7.0, AP_IN), (PATH_HANDS, T["drop"] + 2.0, T["hands"] + 12.0),
+                       (PATH_EN, T["prayer"] - 7.0, EN_IN), (PATH_END, T["closing"] + 1.0, TOTAL + 1.0)):
         if a <= t <= b:
             return path(t)
     return place(t, 0.5, 0.5, 15.0)
@@ -225,7 +233,7 @@ CAMERA = _rig(focus=lambda t: WORDS.focus_point(t, _focus_default), aperture=0.1
 
 # ------------------------------------------------------------------------------- hearts and symbols
 H1 = tuple(place(T["engraved"] + 6.0, 0.5, 0.52, 14.0))
-H2 = tuple(place(T["chorus2"] + 16.0, 0.5, 0.52, 14.0))
+H2 = tuple(place(T["heart2"] + 4.0, 0.5, 0.52, 14.0))
 _ring = [(0.5 + 0.30 * np.cos(a), 0.52 + 0.30 * np.sin(a)) for a in np.radians(np.linspace(90, 90 - 320, 9))]
 
 PIECES = [
@@ -243,7 +251,7 @@ PIECES = [
                                 colors="nine", t0=T["everything"] - 0.6, t1=T["drop"] - 0.5, fade=3.0)),
     # chorus 2: every memory back; the heart again, in the nine colours, rising away
     ("chorus2 heart", BR.HeartForm(H2, size=3.6, face="camera", camera=CAMERA, n=360, scatter=10.0,
-                                   t0=T["chorus2"] + 13.0, t1=T["chorus2"] + 16.0, hold=12.0, release=2.0, then="up",
+                                   t0=T["heart2"] - 3.0, t1=T["heart2"], hold=12.0, release=2.0, then="up",
                                    color="nine", point=0.085)),
     ("petal hearts", BR.Hearts("petal", n=44, center=tuple(place(290.0, 0.5, 0.5, 14.0)), box=(22.0, 10.0, 8.0),
                                drift=(0.5, -0.12, 0.1), colors=[ROSE, GOLD, "#EE62A6", "#F2B25E"],
@@ -254,16 +262,16 @@ PIECES = [
 # the nine practices draw themselves in light round the middle, one on each downbeat pair of the repeat
 PRACTICE_FX = []   # (not SYMBOLS: that name is the 2D engine's own song key)
 for _k, _name in enumerate(NINE):
-    _t0 = T["nine"] + 3.1 * _k
+    _t0 = T["nine"] + 3.0 * _k
     _x, _y = _ring[_k]
     PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.6,
                              camera=CAMERA, t0=_t0, dur=1.6, hold=2.4, out=1.4, intensity=0.55))
 # the climax: the campaign emblem builds out of light and is painted in its exact colours, held through the
 # grand pause, then rises away as the closing begins
-LOGO = BR.Logo(pos=tuple(place(T["climax"] + 8.0, 0.5, 0.52, 15.0)), size=4.4, face="camera", camera=CAMERA,
-               t_in=T["climax"], t_full=T["climax"] + 6.5, t_out=T["closing"] + 2.5, leave_dur=2.4,
+LOGO = BR.Logo(pos=tuple(place(T["emblem"] + 2.0, 0.5, 0.52, 15.0)), size=4.4, face="camera", camera=CAMERA,
+               t_in=T["climax"], t_full=T["emblem"], t_out=T["closing"] + 0.5, leave_dur=2.6,
                arrive="build", leave="rise", n=60000,
-               paint=lambda t: float(np.clip((t - (T["climax"] + 5.5)) / 1.2, 0, 1)))
+               paint=lambda t: float(np.clip((t - (T["emblem"] - 1.2)) / 1.2, 0, 1)))
 
 
 def _setup(scene):
