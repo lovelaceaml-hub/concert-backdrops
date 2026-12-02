@@ -504,8 +504,12 @@ def build(samples, res):
     sc.view_settings.look = "AgX - Medium High Contrast"
     sc.cycles.max_bounces = 4
     sc.cycles.volume_bounces = 0
+    sc.cycles.volume_step_rate = float(os.environ.get("S04_VOLUME_STEP", "1.0"))
+    sc.cycles.use_adaptive_sampling = True
+    sc.render.use_persistent_data = True                 # keep the scene between film frames (only changes re-sync)
     sc.render.image_settings.file_format = "PNG"
-    _glow(sc)
+    if os.environ.get("S04_GLOW", "1") != "0":
+        _glow(sc)
 
     # sky: night rain blue to cream and rose dawn
     world = bpy.data.worlds.new("sky")
@@ -769,10 +773,17 @@ def main():
         os.makedirs(a.out, exist_ok=True)
         jobs += [(f / a.fps, os.path.join(a.out, "f%06d.png" % f)) for f in range(a.frames[0], a.frames[1] + 1)
                  if not os.path.exists(os.path.join(a.out, "f%06d.png" % f))]
+    import time
+    for m in bpy.data.materials:                         # emissive surfaces glow but are not sampled as lights
+        if m.name != "dawnglow":                          # (the real point lights do that): far less noise and time
+            m.cycles.emission_sampling = "NONE"
     for t, path in jobs:
+        t0 = time.time()
         apply(R, t)
+        t1 = time.time()
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
+        print("frame t=%.3f apply %.1fs render %.1fs" % (t, t1 - t0, time.time() - t1), flush=True)
 
 
 if __name__ == "__main__":
