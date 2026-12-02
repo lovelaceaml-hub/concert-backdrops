@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Song 5 "The Fountain of Blessing": lays the shared 2D bookends over the rendered 3D frames and encodes a part.
+"""Song 5 "Blessings above the clouds": lays the shared 2D bookends over the rendered 3D frames and encodes a part.
 
 The concert's shared pieces stay identical across the nine songs, so they are drawn the same way as before
-(engine/songs/s05_pond_cards.py, the shared layout): the opening title card over the pre-dawn square, the corner
+(engine/songs/s05_pond_cards.py, the shared layout): the opening title card over the clouds before sunrise, the corner
 logo in the calm stretches (with a soft shade so its white letters read on the bright morning), and the ending:
-the square's light settles into the pastel end-card sky while the Earth forms, the nine expression lights circle
+the sky's light settles into the pastel end-card sky while the Earth forms, the nine expression lights circle
 it, it becomes the globe of the emblem, and the end card holds through the calm 15 seconds.
 
     python3 tools/s05_3d/overlay.py --frames 0 120 --src work/s05_film/frames --out work/s05_film/part00.mp4
@@ -30,7 +30,7 @@ T, R, ss = TL.T, TL.R, TL.ss
 
 
 def nine_start(i):
-    """Where each of the nine lights rises from: the fountain's glow at the bottom of the frame."""
+    """Where each of the nine lights rises from: the clouds at the bottom of the frame."""
     return 960 + (i - 4) * 70, 760 - 25 * abs(i - 4)
 
 
@@ -45,7 +45,7 @@ def compose(img, t):
     gk = ss(T["gather"], T["gather"] + 4.0, t) * (1 - ss(T["morph"], T["done"], t))
     if gk > 0:
         SQ.glow(img, 960 * k, CARDS2D.EMB_C[1] * k, 160 * k, "#FFF0C8", 0.4 * gk)
-    # ---- the title card over the square before dawn
+    # ---- the title card over the clouds before sunrise
     CARDS2D.draw_title_card(P, t, R, *T["title"])
     CARDS2D.orbit_lights(P, t, R, T, nine_start)
     CARDS2D.draw_world_to_emblem(P, t, R, T)

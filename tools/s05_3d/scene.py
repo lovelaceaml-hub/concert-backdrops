@@ -1,17 +1,17 @@
-"""Song 5, God Bless You!: the 3D scene in Blender (Anthony, 2026-12-02: real 3D, lit words in the scene).
+"""Song 5, God Bless You!: the 3D world in Blender (Anthony, 2026-12-02: real 3D, lit words in the scene;
+nine different worlds, Song 5's is "above the clouds at sunrise").
 
-"The Fountain of Blessing": an old cobbled town square at sunrise with a stone fountain at its heart. Before
-dawn the square is blue and still, its lamps lit; one warm word of blessing ("How are you?") rises in light above
-the fountain, and the water begins to glow. Each blessing flows out of the fountain like its water: light runs
-along the wet cobbles to every doorway, windows warm, carnations open in the window boxes and planters, and the
-sunrise pours between the rooftops through the morning mist. At the end the camera rises over the roofs and the
-light of the whole town gathers into the Earth, which becomes the globe the emblem's heart holds.
+"Blessings above the clouds": a sea of clouds at sunrise seen from the sky. Before dawn the clouds are violet and
+still; one word of blessing ("How are you?") lights in the air and the first glowing petals fall. As the blessings
+are given the sun rises behind the towering clouds and its rays sweep through them, petals of light fall like a
+soft rain of blessing, and carnations open on the cloud tops. At the end the petals rise and gather into the
+Earth, which becomes the globe the emblem's heart holds (the shared ending).
 
 Run (Blender in the background):
     blender -b --factory-startup -P tools/s05_3d/scene.py -- --shot 1 --out work/s05_3d --res 1920x1080 --samples 64
 
-Shots (the three design stills): 1 before dawn, the first word over the fountain; 2 sunrise through the mist,
-the square in bloom, the peak word; 3 above the rooftops, the town's light gathering into the Earth.
+Shots (the three design stills): 1 before sunrise, the first word; 2 the sun's rays through the clouds, the peak
+word; 3 high above the clouds, the petals gathering into the Earth.
 """
 import argparse
 import math
@@ -274,6 +274,9 @@ def materials():
     M["wood"] = mat("bark", "#5A4034", rough=0.85)
     M["soil"] = mat("soil", "#3E3028", rough=0.95)
     M["petal_glow"] = mat("petal glow", "#FFD0DC", rough=0.5, sss=0.3, emit="#FFB8CC", strength=4.0)
+    M["cloud"] = cloud_mat()
+    M["cloud_halo"] = cloud_halo_mat()
+    M["petal_coral"] = mat("petal coral", "#FFC2A8", rough=0.5, sss=0.3, emit="#FFB090", strength=4.0)
     M["awning"] = [stripes_mat(f"awning {c}", c, "#FFF4E6") for c in ("#D84A50", "#4E9A62", "#E0A040", "#4E86C8")]
 
 
@@ -409,304 +412,6 @@ def carnation_patch(name, center, radius, n, seed, height=0.0, size=0.11, shape=
                       np.full(m, center[2] + height - 0.2)], 1)
     rot = np.stack([r.uniform(-0.6, 0.6, m), r.uniform(-0.6, 0.6, m), r.uniform(0, 6.3, m)], 1)
     scatter(f"{name} leaves", _SRC["leafsrc"], P, rot, r.uniform(0.25, 0.45, m))
-
-
-# ------------------------------------------------------------------------------------------- the square
-def ground():
-    V = [(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)]
-    g = mesh_obj("cobbles", V, [(0, 1, 2, 3)], M["cobble"], smooth=False)
-    sub = g.modifiers.new("sub", "SUBSURF")
-    sub.subdivision_type = "SIMPLE"
-    sub.levels = sub.render_levels = 4
-    return g
-
-
-def fountain(glow=0.0):
-    """The stone fountain: a wide basin with a moulded rim, a pedestal and an upper bowl spilling water."""
-    lathe("basin", [(3.6, 0.0), (3.62, 0.08), (3.55, 0.12), (3.55, 0.55), (3.68, 0.6), (3.72, 0.72), (3.55, 0.78),
-                    (3.3, 0.78), (3.25, 0.7), (3.25, 0.2), (0.0, 0.2)], M["stone"], seg=96)
-    w = lathe("basin water", [(0.0, 0.62), (3.26, 0.62)], M["water"], seg=96)
-    w.data.materials[0] = M["water"]
-    lathe("pedestal", [(0.75, 0.2), (0.72, 0.35), (0.42, 0.5), (0.34, 0.9), (0.30, 1.4), (0.36, 1.6),
-                       (0.5, 1.7), (0.0, 1.72)], M["stone"], seg=48)
-    lathe("upper bowl", [(0.25, 1.65), (0.9, 1.75), (1.45, 1.95), (1.55, 2.08), (1.48, 2.12), (1.35, 2.02),
-                         (0.0, 2.0)], M["stone"], seg=64)
-    lathe("upper water", [(0.0, 2.05), (1.38, 2.05)], M["water"], seg=64)
-    lathe("finial", [(0.18, 2.0), (0.22, 2.3), (0.12, 2.6), (0.2, 2.75), (0.08, 2.95), (0.0, 3.0)], M["stone"],
-          seg=32)
-    # water spilling from the upper bowl's lip in thin streams (a gap between each), arcing down into the basin
-    V, F = [], []
-    seg = 28
-    for i in range(seg):
-        a0 = 2 * math.pi * i / seg
-        for side, da in enumerate((-0.045, 0.045)):
-            pass
-        base = len(V)
-        for k in range(10):
-            u = k / 9
-            r = 1.55 + 0.6 * u ** 0.8
-            z = 2.06 - 1.44 * u * u
-            wdt = 0.04 + 0.03 * u
-            for da in (-wdt, wdt):
-                a = a0 + da / r
-                V.append((r * math.cos(a), r * math.sin(a), z))
-        for k in range(9):
-            F.append((base + 2 * k, base + 2 * k + 1, base + 2 * k + 3, base + 2 * k + 2))
-    cur = mesh_obj("falling water", V, F, None)
-    sol = cur.modifiers.new("t", "SOLIDIFY")
-    sol.thickness = 0.012
-    cm = mat("falling water", "#CFE8EE", rough=0.12, trans=1.0, ior=1.33, emit="#FFE2B8", strength=0.0)
-    cur.data.materials.append(cm)
-    M["falling"] = cm
-    set_water_glow(glow)
-    # carnations floating on the basin water
-    carnation_patch("floating", (0, 0, 0.62), 2.9, 18, seed=5, size=0.16, group="floating")
-
-
-def set_water_glow(k):
-    M["water"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.6 * k
-    M["falling"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.25 * k
-
-
-def building(name, x0, x1, y, depth, h, facing, plaster, lit=0.0, shutter=0, awning=None, gable=False, floors=3,
-             seed=0):
-    """A town house on the square. facing: +1 faces -y (back row), 'L'/'R' rows face +x / -x."""
-    r = np.random.default_rng(seed)
-    w = x1 - x0
-    cx = (x0 + x1) / 2
-    # build facing -y around the origin, then place
-    root = bpy.data.objects.new(name, None)
-    link(root)
-    parts = []
-    parts.append(box(name + " body", (w, depth, h), (0, depth / 2, h / 2), M[plaster], bevel=0.04))
-    parts.append(box(name + " base", (w + 0.06, depth + 0.06, 0.9), (0, depth / 2, 0.45), M["stone_dark"], 0.03))
-    parts.append(box(name + " cornice", (w + 0.3, 0.45, 0.28), (0, 0.05, h + 0.02), M["stone"], 0.05))
-    # roof
-    rh = 2.6 if gable else 1.6
-    if gable:
-        V = [(-w / 2 - 0.3, -0.3, h), (w / 2 + 0.3, -0.3, h), (w / 2 + 0.3, depth + 0.3, h), (-w / 2 - 0.3, depth + 0.3, h),
-             (-w / 2 - 0.3, depth / 2, h + rh), (w / 2 + 0.3, depth / 2, h + rh)]
-        F = [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5)]
-    else:
-        V = [(-w / 2 - 0.3, -0.3, h), (w / 2 + 0.3, -0.3, h), (w / 2 + 0.3, depth + 0.3, h), (-w / 2 - 0.3, depth + 0.3, h),
-             (-w / 2 + 0.8, depth / 2 - 0.4, h + rh), (w / 2 - 0.8, depth / 2 - 0.4, h + rh),
-             (w / 2 - 0.8, depth / 2 + 0.4, h + rh), (-w / 2 + 0.8, depth / 2 + 0.4, h + rh)]
-        F = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]
-    parts.append(mesh_obj(name + " roof", V, F, M["roof"], smooth=False))
-    # chimney
-    parts.append(box(name + " chimney", (0.6, 0.6, 1.6), (w * 0.25 * (1 if seed % 2 else -1), depth * 0.6, h + rh * 0.6 + 0.4),
-                     M[plaster], 0.03))
-    # windows on the upper floors
-    n = max(2, int(w // 2.6))
-    fh = (h - 4.2) / floors
-    warm = ["#FFC27A", "#FFD39A", "#FFB86E"][seed % 3]
-    glass = mat(f"{name} glass", "#3A3036", rough=0.08, emit=warm, strength=3.5 * lit, coat=1.0)
-    M.setdefault("_glass", {})[name] = glass
-    for f in range(floors):
-        zc = 4.2 + fh * (f + 0.5)
-        for j in range(n):
-            xc = -w / 2 + w * (j + 0.5) / n
-            ww, wh = 1.0, min(1.8, fh * 0.62)
-            parts.append(box(f"{name} frame {f}{j}", (ww + 0.24, 0.16, wh + 0.24), (xc, -0.02, zc), M["frame"], 0.02))
-            parts.append(box(f"{name} glass {f}{j}", (ww, 0.06, wh), (xc, -0.1, zc), glass))
-            parts.append(box(f"{name} sill {f}{j}", (ww + 0.5, 0.4, 0.12), (xc, -0.2, zc - wh / 2 - 0.12), M["stone"], 0.02))
-            for s in (-1, 1):
-                sh = box(f"{name} shutter {f}{j}{s}", (0.5, 0.06, wh), (xc + s * (ww / 2 + 0.33), -0.12, zc),
-                         M["shutter"][shutter % 4])
-                parts.append(sh)
-            if f == 0 or r.random() < 0.35:          # window boxes of carnations
-                parts.append(box(f"{name} wbox {f}{j}", (ww + 0.3, 0.32, 0.3), (xc, -0.42, zc - wh / 2 - 0.02),
-                                 M["wood"], 0.02))
-                M.setdefault("_boxes", []).append((name, (xc, -0.42, zc - wh / 2 + 0.12)))
-    # the shop front
-    parts.append(box(name + " shop", (w - 1.4, 0.1, 2.6), (0, -0.04, 1.9), glass))
-    parts.append(box(name + " shopframe", (w - 1.1, 0.14, 0.25), (0, -0.06, 3.3), M["frame"]))
-    dx = w / 2 - 1.4 if seed % 2 else -w / 2 + 1.4
-    parts.append(box(name + " door", (1.2, 0.12, 2.5), (dx, -0.07, 1.25), M["door"], 0.02))
-    if awning is not None:
-        V = [(-w / 2 + 0.5, -0.1, 3.5), (w / 2 - 0.5, -0.1, 3.5), (w / 2 - 0.5, -1.7, 2.85), (-w / 2 + 0.5, -1.7, 2.85)]
-        aw = mesh_obj(name + " awning", V, [(0, 1, 2, 3)], M["awning"][awning], smooth=False)
-        me = aw.data
-        uv = me.uv_layers.new()
-        for li, lp in enumerate(me.loops):
-            vx = me.vertices[lp.vertex_index].co.x
-            uv.data[li].uv = ((vx + w / 2) / 1.0, 0)
-        sol = aw.modifiers.new("t", "SOLIDIFY")
-        sol.thickness = 0.03
-        parts.append(aw)
-    for p in parts:
-        p.parent = root
-    # place the house: back row faces -y at y; left/right rows face toward the square
-    if facing == "B":
-        root.location = (cx, y, 0)
-    elif facing == "L":
-        root.location = (y, cx, 0)
-        root.rotation_euler = (0, 0, math.radians(90))
-    elif facing == "R":
-        root.location = (y, cx, 0)
-        root.rotation_euler = (0, 0, math.radians(-90))
-    M.setdefault("_houses", []).append(root)
-    return root
-
-
-def window_glass(lit, seed):
-    key = f"glass lit {round(lit, 2)} {seed % 3}"
-    if key not in M:
-        warm = ["#FFC27A", "#FFD39A", "#FFB86E"][seed % 3]
-        M[key] = mat(key, "#3A3036", rough=0.08, emit=warm, strength=3.5 * lit, coat=1.0)
-    return M[key]
-
-
-def lamp(name, loc, on=1.0):
-    x, y = loc
-    parts = [box(name + " post", (0.14, 0.14, 3.6), (x, y, 1.8), M["iron"], 0.03),
-             box(name + " foot", (0.4, 0.4, 0.3), (x, y, 0.15), M["iron"], 0.04)]
-    lathe(name + " cap", [(0.32, 3.95), (0.05, 4.25), (0.0, 4.3)], M["iron"], seg=24, loc=(x, y, 0))
-    lm = mat(name + " glass", "#FFF2D8", rough=0.2, emit="#FFC88A", strength=12.0 * on)
-    box(name + " lantern", (0.42, 0.42, 0.55), (x, y, 3.75), lm, 0.02)
-    L = bpy.data.lights.new(name, "POINT")
-    L.energy = 260 * on
-    L.color = hexrgb("#FFC07A")[:3]
-    L.shadow_soft_size = 0.25
-    lo = bpy.data.objects.new(name + " light", L)
-    lo.location = (x, y, 3.7)
-    link(lo)
-    M.setdefault("_lamps", []).append((name, (x, y), lm, L))
-    return parts
-
-
-def blossom_tree(name, loc, scale=1.0, seed=0, bloom=1.0):
-    x, y = loc
-    r = np.random.default_rng(seed)
-    lathe(name + " planter", [(1.1, 0.0), (1.2, 0.7), (1.25, 0.8), (1.1, 0.8)], M["stone"], seg=32, loc=(x, y, 0))
-    lathe(name + " soil", [(0.0, 0.72), (1.12, 0.72)], M["soil"], seg=32, loc=(x, y, 0))
-    lathe(name + " trunk", [(0.16 * scale, 0.7), (0.12 * scale, 2.6 * scale), (0.06 * scale, 3.6 * scale)],
-          M["wood"], seg=12, loc=(x, y, 0))
-    # crown: clusters of blossom, a little leaf green between
-    if "bloomsrc" not in _SRC:
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0)
-        s = bpy.context.active_object
-        s.name = "bloom src"
-        s.data.shade_smooth()
-        d = s.modifiers.new("d", "DISPLACE")
-        d.texture = bpy.data.textures.new("bloom", "CLOUDS")
-        d.texture.noise_scale = 0.35
-        d.strength = 0.35
-        s.data.materials.append(M["blossom"])
-        _SRC["bloomsrc"] = s
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
-        s2 = bpy.context.active_object
-        s2.name = "leafball src"
-        s2.data.materials.append(M["leaf"])
-        _SRC["leafball"] = s2
-    n = 220
-    P = np.array([x, y, 3.4 * scale]) + r.normal(0, 1, (n, 3)) * np.array([1.3, 1.3, 0.75]) * scale
-    nb = int(n * bloom)
-    scatter(name + " blossoms", _SRC["bloomsrc"], P[:nb], r.uniform(0, 6.3, (nb, 3)), r.uniform(0.18, 0.32, nb) * scale,
-            group=f"{name} blossoms")
-    if n - nb > 0:
-        scatter(name + " leaves", _SRC["leafball"], P[nb:], r.uniform(0, 6.3, (n - nb, 3)),
-                r.uniform(0.16, 0.28, n - nb) * scale)
-
-
-def town_beyond(seed=21):
-    """The rest of the town around the square (instanced houses), fields beyond and soft far hills."""
-    big = mesh_obj("fields", [(-3000, -3000, -0.03), (3000, -3000, -0.03), (3000, 3000, -0.03), (-3000, 3000, -0.03)],
-                   [(0, 1, 2, 3)], textured("fields", "#7FA866", "#B8C884", scale=0.02, rough=(0.8, 0.95), bump=0.0),
-                   smooth=False)
-    r = np.random.default_rng(seed)
-    srcs = []
-    for i in range(4):
-        w, d, h = 7 + 2 * i, 8.0, 9 + 2 * (i % 3)
-        body = box(f"house src {i}", (w, d, h), (0, 0, h / 2), M[f"plaster{i}"])
-        V = [(-w / 2 - 0.3, -d / 2 - 0.3, h), (w / 2 + 0.3, -d / 2 - 0.3, h), (w / 2 + 0.3, d / 2 + 0.3, h),
-             (-w / 2 - 0.3, d / 2 + 0.3, h), (-w / 2 - 0.3, 0, h + 2.6), (w / 2 + 0.3, 0, h + 2.6)]
-        roof = mesh_obj(f"house roof {i}", V, [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5)], M["roof"], smooth=False)
-        bpy.ops.object.select_all(action="DESELECT")
-        body.select_set(True)
-        roof.select_set(True)
-        bpy.context.view_layer.objects.active = body
-        bpy.ops.object.join()
-        srcs.append(body)
-    pts = [[] for _ in srcs]
-    for k in range(1400):
-        a = r.uniform(0, 2 * math.pi)
-        d = 34 + 380 * r.random() ** 1.6
-        x, y = d * math.cos(a), d * math.sin(a)
-        if abs(x) < 32 and abs(y) < 28:
-            continue
-        pts[k % 4].append((x, y, 0.0))
-    for i, P in enumerate(pts):
-        n = len(P)
-        scatter(f"town {i}", srcs[i], P, np.stack([np.zeros(n), np.zeros(n), r.choice([0, 1.5708], n) +
-                                                   r.normal(0, 0.15, n)], 1), r.uniform(0.85, 1.15, n))
-    for i in range(9):
-        a = 2 * math.pi * i / 9 + 0.3
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=900, location=(2600 * math.cos(a), 2600 * math.sin(a), -620))
-        hll = bpy.context.active_object
-        hll.scale = (1.0, 1.0, 0.75)
-        hll.data.materials.append(mat(f"hill {i}", "#8FAE86", rough=0.95))
-
-
-def square(lit, lamps_on=1.0, bloom=1.0):
-    """The whole square: houses on three sides with a gap to the east where the sunrise comes in, lamps,
-    blossom trees, carnation planters and the fountain."""
-    ground()
-    town_beyond()
-    B = [  # (x0, x1, height, plaster, shutter, awning, gable)
-        (-21, -14, 13.0, 0, 0, 0, True), (-14, -7.5, 11.5, 1, 1, None, False), (-7.5, 0.5, 14.5, 2, 2, 1, False),
-        (0.5, 7.0, 12.0, 3, 3, None, True), (7.0, 12.5, 13.5, 4, 0, 2, False),
-    ]
-    for i, (a, b, h, pl, sh, aw, gb) in enumerate(B):
-        building(f"back{i}", a, b, 16.0, 9.0, h, "B", f"plaster{pl}", lit=lit[i % len(lit)], shutter=sh, awning=aw,
-                 gable=gb, floors=3 if h > 12.5 else 2, seed=i)
-    L = [(-14, -6, 12.5, 5, 1, 3, True), (-6, 2, 11.0, 1, 2, None, False), (2, 10, 13.0, 2, 3, 0, True),
-         (10, 16, 12.0, 4, 0, None, False)]
-    for i, (a, b, h, pl, sh, aw, gb) in enumerate(L):
-        building(f"left{i}", a, b, -21.0, 9.0, h, "L", f"plaster{pl}", lit=lit[(i + 2) % len(lit)], shutter=sh,
-                 awning=aw, gable=gb, floors=3 if h > 12.5 else 2, seed=10 + i)
-    R = [(-14, -6, 12.0, 3, 2, 2, False), (4, 16, 13.5, 0, 1, 1, True)]      # a street opening between -6 and 4
-    for i, (a, b, h, pl, sh, aw, gb) in enumerate(R):
-        building(f"right{i}", a, b, 21.0, 9.0, h, "R", f"plaster{pl}", lit=lit[(i + 4) % len(lit)], shutter=sh,
-                 awning=aw, gable=gb, floors=3 if h > 12.5 else 2, seed=20 + i)
-    # houses further down the east street (the sun comes up behind them)
-    for i, (yy, h) in enumerate([(-8, 10), (6, 12)]):
-        building(f"far{i}", yy - 4, yy + 4, 34.0, 8.0, h, "R", f"plaster{(i + 2) % 6}", lit=0.0, gable=bool(i),
-                 seed=30 + i)
-    # window boxes of carnations on every house
-    bpy.context.view_layer.update()
-    pts = {}
-    for hname, (bx, by, bz) in M.get("_boxes", []):
-        root = bpy.data.objects[hname]
-        p = root.matrix_world @ Vector((bx, by, bz))
-        rot = root.rotation_euler.z
-        pts.setdefault(round(rot, 3), []).append((p, rot))
-    rng = np.random.default_rng(9)
-    kinds = ["carnation", "carnation_pink", "carnation_white"]
-    for rot, lst in pts.items():
-        for ki, kind in enumerate(kinds):
-            P, Rt, S = [], [], []
-            for p, rz in lst:
-                for q in range(2):
-                    off = Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.08, 0.08), rng.uniform(0, 0.08)))
-                    off.rotate(Euler((0, 0, rz)))
-                    P.append(tuple(p + off))
-                    Rt.append((rng.uniform(-0.4, 0.4) - 0.3, rng.uniform(-0.3, 0.3), rng.uniform(0, 6.3)))
-                    S.append(rng.uniform(0.09, 0.13) * bloom)
-            if P:
-                scatter(f"window carnations {rot} {kind}", carnation_src(kind), P, Rt, S, group="windows")
-    # lamps around the square
-    for i, (x, y) in enumerate([(-9, -6), (9, -6), (-9, 8), (9, 8), (-15, 1), (15, 1)]):
-        lamp(f"lamp{i}", (x, y), lamps_on)
-    # blossom trees in stone planters
-    for i, (x, y) in enumerate([(-15, 11), (14, 11), (-15, -10), (15, -11)]):
-        blossom_tree(f"tree{i}", (x, y), scale=1.25, seed=i, bloom=bloom)
-    # round carnation planters
-    for i, (x, y) in enumerate([(-6.5, 10), (6.5, 10), (-11, -1), (11, -1)]):
-        lathe(f"planter{i}", [(1.3, 0.0), (1.45, 0.55), (1.5, 0.65), (1.3, 0.65)], M["stone"], seg=40, loc=(x, y, 0))
-        lathe(f"planter soil{i}", [(0.0, 0.58), (1.32, 0.58)], M["soil"], seg=40, loc=(x, y, 0))
-        carnation_patch(f"planter{i}", (x, y, 0.62), 1.15, int(48 * bloom) + 3, seed=40 + i, height=0.32, size=0.13,
-                        group=f"planter{i}")
 
 
 def petals_air(center, size_box, n, seed=3, glow=False):
@@ -902,66 +607,522 @@ def nine_lights(center, radius):
         link(lo)
 
 
-# ------------------------------------------------------------------------------------------- the shots
+# ------------------------------------------------------------------------------------------- the clouds
+def cloud_mat(name="cloud", warm="#FFF6EE", shade="#B8B4D2"):
+    """Cloud surface, built for speed (no volumes): soft white diffuse with light passing through thin edges,
+    cool lavender in the hollows, and a warm silver lining where the edges face away (its colour and strength
+    follow the sunrise: M["cloud_rim"]). Fine billows come from a soft bump."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    out = nt.nodes["Material Output"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.06
+    nz.inputs["Detail"].default_value = 10.0
+    nz.inputs["Roughness"].default_value = 0.6
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = hexrgb(shade)
+    ramp.color_ramp.elements[1].position = 0.65
+    ramp.color_ramp.elements[1].color = hexrgb(warm)
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    bm = nt.nodes.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = 0.3
+    bm.inputs["Distance"].default_value = 3.0
+    nt.links.new(nz.outputs["Fac"], bm.inputs["Height"])
+    dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    dif.inputs["Roughness"].default_value = 1.0
+    nt.links.new(ramp.outputs["Color"], dif.inputs["Color"])
+    nt.links.new(bm.outputs["Normal"], dif.inputs["Normal"])
+    tr = nt.nodes.new("ShaderNodeBsdfTranslucent")
+    tr.inputs["Color"].default_value = hexrgb("#FFE8D6")
+    nt.links.new(bm.outputs["Normal"], tr.inputs["Normal"])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.inputs["Fac"].default_value = 0.35
+    nt.links.new(dif.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(tr.outputs["BSDF"], mix.inputs[2])
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.25
+    nt.links.new(bm.outputs["Normal"], lw.inputs["Normal"])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 2.5
+    nt.links.new(lw.outputs["Fresnel"], pw.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = hexrgb("#FFC9A0")
+    em.inputs["Strength"].default_value = 1.0
+    M["cloud_rim"] = em
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 0.8
+    nt.links.new(pw.outputs[0], mul.inputs[0])
+    add = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(mul.outputs[0], add.inputs["Fac"])
+    nt.links.new(mix.outputs["Shader"], add.inputs[1])
+    nt.links.new(em.outputs["Emission"], add.inputs[2])
+    nt.links.new(add.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+
+def displace(o, kind, scale, strength, mid=0.5, seed=0, coords="GLOBAL"):
+    tex = bpy.data.textures.new(f"{o.name} {kind} {scale}", kind)
+    if kind == "CLOUDS":
+        tex.noise_scale = scale
+        tex.noise_depth = 4
+        tex.noise_basis = "ORIGINAL_PERLIN"
+    elif kind == "VORONOI":
+        tex.noise_scale = scale
+        tex.distance_metric = "DISTANCE"
+        tex.weight_1 = -1.0                         # inverted cells: round, puffy domes
+        tex.noise_intensity = 1.0
+    d = o.modifiers.new(f"disp {kind} {scale}", "DISPLACE")
+    d.texture = tex
+    d.strength = strength
+    d.mid_level = mid
+    d.texture_coords = coords
+    d.direction = "Z" if o.get("sea") else "NORMAL"
+    return d
+
+
+def cloud_sea(size=4000.0, n=420, z=0.0, seed=1):
+    """The sea of clouds below the camera: billows on billows, a few broad troughs where the light falls in."""
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=n, y_subdivisions=n, size=size, location=(0, 0, z))
+    o = bpy.context.active_object
+    o.name = "cloud sea"
+    o["sea"] = 1
+    o.data.shade_smooth()
+    displace(o, "CLOUDS", 260.0, 90.0)
+    displace(o, "VORONOI", 55.0, 38.0, mid=0.0)
+    displace(o, "CLOUDS", 22.0, 9.0)
+    sub = o.modifiers.new("smooth", "SUBSURF")
+    sub.levels = sub.render_levels = 1
+    o.data.materials.append(M["cloud"])
+    return o
+
+
+def cloud_tower(name, loc, r, h, seed):
+    """A tall cumulus bank rising out of the sea (its gaps break the low sun into rays)."""
+    rng = np.random.default_rng(seed)
+    parts = []
+    k = 0
+    for j in range(40):
+        # puffs spread wide at the base, fewer and smaller towards an uneven, leaning top
+        u = rng.random() ** 1.6
+        rr = r * (1.0 - 0.6 * u)
+        a = rng.uniform(0, 2 * math.pi)
+        d = r * rng.uniform(0.1, 1.1) * (1.0 - 0.5 * u)
+        c = (loc[0] + d * math.cos(a) + 0.25 * h * u, loc[1] + d * math.sin(a) * 0.7, loc[2] + h * u)
+        if True:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=rr * rng.uniform(0.22, 0.45), location=c)
+            q = bpy.context.active_object
+            q.name = f"{name} {k}"
+            q.scale = (rng.uniform(1.0, 1.5), 1.0, rng.uniform(0.65, 0.9))
+            q.data.shade_smooth()
+            displace(q, "VORONOI", rr * 0.3, rr * 0.12, mid=0.0, coords="GLOBAL")
+            displace(q, "CLOUDS", rr * 0.12, rr * 0.05)
+            q.data.materials.append(M["cloud"])
+            parts.append(q)
+
+            k += 1
+    return parts
+
+
+def cloud_halo_mat(density=0.006):
+    m = bpy.data.materials.new("cloud halo")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    vs = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vs.inputs["Color"].default_value = hexrgb("#FFF6EE")
+    vs.inputs["Anisotropy"].default_value = 0.6
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.03
+    nz.inputs["Detail"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 0.42
+    mr.inputs["From Max"].default_value = 0.7
+    mr.inputs["To Min"].default_value = 0.0
+    mr.inputs["To Max"].default_value = density
+    nt.links.new(nz.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], vs.inputs["Density"])
+    nt.links.new(vs.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+    return m
+
+
+def sea_fog(z0=-70.0, z1=70.0, density=0.004):
+    """A soft layer of cloud over the sea's surface, so its tops dissolve into mist instead of ending hard."""
+    o = box("sea fog", (4200, 4200, z1 - z0), (0, 0, (z0 + z1) / 2), None)
+    m = bpy.data.materials.new("sea fog")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    vs = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vs.inputs["Color"].default_value = hexrgb("#FFF4EC")
+    vs.inputs["Anisotropy"].default_value = 0.5
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.012
+    nz.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    fall = nt.nodes.new("ShaderNodeMapRange")           # thick low down, thinning upward
+    fall.inputs["From Min"].default_value = 0.0
+    fall.inputs["From Max"].default_value = 1.0
+    fall.inputs["To Min"].default_value = density
+    fall.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep.outputs["Z"], fall.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(fall.outputs["Result"], mul.inputs[0])
+    nt.links.new(nz.outputs["Fac"], mul.inputs[1])
+    nt.links.new(mul.outputs[0], vs.inputs["Density"])
+    nt.links.new(vs.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+    o.data.materials.append(m)
+    M["sea_fog"] = vs
+    return o
+
+
+def ray_mat():
+    m = bpy.data.materials.new("sun ray")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+    across = nt.nodes.new("ShaderNodeMath")          # soft across the shaft (a bell over U)
+    across.operation = "SINE"
+    mulpi = nt.nodes.new("ShaderNodeMath")
+    mulpi.operation = "MULTIPLY"
+    mulpi.inputs[1].default_value = math.pi
+    nt.links.new(sep.outputs["X"], mulpi.inputs[0])
+    nt.links.new(mulpi.outputs[0], across.inputs[0])
+    sq = nt.nodes.new("ShaderNodeMath")
+    sq.operation = "POWER"
+    sq.inputs[1].default_value = 3.0
+    nt.links.new(across.outputs[0], sq.inputs[0])
+    along = nt.nodes.new("ShaderNodeMapRange")       # fades out along its length
+    along.inputs["From Min"].default_value = 0.0
+    along.inputs["From Max"].default_value = 1.0
+    along.inputs["To Min"].default_value = 1.0
+    along.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep.outputs["Y"], along.inputs["Value"])
+    a2 = nt.nodes.new("ShaderNodeMath")
+    a2.operation = "MULTIPLY"
+    nt.links.new(sq.outputs[0], a2.inputs[0])
+    nt.links.new(along.outputs["Result"], a2.inputs[1])
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation = "MULTIPLY"
+    k.inputs[1].default_value = 1.0
+    M["ray_k"] = k
+    nt.links.new(a2.outputs[0], k.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = hexrgb("#FFE2B8")
+    em.inputs["Strength"].default_value = 1.6
+    M["ray_em"] = em
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(tr.outputs["BSDF"], add.inputs[0])
+    sc = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(k.outputs[0], sc.inputs["Fac"])
+    blk = nt.nodes.new("ShaderNodeEmission")
+    blk.inputs["Strength"].default_value = 0.0
+    nt.links.new(blk.outputs["Emission"], sc.inputs[1])
+    nt.links.new(em.outputs["Emission"], sc.inputs[2])
+    nt.links.new(sc.outputs["Shader"], add.inputs[1])
+    nt.links.new(add.outputs["Shader"], nt.nodes["Material Output"].inputs["Surface"])
+    m.blend_method = "BLEND" if hasattr(m, "blend_method") else None
+    return m
+
+
+def sun_rays(sun_el, sun_az, n=14, length=2600.0, seed=3):
+    """Soft shafts of sunlight fanning out from behind the cloud towers toward the viewer (an empty at the sun's
+    place holds them; the film turns it to sweep the rays through the clouds)."""
+    rng = np.random.default_rng(seed)
+    hub = bpy.data.objects.new("ray hub", None)
+    link(hub)
+    el, az = math.radians(max(sun_el, -1.0)), math.radians(sun_az)
+    d = 1900.0
+    hub.location = (d * math.cos(el) * math.sin(az), d * math.cos(el) * math.cos(az), 60 + d * math.sin(el))
+    m = ray_mat()
+    for i in range(n):
+        w = rng.uniform(40, 140)
+        V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w * 3.0, -length, 0), (-w * 3.0, -length, 0)]
+        o = mesh_obj(f"ray {i}", V, [(0, 1, 2, 3)], m, smooth=False)
+        uv = o.data.uv_layers.new()
+        for li, lp in enumerate(o.data.loops):
+            uv.data[li].uv = [(0, 0), (1, 0), (1, 1), (0, 1)][lp.vertex_index]
+        o.parent = hub
+        o.rotation_euler = (math.radians(rng.uniform(-14, 4)), math.radians(rng.uniform(-80, 80)),
+                            math.radians(rng.uniform(-40, 40)))
+        o.visible_shadow = False
+        o.visible_diffuse = False
+        o.visible_glossy = False
+        o.visible_transmission = False
+    hub.rotation_euler = (0, 0, az + math.pi)
+    M["ray_hub"] = hub
+    return hub
+
+
+def haze(density=0.00012, height=320.0, color="#FFF0E4", aniso=0.75):
+    """Thin air over the cloud sea: it catches the sun's rays where the towers break them."""
+    o = box("haze", (5000, 5000, height), (0, 0, height / 2 + 10), None)
+    m = bpy.data.materials.new("haze")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    vs = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vs.inputs["Density"].default_value = density
+    vs.inputs["Color"].default_value = hexrgb(color)
+    vs.inputs["Anisotropy"].default_value = aniso
+    nt.links.new(vs.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+    o.data.materials.append(m)
+    M["haze_vol"] = vs
+    return o
+
+
+def falling_petals(name, center, box_size, n, seed, size=(0.5, 1.0), glow=True):
+    """Blessings falling as glowing carnation petals (instances; the film moves the cloud of them down)."""
+    r = np.random.default_rng(seed)
+    P = np.asarray(center) + r.uniform(-1, 1, (n, 3)) * np.asarray(box_size)
+    if "petal_src" not in _SRC:
+        pv, pf = petal_mesh(n_u=6, n_v=5, length=1.0, width=0.7, ruffle=0.08, seed=98)
+        _SRC["petal_src"] = mesh_obj("petal src", pv, pf, M["petal_glow"])
+        pv, pf = petal_mesh(n_u=6, n_v=5, length=1.0, width=0.7, ruffle=0.08, seed=97)
+        _SRC["petal_src2"] = mesh_obj("petal src coral", pv, pf, M["petal_coral"])
+    src = _SRC["petal_src"] if seed % 2 == 0 else _SRC["petal_src2"]
+    return scatter(name, src, P, r.uniform(0, 6.28, (n, 3)), r.uniform(size[0], size[1], n), group=name)
+
+
+def carnation_field(name, center, radius, n, seed, z_of, size=2.2):
+    """Carnations resting on the cloud tops (they open as the blessings land)."""
+    r = np.random.default_rng(seed)
+    kinds = ["carnation", "carnation_pink", "carnation_white"]
+    for kind in kinds:
+        m = n // 3
+        a = r.uniform(0, 2 * math.pi, m)
+        d = radius * np.sqrt(r.uniform(0, 1, m))
+        x, y = center[0] + d * np.cos(a), center[1] + d * np.sin(a)
+        P = np.stack([x, y, [z_of(xx, yy) for xx, yy in zip(x, y)]], 1)
+        rot = np.stack([r.uniform(-0.4, 0.4, m), r.uniform(-0.4, 0.4, m), r.uniform(0, 6.3, m)], 1)
+        scatter(f"{name} {kind}", carnation_src(kind), P, rot, r.uniform(0.7, 1.2, m) * size, group=name)
+
+
+def sea_height(sea):
+    """A function giving the evaluated cloud-top height at (x, y) (for laying things on the clouds)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = sea.evaluated_get(dg)
+    me = ev.to_mesh()
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3) + np.asarray(sea.location)
+    ev.to_mesh_clear()
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(co))
+    for i, c in enumerate(co[:, :2]):
+        kd.insert((c[0], c[1], 0.0), i)
+    kd.balance()
+
+    def z_of(x, y):
+        _, i, _ = kd.find((x, y, 0.0))
+        return float(co[i, 2]) + 1.0
+    return z_of
+
+
+SPRITES = os.environ.get("S05_SPRITES", os.path.join(ROOT, "work", "s05_sprites"))
+FOG = {"color": None}
+
+
+def sprite_mat(i):
+    """A cloud card's material: the real volumetric cloud rendered by sprites.py, in its dawn and morning light
+    (mixed by the film's "day" value), dimmed or brightened with the sunrise, fading into the sky with distance."""
+    m = bpy.data.materials.new(f"cloud card {i}")
+    m.use_nodes = True
+    nt = nodes_clear(m)
+    out = nt.nodes["Material Output"]
+    imgs = []
+    for kind in ("dawn", "morning"):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(os.path.join(SPRITES, f"cloud-{kind}-{i}.png"), check_existing=True)
+        t.interpolation = "Cubic"
+        t.extension = "CLIP"
+        imgs.append(t)
+    day = nt.nodes.new("ShaderNodeValue")
+    day.name = "day"
+    day.outputs[0].default_value = 0.0
+    mc = nt.nodes.new("ShaderNodeMix")
+    mc.data_type = "RGBA"
+    nt.links.new(day.outputs[0], mc.inputs["Factor"])
+    nt.links.new(imgs[0].outputs["Color"], mc.inputs[6])
+    nt.links.new(imgs[1].outputs["Color"], mc.inputs[7])
+    ma = nt.nodes.new("ShaderNodeMix")
+    ma.data_type = "FLOAT"
+    nt.links.new(day.outputs[0], ma.inputs["Factor"])
+    nt.links.new(imgs[0].outputs["Alpha"], ma.inputs[2])
+    nt.links.new(imgs[1].outputs["Alpha"], ma.inputs[3])
+    # distance haze: far clouds melt into the sky's colour at the horizon
+    cam = nt.nodes.new("ShaderNodeCameraData")
+    fr = nt.nodes.new("ShaderNodeMapRange")
+    fr.inputs["From Min"].default_value = 500.0
+    fr.inputs["From Max"].default_value = 5200.0
+    fr.inputs["To Min"].default_value = 0.0
+    fr.inputs["To Max"].default_value = 0.85
+    nt.links.new(cam.outputs["View Distance"], fr.inputs["Value"])
+    fog = nt.nodes.new("ShaderNodeRGB")
+    fog.name = "fog"
+    fog.outputs[0].default_value = hexrgb("#E8C8C8")
+    mf = nt.nodes.new("ShaderNodeMix")
+    mf.data_type = "RGBA"
+    nt.links.new(fr.outputs["Result"], mf.inputs["Factor"])
+    nt.links.new(mc.outputs[2], mf.inputs[6])
+    nt.links.new(fog.outputs[0], mf.inputs[7])
+    bright = nt.nodes.new("ShaderNodeValue")
+    bright.name = "bright"
+    bright.outputs[0].default_value = 1.0
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(mf.outputs[2], em.inputs["Color"])
+    nt.links.new(bright.outputs[0], em.inputs["Strength"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(ma.outputs[0], mix.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(em.outputs["Emission"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    M.setdefault("_cards", []).append((day, bright, fog))
+    return m
+
+
+def card(name, material, w, loc):
+    h = w * 0.75
+    V = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]
+    o = mesh_obj(name, V, [(0, 1, 2, 3)], material, smooth=False)
+    uv = o.data.uv_layers.new()
+    for li, lp in enumerate(o.data.loops):
+        uv.data[li].uv = [(0, 0), (1, 0), (1, 1), (0, 1)][lp.vertex_index]
+    o.location = loc
+    o.visible_shadow = False
+    M.setdefault("_card_objs", []).append(o)
+    return o
+
+
+def face_cards(cam_pos):
+    """Every cloud card turns to face the camera (upright), so the rendered volumes are always seen whole."""
+    cp = Vector(cam_pos)
+    for o in M.get("_card_objs", []):
+        d = cp - o.location
+        d.z *= 0.35                                   # mostly upright, leaning a little toward a high camera
+        o.rotation_euler = d.to_track_quat("-Y", "Z").to_euler()
+
+
+def cloud_sky(seed=5, n_sea=420, path_x=(-300, 300), path_y=(-900, 1400), path_z=110.0):
+    """The sea of clouds as hundreds of rendered volumetric clouds, with great towers far off where the sun
+    rises, and a deep cloud floor beneath (no gaps through to nothing)."""
+    rng = np.random.default_rng(seed)
+    mats = [sprite_mat(i) for i in range(8)]
+    k = 0
+    while k < n_sea:
+        x, y = rng.uniform(-3200, 3200), rng.uniform(-1500, 5200)
+        w = rng.uniform(180, 520) * (1 + y / 6000)
+        z = rng.uniform(-40, 25)
+        near_path = path_x[0] - 150 < x < path_x[1] + 150 and path_y[0] - 200 < y < path_y[1] + 200
+        if near_path and z + w * 0.375 > path_z - 45:
+            z = path_z - 45 - w * 0.375                  # keep the camera's flight path clear
+        card(f"cloud {k}", mats[k % 8], w, (x, y, z))
+        k += 1
+    for j in range(16):                                    # the great towers on the horizon
+        x = rng.uniform(-3600, 3600)
+        y = rng.uniform(3600, 6200)
+        w = rng.uniform(900, 1700)
+        card(f"tower {j}", mats[(j * 3) % 8], w, (x, y, -60 + w * 0.32))
+    floor = mesh_obj("cloud floor", [(-9000, -4000, -70), (9000, -4000, -70), (9000, 9000, -70), (-9000, 9000, -70)],
+                     [(0, 1, 2, 3)], None, smooth=False)
+    fm = mat("cloud floor", "#D8C8D8", rough=1.0, emit="#E8D2D8", strength=0.4)
+    floor.data.materials.append(fm)
+    M["floor"] = fm
+
+
+def set_sky_light(day, bright, fog_hex):
+    for d, b, f in M.get("_cards", []):
+        d.outputs[0].default_value = day
+        b.outputs[0].default_value = bright
+        f.outputs[0].default_value = hexrgb(fog_hex)
+    if "floor" in M:
+        bs = M["floor"].node_tree.nodes["Principled BSDF"]
+        bs.inputs["Emission Color"].default_value = hexrgb(fog_hex)
+        bs.inputs["Emission Strength"].default_value = 0.35 * bright
+
+
+def cloud_world(sun_el, sun_az=10.0, sky_strength=0.6, warm=0.4, sun_energy=4.0, day=0.0, bright=1.0,
+                fog="#E8C8C8"):
+    """The whole world: sky and sun, the sea of rendered clouds with towers on the horizon, the sun's rays."""
+    sun, sky = world_sky(sun_el=sun_el, sun_az=sun_az, strength=sky_strength, warm=warm, sun_energy=sun_energy)
+    cloud_sky()
+    set_sky_light(day, bright, fog)
+    rays = sun_rays(sun_el, sun_az)
+    return sun, sky, rays
+
+
+def _petal_mats_for_time(dawn):
+    for k in ("petal_glow", "petal_coral"):
+        M[k].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 3.0 + 3.0 * dawn
+
+
 def shot1():
-    """Before dawn (about 0:17): the square blue and still, lamps lit, one window warm; the first word of blessing,
-    GREETING "How are you?", glows in the mist above the fountain, and the water has begun to glow."""
-    world_sky(sun_el=-2.5, sun_az=80, strength=0.35, warm=0.25, sun_energy=0.0)
-    square(lit=[0.0, 0.0, 1.0, 0.0, 0.25, 0.0], lamps_on=1.0, bloom=0.35)
-    fountain(glow=0.45)
-    mist(density=0.018, color="#E8E0F4", height=8.0, aniso=0.3)
-    cam = (-2.6, -13.5, 1.5)
-    tgt = (0.3, 2.0, 4.4)
-    c = camera(cam, tgt, lens=24, focus=13.0, fstop=2.8)
-    w = word(EXPR["Greeting"][0], EXPR["Greeting"][1], (0.0, -0.6, 4.3), 1.6, cam, strength=2.2)
-    label("Greeting", EXPR["Greeting"][1], (0.0, -0.6, 5.7), 0.4, cam, strength=3.0)
-    petals_air((0, 0, 4.5), (5, 4, 2.5), 60, seed=4, glow=True)
+    """The first blessing (about 0:17): the sea of clouds before sunrise, violet and rose, the horizon on fire
+    behind the towers; GREETING "How are you?" glows in coral light over the clouds, the first petals fall."""
+    cloud_world(sun_el=-0.5, sun_az=8, sky_strength=0.9, warm=0.25, sun_energy=0.0, day=0.0, bright=0.75,
+                fog="#C9A6B8")
+    _petal_mats_for_time(1.0)
+    cam = (0, -700, 110)
+    camera(cam, (60, 400, 120), lens=32, focus=420.0, fstop=5.6)
+    face_cards(cam)
+    word(EXPR["Greeting"][0], EXPR["Greeting"][1], (0, -300, 150), 40.0, cam, strength=3.0)
+    label("Greeting", EXPR["Greeting"][1], (0, -300, 182), 10.0, cam, strength=3.0)
+    falling_petals("petals near", (0, -420, 140), (200, 120, 70), 320, seed=2, size=(0.9, 1.8))
 
 
 def shot2():
-    """The biggest moment (about 1:47): the sun pours between the rooftops through the morning mist, rays across
-    the wet cobbles; every window warm, the planters and window boxes full of carnations, petals in the air;
-    COMPLIMENT stands lit above the fountain, kind words in other languages around the square."""
-    world_sky(sun_el=5.0, sun_az=100, strength=0.45, warm=0.5, sun_energy=12.0)
-    square(lit=[0.6, 0.5, 0.7, 0.4, 0.6, 0.5], lamps_on=0.0, bloom=1.0)
-    fountain(glow=0.25)
-    mist(density=0.0045, color="#FFE8D2", height=12.0, aniso=0.7)
-    cam = (-11.0, -13.5, 2.6)
-    tgt = (7.0, 2.0, 5.4)
-    camera(cam, tgt, lens=26, focus=15.0, fstop=4.0)
-    word(EXPR["Compliment"][0], EXPR["Compliment"][1], (-0.5, -2.8, 5.6), 1.35, cam, strength=1.2,
+    """The biggest moment (about 1:47): the sun is up behind the towers and its rays sweep through the clouds;
+    petals of light fall like a soft rain of blessing; COMPLIMENT stands lit in the sky."""
+    cloud_world(sun_el=6.0, sun_az=12, sky_strength=0.55, warm=0.45, sun_energy=5.0, day=0.75, bright=1.05,
+                fog="#F2DCCC")
+    _petal_mats_for_time(0.5)
+    cam = (40, -760, 120)
+    camera(cam, (-10, 400, 150), lens=30, focus=420.0, fstop=5.6)
+    face_cards(cam)
+    word(EXPR["Compliment"][0], EXPR["Compliment"][1], (20, -380, 170), 30.0, cam, strength=0.9,
          glow=GLOW["Compliment"])
-    label("Compliment", EXPR["Compliment"][1], (-0.5, -2.8, 7.55), 0.38, cam, strength=1.2)
-    word("¿Cómo estás?", "#EA5A5E", (-10.5, 7.0, 6.5), 0.65, cam, strength=5.0, light=False)
+    label("Compliment", EXPR["Compliment"][1], (20, -380, 213), 8.5, cam, strength=1.2)
+    word("\u00bfC\u00f3mo est\u00e1s?", "#EA5A5E", (-260, -200, 180), 15.0, cam, strength=2.5, light=False)
     if CJK:
-        word("잘 지냈어요?", "#EE8FA8", (10.0, 9.0, 7.4), 0.6, cam, font=CJK, strength=5.0,
+        word("\uc798 \uc9c0\ub0c8\uc5b4\uc694?", "#EE8FA8", (280, -150, 200), 14.0, cam, font=CJK, strength=2.5,
              light=False)
-        word("お元気ですか?", "#F2B25E", (-13.5, -3.0, 8.4), 0.55, cam, font=CJK, strength=5.0,
-             light=False)
-    word("Cheer up!", "#9E6AF6", (12.5, -2.0, 6.0), 0.62, cam, strength=5.0, light=False)
-    petals_air((0, 0, 5), (16, 14, 4), 600, seed=6)
+    word("Cheer up!", "#9E6AF6", (250, -420, 140), 12.0, cam, strength=2.5, light=False)
+    falling_petals("petals near", (40, -500, 160), (260, 160, 90), 600, seed=2, size=(0.9, 1.8))
+    falling_petals("petals far", (0, -100, 220), (700, 400, 160), 1100, seed=3, size=(1.6, 3.2))
 
 
 def shot3():
-    """Just before the ending (about 2:28): above the rooftops in the full morning, the town below; the light of
-    the square rises in petals and gathers into the Earth, the nine expression lights circling it."""
-    world_sky(sun_el=14.0, sun_az=100, strength=0.8, warm=0.45, sun_energy=6.0)
-    square(lit=[0.4] * 6, lamps_on=0.0, bloom=1.0)
-    fountain(glow=0.8)
-    mist(density=0.004, color="#FFF2E6", height=14.0, aniso=0.6)
-    c = (0, 4, 30)
-    earth(c, 6.0)
-    nine_lights(c, 11.0)
+    """Just before the ending (about 2:28): high above the sea of clouds in full morning; the petals rise and
+    gather into the Earth, the nine expression lights circling it."""
+    cloud_world(sun_el=14.0, sun_az=12, sky_strength=0.6, warm=0.4, sun_energy=5.0, day=1.0, bright=1.1,
+                fog="#F4E4D8")
+    _petal_mats_for_time(0.6)
+    c = (0, 0, 520)
+    earth(c, 70.0)
+    nine_lights(c, 130.0)
     r = np.random.default_rng(12)
-    n = 900
+    n = 1400
     u = r.uniform(0, 1, n)
-    start = np.stack([r.uniform(-14, 14, n), r.uniform(-12, 14, n), r.uniform(1, 6, n)], 1)
-    P = start + (np.asarray(c) - start) * (u ** 0.7)[:, None] + r.normal(0, 0.6, (n, 3)) * (1 - u)[:, None]
-    pv, pf = petal_mesh(n_u=6, n_v=5, seed=98)
-    src = mesh_obj("rising petal", pv, pf, M["petal_glow"])
-    scatter("rising petals", src, P, r.uniform(0, 6.28, (n, 3)), r.uniform(0.14, 0.26, n))
-    cam = (0, -46, 22)
-    camera(cam, (0, 2, 25.5), lens=32, focus=50.0, fstop=8.0)
+    start = np.stack([r.uniform(-500, 500, n), r.uniform(-500, 300, n), r.uniform(100, 180, n)], 1)
+    P = start + (np.asarray(c) - start) * (u ** 0.7)[:, None] + r.normal(0, 12, (n, 3)) * (1 - u)[:, None]
+    if "petal_src" not in _SRC:
+        falling_petals("seed", (0, 0, -999), (1, 1, 1), 1, seed=0)
+    scatter("rising petals", _SRC["petal_src"], P, r.uniform(0, 6.28, (n, 3)), r.uniform(1.6, 3.2, n))
+    cam = (0, -820, 300)
+    camera(cam, (0, 0, 470), lens=30, focus=830.0, fstop=8.0)
+    face_cards(cam)
 
 
 def main():
@@ -985,12 +1146,13 @@ def main():
     sc.cycles.volume_step_rate = 4.0
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
+    sc.cycles.transparent_max_bounces = 64
     w, h = (int(v) for v in a.res.split("x"))
     sc.render.resolution_x, sc.render.resolution_y = w, h
     sc.view_settings.view_transform = "AgX"
     looks = [i.identifier for i in sc.view_settings.bl_rna.properties["look"].enum_items]
     sc.view_settings.look = next((l for l in looks if "Medium High Contrast" in l), "None")
-    sc.view_settings.exposure = {1: 0.0, 2: -0.35, 3: -0.45}[a.shot]
+    sc.view_settings.exposure = {1: 0.3, 2: -0.2, 3: -0.3}[a.shot]
     os.makedirs(a.out, exist_ok=True)
     sc.render.filepath = os.path.join(os.path.abspath(a.out), f"still-{a.shot}.png")
     sc.render.image_settings.file_format = "PNG"

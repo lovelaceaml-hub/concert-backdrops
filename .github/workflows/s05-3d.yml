@@ -1,6 +1,8 @@
 name: Song 5 3D (Blender, cloud CPU)
 
-# Song 5 "The Fountain of Blessing" in real 3D (tools/s05_3d/, Blender in the background on cloud CPU).
+# Song 5 "Blessings above the clouds" in real 3D (tools/s05_3d/, Blender in the background on cloud CPU).
+# First the clouds themselves are rendered once as real volumes (tools/s05_3d/sprites.py; cached while that file
+# is unchanged), then the stills or the film fill the sky with them.
 # tools/s05_3d/request.json says what to render:
 #   mode     "stills": the three design stills at 1920x1080 (kept as the s05-3d-stills artifact)
 #            "film":   the whole song plus its 15 s hold at 1920x1080, 60 fps, in parallel parts; the parts pass
@@ -48,7 +50,7 @@ jobs:
           s = int(d["samples"]); assert 1 <= s <= 1024
           parts = int(d.get("parts", 1)); assert 1 <= parts <= 120
           dest = d.get("dest", "Videos/05 God Bless You!/Full song")
-          name = d.get("name", "05 God Bless You! - Fountain of Blessing 3D - 1080p60 preview")
+          name = d.get("name", "05 God Bless You! - Blessings above the clouds 3D - 1080p60 preview")
           assert re.fullmatch(r"[A-Za-z0-9 _.,!'()/-]+", dest) and ".." not in dest, "bad dest"
           assert re.fullmatch(r"[A-Za-z0-9 _.,!'()-]+", name), "bad name"
           with open(os.environ["GITHUB_OUTPUT"], "a") as o:
@@ -72,8 +74,44 @@ jobs:
       - name: Blender download (once, before the parallel machines; official site, then checksum-verified mirrors)
         run: bash tools/s05_3d/get_blender.sh
 
-  stills:
+  sprites:
     needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Keep the rendered clouds while sprites.py is unchanged
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: work/s05_sprites
+          key: s05-sprites-${{ hashFiles('tools/s05_3d/sprites.py', 'infra/toolchain.lock.json') }}
+      - name: Keep the pinned Blender download between runs
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Render the clouds (real volumes, dawn and morning light)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash tools/s05_3d/get_blender.sh
+          B=$(python scripts/install-blender.py --check)
+          "$B" -b --factory-startup -P tools/s05_3d/sprites.py -- --out work/s05_sprites --n 8 --res 768 --samples 48 \
+            2>&1 | grep -E "SPRITE|Error|Traceback"
+          test "$(ls work/s05_sprites/*.png | wc -l)" = 16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s05-sprites
+          path: work/s05_sprites/
+          retention-days: 7
+
+  stills:
+    needs: [plan, sprites]
     if: needs.plan.outputs.mode == 'stills'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -100,6 +138,10 @@ jobs:
           key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Blender (pinned official build, checksum verified)
         run: bash tools/s05_3d/get_blender.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: s05-sprites
+          path: work/s05_sprites
       - name: Render still ${{ matrix.shot }}
         run: |
           B=$(python scripts/install-blender.py --check)
@@ -130,7 +172,7 @@ jobs:
           retention-days: 30
 
   render:
-    needs: plan
+    needs: [plan, sprites]
     if: needs.plan.outputs.mode == 'film'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
@@ -161,6 +203,10 @@ jobs:
           key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Blender (pinned official build, checksum verified)
         run: bash tools/s05_3d/get_blender.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: s05-sprites
+          path: work/s05_sprites
       - name: Render part ${{ matrix.part }} (Blender frames, then the shared 2D bookends)
         run: |
           read A B < <(python3 -c "
@@ -233,7 +279,7 @@ jobs:
               f.write("name,start_seconds,start_timecode_60fps\n")
               for t, n in TL.SECTIONS: f.write(f"{n},{t:.4f},{tc(t)}\n")
           with open("out/cues/cues.py", "w") as f:
-              f.write('"""Song 5 "The Fountain of Blessing" (3D): scene cues for engine/live.py."""\n')
+              f.write('"""Song 5 "Blessings above the clouds" (3D): scene cues for engine/live.py."""\n')
               f.write(f"TOTAL = {TL.TOTAL}\nCUES = [\n")
               for t, n in TL.SECTIONS: f.write(f"    ({n!r}, {round(t, 4)!r}, {round(TL.TOTAL, 4) if n == 'Calm hold' else None!r}),\n")
               f.write("]\n")

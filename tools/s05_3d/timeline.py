@@ -1,4 +1,4 @@
-"""Song 5 "The Fountain of Blessing": the film's timeline, shared by the Blender film (tools/s05_3d/film.py) and the
+"""Song 5 "Blessings above the clouds": the film's timeline, shared by the Blender film (tools/s05_3d/film.py) and the
 2D bookend pass (tools/s05_3d/overlay.py). Numpy only (it runs inside Blender's Python too).
 
 Times come from the concert recording's music sync (engine/songs/s05_full_times.py, numbers only; no lyrics) and
@@ -89,7 +89,7 @@ T["title"] = (0.8, 6.9)
 T["sun_up"] = T["face1"]
 CORNER = [(76.0, 83.5), (124.0, 131.0)]
 
-# the expressions as lit words above the fountain (exact campaign wording and colours)
+# the expressions as lit words in the sky over the clouds (exact campaign wording and colours)
 EXPR = {"Greeting": ("“How are you?”", "#EA5A5E", "#EA5A5E"),
         "Encouragement": ("“I’ll pray (or root) for you.\nEverything will go well.”", "#9E6AF6", "#9E6AF6"),
         "Consideration": ("“Can I give you a hand\nwith anything?”", "#EE62A6", "#EE62A6"),
@@ -106,42 +106,41 @@ for c in CARDS:
     c["t_in"] = next_beat(c["t_in"])          # each word arrives on a beat
     assert c["t_out"] - (c["t_in"] + 1.0) >= 4.0, c
 
-# kind words in other languages that appear over the square (campaign phrases; no song words)
-SMALL = [  # (time, text, colour, angle round the fountain in degrees, height, needs CJK)
-    (T["inter"] + 0.6, "\u00bfC\u00f3mo est\u00e1s?", "#EA5A5E", 200, 6.2, False),
-    (T["inter"] + 1.8, "\uc798 \uc9c0\ub0c8\uc5b4\uc694?", "#EA5A5E", 320, 7.0, True),
-    (T["inter"] + 3.0, "Cheer up!", "#9E6AF6", 60, 6.0, False),
-    (T["inter"] + 4.2, "\u304a\u5143\u6c17\u3067\u3059\u304b?", "#F2B25E", 150, 7.4, True),
-    (T["inter"] + 5.4, "\u00c7a va ?", "#EA5A5E", 260, 6.6, False),
-    (T["v2"] + 0.4, "Bless you", "#EE62A6", 230, 6.4, False),
-    (T["b3"] + 0.4, "Dios te bendiga", "#EE62A6", 330, 7.0, False),
-    (T["b4"] + 0.4, "\ucd95\ubcf5\ud574\uc694", "#EE62A6", 40, 6.6, True),
-    (T["meet2"] + 0.6, "Gracias", "#F2B25E", 300, 6.8, False),
-    (T["meet2"] + 2.4, "\uace0\ub9c8\uc6cc\uc694", "#F2B25E", 220, 7.2, True),
-    (T["bloom"] + 1.0, "Merci", "#F2B25E", 20, 6.6, False),
-    (T["bloom"] + 3.0, "Obrigado", "#F2B25E", 160, 7.0, False),
+# kind words in other languages that light up in the sky (campaign phrases; no song words)
+SMALL = [  # (time, text, colour, side offset (m, + right), height offset (m), needs CJK)
+    (T["inter"] + 0.6, "\u00bfC\u00f3mo est\u00e1s?", "#EA5A5E", -170, 40, False),
+    (T["inter"] + 1.8, "\uc798 \uc9c0\ub0c8\uc5b4\uc694?", "#EA5A5E", 180, 70, True),
+    (T["inter"] + 3.0, "Cheer up!", "#9E6AF6", -120, -10, False),
+    (T["inter"] + 4.2, "\u304a\u5143\u6c17\u3067\u3059\u304b?", "#F2B25E", 150, 10, True),
+    (T["inter"] + 5.4, "\u00c7a va ?", "#EA5A5E", -40, 90, False),
+    (T["v2"] + 0.4, "Bless you", "#EE62A6", -160, 50, False),
+    (T["b3"] + 0.4, "Dios te bendiga", "#EE62A6", 170, 60, False),
+    (T["b4"] + 0.4, "\ucd95\ubcf5\ud574\uc694", "#EE62A6", -150, 30, True),
+    (T["meet2"] + 0.6, "Gracias", "#F2B25E", 160, 40, False),
+    (T["meet2"] + 2.4, "\uace0\ub9c8\uc6cc\uc694", "#F2B25E", -170, 60, True),
+    (T["bloom"] + 1.0, "Merci", "#F2B25E", 160, 50, False),
+    (T["bloom"] + 3.0, "Obrigado", "#F2B25E", -150, 40, False),
 ]
-SMALL_RADIUS = 6.5
 SMALL_DUR = 6.0
 
-# when the morning reaches each house (its windows warm, its lamp hands its light to the sun), on downbeats
-HOUSES = ["back2", "back1", "back3", "left1", "back0", "back4", "left2", "right0", "left0", "right1", "left3"]
-SWEEP = {}
-_k = [T["v1"], T["b2"], T["face1"], T["face1"] + 2.5, T["face1"] + 5.0, T["c1"], T["meet1"], T["fill1"],
-      T["fruit1"], T["inter"] + 2.0, T["inter"] + 6.0]
-for h, tk in zip(HOUSES, _k):
-    SWEEP[h] = next_beat(tk, down=True)
-GARDEN = {"floating": next_beat(T["v1"] + 1.0, True), "planter0": next_beat(T["face1"] + 1.0, True),
-          "planter1": next_beat(T["c1"] + 2.0, True), "planter2": next_beat(T["fill1"], True),
-          "planter3": next_beat(T["fruit1"], True), "windows": T["fill1"] - 2.0}
-TREES = {f"tree{i} blossoms": T["fill1"] - 1.0 + 2.5 * i for i in range(4)}
 
-SECTIONS = [(0.0, "Title card"), (10.0, "The square before dawn"), (T["v1"] - 0.3, "Greeting at the fountain"),
-            (T["e1"] - 0.3, "Encouragement"), (T["face1"] - 0.3, "Sunrise between the rooftops"),
-            (T["c1"] - 0.3, "Consideration"), (T["fill1"] - 2.0, "Blossoms open"),
+def petal_rain(t):
+    """Blessings falling as glowing petals: how strong the fall is (more as the blessings are given)."""
+    v = 0.25 * ss(T["v1"], T["v1"] + 3, t) + 0.25 * ss(T["face1"], T["face1"] + 4, t) \
+        + 0.3 * ss(T["fill1"] - 2, T["fill1"] + 6, t) + 0.2 * ss(T["bloom"], T["climax"], t)
+    return v * (1 - ss(T["gather"], T["gather"] + 4, t))
+
+
+# glowing carnations drifting among the clouds open in turn (on downbeats)
+BLOOMS = [next_beat(x, True) for x in (T["face1"] + 1.0, T["c1"] + 2.0, T["fill1"], T["fruit1"], T["v2"],
+                                       T["comp"] + 1.0, T["bloom"])]
+
+SECTIONS = [(0.0, "Title card"), (10.0, "Clouds before sunrise"), (T["v1"] - 0.3, "Greeting over the clouds"),
+            (T["e1"] - 0.3, "Encouragement"), (T["face1"] - 0.3, "Sunrise: rays through the clouds"),
+            (T["c1"] - 0.3, "Consideration"), (T["fill1"] - 2.0, "Petals of blessing fall"),
             (T["inter"], "Kind words in many languages"), (T["v2"] - 0.3, "Passing it on"),
             (T["e2"] - 0.3, "Encouragement again"), (T["comp"] - 0.3, "Compliment"),
-            (T["c2"] - 0.3, "Consideration again"), (T["bloom"] - 0.3, "The square in bloom"),
+            (T["c2"] - 0.3, "Consideration again"), (T["bloom"] - 0.3, "Carnations bloom in the sky"),
             (T["gather"] - 0.3, "Gathering into the world"), (MUSIC, "Calm hold")]
 
 
@@ -153,27 +152,39 @@ def sunrise(t):
     return stepped(t, keys, down=True, tau=0.4)
 
 
-# camera: (time, position, look-at, lens mm, f-stop); eased between keys, never still, landing on the music
+# camera: (time, position, look-at, lens mm, f-stop); a slow glide over the sea of clouds toward the sunrise,
+# eased between keys, never still, landing on the music; up into the sky for the ending
 CAM = [
-    (0.0, (-2.0, -34.0, 3.0), (0.0, 4.0, 6.0), 30, 8.0),
-    (10.0, (-2.4, -21.0, 2.0), (0.2, 2.0, 4.8), 28, 4.0),
-    (T["v1"], (-2.6, -13.5, 1.5), (0.3, 2.0, 4.4), 24, 2.8),
-    (T["e1"], (-1.6, -10.8, 1.3), (0.0, 1.0, 4.2), 26, 2.8),
-    (T["face1"], (-6.0, -13.0, 2.0), (5.0, 2.0, 5.0), 26, 3.5),
-    (T["c1"], (-11.0, -13.5, 2.6), (7.0, 2.0, 5.4), 26, 4.0),
-    (T["fill1"], (-14.0, -4.0, 3.4), (4.0, 3.0, 4.4), 26, 4.0),
-    (T["inter"], (-11.0, 9.0, 6.5), (1.0, -1.0, 3.6), 24, 5.6),
-    (T["inter"] + 6.0, (2.0, 12.0, 9.0), (0.0, -2.0, 3.4), 24, 5.6),
-    (T["v2"], (7.0, -14.0, 3.0), (-2.0, 3.0, 4.6), 26, 4.0),
-    (T["e2"], (3.0, -10.6, 1.6), (0.0, 1.0, 4.3), 26, 2.8),
-    (T["comp"], (-4.0, -12.0, 2.2), (0.0, 1.0, 4.9), 26, 3.5),
-    (T["c2"], (10.0, -9.0, 2.6), (-3.0, 4.0, 4.6), 26, 4.0),
-    (T["bloom"], (-8.0, -16.0, 4.0), (2.0, 4.0, 5.2), 26, 5.6),
-    (T["climax"], (-5.0, -18.0, 7.0), (0.0, 6.0, 9.0), 26, 8.0),
-    (T["gather"], (0.0, -40.0, 20.0), (0.0, 2.0, 24.0), 30, 8.0),
-    (MUSIC, (0.0, -46.0, 32.0), (0.0, 0.0, 48.0), 30, 8.0),
-    (TOTAL, (0.0, -48.0, 36.0), (0.0, 0.0, 56.0), 30, 8.0),
+    (0.0, (0.0, -1300.0, 150.0), (0.0, 600.0, 170.0), 30, 8.0),
+    (10.0, (-20.0, -1150.0, 125.0), (30.0, 600.0, 140.0), 30, 6.0),
+    (T["v1"], (-30.0, -1080.0, 112.0), (40.0, 600.0, 132.0), 32, 5.6),
+    (T["e1"], (-10.0, -980.0, 104.0), (20.0, 600.0, 126.0), 34, 5.6),
+    (T["face1"], (30.0, -860.0, 118.0), (-20.0, 600.0, 150.0), 30, 5.6),
+    (T["c1"], (90.0, -760.0, 126.0), (-40.0, 600.0, 150.0), 30, 5.6),
+    (T["fill1"], (60.0, -600.0, 96.0), (0.0, 600.0, 120.0), 28, 5.6),
+    (T["inter"], (-60.0, -470.0, 150.0), (40.0, 600.0, 120.0), 26, 6.3),
+    (T["inter"] + 6.0, (-120.0, -380.0, 190.0), (60.0, 600.0, 150.0), 26, 6.3),
+    (T["v2"], (-80.0, -260.0, 128.0), (40.0, 700.0, 150.0), 30, 5.6),
+    (T["e2"], (-20.0, -140.0, 110.0), (10.0, 700.0, 132.0), 34, 5.6),
+    (T["comp"], (20.0, -40.0, 120.0), (0.0, 700.0, 150.0), 32, 5.6),
+    (T["c2"], (90.0, 60.0, 124.0), (-30.0, 700.0, 150.0), 30, 5.6),
+    (T["bloom"], (40.0, 200.0, 140.0), (0.0, 800.0, 170.0), 28, 6.3),
+    (T["climax"], (0.0, 300.0, 210.0), (0.0, 900.0, 260.0), 28, 8.0),
+    (T["gather"], (0.0, 380.0, 330.0), (0.0, 1000.0, 470.0), 30, 8.0),
+    (MUSIC, (0.0, 420.0, 420.0), (0.0, 900.0, 700.0), 30, 8.0),
+    (TOTAL, (0.0, 440.0, 460.0), (0.0, 900.0, 800.0), 30, 8.0),
 ]
+
+
+def forward_point(t, ahead, side=0.0, up=0.0):
+    """A point in the sky ahead of the camera at time t (where a word is placed so it is seen)."""
+    p, l, _, _ = camera(t)
+    d = [b - a for a, b in zip(p, l)]
+    n = math.sqrt(sum(x * x for x in d)) or 1.0
+    d = [x / n for x in d]
+    rn = math.hypot(d[0], d[1]) or 1.0
+    right = [d[1] / rn, -d[0] / rn, 0.0]
+    return [p[i] + d[i] * ahead + right[i] * side + (up if i == 2 else 0.0) for i in range(3)]
 
 
 def camera(t):
@@ -187,7 +198,7 @@ def camera(t):
     else:
         p, l, lens, fs = list(CAM[-1][1]), list(CAM[-1][2]), CAM[-1][3], CAM[-1][4]
     # never still: a slow breathing drift
-    p[0] += 0.25 * math.sin(2 * math.pi * t / 23.0)
-    p[2] += 0.10 * math.sin(2 * math.pi * t / 17.0 + 0.4)
-    l[0] += 0.15 * math.sin(2 * math.pi * t / 29.0 + 1.0)
+    p[0] += 6.0 * math.sin(2 * math.pi * t / 23.0)
+    p[2] += 3.0 * math.sin(2 * math.pi * t / 17.0 + 0.4)
+    l[0] += 8.0 * math.sin(2 * math.pi * t / 29.0 + 1.0)
     return p, l, lens, fs

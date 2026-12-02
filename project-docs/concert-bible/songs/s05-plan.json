@@ -6,7 +6,7 @@
   "bpm": 96.77,
   "key": "not measured by the music sync"
  },
- "idea": "In an old cobbled town square before sunrise (real 3D), the first warm word of blessing glows above the stone fountain, and each blessing flows out like its water: light runs across the wet cobbles, windows warm house by house, carnations open, the sunrise pours between the rooftops through the mist, and at the end the whole town's light gathers into the Earth held by the emblem's heart.",
+ "idea": "High above a sea of clouds before sunrise (real 3D), the first word of blessing lights the sky; with every blessing the dawn grows, the sun's rays break through and sweep across the clouds, and blessings fall like a soft rain of glowing carnation petals, until the petals rise and gather into the Earth held by the emblem's heart.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "Instrumental opening.",
    "music": "Soft strings and piano set the key; a few gentle hits.",
-   "picture": "The shared title card over the 3D square before dawn: blue light, lamps lit, morning mist.",
+   "picture": "The shared title card over the violet sea of clouds before sunrise.",
    "expression": "",
-   "camera": "Slow glide into the square."
+   "camera": "Slow glide over the clouds."
   },
   {
    "id": "before_dawn",
@@ -28,9 +28,9 @@
    "level": 0,
    "summary": "Still instrumental; the song is about to begin.",
    "music": "The opening settles onto the first downbeat of the story.",
-   "picture": "The square before sunrise: lamps on, violet mist, the stone fountain dark; the first window in the corner house comes on.",
+   "picture": "The sea of clouds, the horizon beginning to glow behind the great cloud towers.",
    "expression": "",
-   "camera": "Glide closer to the fountain."
+   "camera": "Glide lower toward the cloud tops."
   },
   {
    "id": "v1_bless",
@@ -40,9 +40,9 @@
    "level": 1,
    "summary": "The singer blesses a brother.",
    "music": "The choir enters gently over strings.",
-   "picture": "The fountain's water starts to glow; \"How are you?\" rises in coral light above it on a beat; a ring of warm light runs out across the wet cobbles; the next house warms.",
+   "picture": "\"How are you?\" lights up in coral in the sky ahead; the first glowing petals begin to fall.",
    "expression": "Greeting",
-   "camera": "Low push in toward the fountain."
+   "camera": "Low glide toward the word."
   },
   {
    "id": "v1_pray",
@@ -52,7 +52,7 @@
    "level": 1,
    "summary": "Praying for him earnestly.",
    "music": "Quiet and held, building toward the first swell.",
-   "picture": "The violet Encouragement words glow above the fountain and tint the mist; the square holds still.",
+   "picture": "The violet Encouragement words in the sky; the first faint rays break through the towers.",
    "expression": "Encouragement",
    "camera": "Very slow push in."
   },
@@ -64,9 +64,9 @@
    "level": 2,
    "summary": "Seeing his bright face as the Father's love.",
    "music": "The first big swell; the sun's moment.",
-   "picture": "The sun clears the rooftops through the mist; house by house the windows warm and the lamps go out on the downbeats; planter carnations open.",
+   "picture": "The sun breaks the horizon; its rays sweep through the clouds; glowing carnations open among the cloud tops.",
    "expression": "",
-   "camera": "Turn toward the sunlit street."
+   "camera": "Drift sideways with the rays."
   },
   {
    "id": "v1_help",
@@ -76,9 +76,9 @@
    "level": 2,
    "summary": "Asking how to help him.",
    "music": "Fuller choir and strings.",
-   "picture": "The rose Consideration words glow above the fountain; rings of light on every downbeat.",
+   "picture": "The rose Consideration words; more carnations open.",
    "expression": "Consideration",
-   "camera": "Drift sideways toward the sunrise street."
+   "camera": "Glide on toward the sunrise."
   },
   {
    "id": "v1_fruit",
@@ -88,9 +88,9 @@
    "level": 2,
    "summary": "Asking that love fill him and that he bear good fruit.",
    "music": "Piano phrases over the choir.",
-   "picture": "The blossom trees open on the piano notes, carnations open in every window box, petals drift in the air.",
+   "picture": "Petals fall like a soft rain of blessing; the clouds turn from rose to warm cream.",
    "expression": "",
-   "camera": "Slow arc round the fountain."
+   "camera": "Dip low over the cloud tops."
   },
   {
    "id": "interlude",
@@ -100,9 +100,9 @@
    "level": 1,
    "summary": "Instrumental interlude.",
    "music": "Strings and piano, lighter.",
-   "picture": "The camera rises over the square; kind words in other languages appear in light around the fountain; corner logo.",
+   "picture": "The camera climbs over a cloud bank; kind words in other languages light up in the sky; corner logo.",
    "expression": "",
-   "camera": "Rise high over the square."
+   "camera": "Climb over a cloud bank."
   },
   {
    "id": "v2_bless",
@@ -112,9 +112,9 @@
    "level": 1,
    "summary": "The singer blesses a sister.",
    "music": "The choir returns.",
-   "picture": "Blessings in more languages (Bless you, Dios te bendiga, 축복해요) around the fountain in morning light.",
+   "picture": "Blessings in more languages (Bless you, Dios te bendiga, 축복해요) in the morning sky.",
    "expression": "",
-   "camera": "Descend and drift across the square."
+   "camera": "Glide down again."
   },
   {
    "id": "v2_pray",
@@ -124,9 +124,9 @@
    "level": 2,
    "summary": "Praying for her earnestly.",
    "music": "Building again.",
-   "picture": "The violet Encouragement words again above the fountain.",
+   "picture": "The violet Encouragement words again.",
    "expression": "Encouragement",
-   "camera": "Low push in."
+   "camera": "Slow push in."
   },
   {
    "id": "v2_voice",
@@ -136,9 +136,9 @@
    "level": 2,
    "summary": "Hearing her gentle voice as the Mother's love.",
    "music": "Warm and full.",
-   "picture": "The navy Compliment words lit above the fountain in full morning.",
+   "picture": "The navy Compliment words lit in the full morning sky.",
    "expression": "Compliment",
-   "camera": "Gentle arc."
+   "camera": "Gentle drift."
   },
   {
    "id": "v2_help",
@@ -148,9 +148,9 @@
    "level": 2,
    "summary": "Asking how to help her.",
    "music": "Choir and strings together.",
-   "picture": "The rose Consideration words again; thanks pass around the square (Gracias, 고마워요).",
+   "picture": "The rose Consideration words again; thanks light up (Gracias, 고마워요).",
    "expression": "Consideration",
-   "camera": "Drift round the fountain."
+   "camera": "Drift sideways."
   },
   {
    "id": "climax",
@@ -160,7 +160,7 @@
    "level": 3,
    "summary": "Asking that she bear beautiful fruit; the song's peak.",
    "music": "The loudest moment of the recording at about 2:20.",
-   "picture": "The square in full bloom; on the biggest hit the fountain flares, the sun lights everything and a burst of glowing petals rises into the sky.",
+   "picture": "Carnations bloom across the sky; on the biggest hit the rays fan out and a great burst of glowing petals rises.",
    "expression": "",
    "camera": "Rise with the petals."
   },
@@ -172,9 +172,9 @@
    "level": 1,
    "summary": "The last line resolves.",
    "music": "The music settles to its final chord.",
-   "picture": "Above the rooftops, the square's light settles into the pastel sky while the Earth forms, the nine expression lights circle it and it becomes the emblem's globe.",
+   "picture": "The petals gather into the Earth; the nine expression lights circle it and it becomes the emblem's globe, over the pastel sky.",
    "expression": "",
-   "camera": "Up over the rooftops into the sky."
+   "camera": "Up into the open sky."
   },
   {
    "id": "hold",
@@ -1485,27 +1485,27 @@
  "big_moments": [
   {
    "t": 15.18,
-   "what": "Greeting rises in light above the fountain; the first ring of light runs across the cobbles"
+   "what": "Greeting lights up over the clouds; the first petals of blessing fall"
   },
   {
    "t": 35.56,
-   "what": "sunrise: the sun clears the rooftops through the mist"
+   "what": "sunrise: the sun breaks the horizon and its rays sweep through the clouds"
   },
   {
    "t": 45.8,
-   "what": "Consideration above the fountain; the camera turns to the sunlit street"
+   "what": "Consideration; carnations open among the cloud tops"
   },
   {
    "t": 74.2,
-   "what": "interlude: kind words in other languages around the fountain"
+   "what": "interlude: kind words in other languages light up in the sky"
   },
   {
    "t": 105.82,
-   "what": "Compliment in navy light in full morning"
+   "what": "Compliment in navy light in the full morning sky"
   },
   {
    "t": 140.53,
-   "what": "climax: the fountain flares and a burst of glowing petals rises"
+   "what": "climax: the rays fan out and a great burst of glowing petals rises"
   },
   {
    "t": 150.76,
@@ -1615,10 +1615,10 @@
   }
  ],
  "direction": [
-  "Real 3D in Blender (Anthony, 2026-12-02): modelled square, fountain, houses, carnations and blossom trees, real lighting, depth of field, mist and a moving 3D camera.",
-  "Reflect the Mother's Love and Peace Day campaign: where a mother's love reaches, peace settles; love spreading from one small place to the whole world.",
-  "Song 5 owns the town square and its fountain at sunrise; Song 4 has the river town and bridges, Song 6 the hillside village, Song 9 the carnation wind over the valley.",
-  "Four expressions as lit words inside the scene, exact wording and colour, each readable at least 4 seconds: Greeting, Encouragement, Consideration, Compliment.",
+  "Song 5's own world (bible section 0, nine different worlds): above the clouds at sunrise; no homes, streets, villages or towns.",
+  "Real 3D in Blender: real volumetric clouds, the sun's rays, depth of field, falling petals of light and a moving 3D camera.",
+  "Signature motion: light rays sweeping through the clouds.",
+  "Four expressions as lit words in the sky, exact wording and colour, each readable at least 4 seconds: Greeting, Encouragement, Consideration, Compliment.",
   "No people; the camera always moves; the music drives the picture as a whole, with the big moments at the sunrise (0:35.6) and the climax (about 2:20.5).",
   "1080p60 preview first; 4K only after approval."
  ],
@@ -1626,7 +1626,7 @@
   {
    "id": "q1",
    "section": "interlude",
-   "q": "Kind words in other languages appear in light around the fountain (Spanish, Korean, Japanese, French and a few thank-yous). Keep them?",
+   "q": "Kind words in other languages light up in the sky in the interlude and verse 2. Keep them?",
    "options": [
     "Keep them as they are (Recommended)",
     "Fewer, only two or three",
@@ -1636,11 +1636,11 @@
   {
    "id": "q2",
    "section": "v1_bless",
-   "q": "The expression words float in light just above the fountain. Is that the right place?",
+   "q": "The expression words glow in the sky ahead of the camera, over the clouds. Is that the right size and place?",
    "options": [
-    "Above the fountain (Recommended)",
-    "Higher, against the sky",
-    "Larger, closer to the camera"
+    "As shown (Recommended)",
+    "Larger, filling more of the sky",
+    "Smaller and higher, nearer the sun"
    ]
   }
  ]

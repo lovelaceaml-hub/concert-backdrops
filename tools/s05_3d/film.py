@@ -1,13 +1,13 @@
-"""Song 5 "The Fountain of Blessing": the 3D film frames, rendered in Blender (Cycles on CPU).
+"""Song 5 "Blessings above the clouds": the 3D film frames, rendered in Blender (Cycles on CPU).
 
-Builds the square once (tools/s05_3d/scene.py), then for each frame sets everything that changes with the music
-(tools/s05_3d/timeline.py) and renders it:
-  the sunrise (sky, sun and exposure follow the measured sunrise steps), the windows warming house by house as the
-  morning reaches them, the lamps handing their light to the sun, the fountain's water glowing with each blessing
-  and pulsing on the drums, rings of light running out across the wet cobbles on every downbeat, the carnations
-  and blossom trees opening, petals drifting in the morning air, a burst of petals at the climax, the lit words
-  of Mother's love above the fountain (each on a beat), kind words in other languages around the square, and the
-  camera, always moving, with depth of field.
+Builds the sky once (tools/s05_3d/scene.py: a sea of real volumetric clouds rendered by sprites.py, towers on
+the horizon, the sun's rays), then for each frame sets everything that changes with the music
+(tools/s05_3d/timeline.py) and renders it: the sunrise (sky, sun, the clouds' light from violet dawn to warm
+morning, exposure), the rays breaking through and sweeping through the clouds, brighter on the downbeats; blessings
+falling as glowing petals, more as the blessings are given; glowing carnations opening among the clouds on the
+downbeats; the lit words of Mother's love ahead of the camera (each on a beat) and kind words in other languages;
+a great burst of rising petals at the climax; and the camera gliding over the clouds toward the sunrise, always
+moving, with depth of field.
 The shared 2D bookends (title card, corner logo, Earth to emblem, end card) are laid on afterwards by overlay.py.
 
     blender -b --factory-startup -P tools/s05_3d/film.py -- --frames 0 120 --out work/s05_film/frames \
@@ -37,68 +37,63 @@ STATE = {}
 
 
 # ------------------------------------------------------------------------------------------- build once
-def ring_mesh(name, r0=3.9, r1=4.15, seg=128):
-    V, F = [], []
-    for i in range(seg):
-        a = 2 * math.pi * i / seg
-        V += [(r0 * math.cos(a), r0 * math.sin(a), 0.0), (r1 * math.cos(a), r1 * math.sin(a), 0.0)]
-    for i in range(seg):
-        j = (i + 1) % seg
-        F.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
-    o = S.mesh_obj(name, V, F, None, smooth=False)
-    m = S.mat(name, "#FFE2B0", rough=0.3, emit="#FFD08A", strength=0.0)
-    o.data.materials.append(m)
-    o.location = (0, 0, 0.03)
-    return o, m
-
-
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     S.materials()
-    sun, sky = S.world_sky(sun_el=-3.0, sun_az=100, strength=0.35, warm=0.3, sun_energy=0.0)
+    sun, sky, rays = S.cloud_world(sun_el=-1.0, sun_az=10, sky_strength=0.9, warm=0.25, sun_energy=0.0)
     wt = bpy.context.scene.world.node_tree
-    STATE["sun"], STATE["sky"] = sun, sky
+    STATE["sun"], STATE["sky"], STATE["rays"] = sun, sky, rays
     STATE["bg"] = next(n for n in wt.nodes if n.type == "BACKGROUND")
     STATE["warm"] = next(n for n in wt.nodes if n.bl_idname == "ShaderNodeMix")
-    S.square(lit=[0.0] * 6, lamps_on=1.0, bloom=1.0)
-    S.fountain(glow=0.0)
-    mo = S.mist(density=0.016, color="#F2E6F2", height=11.0, aniso=0.6)
-    mn = mo.data.materials[0].node_tree
-    STATE["mist_range"] = next(n for n in mn.nodes if n.bl_idname == "ShaderNodeMapRange")
-    STATE["mist_vol"] = next(n for n in mn.nodes if n.bl_idname == "ShaderNodeVolumePrincipled")
-    # petals in the morning air (a slow swirl round the fountain) and the climax burst
-    STATE["air"] = S.petals_air((0, 0, 5.0), (16, 14, 4.5), 700, seed=6)
-    STATE["air_mod"] = STATE["air"].modifiers["scatter"].node_group.nodes["grow"]
-    STATE["burst"] = S.petals_air((0, 0, 1.0), (9, 9, 1.0), 900, seed=8, glow=True)
-    STATE["burst_mod"] = STATE["burst"].modifiers["scatter"].node_group.nodes["grow"]
-    # rings of light on the cobbles, one per downbeat (three in flight at most)
-    STATE["rings"] = [ring_mesh(f"ring {i}") for i in range(3)]
-    # the lit words (all built now, shown in turn)
-    cam0 = (0, -14, 1.6)
+    # blessings falling as glowing petals: three layers around the camera's path, each falling and wrapping
+    STATE["rain"] = []
+    for i in range(3):
+        o = S.falling_petals(f"rain {i}", (0, 0, 0), (260, 300, 110), 700, seed=20 + i, size=(0.9, 1.9))
+        STATE["rain"].append((o, M["_grow"][f"rain {i}"][0], i / 3.0))
+    # the climax: petals of light rising
+    STATE["burst"] = S.falling_petals("burst", (0, 0, 0), (420, 300, 60), 1600, seed=30, size=(1.2, 2.6))
+    STATE["burst_grow"] = M["_grow"]["burst"][0]
+    # glowing carnations drifting among the cloud tops, opening in turn
+    rng = np.random.default_rng(4)
+    STATE["blooms"] = []
+    kinds = ["carnation", "carnation_pink", "carnation_white"]
+    for j, tb in enumerate(TL.BLOOMS):
+        y0 = lerp(-900.0, 300.0, j / max(len(TL.BLOOMS) - 1, 1))
+        n = 24
+        P = np.stack([rng.uniform(-320, 320, n), y0 + rng.uniform(0, 320, n), rng.uniform(55, 95, n)], 1)
+        rot = np.stack([rng.uniform(-0.5, 0.5, n), rng.uniform(-0.5, 0.5, n), rng.uniform(0, 6.3, n)], 1)
+        for kind in kinds:
+            S.scatter(f"blooms {j} {kind}", S.carnation_src(kind), P[kinds.index(kind)::3], rot[kinds.index(kind)::3],
+                      rng.uniform(5.0, 9.0, len(P[kinds.index(kind)::3])), group=f"blooms {j}")
+        STATE["blooms"].append((tb, M["_grow"][f"blooms {j}"]))
+    for k_ in ("carnation", "carnation_pink", "carnation_white"):   # they glow softly, like lanterns of blessing
+        b = M[k_].node_tree.nodes["Principled BSDF"]
+        b.inputs["Emission Color"].default_value = b.inputs["Base Color"].default_value
+        b.inputs["Emission Strength"].default_value = 0.6
+    # the lit words (all built now, each placed ahead of the camera when its time comes)
+    cam0 = (0, -1000, 120)
     words = []
-    for i, c in enumerate(TL.CARDS):
+    for c in TL.CARDS:
         text, col, glow = TL.EXPR[c["name"]]
         two = "\n" in text
-        size = 1.05 if two else 1.55
-        o = S.word(text, col, (0.0, -0.6, 4.4), size, cam0, strength=2.0, glow=glow)
-        lab = S.label(c["name"], col, (0.0, -0.6, 4.4), size * 0.27, cam0, strength=2.0)
+        size = 30.0 if two else 44.0
+        mid = (c["t_in"] + c["t_out"]) / 2
+        pos = TL.forward_point(mid, 330.0, 0.0, 25.0)
+        o = S.word(text, col, pos, size, cam0, strength=2.0, glow=glow)
+        lab = S.label(c["name"], col, pos, size * 0.27, cam0, strength=2.0)
         o.hide_render = lab.hide_render = True
-        words.append((c, o, lab, (1.45 if two else 1.0) * size))
+        words.append((c, o, lab, (1.45 if two else 1.0) * size, Vector(pos)))
     STATE["words"] = words
     small = []
-    for (t0, text, col, ang, hgt, cjk) in TL.SMALL:
+    for (t0, text, col, side, up, cjk) in TL.SMALL:
         if cjk and not S.CJK:
             continue
-        a_ = math.radians(ang)
-        pos = (TL.SMALL_RADIUS * math.cos(a_), TL.SMALL_RADIUS * math.sin(a_), hgt)
-        o = S.word(text, col, pos, 0.6, cam0, font=S.CJK if cjk else S.SERIF_IT, strength=2.5, light=False)
+        pos = TL.forward_point(t0 + TL.SMALL_DUR / 2, 420.0, side, up)
+        o = S.word(text, col, pos, 14.0, cam0, font=S.CJK if cjk else S.SERIF_IT, strength=2.5, light=False)
         o.hide_render = True
         small.append((t0, o))
     STATE["small"] = small
-    STATE["cam"] = S.camera((0, -30, 2), (0, 2, 4), lens=28, focus=20.0, fstop=4.0)
-    # lamps go out as the morning reaches them (on downbeats), all out in full morning
-    outs = [T["face1"] + 1.5, T["face1"] + 3.0, T["face1"] + 4.5, T["c1"], T["meet1"], T["fill1"]]
-    STATE["lamp_out"] = [TL.next_beat(x, True) for x in outs]
+    STATE["cam"] = S.camera((0, -1300, 150), (0, 600, 170), lens=30, focus=400.0, fstop=6.0)
 
 
 def emission(m, k):
@@ -110,91 +105,55 @@ def face(o, cam_pos):
     o.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
 
 
+def mixhex(a, b, u):
+    ca, cb = S.hexrgb(a), S.hexrgb(b)
+    return tuple(x * (1 - u) + y * u for x, y in zip(ca, cb))
+
+
 # ------------------------------------------------------------------------------------------- each frame
 def update(t):
     sc = bpy.context.scene
     s = TL.sunrise(t)
     music = t < TL.MUSIC
     loud = R.curve("swell", t) if music else 0.2
-    beat = R.beat(t) if music else 0.0
     kick = R.hit("kick", t, 0.35, 0.45) if music else 0.0
-    # ---- the light: sky, sun, exposure
-    el = lerp(-3.0, 4.5, ss(0.0, 0.62, s)) + 10.0 * ss(0.62, 1.0, s)
-    sky = STATE["sky"]
+    down = R.down(t) if music else 0.0
+    # ---- the light: sky, sun, exposure, the clouds' light
+    el = lerp(-1.5, 4.0, ss(0.0, 0.62, s)) + 12.0 * ss(0.62, 1.0, s)
     try:
-        sky.sun_elevation = math.radians(el)
+        STATE["sky"].sun_elevation = math.radians(el)
     except AttributeError:
         pass
-    STATE["bg"].inputs["Strength"].default_value = lerp(0.55, 0.5, ss(0.2, 0.9, s)) * (1 + 0.06 * loud)
-    STATE["warm"].inputs["Factor"].default_value = lerp(0.25, 0.5, ss(0.3, 0.8, s))
+    STATE["bg"].inputs["Strength"].default_value = lerp(0.85, 0.55, ss(0.3, 0.9, s)) * (1 + 0.06 * loud)
+    STATE["warm"].inputs["Factor"].default_value = lerp(0.25, 0.45, ss(0.3, 0.8, s))
     sun = STATE["sun"]
-    sun.data.energy = (9.0 + 2.5 * loud + 2.0 * kick) * ss(0.45, 0.66, s)
-    az = math.radians(100)
+    sun.data.energy = (4.0 + 1.5 * loud + 1.5 * kick) * ss(0.45, 0.66, s)
+    az = math.radians(10)
     e = math.radians(max(el, 0.5))
     to_sun = Vector((math.cos(e) * math.sin(az), math.cos(e) * math.cos(az), math.sin(e)))
     sun.rotation_euler = (-to_sun).to_track_quat("-Z", "Y").to_euler()
-    sc.view_settings.exposure = lerp(0.45, -0.35, ss(0.15, 0.9, s))
-    # mist: thick and violet-blue before dawn, warm and thinner in the morning; it breathes with the strings
-    dens = lerp(0.016, 0.0045, ss(0.3, 0.85, s)) * (1 + 0.25 * (R.env("low", t) if music else 0))
-    if T["climax"] < t:
-        dens *= 1 - 0.5 * ss(T["climax"], T["gather"], t)
-    STATE["mist_range"].inputs["To Min"].default_value = dens * 1.6
-    STATE["mist_range"].inputs["To Max"].default_value = dens * 0.2
-    tint = S.hexrgb("#E2DAF2") if s < 0.3 else S.hexrgb("#FFE8D2")
-    for c in TL.CARDS:                                    # the word's own light tints the mist a little
-        if c["name"] == "Encouragement":
-            w = window(t, c["t_in"], c["t_out"], 1.0, 1.5)
-            if w > 0:
-                tint = tuple(a * (1 - 0.35 * w) + b * 0.35 * w for a, b in zip(tint, S.hexrgb("#C9B4FF")))
-    STATE["mist_vol"].inputs["Color"].default_value = tint
-    # ---- windows warm as the morning reaches each house; lamps hand their light to the sun
-    for name, gm in M.get("_glass", {}).items():
-        t0 = TL.SWEEP.get(name)
-        lit = 0.0 if t0 is None else ss(t0 - 0.3, t0 + 0.7, t)
-        if name == "back2":
-            lit = max(lit, ss(10.6, 11.4, t))            # someone is already up in the corner house
-        emission(gm, 3.5 * lit * (1 - 0.55 * ss(0.7, 1.0, s)))
-    for i, (name, pos, lm, L) in enumerate(M.get("_lamps", [])):
-        out = STATE["lamp_out"][i % len(STATE["lamp_out"])]
-        on = (1 - ss(out, out + 1.2, t)) * (1 - ss(0.8, 0.9, s))
-        emission(lm, 12.0 * on)
-        L.energy = 260.0 * on
-    # ---- the fountain: its water glows from the first blessing, brighter with the choir, pulsing on the drums
-    g = ss(T["v1"], T["v1"] + 2.0, t) * (0.55 + 0.35 * (R.env("choir", t) if music else 0.3)) + 0.5 * kick
-    g += 0.6 * window(t, T["climax"] - 0.1, T["gather"], 0.2, 3.0)
-    S.set_water_glow(g)
-    # rings of light out across the wet cobbles on each downbeat (from the first word on)
-    i = int(np.searchsorted(R.downs, t, side="right"))
-    recent = [d for d in R.downs[max(0, i - 3):i] if d >= T["v1"] - 0.1 and t - d < 2.6 and d < T["gather"]]
-    for k_, (o, m) in enumerate(STATE["rings"]):
-        if k_ < len(recent):
-            u = (t - recent[-1 - k_]) / 2.6
-            o.hide_render = False
-            sc_ = 1.0 + 3.2 * (1 - (1 - u) ** 2)
-            o.scale = (sc_, sc_, 1)
-            emission(m, 6.0 * (1 - u) ** 1.5 * (0.5 + 0.5 * ss(0.0, 0.5, 1 - s)) + 1.5 * (1 - u))
-        else:
-            o.hide_render = True
-    # ---- carnations and blossoms open
-    for grp, t0 in TL.GARDEN.items():
-        for node in M.get("_grow", {}).get(grp, []):
-            node.outputs[0].default_value = 0.3 + 0.7 * ss(t0 - 0.1, t0 + (6.0 if grp == "windows" else 1.6), t)
-    for grp, t0 in TL.TREES.items():
-        pianos = R.count("piano", t0, min(t, t0 + 12)) if music and t > t0 else 0
-        v = 0.08 + min(0.92, 0.04 * pianos + 0.7 * ss(t0, t0 + 12, t))
-        for node in M.get("_grow", {}).get(grp, []):
-            node.outputs[0].default_value = v
-    # ---- petals in the air: a slow swirl, more as the square wakes; the climax burst rises
-    amt = 0.15 * ss(T["v1"], T["v1"] + 4, t) + 0.5 * ss(T["fill1"] - 3, T["fill1"] + 6, t) + 0.35 * ss(T["bloom"], T["climax"], t)
-    STATE["air_mod"].outputs[0].default_value = max(amt, 0.0001)
-    STATE["air"].rotation_euler = (0, 0, 0.05 * t)
-    STATE["air"].location = (0, 0, 0.3 * math.sin(0.4 * t))
-    bk = ss(T["climax"] - 0.05, T["climax"] + 0.5, t)
-    STATE["burst"].hide_render = bk <= 0.001
-    if bk > 0.001:
-        STATE["burst_mod"].outputs[0].default_value = bk * (1 - ss(T["gather"] + 2, T["gather"] + 5, t)) + 0.0001
-        STATE["burst"].location = (0, 0, 1.5 * (t - T["climax"]) ** 0.9 * 2.0)
-        STATE["burst"].rotation_euler = (0, 0, 0.3 * (t - T["climax"]))
+    sc.view_settings.exposure = lerp(0.35, -0.2, ss(0.15, 0.9, s))
+    day = ss(0.35, 0.85, s)
+    fog = "#C9A6B8" if day < 0.01 else None
+    fogc = mixhex("#C9A6B8", "#F4E2D6", day)
+    for d_, b_, f_ in M.get("_cards", []):
+        d_.outputs[0].default_value = day
+        b_.outputs[0].default_value = lerp(0.72, 1.08, ss(0.1, 0.9, s)) * (1 + 0.05 * loud)
+        f_.outputs[0].default_value = fogc
+    if "floor" in M:
+        bs = M["floor"].node_tree.nodes["Principled BSDF"]
+        bs.inputs["Emission Color"].default_value = fogc
+        bs.inputs["Emission Strength"].default_value = lerp(0.25, 0.4, s)
+    # ---- the rays: they break through as the sun reaches the horizon and sweep slowly through the clouds,
+    # brightening on the downbeats; a great fan at the climax
+    rk = 0.25 * ss(T["pray1"], T["face1"], t) + 0.55 * ss(T["face1"] - 0.1, T["face1"] + 1.5, t)
+    rk *= 1 - 0.35 * ss(0.85, 1.0, s)
+    rk += 0.5 * window(t, T["climax"] - 0.05, T["gather"], 0.15, 3.0)
+    rk *= (1 + 0.35 * down + 0.2 * loud) * (1 - ss(T["gather"], T["gather"] + 4, t))
+    M["ray_k"].inputs[1].default_value = rk
+    M["ray_em"].inputs["Color"].default_value = mixhex("#FFC896", "#FFF0D8", day)
+    hub = STATE["rays"]
+    hub.rotation_euler = (0.0, 0.08 * math.sin(2 * math.pi * t / 19.0), math.radians(190) + 0.18 * math.sin(2 * math.pi * t / 31.0))
     # ---- camera
     p, l, lens, fs = TL.camera(t)
     cam = STATE["cam"]
@@ -202,28 +161,51 @@ def update(t):
     cam.rotation_euler = (Vector(l) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
     cam.data.dof.aperture_fstop = fs
-    # ---- the lit words: each rises in on a beat above the fountain, holds, then lifts away
+    S.face_cards(p)
+    # ---- blessings falling as glowing petals round the camera (each layer falls and wraps above it)
+    amt = TL.petal_rain(t)
+    for o, g, ph in STATE["rain"]:
+        span = 240.0
+        u = ((t * 0.035 + ph) % 1.0)
+        o.location = (p[0], p[1] + 280.0, p[2] + 120.0 - span * u)
+        o.rotation_euler = (0, 0, 0.05 * t + ph * 6)
+        g.outputs[0].default_value = max(amt * ss(0.0, 0.12, u) * (1 - ss(0.85, 1.0, u)), 0.0001)
+    for k_ in ("petal_glow", "petal_coral"):
+        M[k_].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = \
+            (3.0 + 3.0 * (1 - day)) * (1 + 0.3 * (R.env("choir", t) if music else 0))
+    bk = ss(T["climax"] - 0.05, T["climax"] + 0.5, t)
+    STATE["burst"].hide_render = bk <= 0.001
+    if bk > 0.001:
+        STATE["burst_grow"].outputs[0].default_value = bk * (1 - ss(T["gather"] + 2, T["gather"] + 5, t)) + 0.0001
+        STATE["burst"].location = (0, 520, 60 + 22.0 * (t - T["climax"]) ** 1.1)
+        STATE["burst"].rotation_euler = (0, 0, 0.1 * (t - T["climax"]))
+    # ---- carnations open in turn among the clouds
+    for tb, grows in STATE["blooms"]:
+        v = 0.0001 + ss(tb - 0.1, tb + 1.8, t) * (1 - ss(T["gather"], T["gather"] + 4, t))
+        for g in grows:
+            g.outputs[0].default_value = v
+    # ---- the lit words: each rises in on a beat ahead of the camera, holds, then lifts away
     focus = (Vector(l) - Vector(p)).length
-    for c, o, lab, hgt in STATE["words"]:
+    beat = R.beat(t) if music else 0.0
+    for c, o, lab, hgt, base in STATE["words"]:
         a = ss(c["t_in"] - 0.1, c["t_in"] + 0.9, t)
         b = ss(c["t_out"], c["t_out"] + 1.3, t)
         vis = a * (1 - b)
         o.hide_render = lab.hide_render = vis <= 0.005
         if vis <= 0.005:
             continue
-        base = Vector((0.0, -0.6, 4.0 + 1.2 * b + 0.25 * (1 - a)))
-        o.location = base
-        lab.location = base + Vector((0, 0, hgt * 0.55 + 0.25))
+        o.location = base + Vector((0, 0, 30.0 * b + 8.0 * (1 - a)))
+        lab.location = o.location + Vector((0, 0, hgt * 0.55 + 8.0))
         face(o, p)
         face(lab, p)
         sc_ = 0.85 + 0.15 * a
         o.scale = lab.scale = (sc_, sc_, sc_)
-        k_ = 0.8 if c["name"] == "Compliment" else 2.0       # the navy keeps its colour
+        k_ = 0.8 if c["name"] == "Compliment" else 2.0
         emission(o.data.materials[0], k_ * vis * (1 + 0.15 * beat))
         emission(lab.data.materials[0], 2.0 * vis)
         ln = bpy.data.objects.get(o.get("light", ""))
         if ln:
-            ln.data.energy = 140.0 * vis
+            ln.data.energy = 4000.0 * vis
         focus = (o.location - Vector(p)).length
     cam.data.dof.focus_distance = focus
     for t0, o in STATE["small"]:
@@ -259,6 +241,7 @@ def main():
     sc.cycles.volume_step_rate = 8.0
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
+    sc.cycles.transparent_max_bounces = 64
     sc.cycles.seed = 5
     sc.render.use_persistent_data = True
     w, h = (int(v) for v in a.res.split("x"))
