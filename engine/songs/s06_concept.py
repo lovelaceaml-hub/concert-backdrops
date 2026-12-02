@@ -140,6 +140,10 @@ class Cracks:
                             reflect=False))
             out.append(dict(pos=CA, pos2=CB, size=0.02, color=lin("#fff6d8") * 2.2, alpha=0.8, kind="line",
                             emit=2.0, reflect=False))
+            # the water carries the nine colours: each root's light in one campaign colour
+            col = np.array([lin(NINE[int(d * 1.7) % 9]) for d in CD])
+            out.append(dict(pos=CA, pos2=CB, size=0.16, color=col * 1.6, alpha=0.75, kind="line", emit=1.8,
+                            reflect=False))
         return out
 
 
@@ -159,7 +163,7 @@ class Grain:
 class Meadow:
     """The wilderness in bloom: small flowers in the nine colours, green shoots, opening outward from the cracks."""
 
-    def __init__(self, n=9000):
+    def __init__(self, n=2500):
         rng = np.random.default_rng(5)
         k = rng.integers(0, len(CA), n)
         u = rng.random(n)[:, None]
@@ -167,7 +171,7 @@ class Meadow:
         spread = 0.25 + 0.06 * CD[k]
         base[:, 0] += rng.normal(0, 1, n) * spread
         base[:, 2] += rng.normal(0, 1, n) * spread
-        far = np.stack([rng.uniform(-60, 60, 14000), np.zeros(14000), -rng.exponential(40.0, 14000) - 12.0], 1)
+        far = np.stack([rng.uniform(-60, 60, 3000), np.zeros(3000), -rng.exponential(40.0, 3000) - 12.0], 1)
         self.base = np.concatenate([base, far])
         self.base[:, 1] = 0.06
         g = rng.integers(0, len(CA), 40000)
@@ -193,7 +197,7 @@ class Meadow:
                      paint_light=0.15, reflect=False),
                 dict(pos=self.base, pos2=stem_top, size=0.012, color=show(GREEN), alpha=0.9, kind="line", paint=1.0,
                      paint_light=0.2, reflect=False),
-                dict(pos=stem_top, size=0.15 + 0.0 * self.h, color=self.col, alpha=1.0, kind="disc", paint=1.0,
+                dict(pos=stem_top, size=0.08 + 0.0 * self.h, color=self.col, alpha=1.0, kind="disc", paint=1.0,
                      paint_light=0.35, reflect=False),
                 dict(pos=stem_top[::3], size=0.05, color=lin("#fff2d0") * 1.2, alpha=0.6, kind="spark", emit=1.4,
                      twinkle=0.6, backlight=1.0, reflect=False)]
