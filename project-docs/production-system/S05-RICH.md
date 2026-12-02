@@ -79,5 +79,7 @@ People: Anthony said figures are not needed. The four simple paper figures stay 
 
 ## Status
 
-1080p60 preview rendered in the cloud for Anthony's review (see `DELIVERIES.md` and the pull request). Sung-word
-timing remains a suggestion until someone listens and confirms.
+Paused on 2026-12-02 by the coordinator, on Anthony's feedback that the song films need fresh designs from each song
+and its theme, consistent across the nine songs. A shared design plan comes next. The 1080p60 render was cancelled
+before it finished; no preview of this version was saved. Everything above is committed as a working draft.
+Sung-word timing remains a suggestion until someone listens and confirms.
