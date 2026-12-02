@@ -353,3 +353,34 @@ class Pearl:
                      kind="soft", emit=1.5 + pu, paint=0.35, fog=0.2),
                 dict(pos=p[None], color=self.c1[None] * (2.0 + 2.0 * pu), alpha=a, size=self.radius * 1.4,
                      kind="soft", emit=2.0, paint=0.3, fog=0.2, dof=0.0)]
+
+
+class ShootingStars:
+    """Shooting stars in the nine colours crossing the sky, one launched on each given time (the downbeats of
+    the opening): a bright head and a tapering tail, each on its own path. area: (x0, x1, y0, y1, z)."""
+
+    def __init__(self, times, area=(-40.0, 40.0, 14.0, 26.0, -70.0), life=1.4, length=9.0, n=60, seed=51,
+                 colors=NINE):
+        self.t = np.asarray(times, float)
+        self.area, self.life, self.length, self.n = area, life, length, n
+        self.colors = [show(c) for c in colors]
+        self.seed = seed
+
+    def sample(self, t):
+        out = []
+        x0, x1, y0, y1, z = self.area
+        for i in _alive(self.t, np.ones(len(self.t)), t, self.life):
+            r = _rng(i, self.seed)
+            p0 = np.array([r.uniform(x0, x1), r.uniform(y0, y1), z + r.uniform(-15, 15)])
+            ang = r.uniform(0.15, 0.45) * (1 if r.random() < 0.5 else -1)
+            d = np.array([np.cos(ang) * np.sign(ang), -abs(np.sin(ang)), 0.0])
+            u = (t - self.t[i]) / self.life
+            head = p0 + d * 26.0 * u
+            k = np.linspace(0, 1, self.n)
+            pos = head[None] - d[None] * self.length * k[:, None] * min(1.0, u * 4)
+            col = self.colors[r.integers(len(self.colors))]
+            a = (1 - k) ** 1.6 * min(1.0, u / 0.08) * (1 - u) ** 1.2
+            out.append(dict(pos=pos, color=np.repeat(col[None], self.n, 0) * (1.5 + 2.5 * (1 - k)[:, None]),
+                            alpha=a, size=0.16 * (1 - 0.7 * k) + 0.04, kind="soft", emit=2.0, paint=0.55,
+                            fog=0.2, reflect=True))
+        return out

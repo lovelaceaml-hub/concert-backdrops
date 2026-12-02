@@ -93,8 +93,8 @@ _CONS.update(form=CONS_T + 2.0, hold=CONS_T + 2.0 + 3.0 + 6.0, star=1e9, color=N
 _ENC.update(form=S["enc_form"], hold=S["enc_form"] + 3.0 + 9.0, star=1e9, color=NAVY, glow="#ffffff",
             arrive=S["enc_form"] + 3.0 + 9.0 + 2.5)
 _base.CREDIT.update(song="Let’s Save the World", concert="The Words of Mother’s Love That Bring Peace",
-                    t_in=S["title_in"], t_full=S["title_in"] + 1.2, t_move=S["title_move"],
-                    t_rest=S["title_move"] + 1.6, scale=0.36, alpha_rest=0.9, margin_x=0.030, margin_top=0.048,
+                    t_in=1e9, t_full=1e9 + 1.2, t_move=1e9 + 2.0,
+                    t_rest=1e9 + 3.0, scale=0.36, alpha_rest=0.9, margin_x=0.030, margin_top=0.048,
                     color=NAVY, glow="#ffffff")
 from songs.s03_original import *  # noqa: E402,F401,F403
 
@@ -104,7 +104,9 @@ from p3d.api import Mask, lin  # noqa: E402
 from p3d.body import Body  # noqa: E402
 from p3d.crowd import Crowd  # noqa: E402
 from p3d import brand as BR  # noqa: E402
+from p3d import master_brand as MB  # noqa: E402
 from p3d import master_fx as FX  # noqa: E402
+from p3d import words as PW  # noqa: E402
 from p3d.brand_world import PASTEL, LAS_VEGAS, _day  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
 from songs import s09_rich_fx as RX  # noqa: E402
@@ -269,8 +271,6 @@ def _cast():
              gesture=[(GREET_T + 1.9, GREET_T + 9.0, "hand_on_heart", dict(side="R", bow=6.0)),
                       (GREET_T + 2.3, GREET_T + 9.0, "nod", dict(period=2.4, amount=5.0))],
              garment="robe", hair="covered", show=show, fade=1.0, points=60000, seed=22.0, **COOL)]
-    C["wave"] = acting.perform("Greeting", 96.0, 112.0, at=P_CROWD, view=_view(P_CROWD), variant="crowd",
-                               style=dict(WARM, points=26000), crowd=dict(n=8), pre=3.0, post=2.0, seed=3.0)
     # Consideration: the captured pull-up pair (CMU 22_01 and 23_01, no pose depends on the other's): a man sits
     # low and worn out; another walks up, takes his hand and pulls him to standing
     vc = _view(P_CONS, (1.5, 12.2))
@@ -286,9 +286,6 @@ def _cast():
                                         view=_view(P_ENC, (0.0, 13.2)), variant="shoulder",
                                         style=dict(points=60000), style_a=dict(WARM, shape="woman"),
                                         style_b=dict(COOL, shape="woman"), pre=1.2, post=2.0, seed=6.0)
-    C["lights"] = acting.perform("Encouragement", S["climax"] + 1.0, S["pause"] - 0.5, at=P_RING,
-                                 view=_view(P_RING), variant="lights", style=dict(WARM, points=24000),
-                                 crowd=dict(n=14), pre=2.0, post=1.0, seed=7.0)
     return C
 
 
@@ -315,17 +312,40 @@ def _globe_air(t):
     return 0.85 + 0.5 * live(t) * R.env("piano_mid", t) + 0.25 * live(t) * R.hit("piano_low", t, 0.5)
 
 
-EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=2.4,
-                 front=LAS_VEGAS[1] - 2.4 * S["call"] + 8.0, tilt=18.0,
+FRONT0 = LAS_VEGAS[1] - 2.4 * S["call"] + 8.0
+# the ending (Anthony, 2026-12-02, as in the promo): the nine expression lights circle the Earth, then the Earth
+# turns into the globe inside the emblem, which glides up into the end card's place; the card is settled before
+# the 15 s calm hold. The song's Earth hands over to the Finale's (same place, size, turn and hearts) as the
+# music resolves.
+FIN_HANDOVER = (S["ending"] - 2.0, S["ending"] - 0.8)
+SWIRL_T = (S["ending"] - 0.5, S["ending"] + 7.8)
+FIN_SETTLE = (S["ending"] + 4.8, S["ending"] + 8.2)
+FIN_LOGO = (S["ending"] + 7.4, S["ending"] + 10.4)
+FIN_RIDE = (S["ending"] + 10.8, S["ending"] + 12.8)
+EC_IN = S["ending"] + 12.6
+
+
+EARTH = BR.Globe(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", spin=2.4, front=FRONT0, tilt=18.0,
                  scale=lambda t: max(_pop(S["globe"], S["globe"] + 2.4, t), 0.02)
                  * (1.0 + 0.012 * live(t) * R.downbeat(t)),
-                 amount=lambda t: _sc(S["globe"], S["globe"] + 0.8, t),
-                 settle=dict(t0=S["ending"], t1=S["ending"] + 14.0, front=LAS_VEGAS[1]),
+                 amount=lambda t: _sc(S["globe"], S["globe"] + 0.8, t) * (1.0 - _sc(*FIN_HANDOVER, t)),
                  hearts=dict(times=HEART_TIMES, n=N_HEARTS, size=0.13, start=LAS_VEGAS),
                  arcs=dict(height=0.22, width=0.010, dur=1.0), marks=_globe_marks, air=_globe_air,
                  cradle=dict(t0=S["climax"], t1=S["pause"], color="#ffcf8f", glow=1.0, motes=220), n=60000)
 
+FIN = BR.Finale(pos=GLOBE_AT, radius=GLOBE_R, camera=CAMERA, look="day", t_world=FIN_HANDOVER[0] - 0.4, spin=2.4,
+                front=FRONT0, tilt=18.0, hearts=dict(times=HEART_TIMES, n=N_HEARTS, size=0.13, start=LAS_VEGAS),
+                t_settle=FIN_SETTLE, t_logo=FIN_LOGO, shrink=0.62,
+                bloom=dict(t=FIN_LOGO[1] - 0.2, dur=1.0, strength=0.08, glow=0.4),
+                end=dict(t=FIN_RIDE, ride=(0.5, 0.66, 14.0), frac=0.30), n=60000)
+_fin_amount = FIN.globe.amount
+FIN.globe.amount = lambda t: _fin_amount(t) * _sc(*FIN_HANDOVER, t)
+SWIRL = MB.SymbolSwirl(GLOBE_AT, GLOBE_R, list(PW.LABELS), [PW.COLORS[k] for k in PW.LABELS], SWIRL_T[0], SWIRL_T[1],
+                       CAMERA, scale=FIN.scale, size=0.52, orbit=(1.95, 1.65), rise=(-0.12, 0.40), turns=0.9, n=700,
+                       life=1.2, bright=0.9, glow_world=0.55)
+
 ORBIT = RX.Orbit(GLOBE_AT, GLOBE_R * 1.28, amount=lambda t: 0.85 * _sc(S["globe"] + 2.0, S["globe"] + 5.0, t)
+                 * (1.0 - _sc(SWIRL_T[0] - 1.0, SWIRL_T[0] + 1.0, t))
                  * (1.0 - 0.6 * _win(S["verse2"] + 3.0, CLEAR_T - 2.0, t, 3.0, 3.0)),
                  pulse=lambda t: live(t) * max(R.beat(t), 1.3 * R.downbeat(t)),
                  spin=lambda t: 0.05 * t + 0.6 * R.build(t), n=2600, width=0.12)
@@ -355,6 +375,15 @@ BIRDS = [RX.Birds(8.0, 26.0, (-26.0, 6.5, -20.0), (26.0, 9.0, -28.0), n=12, seed
          RX.Birds(31.0, 52.0, (30.0, 10.0, -36.0), (-30.0, 12.0, -32.0), n=9, seed=32, size=0.8),
          RX.Birds(CLEAR_T + 1.0, CLEAR_T + 20.0, (-24.0, 7.0, -18.0), (24.0, 11.0, -30.0), n=16, seed=33, size=0.8),
          RX.Birds(S["ending"], S["ending"] + 18.0, (28.0, 8.0, -26.0), (-28.0, 10.0, -22.0), n=10, seed=34, size=0.8)]
+
+
+# the opening card's sparkle (3D layer): a heart of gold and rose particles above the title, and shooting stars in
+# the nine colours on the opening's downbeats
+OPEN_HEART = BR.HeartForm((0.0, 11.0, -6.0), size=4.2, face="camera", camera=CAMERA, n=420, scatter=9.0, t0=0.3,
+                          t1=2.6, hold=7.5, release=2.0, then="up", fill=True,
+                          color=["#F2B25E", "#F6CE46", "#EE62A6", "#F28CBC"], kind="spark", point=0.09)
+STARS = RX.ShootingStars([t for t in R.downbeats if 0.5 < t < S["title_move"] + 1.0] + [0.9, 1.7],
+                         area=(-45.0, 45.0, 16.0, 30.0, -60.0))
 
 
 def _pearl_at(t):
@@ -436,7 +465,11 @@ BOKEH = _Pulsed(BR.Hearts("bokeh", n=12, center=(0.0, 3.0, 9.0), box=(14.0, 5.0,
 
 
 def _setup(scene):
+    import titles
+    from songs.s09_rich_cards import Cards
+    titles.Titles = Cards            # Song 9's cards (engine/render.py makes the titles after this 3D layer)
     scene.add("earth", EARTH)
+    FIN.add_to(scene)
     scene.add("orbit", ORBIT, reflect=True)
     for name, sets in _cast().items():
         for k, s in enumerate(sets):
@@ -453,7 +486,8 @@ def _setup(scene):
                     ("melody hearts", MELODY_HEARTS), ("greet hearts", GREET_HEARTS), ("cons hearts", CONS_HEARTS),
                     ("enc hearts", ENC_HEARTS), ("calm ring", CALM_RING), ("chorus ring", CHORUS_RING),
                     ("peak ring", PEAK_RING), ("gather", GATHER), ("shaft", SHAFT), ("rising", RISING),
-                    ("lanterns", LANTERNS), ("call light", CALL_LIGHT), ("call rings", CALL_RINGS)] + [("birds %d" % k, b) for k, b in enumerate(BIRDS)]:
+                    ("lanterns", LANTERNS), ("call light", CALL_LIGHT), ("call rings", CALL_RINGS),
+                    ("open heart", OPEN_HEART), ("shooting stars", STARS), ("swirl", SWIRL)] + [("birds %d" % k, b) for k, b in enumerate(BIRDS)]:
         scene.add(name, s)
     for name, s in [("bells", BELLS), ("columns", COLUMNS), ("shimmer", SHIMMER), ("rain", RAIN),
                     ("petals chorus 1", PETALS_C1), ("petals climax", PETALS_UP), ("petals peak", PETALS_PEAK),
@@ -497,7 +531,19 @@ _WORLD = dict(
 _BURSTS = [dict(t=PEAK + 0.1, strength=0.14, rise=0.3, fall=1.2, color="#ffd9b4", at=GLOBE_AT, radius=0.3),
            dict(t=CLEAR_T, strength=0.08, rise=0.6, fall=2.5, color="#e6d6ff", at=(P_ENC[0], 1.0, P_ENC[1]),
                 radius=0.25)]
-P3D = dict(camera=CAMERA, world=_WORLD, setup=_setup, bursts=_BURSTS)
+P3D = dict(camera=CAMERA, world=FIN.world(_WORLD), setup=_setup, bursts=_BURSTS + FIN.bursts())
+
+# ------------------------------------------------------------------------------------------- the cards
+# Anthony, 2026-12-02: the title card and the end card like the promo, the little logo at the bottom left (the
+# emblem, the song title and the concert line), no date or address (engine/songs/s09_rich_cards.py). The corner
+# logo shows in windows clear of the expression words, the lyric lines and the people.
+_SIG = [(14.0, 26.0), (40.0, 54.0), (90.0, 104.0), (130.5, 140.0), (197.0, 212.0), (232.0, 240.5)]
+TITLES = dict(
+    opening=dict(t_end=S["title_move"], y=0.42, palette="day", dissolve=2.0),
+    signature=dict(windows=[w for a, b in _SIG for w in ((a, b, "bl", "day:logo"),
+                                                         (a + 1.0, b - 0.8, "bl", "day:text", 1.2, 1.2))]),
+    end_card=dict(t_in=EC_IN, fade=1.8, reveal="sweep", y=0.56, logo=False),
+)
 
 # ------------------------------------------------------------------------------------------- the words
 FRAGMENTS = [
