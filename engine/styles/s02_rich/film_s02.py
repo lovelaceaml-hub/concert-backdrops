@@ -381,7 +381,7 @@ void main(){
 
     // ================================================================ the violet light of the words, sinking
     if (uBeam.w > 0.0) {
-        vec2 a = uBeam.xy, b = mix(uBeam.xy, SEED, uBeam.z);
+        vec2 a = uBeam.xy, b = mix(uBeam.xy, SEED, max(uBeam.z, 0.002));   // never a zero-length segment
         float d = sdSeg(p + vec2(0.0, 0.012 * sin(p.x * 18.0 - uT * 3.0)), a, b);
         glaze(c, mix(vec3(1.0), uViolet, 0.7), 0.70 * uBeam.w * exp(-d * 28.0) * (0.7 + 0.3 * fbm(p * 8.0 - uT * 0.3)));
         lift(c, vec3(0.97, 0.94, 1.0), 0.25 * uBeam.w * exp(-d * 120.0));
