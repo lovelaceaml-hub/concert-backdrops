@@ -228,7 +228,7 @@ SYM_X, SYM_Y, SYM_FRAC = 0.5, 0.30, 0.23        # the symbol's centre and height
 SYM_C = pane(np.array([SYM_X]), np.array([SYM_Y]))[0]
 
 CAMERA = Rig([
-    hold(tuple(CAM), tuple(PANE_C), 0.0, TOTAL, drift=(0.0, 0.0, -0.006), fov=FOV, aperture=0.05, focus=PANE_D),
+    hold(tuple(CAM), tuple(PANE_C), 0.0, TOTAL, drift=(0.0, 0.0, -0.006), fov=FOV, aperture=0.11, focus=PANE_D),
 ], blend=1.5, handheld=0.03)
 
 
@@ -246,13 +246,13 @@ class Window:
     def __init__(self, seed=404):
         rng = np.random.default_rng(seed)
         # beads that cling to the glass (some are already there, more arrive with the rain)
-        nb = 2600
+        nb = 1500
         self.bx, self.by = rng.random(nb), rng.random(nb)
         self.bt = np.where(rng.random(nb) < 0.55, -1.0, rng.random(nb) * 9.0)      # when it struck the glass
-        self.bs = 0.0016 + 0.0042 * rng.random(nb) ** 2.2                             # radius in metres
+        self.bs = 0.0012 + 0.0060 * rng.random(nb) ** 2.6                             # radius in metres
         self.bseed = rng.random(nb).astype(np.float32)
         # fine fog of condensation
-        nf = 9000
+        nf = 6000
         self.fx, self.fy = rng.random(nf), rng.random(nf)
         self.fseed = rng.random(nf).astype(np.float32)
         # drops that run down the glass, stopping and starting
@@ -265,7 +265,7 @@ class Window:
         self.rsz = 0.0045 + 0.0035 * rng.random(nr)
         self.rwob = rng.random(nr) * 6.28
         # the symbol
-        sp = BR.symbol_points("Apology", 560)
+        sp = BR.symbol_points("Apology", 420)
         m = len(sp["xy"])
         self.sym_order = sp["order"]
         self.tx = SYM_X + sp["xy"][:, 0] * SYM_FRAC * H / W
@@ -277,14 +277,14 @@ class Window:
         self.s_go = 2.4 + 1.9 * self.sym_order + 0.3 * rng.random(m)
         self.s_dur = 1.0 + 0.5 * rng.random(m)
         self.s_seed = rng.random(m).astype(np.float32)
-        self.s_r = 0.0022 + 0.0018 * rng.random(m)
+        self.s_r = 0.0013 + 0.0010 * rng.random(m)
 
     def _drop(self, pos, r, col, alpha, glint, seed):
         """A water bead: a faint lens of the light behind and a small bright glint at its upper left."""
-        out = [dict(pos=pos, size=(r * 2.0).astype(np.float32), color=col, alpha=(alpha * 0.55).astype(np.float32),
-                    kind="soft", seed=seed, twinkle=0.0, reflect=False)]
+        out = [dict(pos=pos, size=(r * 2.0).astype(np.float32), color=col, alpha=(alpha * 0.45).astype(np.float32),
+                    kind="disc", seed=seed, twinkle=0.0, reflect=False)]
         g = pos + RIGHT[None, :] * (-0.35 * r)[:, None] + UP[None, :] * (0.35 * r)[:, None]
-        out.append(dict(pos=g.astype(np.float32), size=(r * 0.7).astype(np.float32), color=col * 0.6 + 0.5,
+        out.append(dict(pos=g.astype(np.float32), size=(r * 0.45).astype(np.float32), color=col * 0.6 + 0.5,
                         alpha=(alpha * glint).astype(np.float32), kind="soft", seed=seed, twinkle=0.3, reflect=False))
         return out
 
@@ -294,7 +294,7 @@ class Window:
         cool = lin("#9fb6e6") * (1 - warm) + lin("#ffd2c0") * warm
         # fog
         cf = clear_amount(self.fx, self.fy, t)
-        fa = 0.05 * (1.0 - cf)
+        fa = 0.03 * (1.0 - cf)
         k = fa > 0.002
         if k.any():
             out.append(dict(pos=pane(self.fx[k], self.fy[k], 0.001).astype(np.float32), size=0.0014,
@@ -304,11 +304,14 @@ class Window:
         age = t - self.bt
         on = age >= 0.0
         cb = clear_amount(self.bx, self.by, t)
-        a = np.where(on, 1.0 - cb, 0.0) * (0.7 + 0.3 * np.clip(age / 0.15, 0, 1))
+        big = self.bs > 0.0042
+        stay = np.where(big, 0.55, 0.0)                     # the larger beads stay on the clear glass, warm
+        a = np.where(on, 1.0 - cb * (1.0 - stay), 0.0) * (0.30 + 0.12 * np.clip(age / 0.15, 0, 1)) \
+            * (0.5 + 0.5 * np.clip(self.bs / 0.004, 0, 1))
         k = a > 0.01
         if k.any():
             pos = pane(self.bx[k], self.by[k], 0.002).astype(np.float32)
-            out.extend(self._drop(pos, self.bs[k], cool, a[k], 0.9, self.bseed[k]))
+            out.extend(self._drop(pos, self.bs[k], cool, a[k], 1.4, self.bseed[k]))
             fresh = k & (age < 0.25) & (self.bt > 0)
             if fresh.any():
                 out.append(dict(pos=pane(self.bx[fresh], self.by[fresh], 0.002).astype(np.float32), size=0.006,
@@ -343,12 +346,12 @@ class Window:
         y = self.sy * (1 - e) + self.ty * e
         pos = pane(x, y, 0.0025).astype(np.float32)
         lit = _ssa((u - 0.55) / 0.45)                 # a bead turns to light as it reaches its place
-        gold = lin(APOLOGY) * 1.6
+        gold = lin(APOLOGY) * 1.15
         col = cool[None, :] * (1 - lit[:, None]) + gold[None, :] * lit[:, None]
         breath = 0.9 + 0.1 * math.sin(t * 1.6)
         r = self.s_r * (1.0 + 0.3 * lit)
         out = [dict(pos=pos, size=(r * 2.2).astype(np.float32), color=col.astype(np.float32),
-                    alpha=(0.55 + 0.45 * lit * breath).astype(np.float32), kind="soft", seed=self.s_seed,
+                    alpha=(0.40 + 0.30 * lit * breath).astype(np.float32), kind="soft", seed=self.s_seed,
                     twinkle=0.15, reflect=False)]
         mv = (u > 0.0) & (u < 1.0)
         if mv.any():
@@ -359,7 +362,7 @@ class Window:
             y0 = self.sy * (1 - e0) + self.ty * e0
             p0 = pane(x0[mv], y0[mv], 0.0025)
             out.append(dict(pos=pos[mv], pos2=p0.astype(np.float32), size=0.0025, color=col[mv] * 0.6,
-                            alpha=np.full(int(mv.sum()), 0.35, np.float32), alpha2=np.zeros(int(mv.sum()), np.float32),
+                            alpha=np.full(int(mv.sum()), 0.16, np.float32), alpha2=np.zeros(int(mv.sum()), np.float32),
                             kind="ribbon", reflect=False))
         gl = (lit > 0.95) & (self.s_seed < 0.07)
         if gl.any():
@@ -370,7 +373,7 @@ class Window:
         if whole > 0.0:
             warm = _ss(WARM_START + 1.0, 11.0, t)
             aura = lin(APOLOGY) * (1 - warm) + lin(PINK) * warm
-            out.append(dict(pos=SYM_C[None, :].astype(np.float32), size=SYM_FRAC * VIEW_H * 1.9, color=aura * 0.5,
+            out.append(dict(pos=SYM_C[None, :].astype(np.float32), size=SYM_FRAC * VIEW_H * 2.4, color=aura * 0.35,
                             alpha=np.array([0.10 + 0.05 * warm], np.float32) * whole * breath, kind="soft",
                             reflect=False))
         return out
@@ -382,16 +385,16 @@ class Behind:
 
     def __init__(self, seed=77):
         rng = np.random.default_rng(seed)
-        n = 46
+        n = 110
         self.cx, self.cy = rng.random(n) * 1.2 - 0.1, rng.random(n) * 1.1 - 0.05
         self.cd = 14.0 + 30.0 * rng.random(n)
-        self.cs = 0.25 + 0.35 * rng.random(n)
+        self.cs = 0.6 + 1.0 * rng.random(n)
         self.cc = np.stack([lin(c) for c in ("#9fb6e6", "#cfd8ff", "#ffd9a8", "#8aa0d8")])[rng.integers(0, 4, n)]
         self.cseed = rng.random(n).astype(np.float32)
-        m = 54
+        m = 72
         self.hx, self.hy = rng.random(m) * 1.1 - 0.05, rng.random(m) * 1.1 - 0.1
         self.hd = 10.0 + 26.0 * rng.random(m)
-        self.hs = 0.35 + 0.5 * rng.random(m)
+        self.hs = 1.0 + 1.4 * rng.random(m)
         self.hc = np.stack([lin(c) * 0.75 + 0.25 * lin(c) ** 0.5 for c in NINE])[np.arange(m) % 9]
         self.hseed = rng.random(m).astype(np.float32)
         self.hph = rng.random(m) * 6.28
@@ -399,14 +402,14 @@ class Behind:
     def sample(self, t):
         out = []
         warm = _ss(WARM_START + 0.5, CLEAR1, t)
-        a = (1.0 - warm) * (0.5 + 0.15 * np.sin(t * 0.7 + self.cseed * 6.0))
+        a = (1.0 - warm) * (0.30 + 0.10 * np.sin(t * 0.7 + self.cseed * 6.0))
         if (a > 0.01).any():
             out.append(dict(pos=behind(self.cx, self.cy, self.cd).astype(np.float32),
                             size=(self.cs * self.cd / 20.0).astype(np.float32), color=self.cc * 0.9,
                             alpha=a.astype(np.float32), kind="soft", seed=self.cseed, reflect=False))
         if warm > 0.0:
             y = self.hy + 0.012 * t + 0.01 * np.sin(t * 0.5 + self.hph)
-            ha = warm * (0.55 + 0.2 * np.sin(t * 0.9 + self.hph))
+            ha = warm * (0.32 + 0.12 * np.sin(t * 0.9 + self.hph))
             rot = np.stack([0.25 * np.sin(t * 0.4 + self.hph), np.zeros(len(y))], axis=1).astype(np.float32)
             out.append(dict(pos=behind(self.hx, y, self.hd).astype(np.float32),
                             size=(self.hs * self.hd / 20.0).astype(np.float32), color=self.hc * 1.1,
