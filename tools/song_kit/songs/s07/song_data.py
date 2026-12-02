@@ -57,7 +57,7 @@ EDIT = [
     (174.7, "world", "joined hands: one river of light"),
     (187.0, "world", "the bridge of light; Mother leads the way"),
     (201.0, "world", "the procession crosses into the sky"),
-    (224.0, "world", "the gate; the last two look back"),
+    (224.0, "world", "the first wish returns: back on the lake, the footprints of light glow toward the gate"),
     (236.0, "world", "the hold: deep navy night, the lake still"),
 ]
 
@@ -65,8 +65,8 @@ EDIT = [
 PHRASES = [
     (["“on the path to heaven”"], (26.0, 27.4, 34.6, 36.2), False, "light", "rise"),
     (["our Mother’s earnest wish"], (38.0, 39.4, 46.0, 47.6), False, "people", "rise"),
-    (["“please return”"], (80.6, 82.0, 89.0, 90.6), False, "fly", "rise"),
-    (["“the eternal kingdom”"], (148.6, 150.2, 158.2, 160.0), False, "light", "rise"),
+    (["“please return”"], (89.2, 90.6, 94.6, 96.0), False, "fly", "rise"),        # v2: as it is sung (1:30.6)
+    (["“the eternal kingdom”"], (164.3, 165.7, 171.0, 172.8), False, "light", "rise"),  # v2: as sung (2:45.7)
     (["my heavenly home"], (209.4, 211.0, 219.0, 221.0), True, "people", "rise"),
 ]
 PHRASE_GLOW = ["gold", "gold", "sky", "lavender", "gold"]
@@ -78,6 +78,24 @@ EXPRESSIONS = [
     dict(label="Consideration", t_in=65.4, read0=66.8, read1=73.0, t_out=74.5, act=None, at=(6.0, -36.3),
          facing=0.0, answer="peace_ring", frac=0.40),
 ]
+
+# Version 2 (2026-12-01): the ten review sections of the Concert Planner's Song 7 plan. Each renders as its own clip
+# (tools/song_kit/film.py, the "sections" option of the Song kit cloud job). Song times in seconds; the last one ends
+# with the calm hold.
+SECTIONS = [
+    ("Opening and title", 0.0, 25.0),
+    ("Verse 1: Mother's wish", 25.0, 51.9),
+    ("Verse 1: Greeting and helping hand", 51.9, 80.0),
+    ("Verse 2: the lost and Mother's lamp", 80.0, 110.0),
+    ("Verse 2: the search and reunions", 110.0, 136.6),
+    ("The hush", 136.6, 147.18),
+    ("Verse 3: the kingdom appears", 147.18, 173.0),
+    ("The long lift: joined hands and the bridge", 173.0, 209.23),
+    ("Climax", 209.23, 223.5),
+    ("Ending and hold", 223.5, 259.0),
+]
+VERSION = "v2"
+FOOTPRINT_GLOW = (224.0, 229.5)   # v2: the first wish returns (3:44); the opening's footprints glow once more
 
 SIG_TEXT = [(40.0, 48.0), (84.0, 92.0), (126.0, 134.0), (166.0, 174.0), (228.0, 236.0)]
 

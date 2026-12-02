@@ -86,8 +86,11 @@ DESIGNS = {
                                                                                            (0.0, 150.0, -700.0),
                                                                                            (-20.0, 150.0, -560.0),
                                                                                            (0.0, 225.0, -880.0))),
-    224.0: dict(name="gate", fov=50.0, keys=lambda a, b: _keys(a, b, (0.0, 200.0, -700.0), (0.0, 236.0, -880.0),
-                                                              (0.0, 120.0, -400.0), (0.0, 150.0, -880.0))),
+    # v2: the first wish returns, so the film comes home to where it began: low behind the bench, looking down the
+    # path, the footprints of light glowing once more toward the bridge and the open gate above the mountains
+    224.0: dict(name="footprints_home", fov=50.0, pace="linear",
+                keys=lambda a, b: _keys(a, b, (3.6, 2.3, -16.0), (PATH_X, 22.0, -700.0), (4.1, 2.0, -21.0),
+                                        (PATH_X, 18.0, -700.0))),
     236.0: dict(name="hold", fov=48.0, pace="linear", keys=lambda a, b: _keys(a, b, (0.0, 1.6, 12.0), (PATH_X, 4.0, -400.0),
                                                                             (0.0, 1.6, 11.0), (PATH_X, 4.0, -400.0))),
 }
@@ -170,6 +173,21 @@ def _footprints():
     birth = np.linspace(27.2, 34.4, n)
     return [H._batch(P, 0.22, lin(PEARL), 0.9, kind="spark", emit=3.0, birth=birth, fade=0.4, flash=1.6, twinkle=0.3),
             H._batch(P, 0.9, lin(GOLD_W), 0.18, kind="soft", emit=1.4, birth=birth, fade=0.4)]
+
+
+def _footprints_home():
+    """Version 2 (planner, section 10): as Mother's first wish returns at 3:44 the opening's footprints glow once
+    more, one by one from the bench down the path toward the bridge and the gate, then rest softly into the hold."""
+    t0, t1 = getattr(H.D, "FOOTPRINT_GLOW", (224.0, 229.5))
+    n = 46
+    z = np.linspace(BENCH[2] - 1.0, -150.0, n)
+    side = np.where(np.arange(n) % 2 == 0, -0.16, 0.16)
+    P = np.stack([PATH_X + side, np.full(n, 0.06), z], 1)
+    birth = np.linspace(t0, t1, n)
+    seed = np.random.default_rng(2240).random(n)     # its own seeds: the rest of the film keeps v1's sparkle
+    return [H._batch(P, 0.30, lin(PEARL), 0.9, kind="spark", emit=3.0, birth=birth, fade=0.6, flash=1.8, twinkle=0.3,
+                     seed=seed),
+            H._batch(P, 1.3, lin(GOLD_W), 0.20, kind="soft", emit=1.4, birth=birth, fade=0.6, seed=seed)]
 
 
 class Glow:
@@ -429,6 +447,9 @@ def add(scene):
                                 * (1.0 - 0.8 * sc(232.0, 240.0, t))), reflect=True)
     scene.add("bench", Static(_bench(), lambda t: 0.8 * (1.0 - sc(96.0, 100.0, t))))
     scene.add("footprints", Static(_footprints(), lambda t: 1.0 - sc(78.0, 82.0, t)), reflect=False)
+    if hasattr(H.D, "FOOTPRINT_GLOW"):
+        scene.add("footprints home", Static(_footprints_home(), lambda t: sc(223.5, 224.5, t) * (1.0 - 0.45 * sc(236.0, 244.0, t))),
+                  reflect=False)
     scene.add("horizon star", Glow(STAR, PEARL, 60.0, lambda t: 0.5 + 0.5 * _wish_k(t) + 0.3 * sc(148.0, 160.0, t),
                                    core=0.12))
     add_rays(STAR, lambda t: 0.25 + 0.6 * _wish_k(t), color="#fff1d8", size=0.6)
