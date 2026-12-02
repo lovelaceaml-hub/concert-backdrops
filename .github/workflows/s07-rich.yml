@@ -49,7 +49,7 @@ jobs:
           v = json.load(open("tools/s07_rich/request.json"))
           mode = v.get("mode", "stills"); parts = int(v.get("parts", 30)); stills = str(v.get("stills", "60"))
           name = str(v.get("name", "07 May No One Ever Feel Lonely - No bird flies alone - 1080p preview"))
-          assert mode in ("analyze", "stills", "film") and 1 <= parts <= 60 and re.fullmatch(r"[0-9.,]+", stills)
+          assert mode in ("analyze", "stills", "film", "upload") and 1 <= parts <= 60 and re.fullmatch(r"[0-9.,]+", stills)
           assert re.fullmatch(r"[A-Za-z0-9 _.,()-]+", name)
           n = parts if mode == "film" else 1
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
@@ -94,8 +94,32 @@ jobs:
           path: out/react.json
           retention-days: 14
 
+  upload:
+    # Anthony, 2026-12-02: "upload the Song 7 preview to GitHub as an artifact ... Im fully aware its public."
+    if: needs.plan.outputs.mode == 'upload'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NAME: ${{ needs.plan.outputs.name }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - run: |
+          mkdir -p out
+          python3 tools/drive_sync.py get "$NAME.mp4" --path "$DRIVE_DIR" --to out/
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s07-preview
+          path: out/*.mp4
+          compression-level: 0
+          retention-days: 14
+
   render:
-    if: needs.plan.outputs.mode != 'analyze'
+    if: needs.plan.outputs.mode != 'analyze' && needs.plan.outputs.mode != 'upload'
     needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 300
