@@ -1,0 +1,40 @@
+name: Song 6 preview artifact (from Drive)
+
+# Owner request (Anthony, 2026-12-02): "upload the Song 6 preview to GitHub as an artifact ... Im fully aware its
+# public." Copies the finished Song 6 1080p60 preview from the Drive folder to a GitHub Actions artifact named
+# s06-preview. Starts when a working branch changes tools/full_song/s06_artifact.json.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["tools/full_song/s06_artifact.json"]
+
+permissions:
+  contents: read
+
+jobs:
+  artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: The finished preview from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          eval "$(python3 -c "
+          import json, shlex; v = json.load(open('tools/full_song/s06_artifact.json'))
+          print('NAME=' + shlex.quote(v['name'])); print('FOLDER=' + shlex.quote(v['folder']))")"
+          mkdir -p out
+          python tools/drive_sync.py get "$NAME.mp4" --path "$FOLDER" --to out
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-preview
+          path: out/*.mp4
+          retention-days: 14
+          compression-level: 0
