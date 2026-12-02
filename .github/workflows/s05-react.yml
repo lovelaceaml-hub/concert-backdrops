@@ -1,0 +1,52 @@
+name: Song 5 music reactions (cloud CPU)
+
+# Measures every instrument group of the Song 5 concert recording (tools/s05_react/extract.py: Demucs 6-stem
+# separation, per-band hits and envelopes, loudness curves) and keeps only the numbers as an artifact
+# (engine/songs/s05_react_data.npz). The recording comes from the private Drive folder; no sound, no words and
+# no picture leave the job. Starts when tools/s05_react/request.json changes on a working branch, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/s05_react/request.json]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/torch
+          key: s05-react-demucs6-v1
+      - name: Python packages
+        run: |
+          python -m pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 librosa==0.11.0 demucs==4.0.1 \
+            google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the recording and its music sync from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py get "05 God Bless You! (concert recording).m4a" --to work/rec
+          python tools/drive_sync.py get sync.json --path "Status/Sync/05 God Bless You! (concert recording)" --to work/sync
+      - name: Measure
+        run: |
+          mkdir -p out
+          python tools/s05_react/extract.py "work/rec/05 God Bless You! (concert recording).m4a" work/sync/sync.json out/s05_react_data.npz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s05-react-data
+          path: |
+            out/s05_react_data.npz
+            out/s05_react_data.json
+          retention-days: 14
