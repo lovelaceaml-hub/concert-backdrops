@@ -412,7 +412,7 @@ def birds_at(t):
             else:
                 u = ease(t, j, j + 4.0)
                 a = PH[k, 0]
-                lp = np.array([math.cos(a) * 9, -0.6 + 0.3 * math.sin(a * 3), 22 + 10 * math.sin(a * 2) - 0.05 * (j - V2)])
+                lp = np.array([math.cos(a) * 9 + 0.8 * math.sin(j * 0.2 + a), -0.6 + 0.3 * math.sin(a * 3), 22 + 10 * math.sin(a * 2) - 0.05 * (j - V2)])
                 pos[k] = lp * (1 - u) + murm[k] * u
                 vis[k] = max(appear * 0.8, u)
                 warm[k] = u
