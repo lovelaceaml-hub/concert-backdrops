@@ -1,0 +1,222 @@
+name: Song 8 rich film (cloud CPU)
+
+# Song 8, "Out of Heaven, Favor From God", rich "Mother's Embroidery" film (tools/style_tests/s08/rich).
+#   analyze: the music-reaction data (react.json: numbers only) from the recording, the Drive music sync and
+#            the older sung guide; printed to the log as compressed numbers and saved to Drive Status/Sync.
+#   film:    the full song at 1920x1080, 60 fps, in parallel parts, with the recording unstretched and the calm
+#            15 s hold (225.0 s, 13500 frames), checked and saved to Drive next to last night's files.
+# The repository is public: no picture, part, film, recording or lyric is ever uploaded as an artifact.
+# Starts by hand, or when tools/style_tests/s08/rich/request.json changes on a working branch (never on main).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "analyze or film"
+        type: choice
+        options: [analyze, film]
+        default: analyze
+      parts:
+        description: "Parallel machines (1 to 40)"
+        default: "30"
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s08/rich/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s08-rich-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RECORDING_ID: 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn     # catalog s08: "08 Out of Heaven, Favor From God (ensemble, backdrop timing).mp3"
+  RECORDING_SHA256: 7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c
+  GUIDE_ID: 1dyUCLoZZFQQ0HlFTCrs5qJpQ7NqLM0zC         # older sung guide (catalog s08 historical_guides)
+  SYNC_PATH: "Status/Sync/08 Out of Heaven, Favor From God (ensemble, backdrop timing)"
+  DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Full song"
+  FRAMES: "13500"
+  TOTAL: "225.0"
+  NAME: "08 Out of Heaven, Favor From God - Mother's Embroidery - RICH full song - 1080p60 preview"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      list: ${{ steps.p.outputs.list }}
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          v = json.load(open("tools/style_tests/s08/rich/request.json")) if os.environ["EVENT"] == "push" else json.loads(os.environ["INPUTS"])
+          mode = str(v.get("mode", "analyze"))
+          parts = int(v.get("parts", 30)) if mode == "film" else 1
+          if mode not in ("analyze", "film") or not 1 <= parts <= 40:
+              raise SystemExit("bad request")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"mode={mode}\nparts={parts}\nlist=" + json.dumps(list(range(parts))) + "\n")
+          PY
+      - name: Make this run's private parts folder on Drive (once, before the parallel machines)
+        if: steps.p.outputs.mode == 'film'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          echo '{"run": "${{ github.run_id }}"}' > run.json
+          python3 tools/drive_sync.py put run.json --path "$DRIVE_FOLDER/work/rich-parts-${{ github.run_id }}"
+
+  analyze:
+    needs: plan
+    if: needs.plan.outputs.mode == 'analyze'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 >/dev/null
+      - run: pip install -q numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 librosa==0.11.0 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the recording, the music sync and the sung guide
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/in
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/in/s08.mp3
+          echo "$RECORDING_SHA256  work/in/s08.mp3" | sha256sum -c -
+          python tools/drive_sync.py get sync.json --path "$SYNC_PATH" --to work/in
+          python tools/drive_sync.py get-id "$GUIDE_ID" --as work/in/guide.mp3 || echo "no guide (alignment skipped)"
+      - name: Analyze (numbers only)
+        run: |
+          G=""; [ -e work/in/guide.mp3 ] && G=work/in/guide.mp3
+          python tools/style_tests/s08/rich/react_analyze.py work/in/s08.mp3 work/in/sync.json $G --out react.json
+          echo "REACT-BEGIN"; gzip -9c react.json | base64 -w 0; echo; echo "REACT-END"
+      - name: Save to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/drive_sync.py put react.json --path "$SYNC_PATH"
+
+  render:
+    needs: plan
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Video part (two render processes on this machine, then joined)
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+        run: |
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS )); M=$(( (A + B) / 2 ))
+          mkdir -p out sub
+          python tools/style_tests/s08/rich/film.py --range "$A" "$M" --out sub/a.mp4 > sub/a.log 2>&1 &
+          pa=$!
+          python tools/style_tests/s08/rich/film.py --range "$M" "$B" --out sub/b.mp4 > sub/b.log 2>&1 &
+          pb=$!
+          wait "$pa" || { tail -n 30 sub/*.log; exit 1; }
+          wait "$pb" || { tail -n 30 sub/*.log; exit 1; }
+          tail -n 3 sub/a.log sub/b.log
+          printf "file '%s'\nfile '%s'\n" "$PWD/sub/a.mp4" "$PWD/sub/b.mp4" > sub/list.txt
+          name="out/part$(printf %02d $PART).mp4"
+          ffmpeg -v error -y -f concat -safe 0 -i sub/list.txt -c copy "$name"
+          n=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$name")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+      - name: Save the part to the private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in out/part*.mp4; do
+            for attempt in 1 2 3 4 5; do
+              python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER/work/rich-parts-${{ github.run_id }}" && break
+              [ $attempt = 5 ] && exit 1; sleep $((attempt * 20))
+            done
+          done
+
+  film:
+    needs: [plan, render]
+    if: needs.plan.outputs.mode == 'film'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy scipy pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts and the recording
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ env.DRIVE_FOLDER }}/work/rich-parts-${{ github.run_id }}
+        run: |
+          mkdir -p work/song-sources out
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/song-sources/s08.mp3
+          echo "$RECORDING_SHA256  work/song-sources/s08.mp3" | sha256sum -c -
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("parts")))
+          print(len(names), "parts")
+          PY
+      - name: Join, add the music and the hold, check everything
+        run: |
+          ls parts/part*.mp4 | wc -l | grep -qx "$PARTS" || { echo "missing parts"; exit 1; }
+          for f in parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          # one continuous final encode over the joined parts, so no encoder restart shows at a join
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -g 120 \
+            -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -movflags +faststart silent.mp4
+          # the recording exactly from 0, unchanged, then silence to the end of the 15 s hold
+          ffmpeg -v error -y -i work/song-sources/s08.mp3 -af "apad=whole_dur=$TOTAL" -t "$TOTAL" -ar 48000 -ac 2 \
+            -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "out/$NAME.mp4"
+          python3 tools/style_tests/s08/rich/check_rich.py "out/$NAME.mp4" work/song-sources/s08.mp3 \
+            --parts "$PARTS" --report out/check.json
+          (cd out && sha256sum "$NAME.mp4" | tee SHA256SUMS.txt)
+          python3 tools/style_tests/s08/rich/film.py --cues out
+          ffmpeg -v error -y -i silent.mp4 -vf "fps=1/8,scale=384:-2,tile=6x5" -frames:v 1 -q:v 3 "out/sheet.jpg"
+      - name: Save the film to the song's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for attempt in 1 2 3 4; do
+            python tools/drive_sync.py put "out/$NAME.mp4" --path "$DRIVE_FOLDER" && break
+            [ $attempt = 4 ] && { echo "could not save the film to Drive"; exit 1; }; sleep 30
+          done
+          R="$DRIVE_FOLDER/Rich preview support"
+          for f in out/check.json out/SHA256SUMS.txt out/sheet.jpg out/cues.csv out/cues.py out/film-cues.csv; do
+            [ -e "$f" ] && python tools/drive_sync.py put "$f" --path "$R"
+          done
+          cat out/check.json
