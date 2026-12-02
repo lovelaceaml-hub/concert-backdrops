@@ -3,11 +3,11 @@
  "audio_id": "1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM",
  "start": 113.4,
  "seconds": 15,
- "mode": "stills",
+ "mode": "video",
  "stills": "1.0,3.0,4.0,5.5,8.0,10.0,11.6,13.0,14.2",
  "fps": 60,
- "parts": 12,
+ "parts": 15,
  "name": "03 I Reminisce About Your Love - Style test - Keepsakes 1080p60",
  "folder": "Videos/03 I Reminisce About Your Love/Style tests",
- "rev": 3
+ "rev": 4
 }

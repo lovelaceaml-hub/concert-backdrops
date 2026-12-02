@@ -57,6 +57,7 @@ NFRAMES = int(round(TOTAL * FPS))
 MUSIC_END = 14.9
 SONG_END = 15.0
 BOTTOM_CALM = 0.0
+TEXT_SHADOW = 0.45     # a lighter shadow behind the title on the warm haze
 FADE = _base.FADE
 EXPOSURE = _base.EXPOSURE
 
@@ -93,7 +94,7 @@ class Keepsake:
     wants_camera = True
 
     def __init__(self, symbol, path, width, t_in=-1.0, t_out=99.0, fade=1.2, roll=0.0, spin=0.0, bright=1.0,
-                 dissolve=None, n=(2600, 800, 1400), seed=0):
+                 dissolve=None, n=(2600, 800, 3200), seed=0):
         self.path, self.W, self.t_in, self.t_out, self.fade = path, float(width), t_in, t_out, fade
         self.roll, self.spin, self.bright, self.dissolve = roll, spin, bright, dissolve
         rng = np.random.default_rng(seed)
@@ -118,7 +119,9 @@ class Keepsake:
         g = rng.random((nf, 2)) * [ph_w, ph_h] - [ph_w / 2, ph_h / 2] + [0.0, cy]
         self.fill = g
         v = np.clip((g[:, 1] - (cy - ph_h / 2)) / ph_h, 0, 1)[:, None]
-        self.fill_col = BR.lin(ROSE) * (1 - v) + BR.lin(GOLD) * v
+        # mostly the emblem's rose, warming through its orange to a little gold at the top
+        lo, hi = np.clip(v / 0.6, 0, 1), np.clip((v - 0.6) / 0.4, 0, 1)
+        self.fill_col = (BR.lin(ROSE) * (1 - lo) + BR.lin(ORANGE) * lo) * (1 - hi) + BR.lin(GOLD) * hi
         self.draw_col = BR.lin(PW.COLORS[symbol] if symbol in PW.COLORS else GOLD)
         self.tw = rng.random(len(self.frame) + len(self.draw)) * 6.28
 
@@ -149,7 +152,7 @@ class Keepsake:
         col = np.concatenate([np.tile(BR.lin(CREAM) * 0.55 * b, (nb, 1)), np.tile(self.draw_col * 1.9 * b, (len(dr), 1))])
         size = np.concatenate([np.full(nb, 0.012 * self.W), np.full(len(dr), 0.016 * self.W)]).astype(np.float32)
         first = dict(pos=pos, size=size, color=col, alpha=(a * tw).astype(np.float32), kind="soft")
-        glow = dict(pos=self._world(t, cam, self.fill), size=0.11 * self.W, color=self.fill_col * 0.30 * b,
+        glow = dict(pos=self._world(t, cam, self.fill), size=0.06 * self.W, color=self.fill_col * 0.17 * b,
                     alpha=np.full(len(self.fill), 0.55 * a, np.float32), kind="soft")
         return [first, glow]
 
@@ -172,7 +175,7 @@ def _drift(a, b, depth):
 
 
 CARDS = [Keepsake(s, _drift(a, b, d), w, roll=r, spin=0.25 * (1 if i % 2 else -1), seed=sd,
-                  bright=0.75 if d > 20 else 0.9, n=(1500, 500, 600))
+                  bright=0.75 if d > 20 else 0.9, n=(1500, 500, 1600))
          for i, (s, a, b, d, w, r, sd) in enumerate(_SPEC)]
 
 # the prayer keepsake: from far behind and to the right, forward into focus at the middle, then dissolving
@@ -219,8 +222,8 @@ def _setup(scene):
 
 
 LOOKS = dict(keepsake=dict(
-    base="dusk", sky_top="#170c10", sky_mid="#4a2b2e", sky_hor="#b97c66", sun_color="#ffcf9c", sun_int=0.55,
-    sun_el=9.0, sun_az=200.0, sun_size=4.0, sun_disc=0.0, sun_glow=1.6, stars=0.0, milky=0.0, clouds=0.30,
+    base="dusk", sky_top="#170c10", sky_mid="#4a2b2e", sky_hor="#b97c66", sun_color="#ffcf9c", sun_int=0.40,
+    sun_el=9.0, sun_az=200.0, sun_size=4.0, sun_disc=0.0, sun_glow=1.2, stars=0.0, milky=0.0, clouds=0.30,
     cloud_speed=0.4, hills=0.0, haze=0.85, haze_color="#9c6656", mist=0.9, mist_height=6.0, mist_color="#a06a5c",
     water="#3a2220", mirror=0.15, mirror_min=0.1, ripple=0.3, rays=0.22, dust=0.7, dust_color=GOLD,
     dust_color2="#f3a49a", bokeh=0.9, floats=0.0, lanterns=0.0,
