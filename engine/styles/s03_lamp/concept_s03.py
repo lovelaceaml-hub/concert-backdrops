@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Song 3, I Reminisce About Your Love: concept stills for the fresh design "The Lamp in the Window" (2026-12-02).
+"""Song 3, I Reminisce About Your Love: concept stills for the redesign "The Words That Warm the House"
+(2026-12-02, after Anthony's direction that every film is about the Words of Mother's Love bringing peace).
 
-New code, no old design or film used. Three 1920x1080 stills for Anthony's approval of the design:
-  1  the world opens (verse 1, the Gratitude words): late night, a deep windowsill with one oil lamp burning, the
-     curtain, and beyond the open window a dark meadow where scattered memories glow faintly like fireflies
-  2  the biggest moment (chorus 1, "engraved deep in my heart"): the fireflies stream home from the whole meadow in
-     long curving ribbons and gather above the lamp into a great heart of light
-  3  just before the ending: the lamp's flame has risen out of the window into the night sky as a sphere of warm
-     light (about to become the Earth); the nine expression lights begin to circle it
+The setting (a room at late night, a window over a sleeping town) only exists to be transformed by four words:
+Apology, Inclusiveness, Gratitude, Consideration. Three 1920x1080 stills:
+  1  the world opens, cold and dark; the Apology is given and its light lights the lamp
+  2  the biggest moment: Gratitude is given and every window of the town lights up
+  3  just before the ending: peace; the four words' light circles the light rising from the house
 
     python engine/styles/s03_lamp/concept_s03.py OUT_DIR
 """
@@ -155,91 +154,128 @@ def fireflies(c, n, seed, box, k=1.0, colors=None):
         c.dot(x, y, 1.6 + 2.5 * r.random(), cols[i % len(cols)], (0.5 + 1.4 * r.random() ** 2) * k)
 
 
-def words(img, label, lines, color, y):
-    d = ImageDraw.Draw(img)
+def big_words(img, label, lines, color, y, size=92):
+    """The words fill the screen: large Cormorant Garamond in the expression's colour (a warm white core), its
+    label in spaced capitals above; a soft halo of the colour behind them."""
+    col = tuple(int(c * 255) for c in rgb(color))
+    halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(halo)
+    f1 = font("cormorant-garamond-latin-500-italic", size)
+    f2 = font("jost-latin-500-normal", 38)
     cx = W / 2
-    f1, f2 = font("cormorant-garamond-latin-500-italic", 62), font("jost-latin-500-normal", 24)
-    track = "  ".join(label.upper())
-    d.text((cx, y), track, font=f2, fill=color, anchor="ma")
     for i, ln in enumerate(lines):
-        d.text((cx, y + 40 + 70 * i), ln, font=f1, fill=(255, 244, 226), anchor="ma")
+        hd.text((cx, y + 70 + int(size * 1.08) * i), ln, font=f1, fill=col + (255,), anchor="ma")
+    halo = halo.filter(ImageFilter.GaussianBlur(18))
+    base = img.convert("RGBA")
+    base.alpha_composite(halo)
+    d = ImageDraw.Draw(base)
+    d.text((cx, y), "  ".join(label.upper()), font=f2, fill=col + (255,), anchor="ma")
+    core = tuple(int(255 * (0.3 + 0.7 * c)) for c in rgb(color))
+    for i, ln in enumerate(lines):
+        d.text((cx, y + 70 + int(size * 1.08) * i), ln, font=f1, fill=core + (255,), anchor="ma")
+    return base.convert("RGB")
 
 
-def heart_pts(n):
-    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    x = 16 * np.sin(t) ** 3
-    y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
-    return x / 34.0, -y / 34.0
+def town(c, lit=0.0, seed=21, colors=None):
+    """The sleeping town on the hills beyond the window: house silhouettes; `lit` share of their windows warm."""
+    r = np.random.default_rng(seed)
+    for k in range(70):
+        x = 140 + r.random() * (W - 420)
+        base = 0.66 * H + 26 * math.sin(x / 310.0) + 14 * math.sin(x / 97.0 + 1) + 8
+        w, h = 20 + 26 * r.random(), 16 + 18 * r.random()
+        c.poly([[x, base], [x + w, base], [x + w, base - h], [x + w / 2, base - h - 10], [x, base - h]],
+               rgb("#06050c"))
+        if r.random() < lit:
+            col = rgb(colors[k % len(colors)]) if colors else rgb(P["lamp"])
+            c.glow(x + w / 2, base - h / 2, 4, 3, col, 2.2)
+            c.glow(x + w / 2, base - h / 2, 26, 18, col, 0.12)
+
+
+def rain(c, k=1.0, seed=31):
+    r = np.random.default_rng(seed)
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for _ in range(int(900 * k)):
+        x, y = r.random() * W, r.random() * H
+        d.line((x, y, x - 6, y + 34), fill=(90, 100, 130), width=1)
+    c.light += np.asarray(im, np.float32) / 255.0 * 0.6
+
+
+def frost_and_crack(c, healed=False):
+    """Frost at the window's edges (cold); healed: the frost gone."""
+    x0, x1, y0, y1 = 120, W - 140, 70, int(0.845 * H)
+    pts = [(560, 140), (640, 260), (610, 330), (720, 450), (690, 560), (780, 640)]
+    if not healed:
+        yy, xx = np.mgrid[0:H, 0:W]
+        e = np.minimum.reduce([xx - x0, x1 - xx, yy - y0, y1 - yy]).astype(np.float32)
+        r = np.random.default_rng(3).random((H, W)).astype(np.float32)
+        m = ((e > 0) & (e < 160)) * np.exp(-np.clip(e, 0, None) / 70.0) * (0.5 + 0.5 * r)
+        c.light += m[..., None] * rgb("#9fb6d8") * 0.35
+    del pts
+
+
+def stream(c, a, b, color, n=160, k=1.0, seed=5, lift=-120):
+    """Light flowing from the words to what they heal (the visible cause of the change)."""
+    r = np.random.default_rng(seed)
+    for j in range(n):
+        u = j / (n - 1)
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + lift
+        x = (1 - u) ** 2 * a[0] + 2 * (1 - u) * u * mx + u * u * b[0] + r.normal(0, 6)
+        y = (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * my + u * u * b[1] + r.normal(0, 6)
+        c.dot(x, y, 2.0, rgb(color), (0.4 + 1.0 * u) * k)
 
 
 def still_1():
+    """Verse 1, the Apology is given: a cold, dark room, rain and frost on a cracked window, the lamp unlit; the
+    words fill the picture and their yellow light flows down to the lamp's wick, which is just catching."""
     c = Canvas()
     c.sky()
-    c.stars(seed=1)
-    meadow(c, glow_x=0.42 * W, glow_k=0.6)
-    fireflies(c, 70, 4, (150, 0.62 * H, W - 420, 0.84 * H), k=0.55)
-    window(c, lamp_k=1.0)
+    c.stars(seed=1, n=200)
+    meadow(c, glow_x=None)
+    town(c, lit=0.0)
+    rain(c, 1.0)
+    frost_and_crack(c, healed=False)
+    lx, ly = window(c, lamp_k=0.25)
+    stream(c, (W / 2, 470), (lx, ly), "#F6CE46", k=0.9)
     img = c.finish()
-    words(img, "Gratitude", ["\u201cThank you. It\u2019s all thanks to you.", "You\u2019ve worked hard.\u201d"],
-          (242, 178, 94), 150)
-    return img
+    return big_words(img, "Apology", ["\u201cI\u2019m sorry.", "It must have been hard on you.\u201d"], "#F6CE46", 110, size=124)
 
 
 def still_2():
+    """Chorus 1, Gratitude is given: the room is warm, the window mended with a gold seam; the words fill the
+    picture and their orange light streams out over the town, whose windows light up one after another."""
     c = Canvas()
     c.sky(warm=0.6)
     c.stars(seed=2, n=500)
-    meadow(c, glow_x=0.42 * W, glow_k=1.2)
-    lx, ly = 0.42 * W, 0.77 * H
-    hx, hy, hs = 0.5 * W, 0.36 * H, 520
-    r = np.random.default_rng(9)
-    # ribbons of fireflies streaming home from the meadow, curving up into the heart
-    for s in range(9):
-        sx, sy = r.random() * W, 0.66 * H + r.random() * 0.15 * H
-        hx_t, hy_t = heart_pts(9)
-        tx, ty = hx + hs * hx_t[s], hy + hs * hy_t[s]
-        for j in range(60):
-            u = j / 59.0
-            mx, my = (sx + tx) / 2 + (r.random() - 0.5) * 60, min(sy, ty) - 160
-            x = (1 - u) ** 2 * sx + 2 * (1 - u) * u * mx + u * u * tx
-            y = (1 - u) ** 2 * sy + 2 * (1 - u) * u * my + u * u * ty
-            c.dot(x + r.normal(0, 6), y + r.normal(0, 6), 2.0, rgb(P["firefly"]), 0.5 + 1.2 * u)
-    hx_, hy_ = heart_pts(420)
-    for i in range(420):
-        j = r.normal(0, 4, 2)
-        col = rgb(NINE[i % 9]) * 0.35 + rgb(P["honey"]) * 0.65
-        c.dot(hx + hs * hx_[i] + j[0], hy + hs * hy_[i] + j[1], 2.4, col, 1.6)
-    c.glow(hx, hy + 30, 260, 220, rgb(P["lamp"]), 0.22)
-    window(c, lamp_k=1.6)
-    del lx, ly
-    return c.finish()
+    meadow(c, glow_x=0.42 * W, glow_k=1.0)
+    town(c, lit=0.75)
+    frost_and_crack(c, healed=True)
+    lx, ly = window(c, lamp_k=1.5)
+    for s, tx in enumerate((300, 640, 980, 1300)):
+        stream(c, (W / 2, 470), (tx, 0.63 * H), "#F2B25E", n=90, k=0.8, seed=s, lift=-60)
+    img = c.finish()
+    return big_words(img, "Gratitude", ["\u201cThank you. It\u2019s all thanks to you.", "You\u2019ve worked hard.\u201d"],
+                     "#F2B25E", 110, size=104)
 
 
 def still_3():
+    """Just before the ending: peace. The storm has gone, every window of the town glows, the room is warm, and
+    the light of the four words (yellow, green, orange, pink) circles a sphere of warm light rising from the house
+    (it becomes the Earth)."""
     c = Canvas()
-    c.sky(warm=0.2)
+    c.sky(warm=0.3)
     c.stars(seed=3, n=900, ymax=0.7)
-    meadow(c, glow_x=0.42 * W, glow_k=0.5)
-    fireflies(c, 260, 6, (150, 0.62 * H, W - 420, 0.84 * H), k=0.9, colors=NINE)
-    ex, ey, er = 0.5 * W, 0.34 * H, 150
-    c.glow(ex, ey, er * 1.05, er * 1.05, rgb(P["lamp"]), 1.4)
-    c.glow(ex, ey, er * 0.6, er * 0.6, rgb("#fff3dc"), 1.2)
-    c.glow(ex, ey, er * 2.6, er * 2.6, rgb(P["lamp"]), 0.25)
-    # a thread of light from the lamp up to the sphere (the flame has risen)
-    lx, ly = 0.42 * W, 0.77 * H
-    for j in range(120):
-        u = j / 119.0
-        x = lx + (ex - lx) * u + 30 * math.sin(u * 7)
-        y = ly + (ey + er - ly) * u
-        c.dot(x, y, 1.8, rgb(P["honey"]), 0.6 * (1 - u) + 0.2)
-    for i in range(9):
-        a = 2 * np.pi * i / 9 + 0.4
-        x, y = ex + 1.9 * er * math.cos(a), ey + 0.75 * er * math.sin(a)
-        c.dot(x, y, 9, rgb(NINE[i]), 2.6)
-        for k in range(1, 14):
-            a2 = a - 0.035 * k
-            c.dot(ex + 1.9 * er * math.cos(a2), ey + 0.75 * er * math.sin(a2), 4, rgb(NINE[i]), 1.4 * (1 - k / 14))
-    window(c, lamp_k=0.6, flame=False)
+    meadow(c, glow_x=0.42 * W, glow_k=0.8)
+    town(c, lit=1.0, colors=["#ffb45a", "#F6CE46", "#5ABA5A", "#F2B25E", "#EE62A6"])
+    frost_and_crack(c, healed=True)
+    ex, ey, er = 0.5 * W, 0.30 * H, 120
+    c.glow(ex, ey, er, er, rgb(P["lamp"]), 1.3)
+    c.glow(ex, ey, er * 0.55, er * 0.55, rgb("#fff3dc"), 1.1)
+    for i, col in enumerate(("#F6CE46", "#5ABA5A", "#F2B25E", "#EE62A6")):
+        for k in range(60):
+            a = 2 * np.pi * (i / 4 + k / 240.0)
+            c.dot(ex + 2.1 * er * math.cos(a), ey + 0.7 * er * math.sin(a), 4, rgb(col), 1.6 * (k / 60))
+    window(c, lamp_k=1.2)
     return c.finish()
 
 
