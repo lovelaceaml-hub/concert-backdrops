@@ -30,6 +30,15 @@ choices were empty, so the calls below are Claude's and can all be changed from 
 | 9 | Climax | 3:29.23 to 3:43.5 | Kept: "my heavenly home" on the peak, the gate opens, gold pours over the mountains and lake. |
 | 10 | Ending and hold | 3:43.5 to 4:19 | Changed (the Planner's version 2 idea, "Bring back the footprints"): as the first wish returns at 3:44 the film comes home to the lake behind the bench; the opening's footprints glow once more, one by one down the path toward the bridge and the gate, and rest softly into the hold. Replaces "the last two look back from the gate". End card on the last chord over the navy lake; 15 s hold, never black. |
 
+## Render record (2026-12-01)
+
+- Stills: run 46786291833 (22 times). At 3:46 the bridge seen end-on flared; fixed before the film.
+- Sections: run 46788336121, all ten sections on 40 machines: every clip passed (frame counts, 1920x1080, 60 fps,
+  sound); each clip's sound matches the full recording within 3 ms. Section 10 re-rendered alone (run 46800954540)
+  after its first clip showed the footprints as one smear; the camera is higher and the bridge leaves on the cut.
+- The joined whole film in Sections v2 predates the section 10 fix (finding f01 in the Planner).
+- Planner: "Song 7 sections and render" view, findings in song7_findings, requests in song7_requests.
+
 ## Open
 
 - Anthony's review of each section in the Planner (findings to approve or decline, requests).
