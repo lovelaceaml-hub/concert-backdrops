@@ -25,7 +25,7 @@ concurrency:
 
 env:
   RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
-  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/No bird flies alone 1080p preview
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Full song/Where love reaches 1080p preview
   TOTAL: "258.5"
 
 jobs:
@@ -155,7 +155,7 @@ jobs:
         if: needs.plan.outputs.mode == 'stills'
         env: { STILLS: "${{ needs.plan.outputs.stills }}" }
         run: |
-          python tools/s07_flock/s07_flock.py --stills "$STILLS" --outdir out/stills
+          python tools/s07_love/s07_love.py --stills "$STILLS" --outdir out/stills
           for f in out/stills/*.png; do
             b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
             python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
@@ -166,7 +166,7 @@ jobs:
           FRAMES=$(python3 -c "print(round($TOTAL * 60))")
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
           mkdir -p out
-          time python tools/s07_flock/s07_flock.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
+          time python tools/s07_love/s07_love.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --crf 16
           n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
           for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 20; done
@@ -204,9 +204,16 @@ jobs:
           set -e
           python3 tools/s07_rich/check_film.py "$NAME.mp4" work/src/s07.mp3 --total "$TOTAL" --parts "$PARTS"
           sha256sum "$NAME.mp4"; ls -la "$NAME.mp4"
+      - name: The preview as the s07-preview artifact (Anthony, 2026-12-02, "upload it to github. i want the artifact")
+        uses: actions/upload-artifact@v4
+        with:
+          name: s07-preview
+          path: ${{ env.NAME }}.mp4
+          compression-level: 0
+          retention-days: 14
       - name: Save to Drive (the film and the cue markers)
         run: |
           set -e
           python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
-          python3 tools/drive_sync.py put tools/s07_flock/cues.csv --path "$DRIVE_DIR"
-          python3 tools/drive_sync.py put tools/s07_flock/cues.py --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_love/cues.csv --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put tools/s07_love/cues.py --path "$DRIVE_DIR"
