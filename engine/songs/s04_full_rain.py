@@ -82,19 +82,19 @@ T = dict(
     card_move=9.0, card_rest=12.0,
     sorry=27.3,            # "I'm sorry"
     forgive=30.0,          # "please forgive me"
-    hands=41.4,            # "held her hands"
-    humbled=44.4,          # "truly humbled"
-    heart_open=48.6,       # "opened her heart"
-    thanks=52.5,           # "I thank you"
-    embrace=59.1,          # "embrace"
-    hands2=65.0,           # "she held my hands"
-    humbled2=68.0,         # "humbled herself"
-    chorus1=76.8, loud1=85.0,
-    interlude=101.6,
-    verse3=128.9, compassion=146.2,
+    hands=42.1,            # "held her hands"
+    humbled=44.2,          # "truly humbled"
+    heart_open=48.4,       # "opened her heart"
+    thanks=53.2,           # "I thank you"
+    embrace=59.0,          # "embrace"
+    hands2=66.7,           # "she held my hands"
+    humbled2=68.8,         # "humbled herself"
+    chorus1=75.38, loud1=84.6,
+    interlude=101.54,
+    verse3=127.68, compassion=146.36,
     chorus2=153.7,
-    final=180.3, unity=187.6, one=198.5, one2=207.2,
-    last_chord=214.2,
+    final=179.98, unity=189.1, one=199.98, one2=206.14,
+    last_chord=213.86,
 )
 
 
@@ -395,7 +395,7 @@ class Window:
         self.joins = [
             dict(a=(0.30, 0.86), b=(0.70, 0.86), meet=(0.5, 0.66), t0=T["hands"] - 2.0, t1=T["hands"],
                  down=(0.5, 0.42), t2=T["humbled"], col=APOLOGY),
-            dict(a=(0.32, 0.80), b=(0.68, 0.80), meet=(0.5, 0.60), t0=T["hands2"] - 2.0, t1=T["hands2"],
+            dict(a=(0.30, 0.62), b=(0.70, 0.62), meet=(0.5, 0.47), t0=T["hands2"] - 2.0, t1=T["hands2"],
                  down=CLEAR_C, t2=T["humbled2"], col=PINK),
         ]
         # ---- the warm shower of the interlude: these drops stay on the glass and become the final heart
@@ -576,9 +576,9 @@ class Window:
                     pts.append((x, y))
                 xs, ys = np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
                 pos = pane(xs, ys, 0.003).astype(np.float32)
-                out.extend(_drop(pos, np.full(2, 0.0068), col, np.full(2, 0.75), 1.4, np.array([0.3, 0.7], np.float32)))
+                out.extend(_drop(pos, np.full(2, 0.0105), col, np.full(2, 0.9), 1.4, np.array([0.3, 0.7], np.float32)))
                 tail = pane(np.array([j["a"][0], j["b"][0]]) * 0.6 + xs * 0.4, np.array([j["a"][1], j["b"][1]]) * 0.6 + ys * 0.4, 0.003)
-                out.append(dict(pos=pos, pos2=tail.astype(np.float32), size=np.full(2, 0.006, np.float32),
+                out.append(dict(pos=pos, pos2=tail.astype(np.float32), size=np.full(2, 0.009, np.float32),
                                 color=col * 0.5, alpha=np.full(2, 0.25, np.float32), alpha2=np.zeros(2, np.float32),
                                 kind="ribbon", reflect=False))
             else:
@@ -587,7 +587,7 @@ class Window:
                 y = j["meet"][1] + (j["down"][1] - j["meet"][1]) * v
                 fade = 1.0 - _ss(j["t2"], j["t2"] + 0.8, t)
                 pos = pane(np.array([x]), np.array([y]), 0.003).astype(np.float32)
-                out.extend(_drop(pos, np.array([0.0095]), col, np.array([0.85 * fade]), 1.5, np.array([0.5], np.float32)))
+                out.extend(_drop(pos, np.array([0.014]), col, np.array([0.95 * fade]), 1.5, np.array([0.5], np.float32)))
                 flash = math.exp(-(t - j["t1"]) / 0.6)
                 out.append(dict(pos=pos, size=0.05, color=col, alpha=np.array([0.35 * flash + 0.08 * fade], np.float32),
                                 kind="soft", reflect=False))
@@ -739,7 +739,7 @@ class Behind:
                             alpha=a.astype(np.float32), kind="soft", seed=self.cseed, reflect=False))
         lamp = _ss(T["heart_open"] - 0.4, T["heart_open"] + 2.4, t)
         if lamp > 0.0:
-            p = behind(np.array([0.70]), np.array([0.50]), np.array([30.0]))
+            p = behind(np.array([0.80]), np.array([0.40]), np.array([30.0]))
             out.append(dict(pos=p.astype(np.float32), size=1.6, color=lin("#ffcf9e") * 0.8,
                             alpha=np.array([0.34 * lamp * (1 - w)], np.float32), kind="soft", reflect=False))
         if w > 0.0:
