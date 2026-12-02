@@ -1,0 +1,135 @@
+name: Song 2 Moon Rose finish (join an earlier render)
+
+# Joins the parts of an earlier "Song 2 Moon Rose film" render run (already in Drive under "moon parts"), with every
+# frame re-timed to an exact 1/60 s step, adds the recording unstretched, checks the film and saves it to Drive.
+# Started by a change to tools/style_tests/s02_moon_finish.json on a working branch, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s02_moon_finish.json]
+
+permissions:
+  contents: read
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  RECORDING_ID: 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO
+  RECORDING_SHA: 45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9
+  DRIVE_DIR: Videos/02 The Rose/Full song
+  PARTS_DIR: Videos/02 The Rose/Full song/moon parts
+
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Which render to finish
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/style_tests/s02_moon_finish.json"))
+          assert re.fullmatch(r"[0-9]+", str(v["run"])) and re.fullmatch(r"[A-Za-z0-9 _.,-]+", v["name"])
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"SRC_RUN={v['run']}\nPARTS={int(v['parts'])}\nFRAMES={int(v['frames'])}\nRES={v['res']}\nNAME={v['name']}\n")
+          PY
+      - name: Tools
+        timeout-minutes: 16
+        run: |
+          O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do
+            timeout 200 sudo apt-get $O install -y -qq --no-install-recommends ffmpeg >/dev/null && break
+            timeout 200 sudo apt-get $O update -qq || true
+          done
+          command -v ffmpeg
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy pillow
+      - name: Join the parts and add the music
+        run: |
+          set -e
+          mkdir -p parts
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            P=$(printf "%02d" "$i")
+            python3 tools/drive_sync.py get "run${SRC_RUN}-part$P.mp4" --path "$PARTS_DIR" --to parts/
+            echo "file '$PWD/parts/run${SRC_RUN}-part$P.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy joined.mp4
+          # every frame on an exact 1/60 s step, so no join can leave a gap or a held frame
+          ffmpeg -v error -y -i joined.mp4 -vf "setpts=N/(60*TB)" -r 60 -fps_mode cfr -c:v libx264 -preset medium -crf 15 \
+            -pix_fmt yuv420p -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv silent.mp4
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 silent.mp4)
+          [[ "$n" == "$FRAMES" ]] || { echo "joined film has $n frames, expected $FRAMES"; exit 1; }
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s02.m4a
+          echo "$RECORDING_SHA  work/src/s02.m4a" | sha256sum -c -
+          DUR=$(python3 -c "print($FRAMES/60)")
+          # the whole recording from its first sample, then silence for the calm hold, to the film's exact length
+          ffmpeg -v error -y -i work/src/s02.m4a -af "apad" -t "$DUR" -ar 48000 -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "$NAME.mp4"
+      - name: Check the film
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          name = os.environ["NAME"] + ".mp4"
+          frames, parts = int(os.environ["FRAMES"]), int(os.environ["PARTS"])
+          W, H = {"4k": (3840, 2160), "1080p": (1920, 1080), "540p": (960, 540)}[os.environ["RES"]]
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+              "stream=codec_type,width,height,avg_frame_rate,nb_read_frames,duration,start_time:format=duration",
+              "-of", "json", name]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          rec = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                               "csv=p=0", "work/src/s02.m4a"]))
+          res = dict(width=v["width"], height=v["height"], fps=v["avg_frame_rate"], frames=int(v["nb_read_frames"]),
+                     video_s=float(v["duration"]), audio_s=float(a[0]["duration"]) if a else None,
+                     audio_start=float(a[0].get("start_time", 0)) if a else None, audio_streams=len(a),
+                     recording_s=rec, film_s=float(j["format"]["duration"]))
+          ok = (v["width"], v["height"]) == (W, H) and v["avg_frame_rate"] == "60/1" and res["frames"] == frames \
+              and len(a) == 1 and abs(res["audio_s"] - frames / 60) < 0.03 and abs(res["audio_start"]) < 0.005
+          print("film:", json.dumps(res), "OK" if ok else "FAILED")
+          # seams: the change across each join compared with the changes just before and after it
+          import numpy as np
+          from PIL import Image
+          bad = []
+          for k in range(1, parts):
+              b = frames * k // parts
+              imgs = []
+              subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{(b - 2) / 60:.4f}", "-i", name, "-frames:v", "4",
+                              "-vf", "scale=480:-2", f"seam{k}_%d.png"], check=True)
+              imgs = [np.asarray(Image.open(f"seam{k}_{i}.png"), np.float32) for i in range(1, 5)]
+              d = [float(np.abs(imgs[i + 1] - imgs[i]).mean()) for i in range(3)]
+              if d[1] > 3.0 * max(d[0], d[2], 0.05) + 0.5:
+                  bad.append((b, d))
+          print("seams checked:", parts - 1, "bad:", bad)
+          # frozen picture: freezedetect over the whole film (the calm hold moves only a little)
+          fr = subprocess.run(["ffmpeg", "-hide_banner", "-i", name, "-vf", "scale=480:-2,freezedetect=n=-70dB:d=2",
+                               "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True).stderr
+          frozen = [l.split("] ")[-1] for l in fr.splitlines() if "freeze_" in l]
+          print("frozen spans (picture unchanged 2 s or more):", frozen[:20])
+          bl = subprocess.run(["ffmpeg", "-hide_banner", "-i", name, "-vf", "scale=480:-2,blackdetect=d=0.1:pix_th=0.10",
+                               "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True).stderr
+          black = [l.split("] ")[-1] for l in bl.splitlines() if "black_start" in l]
+          print("black spans:", black)
+          json.dump(dict(film=res, seams_bad=bad, frozen=frozen, black=black), open("check.json", "w"), indent=1)
+          raise SystemExit(0 if ok and not bad and not frozen and not black else 1)
+          PY
+          ffmpeg -hide_banner -nostats -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+          sha256sum "$NAME.mp4" | tee sha256.txt
+      - name: Preview (960x540, small) and save everything to Drive
+        run: |
+          ffmpeg -v error -y -i "$NAME.mp4" -vf "fps=30,scale=960:540:flags=lanczos" -c:v libx264 -preset slow -crf 26 \
+            -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$NAME (preview 540p).mp4"
+          ls -la *.mp4
+          python3 tools/drive_sync.py put "$NAME (preview 540p).mp4" --path "$DRIVE_DIR"
+          cp check.json "$NAME - checks.json"
+          python3 tools/drive_sync.py put "$NAME - checks.json" --path "$DRIVE_DIR"
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s02-moon-checks
+          path: |
+            check.json
+            sha256.txt
+          retention-days: 30

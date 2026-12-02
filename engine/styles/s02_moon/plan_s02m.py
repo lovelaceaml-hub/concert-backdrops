@@ -124,7 +124,7 @@ def state(t):
     u = {}
     zoom, pan = camera(t, vox)
     u["uZoom"], u["uPan"] = zoom, pan
-    w = _W[min(int(t * FPS), len(_W) - 1)]
+    w = _W[min(int(round(t * FPS)), len(_W) - 1)]
     u["uWind"] = (w[0], w[1])
     u["uMusic"] = (beat, down, vox, acc)
     u["uStrings"] = (hi, lo)
