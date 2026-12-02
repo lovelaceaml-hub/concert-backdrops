@@ -51,6 +51,12 @@ sequin count, camera pull back), sections (the sky colour is re-sewn and the sce
 
 Corner logo: bottom left, four times (about 0:10 to 0:18, 0:30 to 0:41, 2:23 to 2:34, 2:40 to 2:49): the emblem, the song title in white serif, and "The Words of Mother's Love That Bring Peace" in italic. Never during the expression words or the opening and ending cards.
 
+Camera (Anthony, 2026-12-02: "the camera shouldn't be stationary. But it should also move."): it never sits
+still. Each scene has its own framing; each move starts on that line's downbeat and lands on a downbeat about
+3 s later with eased starts and stops. Inside every scene there is a slow drift and push; each downbeat adds a
+gentle breath; the build pulls the view back and the loudest climaxes push it in. Through the four depth layers
+this gives parallax. The words and the corner logo stay steady while the scene moves behind them.
+
 Decisions recorded
 
 - No lyric text is shown or stored. The design's three lyric fragments were left out; only the campaign

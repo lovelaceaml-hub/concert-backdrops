@@ -160,19 +160,68 @@ def palette(table, t, x=None, sweep=3.0):
 
 
 # ------------------------------------------------------------------------------------------------- camera
+# Anthony (2026-12-02): "the camera shouldn't be stationary. But it should also move." The view never sits
+# still: a framing for every scene, each move starting on its line's downbeat and landing on a later downbeat
+# with eased starts and stops; a slow push or drift inside every scene; a gentle breath on each downbeat; pulled
+# back by the build and pushed in on the climaxes. The words and the corner logo are drawn in screen space, so
+# they stay steady while the scene moves behind them.
+CAM_KEYS = [  # (time, x, y, zoom): framing reached after the move that starts at `time`
+    (0.0, 0.0, 22.0, 1.20), (T["favor"], -20.0, -6.0, 1.10), (T["blessings"], 45.0, -22.0, 1.03),
+    (T["wind"], -70.0, 4.0, 1.07), (T["spread"], 60.0, -12.0, 1.03), (T["brother"], -115.0, 16.0, 1.13),
+    (T["olive"], 55.0, 8.0, 1.10), (T["sister"], 110.0, 12.0, 1.13), (T["compliment"], 10.0, 4.0, 1.07),
+    (T["bride"], -30.0, 0.0, 1.07), (T["meet"], 0.0, -14.0, 1.02), (T["gratitude"], 20.0, 16.0, 1.06),
+    (T["answer"], 0.0, -16.0, 1.00), (T["soul"], -85.0, 22.0, 1.11), (T["home"], 25.0, -22.0, 1.15),
+    (T["lamp"], 0.0, 4.0, 1.06), (T["linen"], -30.0, -26.0, 1.03), (T["deeds"], 45.0, 0.0, 1.00),
+    (T["yarns"], -40.0, 10.0, 1.05), (T["glory"], 0.0, 0.0, 1.00), (T["open"], 0.0, -12.0, 1.07),
+    (T["open"] + 6.0, 0.0, 6.0, 1.02), (MUSIC, 0.0, 12.0, 1.035)]
+
+
+def _land(t0):
+    """How long the move starting at t0 lasts: to the downbeat about 3 s later (2 to 4.5 s)."""
+    d = [b for b in DB if t0 + 2.0 <= b <= t0 + 4.5]
+    return (min(d, key=lambda b: abs(b - t0 - 3.0)) - t0) if d else 3.0
+
+
+CAM_DUR = [_land(k[0]) for k in CAM_KEYS]
+
+
+def _ease_io(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * u * (u * (6 * u - 15) + 10)          # smoother step: eased starts and stops
+
+
 def camera(t):
-    """(x, y, zoom): gentle drift, pulled back by the build, still whenever words are on screen."""
-    still = max(ss(T["open"] + 3.0, T["open"] + 6.0, t), win(t, CMP["start"] - 0.5, CMP["fold"] + 0.5, 1.5, 1.5), win(t, GRA["start"] - 0.5, GRA["fold"] + 0.5, 1.5, 1.5))
-    k = 1.0 - still
-    dx = 26.0 * math.sin(t * 0.071 + 0.4) + 14.0 * math.sin(t * 0.031)
-    dy = 10.0 * math.sin(t * 0.053 + 1.1)
-    # zoom: close on the needle at the start, scene-dependent framing, wide for the finale
-    z = 1.18 - 0.12 * ss(0, 8, t)
-    z += 0.07 * win(t, T["brother"], T["compliment"] - 1, 3, 3) + 0.05 * win(t, T["soul"], T["home"], 4, 3)
-    z -= 0.05 * win(t, T["yarns"], MUSIC, 4, 1) * M.build(t)
-    z += 0.025 * win(t, T["open"], TOTAL, 3, 0.1)
-    xs = -90.0 * win(t, T["brother"] - 1, T["olive"] + 4, 3, 3) + 90.0 * win(t, T["sister"], T["compliment"] - 0.5, 3, 2)
-    return k * (dx + xs), k * dy, z
+    """(x, y, zoom) of the view at time t."""
+    x, y, z = CAM_KEYS[0][1:]
+    for (t0, kx, ky, kz), dur in zip(CAM_KEYS[1:], CAM_DUR[1:]):
+        if t < t0:
+            break
+        u = _ease_io((t - t0) / dur)
+        x, y, z = x + (kx - x) * u, y + (ky - y) * u, z + (kz - z) * u
+    # always moving: a slow drift and a slow push inside every scene
+    x += 22.0 * math.sin(t * 0.071 + 0.4) + 12.0 * math.sin(t * 0.031)
+    y += 9.0 * math.sin(t * 0.053 + 1.1)
+    z += 0.012 * math.sin(t * 0.09 + 0.7)
+    j = max([i for i, k in enumerate(CAM_KEYS) if k[0] <= t] or [0])
+    t0 = CAM_KEYS[j][0]
+    t1 = CAM_KEYS[j + 1][0] if j + 1 < len(CAM_KEYS) else TOTAL
+    z += 0.025 * (t - t0) / max(t1 - t0, 1e-3)
+    # a gentle breath on each downbeat (starts on the downbeat, peaks 0.18 s later), stronger when loud
+    tm = min(t, MUSIC)
+    if t < MUSIC:
+        i = int(np.searchsorted(DB, t, side="right"))
+        br = 0.0
+        for b in DB[max(i - 3, 0):i]:
+            q = (t - b) / 0.18
+            br += q * math.exp(1.0 - q) * (0.3 + 0.7 * M.loud(b))
+        y += 2.2 * br
+        z += 0.0035 * br
+    # pulled back by the build, pushed in on the climaxes
+    z -= 0.03 * c01(M.build(tm), 0.6, 1.0) * (1.0 - ss(MUSIC - 3, MUSIC, t))
+    for p, h in M.peaks:
+        if h > 0.85:
+            z += 0.03 * math.exp(-((t - p - 1.0) / 1.6) ** 2)
+    return x, y, z
 
 
 def P(x, y, depth, cam):
@@ -517,7 +566,7 @@ class Renderer:
                        Image.BILINEAR)) for c in range(3)], -1)
         img = img * (1 - 0.8 * fa) + fc * 0.8 + fc * 0.5 * fa
         # words, nearest of all (nothing passes over them)
-        self.draw_words(img, glowbuf, t, heads)
+        self.draw_words(img, glowbuf, t, heads, cam)
         self.cards.opening(img, glowbuf, t, beat)
         cam_arch = [P(x, y, 0.3, cam) for (_, (x, y)) in self.arch]
         lu = self.cards.ending(img, glowbuf, t, cam_arch, beat * react)
@@ -1180,13 +1229,13 @@ class Renderer:
             line(d, pts, rgb8(col, 150 * vis), 3)
 
     # ---- words
-    def draw_words(self, img, glowbuf, t, heads):
+    def draw_words(self, img, glowbuf, t, heads, cam=(0.0, 0.0, 1.0)):
         # COMPLIMENT
         if CMP["start"] - 0.2 <= t <= CMP["fold"] + 1.4:
             rev = (t - CMP["start"]) / 2.0 if t < CMP["start"] + 2.0 else 1.0
             fold = ss(CMP["hold_end"], CMP["fold"], t)
             alpha = 1.0 - ss(CMP["fold"] - 0.1, CMP["fold"] + 0.3, t)
-            tx, ty = self._arch_pos(8)
+            tx, ty = P(*self._arch_pos(8), 0.3, cam)
             h = self.put_text(img, glowbuf, "cmp", PW.EXPRESSIONS[8]["lines"], 64, IVORY, PW.GLOWS["Compliment"],
                               CX, 375, max(rev, 0), alpha, label="Compliment", label_col=PW.COLORS["Compliment"],
                               fold=fold, fold_to=(tx, ty))
@@ -1197,7 +1246,7 @@ class Renderer:
             rev = (t - GRA["start"]) / 2.4 if t < GRA["start"] + 2.4 else 1.0
             fold = ss(GRA["hold_end"], GRA["fold"], t)
             alpha = 1.0 - ss(GRA["fold"] - 0.1, GRA["fold"] + 0.3, t)
-            tx, ty = self._arch_pos(1)
+            tx, ty = P(*self._arch_pos(1), 0.3, cam)
             h = self.put_text(img, glowbuf, "gra", PW.EXPRESSIONS[1]["lines"], 64, IVORY, PW.COLORS["Gratitude"],
                               CX, 375, max(rev, 0), alpha, label="Gratitude", label_col=PW.COLORS["Gratitude"],
                               fold=fold, fold_to=(tx, ty))
