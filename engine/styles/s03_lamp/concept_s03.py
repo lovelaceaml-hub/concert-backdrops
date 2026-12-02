@@ -2,7 +2,7 @@
 """Song 3, I Reminisce About Your Love: concept stills for the fresh design "The Lamp in the Window" (2026-12-02).
 
 New code, no old design or film used. Three 1920x1080 stills for Anthony's approval of the design:
-  1  the world opens (verse 1, the Apology words): late night, a deep windowsill with one oil lamp burning, the
+  1  the world opens (verse 1, the Gratitude words): late night, a deep windowsill with one oil lamp burning, the
      curtain, and beyond the open window a dark meadow where scattered memories glow faintly like fireflies
   2  the biggest moment (chorus 1, "engraved deep in my heart"): the fireflies stream home from the whole meadow in
      long curving ribbons and gather above the lamp into a great heart of light
@@ -180,7 +180,8 @@ def still_1():
     fireflies(c, 70, 4, (150, 0.62 * H, W - 420, 0.84 * H), k=0.55)
     window(c, lamp_k=1.0)
     img = c.finish()
-    words(img, "Apology", ["“I’m sorry.", "It must have been hard on you.”"], (246, 206, 70), 150)
+    words(img, "Gratitude", ["\u201cThank you. It\u2019s all thanks to you.", "You\u2019ve worked hard.\u201d"],
+          (242, 178, 94), 150)
     return img
 
 
