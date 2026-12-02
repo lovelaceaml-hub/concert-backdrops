@@ -389,7 +389,9 @@ class Behind:
         self.cx, self.cy = rng.random(n) * 1.2 - 0.1, rng.random(n) * 1.1 - 0.05
         self.cd = 14.0 + 30.0 * rng.random(n)
         self.cs = 0.6 + 1.0 * rng.random(n)
-        self.cc = np.stack([lin(c) for c in ("#9fb6e6", "#cfd8ff", "#ffd9a8", "#8aa0d8")])[rng.integers(0, 4, n)]
+        self.cc = np.stack([lin(c) for c in ("#8fa6dc", "#b4c2f2", "#d8bb8e", "#7a90cc")])[rng.integers(0, 4, n)]
+        corner = (self.cx < 0.34) & (self.cy > 0.76)        # keep the corner title clear
+        self.cy = np.where(corner, self.cy - 0.35, self.cy)
         self.cseed = rng.random(n).astype(np.float32)
         m = 72
         self.hx, self.hy = rng.random(m) * 1.1 - 0.05, rng.random(m) * 1.1 - 0.1
@@ -398,14 +400,16 @@ class Behind:
         self.hc = np.stack([lin(c) * 0.75 + 0.25 * lin(c) ** 0.5 for c in NINE])[np.arange(m) % 9]
         self.hseed = rng.random(m).astype(np.float32)
         self.hph = rng.random(m) * 6.28
+        corner = (self.hx < 0.36) & (self.hy > 0.66)
+        self.hy = np.where(corner, self.hy - 0.4, self.hy)
 
     def sample(self, t):
         out = []
         warm = _ss(WARM_START + 0.5, CLEAR1, t)
-        a = (1.0 - warm) * (0.30 + 0.10 * np.sin(t * 0.7 + self.cseed * 6.0))
+        a = (1.0 - warm) * (0.42 + 0.12 * np.sin(t * 0.7 + self.cseed * 6.0))
         if (a > 0.01).any():
             out.append(dict(pos=behind(self.cx, self.cy, self.cd).astype(np.float32),
-                            size=(self.cs * self.cd / 20.0).astype(np.float32), color=self.cc * 0.9,
+                            size=(self.cs * self.cd / 20.0).astype(np.float32), color=self.cc * 1.5,
                             alpha=a.astype(np.float32), kind="soft", seed=self.cseed, reflect=False))
         if warm > 0.0:
             y = self.hy + 0.012 * t + 0.01 * np.sin(t * 0.5 + self.hph)
