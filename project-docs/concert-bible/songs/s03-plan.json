@@ -6,7 +6,7 @@
   "bpm": 79,
   "key": "not measured yet"
  },
- "idea": "Late at night one home remembers a mother's love, and kind words carry that love window to window, street to street, until the whole world glows and a heart of light holds it.",
+ "idea": "Real 3D: late at night one cottage remembers a mother's love, and petals of light carry it window to window, street to street, over the hills, until the Earth of warm windows rests in a heart of light.",
  "sections": [
   {
    "id": "title",
@@ -40,7 +40,7 @@
    "level": 1,
    "summary": "Looking back on all that Mother bore for my life.",
    "music": "Quiet voice and piano.",
-   "picture": "Inside the first home the lamp glows; the first kind word, Apology, appears large over the street.",
+   "picture": "Inside the first cottage the windows glow over the carnation box; Apology stands in the mist as lit letters.",
    "expression": "Apology",
    "camera": "Gentle push toward the lit window"
   },
@@ -52,7 +52,7 @@
    "level": 1,
    "summary": "Gathering memories of Her love.",
    "music": "Strings join; the music grows.",
-   "picture": "Kind words float as speech bubbles in many languages from house to house; each window lights and its carnations open.",
+   "picture": "Petals of light drift from the lit window to the next cottage; one by one windows light and their carnation boxes open.",
    "expression": "",
    "camera": "Slow drift along the street"
   },
@@ -76,7 +76,7 @@
    "level": 3,
    "summary": "Every memory is carved in my heart; She is my everything.",
    "music": "Full choir and orchestra; the measured hit at 120.5 s; an orchestral swell at 147.8 s.",
-   "picture": "The whole street glows with petals and leaves; Gratitude fills the sky; light spreads to the farther streets.",
+   "picture": "The whole street glows, lanterns lit, petals drifting; Gratitude stands lit above the valley; the light spreads to the farther streets.",
    "expression": "Gratitude",
    "camera": "Wider drift, lifting slightly"
   },
@@ -100,7 +100,7 @@
    "level": 2,
    "summary": "I felt Her warm hands.",
    "music": "Warmth returns.",
-   "picture": "A word of help is carried to the lonely house and it lights; the wind settles; the windows relight.",
+   "picture": "Petals of light carry help to the lonely cottage and it lights; the wind settles; the windows relight; Consideration as lit letters.",
    "expression": "Consideration",
    "camera": "Push toward the lonely house"
   },
@@ -3292,13 +3292,13 @@
   }
  ],
  "direction": [
-  "Mother's Love and Peace campaign: warm cream light, carnations, petals and leaves, kind words in many languages.",
+  "Real 3D in Blender: modelled cottages, carnations, wet cobbles, mist, depth of field, a moving 3D camera.",
   "No people: homes, windows, flowers, light and words only.",
-  "Camera never still.",
   "Four expressions: Apology, Inclusiveness, Gratitude, Consideration, each read 6 to 9 seconds.",
   "Music effects are cohesive: phrases and downbeats light windows; loudness brings more petals and light.",
   "Shared title card, bottom-left corner logo, Earth-to-emblem ending, night end card, 15 s calm hold.",
-  "Original recording, not stretched. 1080p60 preview now; 4K only after approval."
+  "Original recording, not stretched. 1080p60 preview now; 4K only after approval.",
+  "Expressions appear as lit letters standing in the scene, not flat captions or bubbles."
  ],
  "questions": []
 }
