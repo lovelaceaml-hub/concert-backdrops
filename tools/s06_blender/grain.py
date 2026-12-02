@@ -704,7 +704,7 @@ class Field:
             f.location = (0, 0, 0.45 * 1.5)
             font = CJK if any(ord(ch) > 0x2000 for ch in w) else B.FONT
             col = (COL["coral"], COL["rose"], COL["gold"], COL["lav"])[k % 4]
-            tx = self._text(w, col, size=0.2 * (0.85 if font == CJK else 1.0), font=font)
+            tx = self._text(w, col, size=0.13 * (0.85 if font == CJK else 1.0), font=font)
             tx.location = (x, y, H(x, y) + 1.12)
             out.append(dict(piv=piv, f=f, tx=tx, mat=tx.data.materials[0], p=Vector((x, y, H(x, y)))))
         return out
@@ -714,9 +714,9 @@ class Field:
             ("Concession", "“Please, after you.”", COL["concession"], 44.84, 53.0,
              (P0[0], P0[1] + 1.2, z0 + 1.05), 0.26),
             ("Consideration", "“Can I give you a hand with anything?”", COL["consideration"], 82.62, 88.6,
-             (K[0], K[1] + 0.6, zk + 1.3), 0.16),
+             (K[0], K[1] + 1.2, zk + 1.32), 0.105),
             ("Respect", "“I'd love to hear more about your thoughts.”", COL["respect"], 90.94, 97.6,
-             (R[0], R[1] + 1.0, zr + 2.1), 0.2),
+             (R[0], R[1] + 1.9, zr + 1.62), 0.17),
         ]
         out = []
         for label, phrase, col, ta, tb, loc, size in spec:
