@@ -21,14 +21,13 @@ def tc(x):
 def main(out):
     os.makedirs(out, exist_ok=True)
     T, P = Hm.T, Hm.BKP
-    story = [("Title card", P["title"][0]), ("Favor pours into the highest pool", T["favor"]),
-             ("First overflow", T["entry"]), ("Wind and fragrance across the pools", T["wind"]),
-             ("The olive tree pours its light", T["olive"]), ("The swan lights the water", T["sister"]),
-             ("Compliment", Hm.CMP[0]), ("Two streams run down the hill", T["bride"]),
-             ("The streams meet", T["meet"]), ("Gratitude: lights rise", Hm.GRA[0]),
-             ("The answering wave of gold", T["answer"]), ("A small trickle climbs home", T["soul"]),
-             ("Home at the top", T["home"]), ("Lamps of oil kindle", T["lamp"]), ("Linen mist", T["linen"]),
-             ("Good deeds rise", T["deeds"]), ("Blue, crimson and gold", T["yarns"]),
+    story = [("Title card", P["title"][0]), ("One warm home at sunset", T["favor"]),
+             ("Encouragement: the first kind words leave the home", T["entry"]),
+             ("Words pass from window to window; blossoms open", T["wind"]),
+             ("Compliment: praise along the street", Hm.CMP[0]), ("Two paths of light", T["bride"]),
+             ("The paths meet", T["meet"]), ("Gratitude: thanks rise from every window", Hm.GRA[0]),
+             ("The warm answer", T["answer"]), ("Evening: the valley begins to light", T["soul"]),
+             ("Village after village lights", T["home"]), ("The curve of the world", T["yarns"]),
              ("Climax: the Earth forms", T["climax"]), ("Emblem", P["ending"]["logo"][0]),
              ("End card settled", P["ending"]["card"][1]), ("Music ends, calm hold", Hm.MUSIC),
              ("End of hold", Hm.TOTAL)]

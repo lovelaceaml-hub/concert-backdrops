@@ -38,7 +38,7 @@ env:
   DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Full song"
   FRAMES: "13500"
   TOTAL: "225.0"
-  NAME: "08 Out of Heaven, Favor From God - The Overflowing Hill - 1080p60 preview"
+  NAME: "08 Out of Heaven, Favor From God - Favor That Reaches Every Home - 1080p60 preview"
 
 jobs:
   plan:
@@ -124,7 +124,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-noto-cjk >/dev/null
       - run: pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
         run: |
@@ -152,9 +152,9 @@ jobs:
             wait "$kb" || { tail -n 30 sub/bkb.log; exit 1; }
             BA="--bookends sub/bka.mp4"; BB="--bookends sub/bkb.mp4"
           fi
-          python tools/style_tests/s08/hill/hill.py --range "$A" "$M" --out sub/a.mp4 $BA > sub/a.log 2>&1 &
+          python tools/style_tests/s08/home/home.py --range "$A" "$M" --out sub/a.mp4 $BA > sub/a.log 2>&1 &
           pa=$!
-          python tools/style_tests/s08/hill/hill.py --range "$M" "$B" --out sub/b.mp4 $BB > sub/b.log 2>&1 &
+          python tools/style_tests/s08/home/home.py --range "$M" "$B" --out sub/b.mp4 $BB > sub/b.log 2>&1 &
           pb=$!
           wait "$pa" || { tail -n 30 sub/*.log; exit 1; }
           wait "$pb" || { tail -n 30 sub/*.log; exit 1; }
