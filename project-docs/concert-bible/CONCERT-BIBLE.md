@@ -15,7 +15,23 @@ After seeing Song 9's boats: "what the hell does boats of light have anything to
 
 **The campaign** (read https://heavenlymotherslove.org/en and /en/about before designing): Mother's Love and Peace Day (November 1, since 2024, with the UN International Day for Tolerance). Theme: "Beginning of Peace: The Words of Mother's Love." Its message: "Communicate with heartwarming words of understanding and consideration, through the 'Words of Mother's Love.' Where a mother's love reaches, peace settles." Its hope: that a mother's love spreads worldwide and brings lasting peace. People practise nine simple everyday expressions with family, neighbours, schools and workplaces, in many languages, in 134 countries, and peace grows from small daily kindness into a wave around the world.
 
-**What every film must show:** a mother's love reaching into the song's world and peace settling there, spreading from one small place (a home, a street, a heart) outward until it reaches the whole world. Warm, everyday, gentle, hopeful, never grand for its own sake. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
+**What every film must show:** the campaign's feeling (a mother's love, kind words, peace settling) inside this song's OWN world. Warm, gentle, hopeful, never grand for its own sake. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
+
+**Nine different worlds (Anthony, 2026-12-02: "oh my god why are they all making the same scenes? this is ridiculous").** All nine designs had become the same film: one glowing home, kind words passing to neighbours, the street, the village, the world. That is banned. Homes, windows, houses, streets, villages and towns are not used in any song (Song 2's garden may have a garden wall or gate). The "out to the whole world" journey happens only in the shared ending (Earth to emblem), and in Song 9, which owns the whole Earth. Each song uses its world below and nothing from another song's world:
+
+| Song | Its own world (real 3D, Blender) | Signature motion |
+| --- | --- | --- |
+| 1 All You Stars of Zion | Deep space and a vast night sky: nebulae in the nine colours, stars that gather into a carnation constellation; the kind words are written in starlight. | stars streaming together into shapes |
+| 2 The Rose | A moonlit rose garden (Anthony's choice in the Song 2 chat). | one rose opening, petals lifting in moonlight |
+| 3 I Reminisce About Your Love | Close and intimate: a lamp-lit table of keepsakes, letters and pressed flowers seen up close; letters unfold and fold into paper carnations and birds; memories glow in the lamplight. | paper folding and unfolding |
+| 4 I'm Sorry, Please Forgive Me | Water and rain before dawn: rain on a still lake, every drop a ripple; the rain eases, mist lifts, the drops catch the first light as the nine colours. | ripples spreading and meeting |
+| 5 God Bless You! | Above the clouds at sunrise: a sea of clouds, rays breaking through, blessings falling as glowing petals. | light rays sweeping through clouds |
+| 6 Heavenly Mother Tells Us to Be Grains | A golden grain field in the morning, seen big and close: grains falling to the soil, sprouting, growing into carnations. | wind waves rolling across the field |
+| 7 May No One Ever Feel Lonely | A golden lake at dusk: single floating lanterns drift alone, find each other and gather until they form a great heart. | lanterns drifting together |
+| 8 Out of Heaven, Favor From God | A mountain top at sunset: light pours down from the sky like a slow golden waterfall onto one great blossom tree that flowers branch by branch. | light falling and blossoms bursting |
+| 9 Let's Save the World | The whole Earth in bright daylight, seen from orbit and travelling around it: kind words in many languages circle it as ribbons of light and the continents bloom. | orbiting the globe |
+
+If a world above clashes with the song's music or meaning, keep its spirit and tell the coordinator; never fall back to homes and villages.
 
 **The campaign's look** (the shared feel; each song still has its own world and time of light):
 - warm cream and soft light as the base, never cold or gloomy for long;
@@ -41,6 +57,13 @@ The song's own words, mood and music still decide the setting, time of light and
 | 9 Let's Save the World | Greeting, Gratitude, Inclusiveness, Concession |
 
 Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
+
+**Quality bar: real 3D, never cheap (Anthony, 2026-12-02, overrides anything below that disagrees).** He said some videos "look so cheap and low effort": flat simple drawing (plain box shapes), flat speech bubbles and text, the idea itself, and the motion and effects. His choices (given for Song 2, applied to all nine):
+- Real 3D in Blender: modelled geometry, real materials and lighting, depth of field, volumetric atmosphere and particles, a real moving 3D camera. No flat 2D drawing pretending to be a scene. Render in the cloud (GitHub Actions).
+- Rethink any idea that reads as a cheap literal picture; keep section 0.
+- The expressions appear as lit words inside the 3D scene, not flat bubbles or captions.
+- Flat versions are stopped and not restarted.
+- Order: 3 Blender stills first (on the Concert Planner), then the 1080p60 film.
 
 ## 1. Fresh means fresh
 
