@@ -1,0 +1,49 @@
+name: Song 09 preview artifact
+
+# Song 9 only: republishes the finished 1080p60 preview (with music) from the Render run named in
+# tools/s09_rich/deliver.json as a GitHub Actions artifact named s09-preview (Anthony, 2026-12-02).
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/s09-rich-v2]
+    paths: [.github/workflows/s09-preview.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("tools/s09_rich/deliver.json"))
+          assert re.fullmatch(r"[0-9]+", str(d["run_id"]))
+          assert re.fullmatch(r"[A-Za-z0-9_.-]+", d["artifact"])
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"RUN_ID={d['run_id']}\nARTIFACT={d['artifact']}\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: work/in
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Pick the film with music
+        run: |
+          mkdir -p work/out
+          src="work/in/$ARTIFACT.mp4"
+          [[ -f "$src" ]] || { echo "no $ARTIFACT.mp4"; ls work/in; exit 1; }
+          cp "$src" "work/out/09 Let's Save the World - Full song (boats of light, 1080p60 preview).mp4"
+          ls -la work/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s09-preview
+          path: work/out/
+          compression-level: 0
+          retention-days: 30
