@@ -690,22 +690,6 @@ class Nature:
                 setu(self.p_petal, uMask=0, uPx=self.px)
                 self.v_petal.render(moderngl.POINTS, vertices=min(len(rows), 20000))
         d = P.data()
-        # optional NATURE_MIRROR (0..1, default off): the light of the tree, flowers and falls mirrored in the lake
-        # below NATURE_MIRROR_LINE (default HORIZON), fading with depth and wavering gently (Song 5 style test)
-        mk = float(val("NATURE_MIRROR", t, 0.0) or 0.0)
-        if mk > 0.001 and len(d):
-            wl = float(val("NATURE_MIRROR_LINE", t, None) or S.HORIZON)
-            m = d[d[:, 1] > wl].copy()
-            if len(m):
-                y = 2.0 * wl - m[:, 1]
-                depth = np.clip((wl - y) / max(wl, 0.05), 0.0, 1.0)
-                m[:, 0] += (0.0016 * np.sin(y * 210.0 + t * 1.3) + 0.0006 * np.sin(y * 560.0 - t * 2.1)) * (0.4 + depth)
-                m[:, 1] = y
-                m[:, 2] *= 1.15
-                k = mk * 0.42 * (1.0 - depth) ** 1.4 * (1.0 - 0.65 * calm * (y < CALM_Y))
-                m[:, 3:6] *= k[:, None]
-                m[:, 6] *= 0.7
-                d = np.concatenate([d, m[k > 0.004]])
         n = min(len(d), self.cap)
         if n == 0:
             return

@@ -326,9 +326,7 @@ class Water:
         ldur = float(m.get("leave_dur", 2.6 if leave else 2.8))
         if not (t0 <= t < out + ldur + 1.0):
             return
-        # `x` and `y` may also be functions of time (a symbol that drifts, Song 5 style test)
-        x, y = m.get("x", 0.5), m.get("y", 0.55)
-        x, y = float(x(t) if callable(x) else x), float(y(t) if callable(y) else y)
+        x, y = float(m.get("x", 0.5)), float(m.get("y", 0.55))
         size, stretch = sd["size"], sd["stretch"]
         glow = float(m.get("glow", 1.0))
         to = S.STAR_POS[int(m.get("star", 4))] if leave else (0.5, 0.9)
