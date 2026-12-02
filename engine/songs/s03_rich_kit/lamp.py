@@ -35,7 +35,7 @@ class Solid:
     """A dark solid made of a grid of points (its silhouette is the shape; add it with mask=Mask("dark")). Its own
     points give a faint warm sheen so the shape is not pure black where the lamp reaches."""
 
-    def __init__(self, pts, lamp_k=None, sheen=0.02, color="#3a2418"):
+    def __init__(self, pts, lamp_k=None, sheen=0.0, color="#3a2418"):
         self.p = np.asarray(pts, np.float32)
         self.lamp_k = lamp_k
         self.col = BR.lin(color)
@@ -155,9 +155,14 @@ class LampLight:
         ox0, ox1, oy0, oy1 = OPEN
         inside = (wall[:, 0] > ox0) & (wall[:, 0] < ox1) & (wall[:, 1] > oy0) & (wall[:, 1] < oy1)
         del face
-        self.p = np.vstack([sill, jl, jr, top]).astype(np.float32)
+        # the sill top is seen edge on from inside the room (it would read as a dotted line): only a small pool
+        # of light right round the lamp's foot, then the window's sides and top
+        pool = sill[np.hypot(sill[:, 0] - LAMP[0], sill[:, 2] - LAMP[2]) < 0.35]
+        self.p = np.vstack([pool, jl, jr, top]).astype(np.float32)
         d = np.linalg.norm(self.p - FLAME[None, :], axis=1)
         self.fall = (1.0 / (1.0 + (d / 0.7) ** 2)).astype(np.float32)
+        keep = self.fall > 0.12                            # only near the lamp (the rest stays in shadow)
+        self.p, self.fall = self.p[keep], self.fall[keep]
         w = wall[~inside][:1500]
         self.wall = w.astype(np.float32)
         dw = np.linalg.norm(w - FLAME[None, :], axis=1)
@@ -169,8 +174,8 @@ class LampLight:
         k = _v(self.lamp_k, t, 1.0)
         if k <= 0.002:
             return None
-        return [dict(pos=self.p, size=np.float32(0.06), color=self.col * 0.25, alpha=(k * self.fall).astype(np.float32),
-                     kind="soft", fog=0.0, reflect=False, dof=0.4),
+        return [dict(pos=self.p, size=np.float32(0.035), color=self.col * 0.25, alpha=(k * self.fall).astype(np.float32),
+                     kind="soft", fog=0.0, reflect=False, dof=0.0),
                 dict(pos=self.wall, size=np.float32(0.6), color=BR.lin("#ff9a52") * 0.05,
                      alpha=(k * self.wfall).astype(np.float32), kind="soft", fog=0.0, reflect=False, dof=0.0)]
 

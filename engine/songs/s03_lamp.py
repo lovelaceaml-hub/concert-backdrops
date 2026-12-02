@@ -29,6 +29,7 @@ _base.TITLE["form"] = 1e9
 _base.TITLE_HIT = _base.NINTH = 1e9
 _base.TAGLINE = dict(text=" ", t0=1e9, t1=1e9 + 4.0)
 _base.WAVES = []
+_base.CREDIT.update(t_in=1e9, t_full=1e9 + 1.0, t_move=1e9 + 2.0, t_rest=1e9 + 3.0)   # the shared bookends carry the titles
 from songs.s03_original import *  # noqa: E402,F401,F403
 
 from p3d import brand as BR  # noqa: E402
@@ -36,7 +37,6 @@ from p3d import words as PW  # noqa: E402
 from p3d import world as _world  # noqa: E402
 from p3d.api import Mask  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
-from p3d.master_brand import SymbolSwirl  # noqa: E402
 from songs.s03_rich_kit import fx  # noqa: E402
 from songs.s03_rich_kit import lamp as L  # noqa: E402
 from songs.s03_rich_kit.react import MusicReact  # noqa: E402
@@ -150,7 +150,7 @@ def wind_now(t):
     return w * (0.6 + 0.4 * max(R.env("strings", t), R.hit("snare", t)))
 
 
-FLAME_RISE = K((TCL + 0.2, 0.0), (TCL + 3.8, 1.0))
+FLAME_RISE = K((TCL + 0.1, 0.0), (TCL + 2.6, 1.0))
 FX_LAMP = L.Lamp(lit=lambda t: LIT(t) * (1 - float(_ss(TCL + 0.3, TCL + 1.5, t))),
                  height=lambda t: 0.25 * BEAT(t) + 0.45 * R.env("choir", t) + 1.8 * float(_ss(T["prayer"], T["together"], t)
                                                                             * (1 - _ss(T["chorus2"] - 2, T["chorus2"], t))),
@@ -270,35 +270,49 @@ WORDS = PW.Words([
 CAMERA = _rig(MusicRig, focus=lambda t: WORDS.focus_point(t, lambda _t: L.FLAME + np.array([0.0, 2.0, -12.0])),
               aperture=0.05)
 
-# ------------------------------------------------------------------------------------------------ the ending
-# the flame lifts off the wick, rises out through the window and grows into a sphere of warm light: it becomes
-# the Earth, the nine expression lights circle it, it turns into the emblem, the end card settles (the shared
-# bookend; s03_rich_kit/cards.py until Song 1's engine/concert_bookends.py arrives)
+# ------------------------------------------------------------------------------------------------ the bookends
+# the concert's shared title card, corner logo and ending (engine/concert_bookends.py, Song 1's module, identical
+# in all nine films). The ending: the flame lifts off the wick, rises out through the window and grows into a sphere
+# of warm light; there the Earth forms, the nine expression lights circle it, it becomes the emblem, and the end
+# card (night) settles by 349, before the calm hold.
+from concert_bookends import Bookends  # noqa: E402
+
 EARTH_AT = np.array([0.0, 5.6, -14.0])
 EARTH_R = 2.6
-FINALE = BR.Finale(pos=tuple(EARTH_AT), radius=EARTH_R, camera=CAMERA, look="night", t_world=TCL + 3.2, spin=6.0,
-                   front=-110.0, hearts=False, t_settle=(TCL + 8.4, TCL + 10.0), t_logo=(TCL + 9.6, TCL + 11.9),
-                   shrink=0.72, bloom=False, end=dict(t=(TCL + 12.1, TCL + 13.9), ride=(0.5, 0.66, 20.0), frac=0.28),
-                   logo=dict(reflect=False), n=40000)
-SWIRL = SymbolSwirl(EARTH_AT, EARTH_R, BR.LABELS, [BR.EXPRESSION_COLORS[n] for n in BR.LABELS], TCL + 3.6,
-                    TCL + 9.5, CAMERA, scale=FINALE.scale, size=0.5, orbit=(2.4, 1.7), rise=(-0.3, 0.4), turns=0.9,
-                    n=700, life=1.4, bright=0.9, glow_world=0.7)
-FX_RISE = fx.Glow(lambda t: L.FLAME + (EARTH_AT - L.FLAME) * FLAME_RISE(t), size=0.6, color="#ffcf8a",
-                  level=lambda t: float(_ss(TCL + 0.2, TCL + 1.0, t) * (1 - _ss(TCL + 3.4, TCL + 4.6, t))) * (1.0 + 3.0 * FLAME_RISE(t)))
+BK = Bookends(CAMERA, title="I Reminisce About Your Love")
+_bar = float(R.downbeats[np.argmin(np.abs(R.downbeats - 12.0))])
+BK.title_card(t_in=0.8, t_read=3.2, t_leave=_bar, t_gone=_bar + 1.6, beats=R.beats)
+_SIG = [(52.0, 62.0), (128.0, 139.0), (160.0, 171.0), (212.0, 219.0), (258.0, 268.0), (290.0, 302.0)]
 
-# the title card's particle heart and shooting stars in the nine colours (on the intro's measured hits)
-_intro = np.vstack([R.hits(f, 0.6, T["verse1"] - 1.0, 0.4) for f in ("harp", "violins", "piano", "cymbal", "timpani")])
-_intro = _intro[np.argsort(-_intro[:, 1])]
-_pick = []
-for ht, st in _intro:
-    if all(abs(ht - q) > 1.6 for q, _ in _pick) and ht < 12.0:
-        _pick.append((ht, st))
-_pick = sorted(_pick)[:8]
-FX_SHOOT = fx.ShootingStars(_pick, lambda i: place(5.0, 0.2 if i % 2 == 0 else 0.8, 0.86 - 0.03 * (i % 3), 40.0),
-                            span=(20.0, -5.0, 0.0), life=1.4)
-FX_TITLE_HEART = BR.HeartForm(tuple(place(5.0, 0.5, 0.80, 24.0)), size=2.4, face="camera", camera=CAMERA, n=900,
-                              scatter=7.0, t0=0.4, t1=3.2, hold=8.2, release=2.2, then="up", fill=True,
-                              color=["#F1C665", "#E25F70", "#F2B25E", "#EE62A6"], point=0.07)
+
+def _corner_near(bk, windows, depth=1.2):
+    """Song 1's BK.corner, unchanged in look, placed `depth` metres ahead of the lens instead of 40 m: in this
+    film the camera stands inside a room and the wall would hide anything 40 m away (sizes scale with depth, so
+    on screen it is identical)."""
+    import concert_bookends as CB
+    k = depth / CB.DEPTH
+    cam = bk.camera
+    for i, (w0, w1) in enumerate(windows):
+        bk._add("bookend corner logo %d" % i, BR.Logo(
+            ride=(0.075, 0.085, depth), frac=0.085, camera=cam, t_in=w0, t_full=w0 + 1.2, t_out=w1,
+            arrive="gather", paint=1.0, bright=0.42, white=0.42, glow=0.2, sparkle=0.1, n=14000, reflect=False))
+        common = dict(face="screen", camera=cam, arrive="stars", leave="stars", reflect=False, label="")
+        bk._add("bookend corner title %d" % i, PW.Word(
+            lines=[bk.title], font="title", ride=(0.205, 0.105, depth), width=9.0 * k, t_in=w0 + 0.3,
+            t_read0=w0 + 1.4, t_read1=w1 - 1.0, t_out=w1, color="#ffffff", glow="#ffe9c4", bright=0.85, halo=0.4,
+            sparkle=0.3, n=9000, **common))
+        bk._add("bookend corner tag %d" % i, PW.Word(
+            lines=[CB.TAGLINE], ride=(0.215, 0.07, depth), width=10.5 * k, t_in=w0 + 0.5, t_read0=w0 + 1.6,
+            t_read1=w1 - 1.0, t_out=w1, color="#ffe9c4", glow="#ffd9a0", bright=0.75, halo=0.3, sparkle=0.3,
+            n=8000, **common))
+
+
+_corner_near(BK, _SIG)
+BK.ending(t_world=TCL + 0.3, t_burst=TCL + 9.4, t_logo=(TCL + 9.8, TCL + 11.8), t_card=(TCL + 11.8, TCL + 15.1),
+          card="night", earth=tuple(EARTH_AT), radius=EARTH_R, hold_until=TOTAL)
+FX_RISE = fx.Glow(lambda t: L.FLAME + (EARTH_AT - L.FLAME) * FLAME_RISE(t), size=0.6, color="#ffcf8a",
+                  level=lambda t: float(_ss(TCL + 0.2, TCL + 0.8, t) * (1 - _ss(TCL + 2.6, TCL + 3.8, t)))
+                  * (1.0 + 3.0 * FLAME_RISE(t)))
 
 
 def _setup(scene):
@@ -314,14 +328,9 @@ def _setup(scene):
     scene.add("curtain", FX_CURTAIN, mask=Mask("dark", grow=0.05, soft=2.0, source=L.CurtainShape(wind_now)), **dark)
     for name, s in [("lamp", FX_LAMP), ("lamplight", FX_LIGHT), ("grass", FX_GRASS), ("fireflies", FX_FIREFLIES),
                     ("wind", FX_WIND), ("spark", FX_SPARK), ("pulse", FX_PULSE), ("heartbeat", FX_HEARTBEAT),
-                    ("hands", FX_HANDS), ("shaft", FX_SHAFT), ("motes", FX_MOTES), ("rise", FX_RISE),
-                    ("shooting", FX_SHOOT), ("titleheart", FX_TITLE_HEART), ("swirl", SWIRL)]:
+                    ("hands", FX_HANDS), ("shaft", FX_SHAFT), ("motes", FX_MOTES), ("rise", FX_RISE)]:
         scene.add(name, PW.KeepClear(s, WORDS) if name in ("fireflies", "motes") else s, reflect=False)
-    FINALE.add_to(scene)
-    import titles                                   # the shared cards (title, corner logo, end card)
-    from songs.s03_rich_kit import cards
-    cards.SONG_TITLE = "I Reminisce About Your Love"
-    titles.Titles = cards.Cards
+    BK.add_to(scene)
     WORDS.check(CAMERA, need_all=False, calm=0.3)
 
 
@@ -374,19 +383,9 @@ def _init(self, cfg=None):
 
 _world.World.state, _world.World.__init__ = _state, _init
 
-# the cards: the title, the bottom left corner logo now and then (away from the lamp and the words), the end card
-_SIG = [(52.0, 62.0), (128.0, 139.0), (160.0, 171.0), (212.0, 219.0), (258.0, 268.0), (290.0, 302.0)]
-TITLES = dict(
-    opening=dict(t_end=12.0, y=0.40, palette="night", dissolve=2.2, build=0.0, build_from=0.3, build_to=3.2),
-    signature=dict(windows=[w for a, b in _SIG for w in ((a, b, "bl", "night:logo"),
-                                                          (a + 1.0, b - 1.0, "bl", "night:text", 1.5, 1.5))],
-                   protect=dict(keep=0.6, blur=30.0, gain=10.0)),
-    end_card=dict(t_in=TCL + 13.5, y=0.57, fade=1.8, reveal="sweep"),
-)
-
 P3D = dict(
     camera=CAMERA,
-    world=_WORLD_CFG,
+    world=BK.world(_WORLD_CFG),
     setup=_setup,
     bursts=[dict(t=T["burst1"], strength=0.12, rise=0.017, fall=1.0, color="#ffe0c8"),
             dict(t=T["blaze"], strength=0.18, rise=0.017, fall=1.4, color="#ffd9a8"),
