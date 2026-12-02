@@ -178,6 +178,15 @@ if __name__ == "__main__":
         for n, s in rows:
             fo.write(f"{n},{s:.4f},{tc(s)}\n")
     with open(os.path.join(out, "cues.py"), "w") as fo:
-        fo.write("# Song 02, The Rose (watercolour, full song): cue markers in seconds of the film\n")
-        fo.write("CUES = " + json.dumps([[n, round(s, 4)] for n, s in rows], indent=1) + "\n")
+        # engine/live.py reads (name, start, loop end or None) and needs every start inside the film, so the
+        # closing "End" marker stays in the CSV only, and the calm hold loops on itself for an operator
+        live = []
+        for n, s in rows:
+            if s >= TOTAL - 1e-6:
+                continue
+            loop = TOTAL if n.startswith("Music ends") else None
+            live.append([n, round(s, 4), loop])
+        fo.write("# Song 02, The Rose (watercolour, full song): cue markers in seconds of the film, for engine/live.py\n")
+        fo.write("TOTAL = %r\n" % TOTAL)
+        fo.write("CUES = " + json.dumps(live, indent=1).replace("null", "None") + "\n")
     print(len(rows), "cues written to", out)
