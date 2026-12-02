@@ -26,7 +26,7 @@ import plan_s02m as PLAN  # noqa: E402
 
 FPS = 60
 TOTAL = PLAN.TOTAL
-RES = {"1080p": (1920, 1080), "540p": (960, 540)}
+RES = {"1080p": (1920, 1080), "4k": (3840, 2160), "540p": (960, 540)}   # 1080p until Anthony approves
 FONTS = os.path.join(ROOT, "fonts")
 CAMPAIGN = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#9E6AF6", "#EE62A6", "#364E96"]
 
