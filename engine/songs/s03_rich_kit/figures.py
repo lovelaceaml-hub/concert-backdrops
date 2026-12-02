@@ -195,7 +195,7 @@ class Figure:
         xf = np.interp(v, np.linspace(0, 1, len(front)), front[:, 0])
         yf = np.interp(v, np.linspace(0, 1, len(front)), front[:, 1])
         fill = np.stack([xb + (xf - xb) * (0.1 + 0.8 * u), yb + (yf - yb) * u], axis=1)
-        hd = st[4][0]
+        hd = next(q for q, k in st if k == "head")          # the head circle (not the robe's fold)
         hc, hrad = hd.mean(axis=0), 0.5 * np.ptp(hd[:, 1])
         nh = len(fill) // 6
         ang, rr = u[:nh] * TAU, np.sqrt(v[:nh]) * hrad * 0.85

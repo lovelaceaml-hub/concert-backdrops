@@ -588,7 +588,7 @@ CENTER = place(150.0, 0.5, 0.5, 16.0)
 _run = np.vstack([R.hits("violins", smin=0.3), R.hits("harp", smin=0.3)])
 FX_RIVER = fx.River(place(60.0, -0.2, 0.80, 40.0), place(60.0, 1.2, 0.86, 40.0), n=2200, width=1.6, amp=2.2,
                  level=lambda t: 0.25 + 0.75 * R.env("strings", t) * (0.5 + 0.5 * R.slow(t)) + 0.4 * DOWN(t),
-                 swell=lambda t: R.env("low_strings", t), runners=_run, clock=CLOCK,
+                 swell=lambda t: R.env("low_strings", t), runners=_run, clock=CLOCK, flow=lambda t: 0.6 * R.cum("strings", t),
                  show=lambda t: float(_ss(T["swell"] - 4.0, T["swell"] + 4.0, t)
                                       * (1 - 0.7 * _ss(TD - 0.5, TD + 2.0, t) * (1 - _ss(T["imagine"], T["imagine"] + 6, t)))
                                       * (1 - 0.8 * _ss(TCL_, TCL_ + 5.0, t))))

@@ -80,7 +80,7 @@ class River:
 
     def __init__(self, a, b, n=1800, width=1.4, amp=1.6, waves=1.5, colors=("#F1C665", "#F7DCA0", "#EF9038"),
                  level=ONE, swell=ZERO, runners=(), runner_speed=0.18, runner_color="#FFF2D2", clock=None,
-                 show=ONE, seed=3, size=0.07):
+                 show=ONE, seed=3, size=0.07, flow=ZERO):
         rng = np.random.default_rng(seed)
         self.a, self.b = np.asarray(a, float), np.asarray(b, float)
         self.u0 = rng.random(n)
@@ -90,6 +90,7 @@ class River:
         self.size = size * (0.5 + rng.random(n))
         self.n, self.width, self.amp, self.waves = n, width, amp, waves
         self.level, self.swell, self.clock, self.show = level, swell, clock or (lambda t: t), show
+        self.flow = flow          # extra distance already flowed (an integral over time): accents speed it smoothly
         self.runners = np.asarray(runners, float).reshape(-1, 2)    # (time, strength)
         self.rs, self.rcol = runner_speed, BR.lin(runner_color)
 
@@ -109,7 +110,7 @@ class River:
             return None
         tc = self.clock(t)
         lv, sw = float(self.level(t)), float(self.swell(t))
-        u = (self.u0 + 0.012 * tc * self.sp * (1.0 + 0.6 * lv)) % 1.0
+        u = (self.u0 + 0.012 * self.sp * (tc + float(self.flow(t)))) % 1.0
         pos = self.point(u, tc, self.off * (1.0 + 0.5 * sw))
         edge = _ss(0.0, 0.08, u) * _ss(1.0, 0.92, u)
         a = s * edge * (0.35 + 0.65 * lv)
