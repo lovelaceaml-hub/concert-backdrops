@@ -793,25 +793,26 @@ def link_state(t):
     return [0.0] * 8
 
 
-# Section cues for the show (exported to cues.py and cues.csv by tools/style_tests/s04_willow_cues.py)
+# Section cues for the show: (name, start, loop end or None), the format engine/live.py reads; also exported to
+# cues.py and cues.csv by tools/style_tests/s04_willow_cues.py
 CUES = [
-    ("Title card, night rain, two willows apart", 0.0),
-    ("Verse 1: I'm sorry (Apology), the willow bows", T["sorry"]),
-    ("The bow lands on the far bank", T["humbled"]),
-    ("Eyes opened: the clouds part", T["eyes"]),
-    ("Verse 1b: the arch forms (Inclusiveness)", T["embrace"]),
-    ("The ache heals", T["wounded"]),
-    ("Chorus 1: rain stops", T["chorus1"]),
-    ("Chorus 1 climax: a warm heart", T["loud1"]),
-    ("Heaven: the path of light", T["kingdom"]),
-    ("Interlude: leaves downstream", T["interlude"]),
-    ("Verse 2: the pairs downstream join", T["verse2"]),
-    ("Chorus 2: rose first light", T["chorus2"]),
-    ("Chorus 2 climax: a warm heart", T["warm2"]),
-    ("Proclaim: the wave of light", T["proclaim"]),
-    ("Final: rise over the valley", T["final"]),
-    ("Unity", T["unity"]),
-    ("One in your love", T["one"]),
-    ("Last chord", T["last"]),
-    ("Calm hold", MUSIC_END),
+    ("Title card, night rain, two willows apart", 0.0, None),
+    ("Verse 1: I'm sorry (Apology), the willow bows", T["sorry"], None),
+    ("The bow lands on the far bank", T["humbled"], None),
+    ("Eyes opened: the clouds part", T["eyes"], None),
+    ("Verse 1b: the arch forms (Inclusiveness)", T["embrace"], None),
+    ("The ache heals", T["wounded"], None),
+    ("Chorus 1: rain stops", T["chorus1"], None),
+    ("Chorus 1 climax: a warm heart", T["loud1"], None),
+    ("Heaven: the path of light", T["kingdom"], None),
+    ("Interlude: leaves downstream", T["interlude"], None),
+    ("Verse 2: the pairs downstream join", T["verse2"], None),
+    ("Chorus 2: rose first light", T["chorus2"], None),
+    ("Chorus 2 climax: a warm heart", T["warm2"], None),
+    ("Proclaim: the wave of light", T["proclaim"], None),
+    ("Final: rise over the valley", T["final"], None),
+    ("Unity", T["unity"], None),
+    ("One in your love", T["one"], None),
+    ("Last chord", T["last"], None),
+    ("Calm hold", MUSIC_END, None),
 ]

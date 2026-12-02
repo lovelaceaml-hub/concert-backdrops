@@ -18,7 +18,7 @@ def rows():
     spec = u.spec_from_file_location("s04_willow", SCENE)
     m = u.module_from_spec(spec)
     spec.loader.exec_module(m)
-    return [(n, round(float(t), 4)) for n, t in m.CUES], float(m.TOTAL)
+    return [(c[0], round(float(c[1]), 4)) for c in m.CUES], float(m.TOTAL)
 
 
 def write(out):

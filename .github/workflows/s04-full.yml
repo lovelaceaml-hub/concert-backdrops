@@ -6,10 +6,9 @@ name: Song 4 full film (cloud CPU, Drive only)
 # by its catalog id and never committed; no picture, part or film is ever uploaded as an artifact (only the
 # check report). Started by a push to a working branch that changes tools/style_tests/s04_full.json:
 #   {"mode": "stills" | "video", "res": "1080p" | "4k", "fps": 60, "stills": "2,29,...", "parts": 40, "rev": 1}
+# Superseded by the Bowing Willow film (s04-willow.yml): no longer started by pushes, only by hand.
 on:
-  push:
-    branches-ignore: [main]
-    paths: [tools/style_tests/s04_full.json]
+  workflow_dispatch:
 
 permissions:
   contents: read
