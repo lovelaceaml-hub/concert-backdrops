@@ -161,6 +161,11 @@ class Bookends:
             self.fin.add_to(scene, name="bookend finale")
         for name, ps in self.parts:
             m = ps.mask() if isinstance(ps, Word) else None
+            if m is not None:
+                # only while the word is on screen: the engine has two silhouette layers, and a mask held for
+                # the whole film would crowd out a song's own painted words (found by Song 4, 2026-12-02)
+                a0, a1 = ps.t_in - 0.5, ps.t_out + 0.5
+                m.strength = lambda t, a0=a0, a1=a1: 1.0 if a0 <= t <= a1 else 0.0
             scene.add(name, ps, reflect=False, mask=m)
             if m is not None:                      # a painted word: its glints and halo as their own set
                 scene.add(name + " light", ps.lights, reflect=False)
