@@ -64,8 +64,32 @@ jobs:
           echo "$REQ" > run.json
           python3 tools/drive_sync.py put run.json --path "$F/parts/3d-run-$GITHUB_RUN_ID"
 
-  render:
+  blender:
+    # Blender is fetched once per run (download.blender.org sometimes refuses runners with HTTP 403, and dozens of
+    # parallel machines asking at once makes that likely); every render machine takes it from this run instead.
     needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Fetch the pinned Blender (retry if the site refuses a runner)
+        run: |
+          for attempt in 1 2 3 4 5 6; do python3 scripts/install-blender.py && exit 0; sleep $((attempt * 40)); done; exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-archive
+          path: .tools/blender-download/*.tar.xz
+          retention-days: 1
+          compression-level: 0
+
+  render:
+    needs: [plan, blender]
     runs-on: ubuntu-24.04
     timeout-minutes: 345
     strategy:
@@ -80,18 +104,17 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - name: Keep the pinned Blender download between runs
-        uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
+          name: blender-archive
           path: .tools/blender-download
-          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Blender, packages and fonts
         run: |
           (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6 >/dev/null) &
           (pip install -q numpy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0) &
           (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
           wait
-          for attempt in 1 2 3; do python scripts/install-blender.py && break; [ $attempt = 3 ] && exit 1; sleep 45; done
+          python scripts/install-blender.py          # from the run's own copy of the archive (checked by SHA-256)
           cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
           python tools/s01_space/prep.py work/s01_space
