@@ -206,6 +206,10 @@ jobs:
             --parts "$PARTS" --report out/check.json
           (cd out && sha256sum "$NAME.mp4" | tee SHA256SUMS.txt)
           python3 tools/style_tests/s08/full_song.py --cues out/film-cues.csv
+          # the section markers are required for every song: rebuild them from timing.json if Drive had none
+          if [[ ! -e out/cues.csv || ! -e out/cues.py ]]; then
+            python3 tools/style_tests/s08/full_song.py --section-cues out
+          fi
           # a short preview for review (1080p, 45 s: the emblem and the title being sewn)
           if [[ "$MODE" == film ]]; then
             ffmpeg -v error -y -ss 120 -t 45 -i "out/$NAME.mp4" -vf "scale=1920:1080:flags=lanczos" -c:v libx264 \

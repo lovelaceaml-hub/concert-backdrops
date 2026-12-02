@@ -808,6 +808,30 @@ def write_cues(path):
     print("wrote", path, len(ev), "cues")
 
 
+def write_section_cues(out_dir):
+    """Fallback for the music sync's own exports: cues.csv (show software) and cues.py (engine/live.py) from the
+    measured sections kept in timing.json, in the same formats as tools/music_sync/cues.py."""
+    import csv
+    os.makedirs(out_dir, exist_ok=True)
+    secs = [(s["name"], float(s["start"])) for s in TIMING["sections"]]
+
+    def tc(x):
+        f = int(round(x * FPS))
+        return f"{f // (3600 * FPS):02d}:{f // (60 * FPS) % 60:02d}:{f // FPS % 60:02d}:{f % FPS:02d}"
+
+    with open(os.path.join(out_dir, "cues.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["name", "start_seconds", "start_timecode_60fps"])
+        for n, x in secs:
+            w.writerow([n, f"{x:.4f}", tc(x)])
+    lines = ['"""Suggested live section cues (fallback from timing.json; unverified until reviewed)."""',
+             "# Source: 08 Out of Heaven, Favor From God (ensemble, backdrop timing).mp3",
+             f"TOTAL = {MUSIC}", "CUES = ["] + [f"    ({n!r}, {x}, None)," for n, x in secs] + ["]", ""]
+    with open(os.path.join(out_dir, "cues.py"), "w") as fh:
+        fh.write("\n".join(lines))
+    print("wrote section cues to", out_dir, len(secs))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--proxy", action="store_true", help="960x540 for checking (default: native 3840x2160)")
@@ -818,12 +842,16 @@ def main():
     ap.add_argument("--crf", default="")
     ap.add_argument("--plan", action="store_true", help="print the event plan and exit")
     ap.add_argument("--cues", default="", help="write the film's own event cues (csv) and exit")
+    ap.add_argument("--section-cues", default="", help="write cues.csv and cues.py from timing.json's sections")
     a = ap.parse_args()
     if a.plan:
         print(json.dumps(PLAN, indent=1))
         return
-    if a.cues:
-        write_cues(a.cues)
+    if a.cues or a.section_cues:
+        if a.cues:
+            write_cues(a.cues)
+        if a.section_cues:
+            write_section_cues(a.section_cues)
         return
     R = Renderer(proxy=a.proxy)
     if a.stills:
