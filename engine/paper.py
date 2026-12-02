@@ -15,6 +15,7 @@ Polygons are (N, 2) arrays in 1920x1080 design pixels (y down). Shapes: circle()
 
     python engine/paper.py <song> --stills 1,4.5 --outdir previews/
     python engine/paper.py <song> --range 0 60 --out part.mp4      # frames [0, 60)
+    OUT_RES=4k OUT_FPS=60 python engine/paper.py <song> ...      # native 3840x2160 at 60 fps (540p: a proxy)
 """
 import argparse
 import importlib
@@ -100,20 +101,40 @@ def _shift(a, dx, dy):
 
 # ----------------------------------------------------------------- the canvas
 
-class Paper:
-    def __init__(self, seed=5):
-        self.img = np.zeros((H, W, 3), np.float32)
+def scale():
+    """How many output pixels per design pixel: 1 for 1080p, 2 for native 4K (OUT_RES=4k), 0.5 for a proxy."""
+    res = (os.environ.get("OUT_RES") or "1080p").strip().lower()
+    return {"1080p": 1.0, "4k": 2.0, "540p": 0.5}[res]
+
+
+_GRAIN = {}
+
+
+def _grain(w, h, seed=5):
+    """Paper grain: fine fibre noise, fixed for every frame (the paper does not crawl); made once per size."""
+    if (w, h) not in _GRAIN:
         rng = np.random.default_rng(seed)
-        # paper grain: fine fibre noise, fixed for every frame (the paper does not crawl)
-        g = rng.normal(0.0, 1.0, (H // 2, W // 2)).astype(np.float32)
-        gi = Image.fromarray(((g * 18 + 128).clip(0, 255)).astype(np.uint8)).resize((W, H), Image.BICUBIC)
-        gi = gi.filter(ImageFilter.GaussianBlur(0.7))
-        fib = rng.normal(0.0, 1.0, (H // 8, W // 2)).astype(np.float32)   # long horizontal fibres
-        fi = Image.fromarray(((fib * 18 + 128).clip(0, 255)).astype(np.uint8)).resize((W, H), Image.BICUBIC)
-        self.grain = ((np.asarray(gi, np.float32) - 128) / 128 * 0.6 + (np.asarray(fi, np.float32) - 128) / 128 * 0.4)
+        g = rng.normal(0.0, 1.0, (h // 2, w // 2)).astype(np.float32)
+        gi = Image.fromarray(((g * 18 + 128).clip(0, 255)).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+        gi = gi.filter(ImageFilter.GaussianBlur(0.7 * w / W))
+        fib = rng.normal(0.0, 1.0, (h // 8, w // 2)).astype(np.float32)   # long horizontal fibres
+        fi = Image.fromarray(((fib * 18 + 128).clip(0, 255)).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+        _GRAIN[(w, h)] = ((np.asarray(gi, np.float32) - 128) / 128 * 0.6 + (np.asarray(fi, np.float32) - 128) / 128 * 0.4)
+    return _GRAIN[(w, h)]
+
+
+class Paper:
+    """A frame. Every position, size, offset and blur is given in 1920x1080 design pixels; the canvas itself is
+    drawn natively at k times that (k = scale(): 2 for 3840x2160), so 4K is sharp, not upscaled."""
+
+    def __init__(self, k=None):
+        self.k = k = float(k or scale())
+        self.w, self.h = int(round(W * k)), int(round(H * k))
+        self.img = np.zeros((self.h, self.w, 3), np.float32)
+        self.grain = _grain(self.w, self.h)
 
     def fill_gradient(self, top, bottom, mid=None, mid_at=0.6):
-        y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
+        y = np.linspace(0, 1, self.h, dtype=np.float32)[:, None]
         top, bottom = (rgb(c) if isinstance(c, str) else c for c in (top, bottom))
         if mid is None:
             col = top * (1 - y) + bottom * y
@@ -126,11 +147,14 @@ class Paper:
         self.img *= (1.0 + 0.035 * self.grain)[..., None]
 
     def _mask(self, polys, pad):
+        k = self.k
+        polys = [np.asarray(p, np.float64) * k for p in polys]
+        pad = pad * k
         pts = np.concatenate(polys)
-        x0 = int(max(math.floor(pts[:, 0].min()) - pad, 0))
-        y0 = int(max(math.floor(pts[:, 1].min()) - pad, 0))
-        x1 = int(min(math.ceil(pts[:, 0].max()) + pad, W))
-        y1 = int(min(math.ceil(pts[:, 1].max()) + pad, H))
+        x0 = int(max(math.floor(pts[:, 0].min() - pad), 0))
+        y0 = int(max(math.floor(pts[:, 1].min() - pad), 0))
+        x1 = int(min(math.ceil(pts[:, 0].max() + pad), self.w))
+        y1 = int(min(math.ceil(pts[:, 1].max() + pad), self.h))
         if x1 - x0 < 2 or y1 - y0 < 2:
             return None
         m = Image.new("L", ((x1 - x0) * SS, (y1 - y0) * SS), 0)
@@ -141,22 +165,24 @@ class Paper:
         return m, (x0, y0, x1, y1)
 
     def _apply(self, mi, box, color, shadow, rim, alpha, grain):
+        k = self.k
         x0, y0, x1, y1 = box
         m = np.asarray(mi.resize((x1 - x0, y1 - y0), Image.BOX), np.float32) / 255.0 * alpha
         reg = self.img[y0:y1, x0:x1]
         if shadow:
-            dx, dy, blur, k = shadow
-            sm = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur))
+            dx, dy, blur, ks = shadow
+            sm = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur * k))
             s = np.asarray(sm, np.float32) / 255.0
-            s = _shift(s, int(round(dx)), int(round(dy)))
-            reg *= (1.0 - k * s)[..., None]
+            s = _shift(s, int(round(dx * k)), int(round(dy * k)))
+            reg *= (1.0 - ks * s)[..., None]
         c = rgb(color) if isinstance(color, str) else np.asarray(color, np.float32)
         tex = (1.0 + grain * self.grain[y0:y1, x0:x1])[..., None]
         col = c[None, None, :] * tex
         if rim:
             # the cut edge catches the daylight from above: a thin lighter line along the top of the shape
-            below = np.roll(m, 3, 0)
-            below[:3] = 0
+            r = max(1, int(round(3 * k)))
+            below = np.roll(m, r, 0)
+            below[:r] = 0
             edge = np.clip(m - below, 0, 1) * rim
             col = col + (1.0 - col) * edge[..., None]
         reg[:] = reg * (1.0 - m[..., None]) + col * m[..., None]
@@ -165,6 +191,8 @@ class Paper:
         """One piece of cut paper (the union of polys) laid on top of everything so far."""
         if isinstance(polys, np.ndarray):
             polys = [polys]
+        if alpha <= 0.002:
+            return
         pad = (abs(shadow[0]) + abs(shadow[1]) + 3 * shadow[2] + 4) if shadow else 4
         r = self._mask(polys, pad)
         if r is None:
@@ -174,29 +202,34 @@ class Paper:
     def text(self, s, font_file, size, pos, color, backing=None, back_px=7, shadow=(3, 5, 5, 0.30), alpha=1.0,
              anchor="ms"):
         """Text cut from paper; `backing` adds a paper mount cut round the letters (a sticker edge)."""
-        f = ImageFont.truetype(font_file, int(size * SS))
-        x, y = pos
+        if alpha <= 0.002:
+            return
+        k = self.k
+        f = ImageFont.truetype(font_file, max(1, int(size * k * SS)))
+        x, y = pos[0] * k, pos[1] * k
         bb = f.getbbox(s, anchor=anchor)
-        pad = back_px * SS + 40
-        x0 = int(max(x + bb[0] / SS - pad / SS, 0))
-        y0 = int(max(y + bb[1] / SS - pad / SS, 0))
-        x1 = int(min(x + bb[2] / SS + pad / SS, W))
-        y1 = int(min(y + bb[3] / SS + pad / SS, H))
+        pad = (back_px * k + 20 * k) * SS
+        x0 = int(max(x + (bb[0] - pad) / SS, 0))
+        y0 = int(max(y + (bb[1] - pad) / SS, 0))
+        x1 = int(min(x + (bb[2] + pad) / SS, self.w))
+        y1 = int(min(y + (bb[3] + pad) / SS, self.h))
         if x1 - x0 < 2 or y1 - y0 < 2:
             return   # wholly off the frame
         org = ((x - x0) * SS, (y - y0) * SS)
         box = (x0, y0, x1, y1)
         if backing:
             mb = Image.new("L", ((x1 - x0) * SS, (y1 - y0) * SS), 0)
-            ImageDraw.Draw(mb).text(org, s, font=f, fill=255, anchor=anchor, stroke_width=back_px * SS, stroke_fill=255)
+            sw = max(1, int(round(back_px * k * SS)))
+            ImageDraw.Draw(mb).text(org, s, font=f, fill=255, anchor=anchor, stroke_width=sw, stroke_fill=255)
             self._apply(mb, box, backing, shadow, 0.0, alpha, 0.04)
         mt = Image.new("L", ((x1 - x0) * SS, (y1 - y0) * SS), 0)
         ImageDraw.Draw(mt).text(org, s, font=f, fill=255, anchor=anchor)
         self._apply(mt, box, color, None if backing else shadow, 0.0, alpha, 0.03)
 
     def text_width(self, s, font_file, size):
-        f = ImageFont.truetype(font_file, int(size * SS))
-        return f.getlength(s) / SS
+        """Width in design pixels."""
+        f = ImageFont.truetype(font_file, int(size * SS * 2))
+        return f.getlength(s) / (SS * 2)
 
     def fade(self, k, to=(0.0, 0.0, 0.0)):
         if k < 1.0:
@@ -241,9 +274,11 @@ def main():
             Image.fromarray(frame(m, t)).save(os.path.join(a.outdir, f"t{t:07.2f}.png"))
             print("still", t, flush=True)
     if a.range:
+        k = scale()
+        ow, oh = int(round(W * k)), int(round(H * k))
         f0, f1 = a.range
         f1 = min(f1, m.NFRAMES)
-        cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+        cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}",
                "-r", str(m.FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", a.crf,
                "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
                "-movflags", "+faststart", a.out]
