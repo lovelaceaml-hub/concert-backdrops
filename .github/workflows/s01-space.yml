@@ -1,0 +1,216 @@
+name: Song 1 in 3D (Blender, cloud CPU, private Drive)
+
+# Renders Song 1 "The Carnation of Stars" (tools/s01_space/scene.py, Blender Cycles on CPU) in parallel parts,
+# joins them with the song's whole recording padded to 203 s (the 15 s calm hold), checks the film, saves it to
+# the private Drive folder and attaches it to the run as the download "s01-preview" (Anthony, 2026-12-02: "upload
+# it to github. i want the artifact"; he knows the repository is public). The recording itself is never uploaded
+# anywhere public. Starts when a working branch changes tools/s01_space/request.json (never on main) or by hand.
+#
+# tools/s01_space/request.json:
+#   {"mode": "stills" | "video", "stills": "30.5,104.5", "res": "1080p", "samples": 12, "parts": 48,
+#    "audio_id": "<Drive id>", "name": "<file name>", "folder": "Videos/01 All You Stars of Zion/Full song", "rev": 1}
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["tools/s01_space/request.json"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s01-space-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      req: ${{ steps.p.outputs.req }}
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          python3 - tools/s01_space/request.json <<'PY'
+          import json, os, re, sys
+          v = json.load(open(sys.argv[1]))
+          assert v["mode"] in ("stills", "video"), "mode"
+          assert re.fullmatch(r"[0-9.,]*", v.get("stills", "")), "stills"
+          assert v.get("res", "1080p") in ("1080p", "720p", "4k"), "res"
+          assert 1 <= int(v.get("samples", 12)) <= 256, "samples"
+          assert re.fullmatch(r"[A-Za-z0-9_-]+", v["audio_id"]), "audio_id"
+          assert re.fullmatch(r"[A-Za-z0-9 _.,'()-]+", v["name"]), "name"
+          assert re.fullmatch(r"[A-Za-z0-9 _.,'!/()-]+", v["folder"]) and ".." not in v["folder"], "folder"
+          v["fps"], v["total"] = 60, 203.0
+          v["frames"] = int(round(v["total"] * v["fps"]))
+          n = int(v.get("parts", 48)) if v["mode"] == "video" else max(1, min(8, len(v.get("stills", "").split(","))))
+          assert 1 <= n <= 64
+          v["parts"] = n
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write("req=" + json.dumps(v) + "\n")
+              o.write("matrix=" + json.dumps({"part": list(range(n))}) + "\n")
+          print(v)
+          PY
+      - name: Make the run's private folder on Drive once, before the parallel machines
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          REQ: ${{ steps.p.outputs.req }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          F=$(python3 -c "import json,os; print(json.loads(os.environ['REQ'])['folder'])")
+          echo "$REQ" > run.json
+          python3 tools/drive_sync.py put run.json --path "$F/parts/3d-run-$GITHUB_RUN_ID"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      REQ: ${{ needs.plan.outputs.req }}
+      PART: ${{ matrix.part }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender, packages and fonts
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6 >/dev/null) &
+          (pip install -q numpy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          for attempt in 1 2 3; do python scripts/install-blender.py && break; [ $attempt = 3 ] && exit 1; sleep 45; done
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+          python tools/s01_space/prep.py work/s01_space
+      - name: Settings
+        run: |
+          python3 - >> "$GITHUB_ENV" <<'PY'
+          import json, os
+          v = json.loads(os.environ["REQ"])
+          for k, e in (("folder", "FOLDER"), ("stills", "ST"), ("parts", "N"), ("frames", "FR"), ("res", "RES"),
+                       ("samples", "SMP")):
+              print(f"{e}={v.get(k, {'res': '1080p', 'samples': 12, 'stills': ''}.get(k))}")
+          PY
+          echo "BL=$(python scripts/install-blender.py --check)" >> "$GITHUB_ENV"
+      - name: Stills to Drive
+        if: fromJSON(needs.plan.outputs.req).mode == 'stills'
+        run: |
+          mine=$(python3 -c "import os; s=os.environ['ST'].split(','); n=int(os.environ['N']); p=int(os.environ['PART']); print(','.join(s[p::n]))")
+          "$BL" -b --factory-startup --python tools/s01_space/scene.py -- --data work/s01_space --stills "$mine" \
+            --out out/stills --res "$RES" --samples "$SMP" 2>&1 | grep -E "still|Error|Traceback" || true
+          for f in out/stills/*.png; do python tools/drive_sync.py put "$f" --path "$FOLDER/3d stills run $GITHUB_RUN_ID" >/dev/null; done
+          ls out/stills | tee report.txt
+      - name: Video part to Drive
+        if: fromJSON(needs.plan.outputs.req).mode == 'video'
+        run: |
+          set -o pipefail
+          A=$(( FR * PART / N )); B=$(( FR * (PART + 1) / N ))
+          P="out/part$(printf %03d $PART).mp4"
+          mkdir -p out
+          "$BL" -b --factory-startup --python tools/s01_space/scene.py -- --data work/s01_space --range "$A" "$B" \
+            --out out/frames --res "$RES" --samples "$SMP" 2>&1 | grep -E "^frame|Error|Traceback" | tail -400
+          [[ $(ls out/frames/*.png | wc -l) == "$(( B - A ))" ]] || { echo "missing frames"; exit 1; }
+          ffmpeg -v error -y -framerate 60 -start_number "$A" -i out/frames/f%06d.png -c:v libx264 -preset slow -crf 14 \
+            -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv" -color_primaries bt709 -color_trc bt709 \
+            -colorspace bt709 "$P"
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$P")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for attempt in 1 2 3 4 5; do
+            python tools/drive_sync.py put "$P" --path "$FOLDER/parts/3d-run-$GITHUB_RUN_ID" && break
+            [ $attempt = 5 ] && exit 1; sleep $((attempt * 20))
+          done
+          echo "part $PART frames $A to $B ok" | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s01-space-report-${{ matrix.part }}
+          path: report.txt
+          retention-days: 7
+
+  finish:
+    needs: [plan, render]
+    if: fromJSON(needs.plan.outputs.req).mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      REQ: ${{ needs.plan.outputs.req }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Parts and music from Drive, join, add the music, check, save
+        run: |
+          set -o pipefail
+          eval "$(python3 -c "
+          import json, os, shlex
+          v = json.loads(os.environ['REQ'])
+          kv = dict(ID=v['audio_id'], FOLDER=v['folder'], NAME=v['name'], N=v['parts'], FR=v['frames'], TOTAL=v['total'],
+                    FPS=v['fps'], RES=v.get('res', '1080p'))
+          print('; '.join(k + '=' + shlex.quote(str(x)) for k, x in kv.items()))")"
+          python tools/drive_sync.py get-id "$ID" --as work/src/recording
+          ffmpeg -v error -y -i work/src/recording -af "apad=whole_dur=$TOTAL" -t "$TOTAL" -ac 2 -ar 48000 work/full.wav
+          PARTS_PATH="$FOLDER/parts/3d-run-$GITHUB_RUN_ID" python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              ds.get(drive, n, path, Path("parts"))
+          print(len(names), "parts")
+          PY
+          [[ $(ls parts/*.mp4 | wc -l) == "$N" ]] || { echo "missing parts"; exit 1; }
+          for f in parts/*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          mkdir -p final
+          ffmpeg -v error -y -i silent.mp4 -i work/full.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -shortest \
+            -movflags +faststart "final/$NAME.mp4"
+          {
+            ffprobe -hide_banner -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -show_entries format=duration -of compact "final/$NAME.mp4"
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+            sha256sum "final/$NAME.mp4"
+          } | tee report.txt
+          python3 - "$TOTAL" "$FPS" "$FR" "$RES" "final/$NAME.mp4" <<'PY' | tee -a report.txt
+          import json, subprocess, sys
+          d, fps, fr, res, f = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                         "stream=codec_type,width,height,r_frame_rate,nb_read_frames,duration:format=duration", "-of", "json", f]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          wh = {"4k": (3840, 2160), "720p": (1280, 720)}.get(res, (1920, 1080))
+          ok = (v["width"], v["height"]) == wh and v["r_frame_rate"] == f"{fps}/1" and int(v["nb_read_frames"]) == fr \
+              and len(a) == 1 and abs(float(a[0]["duration"]) - d) < 0.05 and abs(float(j["format"]["duration"]) - d) < 0.05
+          print("CHECK", "PASS" if ok else "FAIL", v, a and a[0].get("duration"), j["format"]["duration"])
+          sys.exit(0 if ok else 1)
+          PY
+          python3 tools/full_s01/frame_check.py "final/$NAME.mp4" "$N" "$FR" "$FPS" | tee -a report.txt
+          python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER"
+          cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
+          mkdir -p preview && cp "final/$NAME.mp4" preview/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s01-preview
+          path: preview/*.mp4
+          retention-days: 3
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s01-space-check
+          path: report.txt
+          retention-days: 7

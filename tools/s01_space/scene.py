@@ -73,7 +73,7 @@ def lin(h):
 T_CARD = (0.8, 3.2, bar(13.5), bar(15.2))
 T_FIRST = on_beat(16.2)              # the first star kindles
 T_VERSE = sec(3)                     # 25.72
-G_READ = (27.6, 33.8)                # Greeting
+G_READ = (28.2, 33.8)                # Greeting (written from 0:24.9)
 T_STEM = sec(3) + 8.0                # the stem and leaves gather through verse 1
 T_CHORUS = sec(5)                    # 62.00 the flower head begins
 T_CLIMAX = bar(101.9)                # 101.94 full bloom
@@ -406,10 +406,26 @@ class StarWord:
             self.cell = scale * 0.012
         rng = np.random.default_rng(100 + seed)
         n = len(self.P)
-        self.start = (self.P + rng.normal(size=(n, 3)) * np.array((14.0, 14.0, 9.0)) * dist / 34.0
-                      + f * rng.uniform(6, 30, n)[:, None] * dist / 34.0)
-        self.leave = self.P + (rng.normal(size=(n, 3)) * 8.0 + up * 6.0 + f * 10.0) * dist / 34.0
-        self.d_in = rng.random(n) * (t_read0 - t_in - 1.2)
+        # written like a pen: the stars stream in from a few far points of the sky in thin streams and land
+        # from left to right, so the words write themselves in starlight
+        self.fly = 1.4
+        k = dist / 34.0
+        heads = []
+        for j in range(5):
+            a = TAU * (j + 0.3 * rng.random()) / 5.0
+            heads.append(np.cos(a) * r * 26.0 * k + np.sin(a) * up * 15.0 * k + f * rng.uniform(25.0, 45.0) * k)
+        which = rng.integers(0, 5, n)
+        hv = np.array(heads)[which]
+        # a long thin stream from each far point (not a clump); only a quarter of the stars fly in, the rest
+        # light up in place as the pen passes
+        self.start = (self.P.mean(0) + hv * rng.uniform(0.35, 1.0, n)[:, None] + rng.normal(size=(n, 3)) * 0.6 * k)
+        self.flyer = rng.random(n) < 0.25
+        self.start[~self.flyer] = self.P[~self.flyer]
+        self.bend = (rng.normal(size=(n, 3)) * 2.0 + up * 1.5) * k * self.flyer[:, None]
+        self.leave = self.P + (rng.normal(size=(n, 3)) * 6.0 + up * 5.0 + f * 12.0) * k
+        xs = (X - X.min()) / max(X.max() - X.min(), 1e-6)
+        spread = max(t_read0 - t_in - self.fly, 0.3)
+        self.d_in = (0.78 * xs + 0.22 * rng.random(n)) * spread
         self.d_out = rng.random(n) * 0.9
 
     def sample(self, t):
@@ -424,11 +440,11 @@ class StarWord:
             self.P, self.start, self.leave = P, self.start + shift, self.leave + shift
             self.size_k = k
         n = len(self.P)
-        a = np.clip((t - self.t_in - self.d_in) / 1.2, 0.0, 1.0)
-        a = a * a * (3 - 2 * a)
+        a = np.clip((t - self.t_in - self.d_in) / self.fly, 0.0, 1.0)
+        a = 1.0 - (1.0 - a) ** 3              # fast away, gentle landing
         b = np.clip((t - self.t1 - self.d_out) / (self.t_out - self.t1), 0.0, 1.0)
         b = b * b * (3 - 2 * b)
-        p = self.start * (1 - a)[:, None] + self.P * a[:, None]
+        p = self.start * (1 - a)[:, None] + self.P * a[:, None] + np.sin(np.pi * a)[:, None] * self.bend
         p = p * (1 - b)[:, None] + self.leave * b[:, None]
         on = (a > 0.0) & (b < 1.0)
         tw = 0.85 + 0.15 * np.sin(t * 3.0 + np.arange(n) * 0.37)
@@ -816,10 +832,10 @@ class Film:
         self.o_sky = new_points_object("sky", mat)
         self.sky = Sky(self.data)
         self.words = [
-            StarWord(self.data, "Greeting", 26.2, G_READ[0], G_READ[1], G_READ[1] + 1.6, seed=1),
-            StarWord(self.data, "Compliment", T_CLIMAX, C_READ[0], C_READ[1], C_READ[1] + 1.6, at=(0.5, 0.73),
+            StarWord(self.data, "Greeting", 24.9, G_READ[0], G_READ[1], G_READ[1] + 1.6, seed=1),
+            StarWord(self.data, "Compliment", T_CLIMAX - 1.6, C_READ[0], C_READ[1], C_READ[1] + 1.6, at=(0.5, 0.73),
                      width=0.52, color=GLOW["Compliment"], label_color=GLOW["Compliment"], seed=2),
-            StarWord(self.data, "Encouragement", E_IN, E_READ[0], E_READ[1], E_READ[1] + 1.6, seed=3),
+            StarWord(self.data, "Encouragement", E_IN - 1.0, E_READ[0], E_READ[1], E_READ[1] + 1.6, seed=3),
             StarWord(self.data, "Theme", T_THEME, TH_READ[0], TH_READ[1], T_FINAL - 0.6, at=(0.5, 0.20),
                      width=0.58, seed=4),
             StarWord(self.data, "Title", T_CARD[0], T_CARD[1], T_CARD[2], T_CARD[3], at=(0.5, 0.56), width=0.56,
