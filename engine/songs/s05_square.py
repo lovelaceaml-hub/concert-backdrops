@@ -320,13 +320,16 @@ _GAUSS = {}
 
 def _gauss(r):
     q = max(2, int(round(r)))
-    if q not in _GAUSS:
-        n = int(q * 3) * 2 + 1
-        y, x = np.mgrid[0:n, 0:n].astype(np.float32) - n // 2
-        _GAUSS[q] = np.exp(-(x * x + y * y) / (2.0 * q * q))
+    if q in _GAUSS:
+        return _GAUSS[q]
+    n = int(q * 3) * 2 + 1
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) - n // 2
+    g = np.exp(-(x * x + y * y) / (2.0 * q * q))
+    if q <= 96:                  # only small sprites are kept; the big sun glows (up to ~130 MiB at 4K) are not
+        _GAUSS[q] = g
         if len(_GAUSS) > 200:
             _GAUSS.pop(next(iter(_GAUSS)))
-    return _GAUSS[q]
+    return g
 
 
 def glow(img, x, y, r, col, k, sx=1.0, sy=1.0):
