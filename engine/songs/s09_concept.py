@@ -1,12 +1,16 @@
-"""Song 9, Let's Save the World: concept stills for the fresh design (project-docs/concert-bible/songs/s09.md).
+"""Song 9, Let's Save the World: concept stills for the redesign (project-docs/concert-bible/songs/s09.md, 2026-12-02).
 
-Not the film: three moments drawn to show the idea, at fixed times of this file (not song time):
-  t = 10   the opening of the world: a bright midday shore of countless grains of light; one grain has risen
-           and become a small boat with a coral sail, setting out over the turquoise sea
-  t = 20   the biggest moment (the last chorus peak): a fleet of boats with sails in the nine colours fans out
-           across the whole sea, their wakes crossing and knitting into a glowing net
-  t = 30   just before the ending: high above the clouds, the whole curved Earth below, the net of light across
-           its oceans, the nine colours rising round it (the hand-over to the shared Earth-to-emblem ending)
+The film is about the Words of Mother's Love bringing peace to the whole world. A bright midday world of islands,
+each one cut off under its own small grey cloud; each word of love, given large in its own colour, lifts the cloud
+from the islands it reaches and grows a bridge of its colour to the next, until the whole world is joined in peace.
+
+Not the film: three moments, at fixed times of this file (not song time):
+  t = 10   the opening of the world: islands in a bright sea, each grey and alone under its cloud; Greeting is
+           given, its coral light has lifted the cloud from the nearest island, which glows warm and green again
+  t = 20   the biggest moment (the last chorus peak): Concession, "Please, after you.", over the whole archipelago,
+           every cloud gone, bridges of light in the four colours joining every island
+  t = 30   just before the ending: high above, the whole Earth in daylight, its lands joined by the bridges, the
+           four expression lights circling it (the hand-over to the shared Earth-to-emblem ending)
 
     SONG=s09_concept python render.py --stills 10,20,30 --outdir ...
 """
@@ -29,11 +33,14 @@ _base.TAGLINE = dict(text=" ", t0=1e9, t1=1e9 + 4.0)
 _base.WAVES = []
 for _p in _base.PHRASES:
     _p["form"] = _p["hold"] = _p["star"] = 1e9
+_P = {p["label"]: p for p in _base.PHRASES}
+_P["Greeting"].update(form=6.0, hold=16.0, star=1e9, color="#EA5A5E", glow="#ffffff", size=190, arrive=18.5)
+_P["Concession"].update(form=16.0, hold=21.0, star=1e9, color="#62B2FA", glow="#ffffff", size=190, arrive=23.5)
 _base.CREDIT.update(t_in=1e9, t_full=1e9 + 1, t_move=1e9 + 2, t_rest=1e9 + 3)
 from songs.s03_original import *  # noqa: E402,F401,F403
 
 from p3d import brand as BR  # noqa: E402
-from p3d.api import lin, show  # noqa: E402
+from p3d.api import show  # noqa: E402
 from p3d.brand_world import _day  # noqa: E402
 from p3d.camera import Rig, dolly  # noqa: E402
 
@@ -42,7 +49,7 @@ NFRAMES = int(round(TOTAL * FPS))
 MUSIC_END = SONG_END = TOTAL
 BOTTOM_CALM = TEXT_SHADOW = SKYLINE_LANTERN = 0.0
 FADE, EXPOSURE = _base.FADE, _base.EXPOSURE
-NINE = ["#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#9E6AF6", "#EE62A6", "#364E96"]
+FOUR = dict(Greeting="#EA5A5E", Gratitude="#F2B25E", Inclusiveness="#5ABA5A", Concession="#62B2FA")
 
 
 def _hold(p, look, t0, t1, fov=48.0):
@@ -50,8 +57,8 @@ def _hold(p, look, t0, t1, fov=48.0):
 
 
 CAMERA = Rig([
-    _hold((0.0, 1.5, 14.0), (0.0, 2.2, -60.0), 0.0, 15.0),
-    _hold((0.0, 26.0, 40.0), (0.0, 0.0, -80.0), 15.0, 25.0, fov=58.0),
+    _hold((0.0, 9.0, 30.0), (0.0, 0.0, -40.0), 0.0, 15.0, fov=52.0),
+    _hold((0.0, 34.0, 52.0), (0.0, 0.0, -70.0), 15.0, 25.0, fov=60.0),
     _hold((0.0, 60.0, 30.0), (0.0, -40.0, -140.0), 25.0, 40.0, fov=56.0),
 ], blend=0.0, handheld=0.0)
 
@@ -60,119 +67,104 @@ def _win(a, b, t):
     return 1.0 if a <= t < b else 0.0
 
 
-# ---------------------------------------------------------------------------------------------- the pieces
-class Shore:
-    """A bright beach in front of the camera: pale sand painted in its colour, and on it countless glinting
-    grains of light (the people of the world, as many as the sand); a few lift off and drift up."""
-
-    def __init__(self, t0, t1, n=90000, seed=3):
-        r = np.random.default_rng(seed)
-        x = r.uniform(-16, 16, n)
-        z = r.uniform(4.0, 16.0, n)
-        edge = 4.0 + 1.2 * np.sin(x * 0.35) + 0.6 * np.sin(x * 1.1)
-        keep = z > edge
-        self.p = np.stack([x[keep], np.full(keep.sum(), 0.02), z[keep]], 1)
-        m = len(self.p)
-        self.sand = np.repeat(show("#F2E2C4")[None], m, 0) * r.uniform(0.92, 1.04, (m, 1))
-        self.g = self.p[r.random(m) < 0.12]
-        self.gc = np.array([show(c) for c in ["#FFF4D6", "#FFE3A0", "#FFD0E2", "#D8ECFF"]])[r.integers(4, size=len(self.g))]
-        self.t0, self.t1 = t0, t1
-
-    def sample(self, t):
-        if not (self.t0 <= t < self.t1):
-            return []
-        return [dict(pos=self.p, color=self.sand, size=0.09, kind="disc", paint=1.0, paint_light=0.0, reflect=False,
-                     fog=0.2, dof=0.0),
-                dict(pos=self.g + np.array([0, 0.03, 0]), color=self.gc * 2.0, size=0.05, kind="spark", emit=2.5,
-                     twinkle=1.0, paint=0.3, reflect=False, fog=0.2, dof=0.0)]
-
-
-def boat(at, heading, color, scale=1.0, n=900, seed=0):
-    """A small fishing boat of light: a white hull, a mast, a sail in one of the nine colours (points)."""
+def _islands(seed=5, n=26):
     r = np.random.default_rng(seed)
-    u = r.random(n)
-    hull = np.stack([r.uniform(-1.4, 1.4, n // 3), r.uniform(0.05, 0.45, n // 3), r.uniform(-0.45, 0.45, n // 3)], 1)
-    hull[:, 2] *= np.sqrt(np.clip(1 - (hull[:, 0] / 1.45) ** 2, 0, 1))
-    a, b = r.random(n), r.random(n)
-    m = a + b > 1
-    a[m], b[m] = 1 - a[m], 1 - b[m]
-    sail = np.stack([-0.1 + 1.2 * a, 0.6 + 2.6 * b, np.zeros(n)], 1)
-    mast = np.stack([np.full(80, -0.1), np.linspace(0.4, 3.3, 80), np.zeros(80)], 1)
-    c, s = math.cos(heading), math.sin(heading)
-    R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    P = np.concatenate([hull, sail, mast]) * scale @ R.T + np.asarray(at, float)
-    col = np.concatenate([np.repeat(show("#FFFFFF")[None], len(hull), 0),
-                          np.repeat(show(color)[None], n, 0) * (0.9 + 0.2 * u[:, None]),
-                          np.repeat(show("#F3E9D8")[None], 80, 0)])
-    return P, col
-
-
-class Fleet:
-    """Boats with their wakes: each wake a V of light on the water behind its boat, white near the hull and
-    taking its sail's colour as it spreads; with net=True the wakes of neighbours are joined into a net."""
-
-    def __init__(self, t0, t1, boats, net=False, seed=7):
-        self.t0, self.t1, self.boats, self.net = t0, t1, boats, net
-        self.r = np.random.default_rng(seed)
-
-    def sample(self, t):
-        if not (self.t0 <= t < self.t1):
-            return []
-        P, C, W, WC, L0, L1, LC = [], [], [], [], [], [], []
-        for k, (at, hd, col, sc, length) in enumerate(self.boats):
-            p, c = boat(at, hd, col, sc, seed=k)
-            P.append(p)
-            C.append(c)
-            back = -np.array([math.cos(hd), 0.0, -math.sin(hd)])
-            side = np.array([math.sin(hd), 0.0, math.cos(hd)])
-            s = np.linspace(0, length, 160)
-            for sg in (-1, 1):
-                q = np.asarray(at, float) + back[None] * s[:, None] + sg * side[None] * (0.25 * s)[:, None]
-                q[:, 1] = 0.03
-                W.append(q)
-                mix = (s / length)[:, None]
-                WC.append(show("#FFFFFF")[None] * (1 - mix) + show(col)[None] * mix)
-        out = [dict(pos=np.concatenate(P), color=np.concatenate(C) * 1.0, size=0.08, kind="soft", paint=1.0,
-                    paint_light=0.3, reflect=True, fog=0.4)]
-        Wp, Wc = np.concatenate(W), np.concatenate(WC)
-        fade = np.tile(np.concatenate([np.linspace(1, 0, 160) ** 1.6] * 2), len(self.boats))[:len(Wp)]
-        out.append(dict(pos=Wp, color=Wc * 0.9, size=0.14, kind="soft", emit=1.0, paint=0.7, reflect=False, fog=0.5,
-                        alpha=0.55 * fade))
-        if self.net:
-            ends = np.array([np.asarray(b[0], float) for b in self.boats])
-            for i, a in enumerate(ends):
-                d = np.linalg.norm(ends - a, axis=1)
-                for j in np.argsort(d)[1:4]:
-                    if j > i:
-                        u = np.linspace(0, 1, 40)[:, None]
-                        L0.append(a * (1 - u) + ends[j] * u)
-                        LC.append(np.repeat(show(self.boats[i][2])[None], 40, 0))
-            if L0:
-                q = np.concatenate(L0)
-                q[:, 1] = 0.05
-                out.append(dict(pos=q, color=np.concatenate(LC) * 1.6, size=0.2, kind="soft", emit=1.4, paint=0.85,
-                                reflect=False, fog=0.5))
-        return out
-
-
-def _first():
-    boats = [((1.6, 0.0, 2.6), math.radians(115), "#EA5A5E", 0.9, 7.0)]
-    return boats
-
-
-def _fleet(seed=11):
-    r = np.random.default_rng(seed)
-    out = []
-    for k in range(70):
-        ang = r.uniform(-1.25, 1.25)
-        dist = r.uniform(10, 140)
-        at = (math.sin(ang) * dist, 0.0, 20.0 - math.cos(ang) * dist)
-        out.append((at, math.pi / 2 + ang * 0.9 + r.normal(0, 0.12), NINE[k % 9], 1.4, 10.0 + dist * 0.12))
+    out = [((0.0, 0.0, 6.0), 5.5)]
+    while len(out) < n:
+        x, z, rad = r.uniform(-70, 70), r.uniform(-130, 4), r.uniform(3.5, 9.0)
+        if all(math.hypot(x - a[0][0], z - a[0][2]) > (rad + a[1]) * 1.6 for a in out):
+            out.append(((x, 0.0, z), rad))
     return out
 
 
-class Rising:
-    """The nine colours rising round the Earth before the ending (streams of light)."""
+ISLANDS = _islands()
+
+
+class Isles:
+    """The islands of the world: each a low mound of points, grey and dim while cut off, green and warm with
+    blossom in the four colours once a word has reached it. `peace` is the set of islands reached at this
+    moment; with clouds=True the unreached ones sit under a small grey cloud."""
+
+    def __init__(self, t0, t1, peace, clouds=True, seed=9, n=5000):
+        self.t0, self.t1, self.peace, self.clouds = t0, t1, set(peace), clouds
+        r = np.random.default_rng(seed)
+        self.shapes = []
+        for k, (c, rad) in enumerate(ISLANDS):
+            a = r.uniform(0, 2 * math.pi, n)
+            u = np.sqrt(r.random(n))
+            wob = 1.0 + 0.18 * np.sin(3 * a + k) + 0.1 * np.sin(7 * a + 2 * k)
+            x, z = np.cos(a) * u * rad * wob, np.sin(a) * u * rad * wob * 0.8
+            y = 0.9 * rad * 0.25 * (1 - u ** 2) + 0.05
+            P = np.stack([x, y, z], 1) + np.asarray(c, float)
+            sand = u > 0.85
+            self.shapes.append((P, sand, r.random(n)))
+
+    def sample(self, t):
+        if not (self.t0 <= t < self.t1):
+            return []
+        out = []
+        cols = list(FOUR.values())
+        for k, (P, sand, rr) in enumerate(self.shapes):
+            if k in self.peace:
+                col = np.where(sand[:, None], show("#F2E2C4")[None], show("#6CC46A")[None] * (0.8 + 0.3 * rr[:, None]))
+                bl = rr > 0.93
+                col[bl] = np.array([show(cols[i % 4]) for i in range(bl.sum())]) * 1.6
+                out.append(dict(pos=P, color=col, size=0.2, kind="disc", paint=1.0, paint_light=0.2, fog=0.35))
+            else:
+                col = np.where(sand[:, None], show("#9A9890")[None], show("#5E6466")[None]) * (0.8 + 0.2 * rr[:, None])
+                out.append(dict(pos=P, color=col, size=0.2, kind="disc", paint=1.0, paint_light=0.0, fog=0.35))
+                if self.clouds:
+                    c, rad = ISLANDS[k]
+                    g = np.random.default_rng(k)
+                    m = 900
+                    q = np.asarray(c, float) + np.stack([g.normal(0, rad * 0.7, m), 5.0 + g.normal(0, 0.9, m),
+                                                         g.normal(0, rad * 0.5, m)], 1)
+                    out.append(dict(pos=q, color=np.repeat(show("#7C8186")[None], m, 0), size=1.6, kind="soft",
+                                    paint=0.9, alpha=0.35, fog=0.3, reflect=False))
+        return out
+
+
+class Bridges:
+    """Bridges of light between islands, each an arc in one of the four colours, with a bright pulse along it."""
+
+    def __init__(self, t0, t1, links):
+        self.t0, self.t1, self.links = t0, t1, links
+
+    def sample(self, t):
+        if not (self.t0 <= t < self.t1):
+            return []
+        P, C = [], []
+        for i, j, col in self.links:
+            a, b = np.asarray(ISLANDS[i][0], float), np.asarray(ISLANDS[j][0], float)
+            u = np.linspace(0, 1, 260)[:, None]
+            q = a * (1 - u) + b * u
+            q[:, 1] = 1.2 + 0.18 * np.linalg.norm(b - a) * np.sin(np.pi * u[:, 0])
+            P.append(q)
+            C.append(np.repeat(show(col)[None], 260, 0) * (1.4 + 1.2 * np.exp(-((u[:, 0] - 0.5) / 0.08) ** 2))[:, None])
+        return [dict(pos=np.concatenate(P), color=np.concatenate(C), size=0.45, kind="soft", emit=1.8, paint=0.7,
+                     fog=0.3, reflect=True)]
+
+
+class Ring:
+    """The first word's light: a widening ring of its colour on the water round the island it has reached."""
+
+    def __init__(self, t0, t1, at, radius, color):
+        self.t0, self.t1, self.at, self.R, self.col = t0, t1, np.asarray(at, float), radius, color
+
+    def sample(self, t):
+        if not (self.t0 <= t < self.t1):
+            return []
+        a = np.linspace(0, 2 * math.pi, 900)
+        out = []
+        for k, f in enumerate((1.0, 1.5, 2.1)):
+            p = self.at + np.stack([np.cos(a) * self.R * f, np.full_like(a, 0.06), np.sin(a) * self.R * f * 0.8], 1)
+            out.append(dict(pos=p, color=np.repeat(show(self.col)[None], len(a), 0) * 1.8, size=0.3, kind="soft",
+                            emit=1.4, paint=0.8, alpha=0.9 - 0.25 * k, fog=0.3, reflect=False))
+        return out
+
+
+class Circling:
+    """The four expression lights circling the Earth before the ending."""
 
     def __init__(self, t0, t1, center, radius):
         self.t0, self.t1, self.c, self.R = t0, t1, np.asarray(center, float), radius
@@ -181,14 +173,26 @@ class Rising:
         if not (self.t0 <= t < self.t1):
             return []
         out = []
-        for k, col in enumerate(NINE):
-            a = 2 * math.pi * k / 9 + np.linspace(0, 1.6, 220)
-            rr = self.R * (1.12 + 0.04 * np.sin(5 * a))
-            y = np.linspace(-0.2, 0.55, 220) * self.R
+        for k, col in enumerate(FOUR.values()):
+            a = 2 * math.pi * k / 4 + np.linspace(0, 1.3, 220)
+            rr = self.R * 1.12
+            y = (0.25 + 0.12 * np.sin(a * 2 + k)) * self.R
             pos = self.c + np.stack([rr * np.cos(a), y, rr * np.sin(a)], 1)
-            out.append(dict(pos=pos, color=np.repeat(show(col)[None], 220, 0) * 2.4, size=1.1, kind="soft", emit=2.0,
+            out.append(dict(pos=pos, color=np.repeat(show(col)[None], 220, 0) * 2.4, size=1.3, kind="soft", emit=2.0,
                             paint=0.6, alpha=np.linspace(0.1, 1.0, 220), fog=0.0, reflect=False))
         return out
+
+
+def _links():
+    cols = list(FOUR.values())
+    out = []
+    pts = np.array([c for c, _ in ISLANDS])
+    for i in range(len(ISLANDS)):
+        d = np.linalg.norm(pts - pts[i], axis=1)
+        for n, j in enumerate(np.argsort(d)[1:3]):
+            if j > i:
+                out.append((i, int(j), cols[(i + n) % 4]))
+    return out
 
 
 EARTH = BR.Globe(pos=(0.0, -160.0, -260.0), radius=170.0, camera=CAMERA, look="day", spin=0.0, front=-30.0, tilt=10.0,
@@ -197,19 +201,18 @@ EARTH = BR.Globe(pos=(0.0, -160.0, -260.0), radius=170.0, camera=CAMERA, look="d
 
 
 def _setup(scene):
-    scene.add("shore", Shore(0.0, 15.0), reflect=False)
-    scene.add("first boat", Fleet(0.0, 15.0, _first()))
-    scene.add("fleet", Fleet(15.0, 25.0, _fleet(), net=True))
+    scene.add("isles a", Isles(0.0, 15.0, peace=[0]))
+    scene.add("ring", Ring(0.0, 15.0, ISLANDS[0][0], ISLANDS[0][1] * 1.3, FOUR["Greeting"]))
+    scene.add("isles b", Isles(15.0, 25.0, peace=range(len(ISLANDS)), clouds=False))
+    scene.add("bridges", Bridges(15.0, 25.0, _links()))
     scene.add("earth", EARTH)
-    scene.add("rising", Rising(25.0, 40.0, (0.0, -160.0, -260.0), 170.0), reflect=False)
-    scene.add("petals", BR.Hearts("petal", n=60, center=(0.0, 10.0, -10.0), box=(40.0, 16.0, 30.0), size=(0.3, 0.5),
-                                  colors="nine", paint=1.0, t0=15.0, t1=25.0, fade=0.1), reflect=False)
+    scene.add("circling", Circling(25.0, 40.0, (0.0, -160.0, -260.0), 170.0), reflect=False)
 
 
 MIDDAY = dict(base="day", sky_top=_day("#2f7fd6", 0.95), sky_mid=_day("#7fbff0", 0.9), sky_hor=_day("#e6f4fb", 0.8),
-              sun_el=68.0, sun_az=10.0, sun_int=1.0, sun_disc=0.0, clouds=0.55, cloud_speed=0.2, hills=0.0,
-              haze=0.35, haze_color=_day("#dff1fb", 0.6), water=_day("#2bb7c4", 0.55), mirror=0.55, mirror_min=0.25,
-              ripple=0.35, mist=0.0, dust=0.1, bokeh=0.0, shore=4000.0)
+              sun_el=68.0, sun_az=10.0, sun_int=1.0, sun_disc=0.0, clouds=0.3, cloud_speed=0.2, hills=0.0,
+              haze=0.35, haze_color=_day("#dff1fb", 0.6), water=_day("#3aa6d0", 0.55), mirror=0.5, mirror_min=0.25,
+              ripple=0.3, mist=0.0, dust=0.1, bokeh=0.0, shore=4000.0)
 HIGH = dict(MIDDAY, sky_top=_day("#1d5fbf", 0.95), sky_mid=_day("#6fb2ec", 0.9), clouds=0.0, water=_day("#2b8fd0", 0.5),
             mirror=0.0)
 P3D = dict(camera=CAMERA, setup=_setup,
