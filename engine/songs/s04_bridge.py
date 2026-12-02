@@ -486,12 +486,18 @@ class Town:
         # petals and leaves drifting down the street once the words have been given
         pa = (inclusive(t) * 0.5 + 0.5 * _ss(T["chorus1"], T["interlude"], t)) * (0.7 + 0.3 * strings + 0.3 * flare(t))
         if pa > 0.01:
-            p = self.p0 + (self.pv + np.array([0.0, 0.0, 0.5])) * (t % 40.0)
-            p[:, 1] = (p[:, 1] % 7.0) + 0.2
-            p[:, 2] = (p[:, 2] + 60.0) % 64.0 - 60.0
+            # continuous drift; each petal wraps on its own at the edges of the field, faded out as it wraps
+            p = self.p0 + (self.pv + np.array([0.0, 0.0, 0.5])) * t
+            ux = (p[:, 0] + 14.0) / 28.0 % 1.0
+            uy = p[:, 1] / 7.0 % 1.0
+            uz = (p[:, 2] + 60.0) / 64.0 % 1.0
+            p = np.stack([ux * 28.0 - 14.0, uy * 7.0 + 0.2, uz * 64.0 - 60.0], 1)
+            edge = np.minimum.reduce([np.minimum(u, 1.0 - u) for u in (ux, uy, uz)])
+            fade = np.clip(edge / 0.06, 0.0, 1.0)
             keep = self.pk < pa
             pc = np.where((self.pk[keep] < 0.3)[:, None], LEAF[None], np.where((self.pk[keep] < 0.65)[:, None], ROSE[None], CORAL[None]))
-            out.append(dict(pos=p[keep].astype(np.float32), size=0.09, color=(pc * 1.4).astype(np.float32), alpha=0.85,
+            out.append(dict(pos=p[keep].astype(np.float32), size=0.09, color=(pc * 1.4).astype(np.float32),
+                            alpha=(0.85 * fade[keep]).astype(np.float32),
                             kind="petal", rot=np.stack([t * 1.3 + self.pk[keep] * 20, t * 0.7 + self.pk[keep] * 9], 1).astype(np.float32)))
         # the far towns warming toward the horizon (verse 2 to the final)
         fr = 0.75 * _ss(T["verse2"], T["final"], t) + 0.25 * concession(t)
