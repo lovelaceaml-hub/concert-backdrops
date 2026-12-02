@@ -6,7 +6,7 @@
   "bpm": null,
   "key": "not measured"
  },
- "idea": "A mother's love begins at one small home with a carnation in its window, and its kind words travel out as speech bubbles in many languages, house to house, village to town, until every land is in flower and the world becomes the emblem's heart.",
+ "idea": "The carnation wind (real 3D in Blender): a carnation blooms in a cottage window on a sunlit hillside; its petals carry a mother's love on the wind over the valley, meadows bloom and villages warm where they settle, lit words of love shine in the air, and at the end the petals gather into a heart that holds the whole Earth.",
  "sections": [
   {
    "id": "intro",
@@ -16,7 +16,7 @@
    "level": 0,
    "summary": "(piano introduction)",
    "music": "Quiet solo piano, gentle and open.",
-   "picture": "The title card, then warm bright day over a green hill and one small home with a carnation at its window.",
+   "picture": "The title card dissolves into bright day; the camera glides up a green hill to a stone cottage with a carnation in its window box.",
    "expression": "",
    "camera": "Slow glide up the hill toward the home."
   },
@@ -28,7 +28,7 @@
    "level": 1,
    "summary": "Long ago ordinary people were called to a great mission.",
    "music": "The melody enters; soft and steady.",
-   "picture": "Close by the home: the carnation opens with the piano; the other houses on the hill are pale and quiet.",
+   "picture": "Close by the window: the carnation opens with the piano; the valley beyond is quiet and its far cottages dim.",
    "expression": "",
    "camera": "Gentle push past the carnation."
   },
@@ -40,7 +40,7 @@
    "level": 2,
    "summary": "We too were called, as many as the sand, to save the world.",
    "music": "The piano grows fuller; downbeats step forward.",
-   "picture": "The first kind word floats to the neighbour's door and its garden blossoms; then bubbles in many languages go house to house through the village on the downbeats.",
+   "picture": "Petals lift on the wind to the neighbour's cottage, its windows warm and its garden flowers; \"How are you?\" shines in the air in coral; then the camera rises with the petals as cottage after cottage lights up.",
    "expression": "Greeting",
    "camera": "Follows the first bubble, then rises over the village."
   },
@@ -52,7 +52,7 @@
    "level": 3,
    "summary": "Mother is our life, our future and our hope.",
    "music": "The fullest playing so far.",
-   "picture": "The thanks fly back from the village to the first home; its carnation glows; the whole village in flower.",
+   "picture": "Petals swirl back round the first cottage and its carnation glows; the thanks shine in gold over the village in flower.",
    "expression": "Gratitude",
    "camera": "Wide view of the village and the first home."
   },
@@ -64,7 +64,7 @@
    "level": 1,
    "summary": "(instrumental)",
    "music": "A short rest; lighter playing.",
-   "picture": "High over the hills; other villages still pale; bubbles set out toward them.",
+   "picture": "High over the hills: the village in flower, other valleys still pale; the wind carries the petals on.",
    "expression": "",
    "camera": "Slow high drift."
   },
@@ -76,7 +76,7 @@
    "level": 2,
    "summary": "The early believers counted hardship as an honour.",
    "music": "Steady, a little heavier.",
-   "picture": "A far town under a soft grey shade; the bubbles reach it slowly, against the wind.",
+   "picture": "A far town under a grey shade; the wind falters and the petals reach it slowly.",
    "expression": "",
    "camera": "Long travel over the hills with the bubbles."
   },
@@ -88,7 +88,7 @@
    "level": 2,
    "summary": "Their voices call to us: pain is our lot, but glory waits.",
    "music": "Building toward the chorus.",
-   "picture": "The words reach the town; the shade lifts in a rain of warm light and blossom spreads through its streets.",
+   "picture": "The petals reach the town; the shade lifts, sunlight and blossom pour through its streets; \"It's okay. I understand.\" in green.",
    "expression": "Inclusiveness",
    "camera": "Eases in toward the town as it warms."
   },
@@ -100,7 +100,7 @@
    "level": 3,
    "summary": "Work with joy for the day of glory.",
    "music": "Big and bright; the climax of the song.",
-   "picture": "High over the countryside: villages and towns everywhere bursting into flower, bubbles in many languages crossing between them.",
+   "picture": "High over the whole valley: a river of petals sweeps through, every village warms, kind words in many languages shine over them.",
    "expression": "",
    "camera": "Long high flight over the land."
   },
@@ -112,7 +112,7 @@
    "level": 0,
    "summary": "(a held breath)",
    "music": "The music stops for a moment.",
-   "picture": "Everything holds; two streams of bubbles from two towns meet on one road.",
+   "picture": "The wind holds; two streams of petals meet over the river bridge.",
    "expression": "",
    "camera": "Slow drift toward the meeting road."
   },
@@ -124,7 +124,7 @@
    "level": 3,
    "summary": "Let's save the world, telling the whole world about Mother.",
    "music": "The final lift; the peak at 4:02.",
-   "picture": "One stream waits and lets the other pass, then both flow on; every land blossoms at once on the peak; petals fill the air.",
+   "picture": "One stream yields and lets the other pass; on the peak every meadow bursts into flower; \"Please, after you.\" in blue.",
    "expression": "Concession",
    "camera": "Push in on the peak."
   },
@@ -136,7 +136,7 @@
    "level": 1,
    "summary": "(closing bars)",
    "music": "The piano settles and ends.",
-   "picture": "The camera climbs into the sky; the whole Earth forms, the expression lights circle it, and it becomes the emblem; the pastel end card.",
+   "picture": "The wind rises through the clouds; the whole Earth appears and the petals gather into a heart that holds it; the shared Earth-to-emblem ending.",
    "expression": "",
    "camera": "Climb into the sky."
   },
@@ -2552,31 +2552,31 @@
  ],
  "lyric_lines": [],
  "direction": [
-  "Feel of the Mother's Love and Peace Day campaign: warm cream light, carnation, blossoms, kind words in many languages.",
-  "Love spreads from one home to the whole world; no people drawn.",
-  "Four words: Greeting, Gratitude, Inclusiveness, Concession, large and readable 8 to 10 seconds each.",
-  "No lyric lines on screen; the camera never stops; effects follow the music as a whole.",
+  "Real 3D in Blender: modelled cottages, carnation, trees and meadows, real materials and sunlight, depth of field, warm air, a moving 3D camera.",
+  "Feel of the Mother's Love and Peace Day campaign: warm cream light, carnation petals, blossom, the heart holding the globe at the end.",
+  "Four words as lit 3D letters in the scene: Greeting, Gratitude, Inclusiveness, Concession, readable 8 to 10 seconds each; kind words in other languages also lit in 3D.",
+  "No lyric lines on screen; no people drawn; the camera never stops; effects follow the music as a whole.",
   "Sung-line times are not included here: the soloist recording is piano only, and the sung guide's line times in Drive need the studio-to-live tempo map before they match.",
   "Tempo: the soloist plays freely (rubato), so there is no single steady BPM; the picture follows the measured beats and downbeats instead."
  ],
  "questions": [
   {
    "id": "q1",
-   "section": "verse1b",
-   "q": "The kind-word bubbles: keep them in many languages, or English only?",
+   "section": "chorus2",
+   "q": "Kind words in other languages over the villages (Gracias, 고마워요, ありがとう): keep them?",
    "options": [
-    "Many languages, as on the campaign site (Recommended)",
-    "English only",
-    "Mostly English with a few other languages"
+    "Keep a few, as in still 2 (Recommended)",
+    "English only"
    ]
   },
   {
    "id": "q2",
    "section": "intro",
-   "q": "The homes: keep them simple and soft (as sketched), or more detailed little houses?",
+   "q": "The cottages: keep the warm stone and plaster cottages, or a different kind of home?",
    "options": [
-    "Simple and soft (Recommended)",
-    "More detailed houses"
+    "Keep the cottages (Recommended)",
+    "Modern houses",
+    "Mixed homes from around the world"
    ]
   }
  ]
