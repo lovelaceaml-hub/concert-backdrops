@@ -9,16 +9,26 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
 - He approves all nine designs on one page before any song is built.
 
-## 0. The words come first (Anthony, 2026-12-02, overrides anything below that disagrees)
+## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
-After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) and left the Words of Mother's Love as a side detail. That is wrong for all nine.
+After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Then: "you might be taking 'mothers words of love' too literal. What I mean is it should designed to reflect the campaign: https://heavenlymotherslove.org/en". Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) that has nothing to do with the campaign. Each film must instead feel like the campaign itself.
 
-- **Every film is about the Words of Mother's Love bringing peace.** Its story is: a word of Mother's love is given, and peace follows (what was cold, lonely, hurt, divided or dark becomes warm, joined, healed and bright). The viewer must be able to say, without being told: "they said these words, and that brought peace."
-- **3 to 4 expressions per song** (Anthony's choice), from the table below. Each one is a real turn in the story: it is given at a key musical moment, its exact wording and campaign colour fill the screen large and readable (at least 4 s), and the picture visibly changes because of it. Never a small caption in a corner of the sky.
-- **The song still shapes the film**: its mood, setting, time of light and music decide how each word is shown and where. But the central symbol must be the words and the peace they bring, not a lyric image. A lyric image (stars, a rose, a lamp) may appear only as a setting that the words transform.
-- Still no people, no arch or row of nine lights, the camera always moves, effects follow the music as a whole.
+**The campaign** (read https://heavenlymotherslove.org/en and /en/about before designing): Mother's Love and Peace Day (November 1, since 2024, with the UN International Day for Tolerance). Theme: "Beginning of Peace: The Words of Mother's Love." Its message: "Communicate with heartwarming words of understanding and consideration, through the 'Words of Mother's Love.' Where a mother's love reaches, peace settles." Its hope: that a mother's love spreads worldwide and brings lasting peace. People practise nine simple everyday expressions with family, neighbours, schools and workplaces, in many languages, in 134 countries, and peace grows from small daily kindness into a wave around the world.
 
-| Song | Expressions (in story order is up to the builder) |
+**What every film must show:** a mother's love reaching into the song's world and peace settling there, spreading from one small place (a home, a street, a heart) outward until it reaches the whole world. Warm, everyday, gentle, hopeful, never grand for its own sake. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
+
+**The campaign's look** (the shared feel; each song still has its own world and time of light):
+- warm cream and soft light as the base, never cold or gloomy for long;
+- the carnation (the campaign's flower), soft blossoms, petals and green leaves drifting;
+- the heart that holds the globe (the emblem): love embracing the world;
+- kind words passing between places, like the site's speech bubbles, also in other languages (for example 고마워요, Gracias, ごめんなさい, Cheer Up);
+- warm coral, rose pink, golden yellow, leaf green and soft lavender blue around the nine campaign colours.
+
+**The nine expressions:** 3 to 4 per song (Anthony's choice), from the table below, in exact wording and campaign colour, readable at least 4 s, appearing where the song and the story naturally call for them, as the kind words that carry the love. They belong to the story, not a caption in a corner, and not a forced plot device.
+
+The song's own words, mood and music still decide the setting, time of light and how the love spreads. A lyric picture may appear only if it serves the campaign's feeling above. Still no people drawn, no arch or row of nine lights, the camera always moves, effects follow the music as a whole.
+
+| Song | Expressions |
 | --- | --- |
 | 1 All You Stars of Zion | Greeting, Compliment, Encouragement |
 | 2 The Rose | Inclusiveness, Respect, Encouragement |
@@ -30,7 +40,7 @@ After seeing Song 9's boats: "what the hell does boats of light have anything to
 | 8 Out of Heaven, Favor From God | Gratitude, Compliment, Encouragement |
 | 9 Let's Save the World | Greeting, Gratitude, Inclusiveness, Concession |
 
-Across the concert every expression appears two to four times. Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
+Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
 
 ## 1. Fresh means fresh
 
@@ -40,12 +50,12 @@ Do NOT take imagery, scenes, story or look from: `project-docs/designs/*`, last 
 
 You MAY reuse plumbing only: the music sync data and your audio-reactive module, the render and delivery workflows, the official emblem and brand code, and the shared title card, corner logo and ending code (section 3).
 
-Start from your song's expressions (section 0) and the peace they bring, then use the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how do these words of Mother's love bring peace in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
+Start from the campaign (section 0): how does a mother's love reach this song's world and how does peace settle there? Then use the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how does the campaign's love and peace live in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
 
 ## 2. What every song shares (the "same event" feeling)
 
 1. **The nine colours.** The expression colours from `engine/p3d/words.py` are the concert's light. Every song uses them as its accents, exactly.
-2. **The expression words.** Your song's 3 to 4 expressions from section 0, each the turning point of a part of the story, large, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
+2. **The expression words.** Your song's 3 to 4 expressions from section 0, where the story naturally calls for them, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
