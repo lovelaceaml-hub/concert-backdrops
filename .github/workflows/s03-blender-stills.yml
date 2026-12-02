@@ -19,11 +19,7 @@ permissions:
 jobs:
   still:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        still: [1, 2, 3]
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +33,8 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 >/dev/null
-          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+          # download.blender.org sometimes refuses runners (HTTP 403): one job downloads once, with long retries
+          for attempt in 1 2 3 4 5; do python scripts/install-blender.py && exit 0; sleep $((attempt * 60)); done; exit 1
       - name: Fonts
         run: |
           pip install -q pillow numpy fonttools brotli
@@ -45,15 +42,17 @@ jobs:
           (cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done)
           python tools/setup_fonts.py /tmp/fs fonts
           ls fonts | grep -c ttf
-      - name: Render still ${{ matrix.still }}
+      - name: Render the three stills
         run: |
           mkdir -p out
-          .tools/blender-5.2.4-linux-x64/blender -b -P engine/blender/s03_stills.py -- \
-            --still ${{ matrix.still }} --out out/raw-${{ matrix.still }}.png --samples ${{ inputs.samples || '160' }}
-          python engine/blender/post.py out/raw-${{ matrix.still }}.png out/still-${{ matrix.still }}.jpg
-          python -c "from PIL import Image; im=Image.open('out/still-${{ matrix.still }}.jpg'); print(im.size); assert im.size==(1920,1080)"
+          for n in 1 2 3; do
+            .tools/blender-5.2.4-linux-x64/blender -b -P engine/blender/s03_stills.py -- \
+              --still $n --out out/raw-$n.png --samples ${{ inputs.samples || '128' }}
+            python engine/blender/post.py out/raw-$n.png out/still-$n.jpg
+            python -c "from PIL import Image; im=Image.open('out/still-$n.jpg'); print(im.size); assert im.size==(1920,1080)"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: s03-still-${{ matrix.still }}
-          path: out/still-${{ matrix.still }}.jpg
+          name: s03-stills
+          path: out/still-*.jpg
           retention-days: 30
