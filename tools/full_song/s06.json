@@ -1,14 +1,14 @@
 {
-  "song": "s06_full_seeds",
+  "song": "s06_rich_seeds",
   "audio_id": "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs",
   "hold": 15,
   "mode": "video",
-  "stills": "6,21.5,30,40,58,76,88,100,112,124,131,145",
+  "stills": "8,22.5,31,41,50,62,74,84,93,101,110,124,127.1,140",
   "still_parts": 4,
-  "res": "4k",
+  "res": "1080p",
   "fps": 60,
-  "parts": 30,
-  "name": "06 Heavenly Mother Tells Us to Be Grains - Full song - Seeds on the Wind - 4K60",
+  "parts": 40,
+  "name": "06 Heavenly Mother Tells Us to Be Grains - Full song - Seeds on the Wind - RICH 1080p60 preview",
   "folder": "Videos/06 Heavenly Mother Tells Us to Be Grains/Full song",
-  "rev": 2
+  "rev": 3
 }
