@@ -89,8 +89,8 @@ DESIGNS = {
     # v2: the first wish returns, so the film comes home to where it began: low behind the bench, looking down the
     # path, the footprints of light glowing once more toward the bridge and the open gate above the mountains
     224.0: dict(name="footprints_home", fov=50.0, pace="linear",
-                keys=lambda a, b: _keys(a, b, (3.6, 2.3, -16.0), (PATH_X, 22.0, -700.0), (4.1, 2.0, -21.0),
-                                        (PATH_X, 18.0, -700.0))),
+                keys=lambda a, b: _keys(a, b, (4.4, 1.6, -24.0), (PATH_X, 16.0, -700.0), (4.8, 1.5, -29.0),
+                                        (PATH_X, 14.0, -700.0))),
     236.0: dict(name="hold", fov=48.0, pace="linear", keys=lambda a, b: _keys(a, b, (0.0, 1.6, 12.0), (PATH_X, 4.0, -400.0),
                                                                             (0.0, 1.6, 11.0), (PATH_X, 4.0, -400.0))),
 }
@@ -185,9 +185,9 @@ def _footprints_home():
     P = np.stack([PATH_X + side, np.full(n, 0.06), z], 1)
     birth = np.linspace(t0, t1, n)
     seed = np.random.default_rng(2240).random(n)     # its own seeds: the rest of the film keeps v1's sparkle
-    return [H._batch(P, 0.30, lin(PEARL), 0.9, kind="spark", emit=3.0, birth=birth, fade=0.6, flash=1.8, twinkle=0.3,
+    return [H._batch(P, 0.40, lin(PEARL), 1.0, kind="spark", emit=3.4, birth=birth, fade=0.6, flash=2.0, twinkle=0.3,
                      seed=seed),
-            H._batch(P, 1.3, lin(GOLD_W), 0.20, kind="soft", emit=1.4, birth=birth, fade=0.6, seed=seed)]
+            H._batch(P, 1.8, lin(GOLD_W), 0.30, kind="soft", emit=1.6, birth=birth, fade=0.6, seed=seed)]
 
 
 class Glow:
@@ -323,7 +323,7 @@ class Bridge:
 
     def sample(self, t):
         grow = sc(187.0, 196.0, t)
-        k = grow * (1.0 - sc(232.0, 238.0, t))
+        k = grow * (1.0 - sc(223.5, 228.5, t))       # v2: gone as the film comes home to the lake (seen end-on it flares)
         if k <= 0.0:
             return None
         m = np.concatenate([self.u, self.u]) <= grow
@@ -341,7 +341,7 @@ class Procession:
         self.phase, self.lat, self.s = r.random(n), r.normal(0.0, 1.0, n), r.random(n)
 
     def sample(self, t):
-        k = sc(196.0, 201.0, t) * (1.0 - sc(232.0, 238.0, t))
+        k = sc(196.0, 201.0, t) * (1.0 - sc(223.5, 228.5, t))
         if k <= 0.0:
             return None
         u = np.clip((self.phase + 0.012 * (t - 196.0)) % 1.0, 0.0, 1.0)
