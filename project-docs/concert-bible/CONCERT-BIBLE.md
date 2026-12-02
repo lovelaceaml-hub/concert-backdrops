@@ -79,6 +79,6 @@ Each song owns, and must not share with another song: its **central symbol**, it
 5. **Camera**: the moves per section.
 6. **Bookends**: how the title card hands into your world, and how your world gathers into the Earth for the ending.
 7. **How it differs** from the songs before and after, and what it shares with the whole concert.
-8. **Three concept stills** at 1920x1080, drawn by your own new code (opening of the world, the biggest moment, just before the ending), saved as JPEG under 400 KB each at `project-docs/concert-bible/songs/sNN/still-1.jpg` to `still-3.jpg`.
+8. **Three concept stills** at 1920x1080, drawn by your own new code (opening of the world, the biggest moment, just before the ending), saved as JPEG under 400 KB each at `project-docs/concert-bible/songs/sNN/still-1.jpg` to `still-3.jpg`. The repository ignores .jpg and .png files, so add them with `git add -f`.
 
 Then stop and wait for Anthony's approval. Build and render nothing else until the coordinator says the design is approved.
