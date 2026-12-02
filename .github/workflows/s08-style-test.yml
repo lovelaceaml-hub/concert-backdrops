@@ -1,6 +1,6 @@
 name: Song 8 style test (cloud CPU)
 
-# Renders the 15 second Song 8 style test (engine/songs/s08_style_threads.py) on cloud CPU: stills to check the
+# Renders the 15 second Song 8 style test (tools/style_tests/s08/embroidery.py) on cloud CPU: stills to check the
 # look, or the clip at 1920x1080, 60 fps with the music. The chosen recording comes from the private Drive folder
 # (catalog s08); results go to Drive, Videos/08 Out of Heaven, Favor From God/Style tests. The repository is
 # public: no picture, part, clip or recording is ever uploaded as an artifact.
@@ -31,17 +31,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SONG: s08_style_threads
   RECORDING_ID: 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn     # catalog s08: "08 Out of Heaven, Favor From God (ensemble, backdrop timing).mp3"
   RECORDING_SHA256: 7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c
   CLIP_START: "14.0"
   CLIP_SECONDS: "15.0"
   DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Style tests"
-  CLIP_NAME: "08 Out of Heaven, Favor From God - Style test - The Embroidered Sky - 1080p60"
-  LIBGL_ALWAYS_SOFTWARE: "1"
-  OUT_RES: 1080p
-  OUT_FPS: "60"
-  FEATURES: ${{ github.workspace }}/work/s08_style_threads/features.npz
+  CLIP_NAME: "08 Out of Heaven, Favor From God - Style test - Mother's Embroidery - 1080p60"
 
 jobs:
   plan:
@@ -98,40 +93,30 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - name: System packages (software graphics, ffmpeg)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null
+      - name: System packages (ffmpeg)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
       - name: Python packages
-        run: pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0
+        run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
         run: |
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
-      - name: The chosen recording (private Drive) and the clip's music measured
-        env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
-        run: |
-          mkdir -p work/song-sources work/$SONG
-          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/song-sources/s08.mp3
-          echo "$RECORDING_SHA256  work/song-sources/s08.mp3" | sha256sum -c -
-          ffmpeg -v error -y -ss "$CLIP_START" -t "$CLIP_SECONDS" -i work/song-sources/s08.mp3 -ac 1 -ar 22050 work/$SONG/audio.wav
-          python engine/analyze.py work/$SONG/audio.wav "$FEATURES" | head -20
       - name: Stills
         if: needs.plan.outputs.mode == 'stills'
         env:
           STILLS: ${{ needs.plan.outputs.stills }}
-        run: cd engine && python render.py --stills "$STILLS" --outdir ../out/stills
+        run: python tools/style_tests/s08/embroidery.py --stills "$STILLS" --outdir out/stills
       - name: Video part
         if: needs.plan.outputs.mode == 'video'
         env:
           PART: ${{ matrix.part }}
           PARTS: ${{ needs.plan.outputs.parts }}
         run: |
-          FRAMES=$(cd engine && python -c 'import song; print(song.NFRAMES)')
-          [[ "$FRAMES" == 900 ]] || { echo "expected 900 frames, got $FRAMES"; exit 1; }
+          FRAMES=900
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
-          mkdir -p out && cd engine && python render.py --range "$A" "$B" --out "../out/part$(printf %02d $PART).mp4" --crf 14 --preset slow
-          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 ../out/part*.mp4)
+          mkdir -p out && python tools/style_tests/s08/embroidery.py --range "$A" "$B" --out "out/part$(printf %02d $PART).mp4"
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 out/part*.mp4)
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
       - name: Save to the private Drive folder
         env:
