@@ -99,7 +99,7 @@ _base.CREDIT.update(song="Letâ€™s Save the World", concert="The Words of Motherâ
 from songs.s03_original import *  # noqa: E402,F401,F403
 
 import music_react_s09 as MR  # noqa: E402
-from p3d import acting  # noqa: E402
+from p3d import acting, pairs  # noqa: E402
 from p3d.api import Mask, lin  # noqa: E402
 from p3d.body import Body  # noqa: E402
 from p3d.crowd import Crowd  # noqa: E402
@@ -264,10 +264,14 @@ def _cast():
              garment="robe", hair="covered", show=show, fade=1.0, points=60000, seed=22.0, **COOL)]
     C["wave"] = acting.perform("Greeting", 96.0, 112.0, at=P_CROWD, view=_view(P_CROWD), variant="crowd",
                                style=dict(WARM, points=26000), crowd=dict(n=12), pre=3.0, post=2.0, seed=3.0)
-    C["consideration"] = acting.perform("Consideration", CONS_T, CONS_T + 8.5, at=P_CONS,
-                                        view=_view(P_CONS, (1.2, 12.0)), variant="help_up",
-                                        style=dict(points=60000), style_a=dict(WARM, shape="man"),
-                                        style_b=dict(COOL, shape="man"), pre=2.0, post=2.5, seed=4.0)
+    # Consideration: the captured pull-up pair (CMU 22_01 and 23_01, no pose depends on the other's): a man sits
+    # low and worn out; another walks up, takes his hand and pulls him to standing
+    vc = _view(P_CONS, (1.2, 12.0))
+    sc = (CONS_T - 2.0, CONS_T + 12.0)
+    C["consideration"] = list(pairs.pull_up(CONS_T - 1.0, at=P_CONS, facing=vc + 90.0,
+                                            a=dict(WARM, show=sc, fade=1.0, points=60000, garment="coat", seed=41.0),
+                                            b=dict(COOL, show=sc, fade=1.0, points=60000, garment="tunic",
+                                                   seed=42.0)))
     C["pray"] = acting.perform("Encouragement", PRAY_T, ENC_T - 1.0, at=P_ENC, view=_view(P_ENC, (0.3, 12.0)),
                                variant="pray", style=dict(COOL, shape="woman", points=60000, bright=1.0), pre=2.5,
                                post=0.6, seed=5.0)
