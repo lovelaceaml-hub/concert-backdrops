@@ -472,7 +472,7 @@ class Stream:
         y = src[:, 1] * (1 - fall ** 1.6) + 0.04 * fall
         drift = np.clip(a - 2.2, 0, None) * 0.9
         z = src[:, 2] - drift
-        x = src[:, 0] * (1 - fall) + (river_x(z) + 0.6 * np.sin(a * 0.7 + np.arange(k.sum()))) * fall \
+        x = src[:, 0] * (1 - fall) + (river_x(z) + 0.6 * np.sin(a * 0.7 + np.nonzero(k)[0])) * fall \
             + 0.25 * np.sin(a * 3.0) * (1 - fall)
         pos = np.stack([x, y, z], 1)
         al = np.clip(a / 0.3, 0, 1) * np.clip((16.0 - a) / 3.0, 0, 1)
