@@ -1,27 +1,25 @@
-"""Song 01, All You Stars of Zion: 15 second style test "Starlight Gathers" (2026-12-01).
+"""Song 01, All You Stars of Zion: 15 second style test "Living Constellations" (2026-12-02).
 
-Owner brief (Anthony, 2026-12-01): lean fully into the Words of Mother's Love and peace campaign, calmer and
-closer to the original backdrops than Song 11, each song its own style, colour themed like the campaign.
+Owner brief (Anthony, 2026-12-01 and 12-02): lean fully into the Words of Mother's Love and peace campaign, calm
+like the original backdrops in tone and quality but not copying their look; the nine songs visibly diverse in
+style, medium, palette and motion, each clearly conveying the concert and Mother's words of love.
 
-Song 01's style: the stars themselves become the campaign. Over a still mirror lake in deep navy night, starlight
-gathers, one practice at a time and in campaign order, into the nine practice symbols as constellations in their
-exact campaign colours, strung across the sky like the arch of nine lights and mirrored in the water. As the
-night warms toward dawn the nine constellations let go and their light gathers into the campaign emblem, which
-holds over the dawn lake. No people, no camera flight: one slow, steady push toward the far shore.
+Song 01's style: an elegant particle and starlight piece in open deep space. No ground, no water, no horizon:
+the camera looks up into an indigo sky that turns slowly overhead. Star by star, the nine practice symbols are
+drawn as living constellations in their exact campaign colours, set round a wheel in campaign order. A heart is
+drawn star by star at its centre in gold and rose, and then every star lets go and gathers into the campaign
+emblem, which holds, glowing, among the turning stars.
 
-Builds on the original promo "From Starlight to Sunrise" (s01_stars_of_zion.py): the low horizon and big sky,
-the navy night warming toward gold, the mirror lake.
+Music: 15.0 s cut (fade in 0.25 s, fade out 0.7 s; not stored in the repo) from the concert recording (brass
+ensemble, 3:08), 2:40.0 to 2:55.0: the final "Now let us arise" climax, ending as the phrase releases. The live
+version has no singing, so no lyric words are shown; the only words are the song credit.
 
-Music: 15.0 s cut (fade in 0.25 s, fade out 0.7 s; not stored in the repo) from the concert recording (brass ensemble, 3:08), 2:40.0 to 2:55.0:
-the final "Now let us arise" climax, ending as the phrase releases. The live version has no singing, so no lyric
-words are shown; the only words are the song credit.
-
-   0.0 to  1.0   fade in: navy night, the star dome and the Milky Way doubled in the lake
-   0.3 to  4.2   the credit (All You Stars of Zion) forms, then rests small in the top left corner
-   1.6 to  9.2   the nine constellations come out one after another, left to right, each in its colour
-   7.0           the night begins to warm (predawn), then dawn from 11.5
-   9.8 to 11.6   the constellations let go
-   9.4 to 12.4   their light gathers into the emblem over the lake; it holds to the end
+   0.0 to  1.0   fade in: the indigo star field, the Milky Way, slowly turning
+   0.3 to  4.2   the credit (All You Stars of Zion, the concert) forms, then rests small in the top left corner
+   1.4 to  8.0   the nine constellations are drawn round the wheel, clockwise from the top
+   6.6 to  8.8   a heart is drawn star by star at the centre (gold and rose); it holds
+   9.6 to 11.4   the constellations and the heart let go
+   9.4 to 12.4   their light gathers into the emblem at the centre; it holds to the end, the sky warming to violet
   14.3 to 15.0   a gentle fade
 """
 import numpy as np
@@ -58,55 +56,78 @@ FADE = _base.FADE
 EXPOSURE = _base.EXPOSURE
 
 # ------------------------------------------------------------------------------------------- the camera
-# Low over the water near the shore, looking a little up at a big sky; one slow push, no flight.
-SKY_AT = (0.0, 34.0, -220.0)
+# Standing on the ground and looking up 59 degrees into the sky: no horizon in the picture. The sky turns
+# slowly overhead (the camera rolls a few degrees and the star dome turns about its pole).
+EYE = np.array((0.0, 2.0, 0.0))
+CENTER = np.array((0.0, 300.0, -180.0))
 CAMERA = Rig([
-    dolly((0.0, 2.4, 34.0), (0.0, 2.9, 22.0), 0.0, TOTAL, look=(SKY_AT, (0.0, 36.0, -220.0)), fov=42.0,
-          aperture=0.0, blend=0.0, ease="smooth"),
-], blend=1.5, handheld=0.06)
+    dolly(tuple(EYE), tuple(EYE + (0.0, 0.0, -4.0)), 0.0, TOTAL, look=(tuple(CENTER), tuple(CENTER)), fov=42.0,
+          roll=(-2.5, 2.5), aperture=0.0, blend=0.0, ease="linear"),
+], blend=1.5, handheld=0.04, min_height=0.5)
 
-# ---------------------------------------------------------------------------- the nine constellations
-# Strung across the sky like the arch of nine lights (campaign order, left to right), each in its campaign
-# colour, far off among the stars and mirrored in the lake. They come out one by one, hold together, then let go.
-ARC_X = 124.0              # half the span of the arc (metres at 220 m)
-SYM_SIZE = 25.0            # each symbol's height in metres
-LET_GO = 9.8               # every constellation starts to go at this time
-OUT = 1.8                  # and is gone 1.8 s later
-FORM = 1.6                 # seconds each takes to form
+_D = (CENTER - EYE) / np.linalg.norm(CENTER - EYE)
+_R = np.cross(_D, (0.0, 1.0, 0.0))
+_R /= np.linalg.norm(_R)
+_U = np.cross(_R, _D)
 
 
-def _arc(i):
-    u = (i - 4) / 4.0
-    return (ARC_X * u, 52.0 + 34.0 * (1.0 - u * u), -220.0 - 6.0 * abs(u))
+def on_sky(x, y, z=0.0):
+    """A point on the picture plane through CENTER: x, y metres right and up of the centre."""
+    return tuple(CENTER + x * _R + y * _U + z * _D)
 
 
+# ------------------------------------------------------------------------------- the wheel of nine
+WHEEL = (150.0, 88.0)      # half width and half height of the wheel (metres at about 350 m)
+SYM_SIZE = 32.0
+LET_GO = 9.6
+OUT = 1.8
+FORM = 1.7
+
+# dark navy Compliment takes the lighter glow colour engine/p3d/words.py gives it as light (CREATIVE-RULES)
+GLOW = {"Compliment": "#8C9FEA"}
 SYMS = []
 for _i, _name in enumerate(BR.LABELS):
-    _t0 = 1.6 + 0.7 * _i
-    SYMS.append(BR.Constellation(_name, stars=26, pos=_arc(_i), size=SYM_SIZE, camera=CAMERA, t0=_t0, dur=FORM,
-                                 hold=LET_GO - (_t0 + FORM), out=OUT, intensity=0.85, seed=11 + _i))
+    _a = np.pi / 2.0 - 2.0 * np.pi * _i / 9.0          # clockwise from the top
+    _t0 = 1.4 + 0.62 * _i
+    SYMS.append(BR.Constellation(_name, stars=30, pos=on_sky(WHEEL[0] * np.cos(_a), WHEEL[1] * np.sin(_a)),
+                                 size=SYM_SIZE, face="screen", camera=CAMERA, t0=_t0, dur=FORM, hold=LET_GO - (_t0 + FORM),
+                                 out=OUT, intensity=0.9, seed=11 + _i, reflect=False, color=GLOW.get(_name)))
+
+# a heart drawn star by star at the centre of the wheel, in gold and rose; it rises apart as the emblem gathers
+HEART = BR.HeartForm(on_sky(0.0, -4.0), size=62.0, face="screen", camera=CAMERA, n=150, scatter=90.0, t0=6.6,
+                     t1=8.8, hold=1.0, release=1.4, then="up", color=["#F2B25E", "#EA5A5E", "#ffe2b0", "#EE62A6"],
+                     point=1.1, bright=1.1, dof=0.0)
 
 # ------------------------------------------------------------------------------------------- the emblem
-# The starlight gathers into the campaign emblem over the dawn lake (the "gather" build: every point flies in
-# from a loose cloud, the hearts first), then it holds with a soft glow and a few glints.
-EMBLEM = BR.Logo(pos=(0.0, 58.0, -220.0), size=50.0, face="camera", camera=CAMERA, t_in=9.4, t_full=12.4,
-                 t_out=None, arrive="gather", bright=0.55, white=0.6, glow=0.35, sparkle=0.18, n=60000)
+EMBLEM = BR.Logo(pos=on_sky(0.0, 4.0), size=80.0, face="screen", camera=CAMERA, t_in=9.4, t_full=12.4,
+                 t_out=None, arrive="gather", bright=0.42, white=0.42, glow=0.28, sparkle=0.2, n=60000,
+                 reflect=False)
 
-# a few small sparkling hearts in the nine colours drift up round the emblem once it is whole
-HEARTS = BR.Hearts("sparkle", n=26, center=(0.0, 15.0, -95.0), box=(80.0, 26.0, 20.0), size=(0.5, 1.0),
-                   drift=(0.5, 1.4, 0.0), t0=11.8, t1=TOTAL + 1.0, fade=1.2)
+# small sparkling hearts in the nine colours drift through the sky once the emblem is whole
+HEARTS = BR.Hearts("sparkle", n=30, center=on_sky(0.0, 0.0, -150.0), box=(110.0, 60.0, 20.0), size=(0.7, 1.4),
+                   drift=(0.4, 1.6, 0.0), t0=11.8, t1=TOTAL + 1.0, fade=1.2, dof=0.0)
 
 
 def _setup(scene):
     for i, s in enumerate(SYMS):
-        scene.add("constellation %d" % i, s)
-    scene.add("emblem", EMBLEM)
-    scene.add("hearts", HEARTS)
+        scene.add("constellation %d" % i, s, reflect=False)
+    scene.add("heart", HEART, reflect=False)
+    scene.add("emblem", EMBLEM, reflect=False)
+    scene.add("hearts", HEARTS, reflect=False)
 
 
+# open deep space in indigo, warming to violet as the emblem forms (no dawn, no ground, no water)
+LOOKS = dict(
+    cosmos=dict(base="night", sky_top="#02031a", sky_mid="#080b36", sky_hor="#17154e", stars=1.0, milky=1.0,
+                clouds=0.0, hills=0.0, mist=0.0, haze=0.2, sun_int=0.0, dust=0.35, bokeh=0.35,
+                dust_color="#ffe2a8", dust_color2="#c8b8ff"),
+    cosmos_warm=dict(base="night", sky_top="#0a0626", sky_mid="#1d1046", sky_hor="#3a1a5c", stars=0.9, milky=0.8,
+                     clouds=0.0, hills=0.0, mist=0.0, haze=0.2, sun_int=0.0, dust=0.45, bokeh=0.45,
+                     dust_color="#ffd9a0", dust_color2="#f2b0d0"),
+)
 P3D = dict(
     camera=CAMERA,
-    world=dict(look=[(0.0, "night"), (7.0, "predawn", 4.0), (11.5, "dawn", 3.5)], arch=None, hill_height=0.6,
-               ripple=0.25, react=dict(beat=0.25, level=0.2)),
+    world=dict(looks=LOOKS, look=[(0.0, "cosmos"), (11.5, "cosmos_warm", 4.0)], arch=None,
+               star_turn=lambda t: 0.45 * t, react=dict(beat=0.25, level=0.2)),
     setup=_setup,
 )
