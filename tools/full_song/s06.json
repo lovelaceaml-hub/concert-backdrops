@@ -1,14 +1,14 @@
 {
-  "song": "s06_bloom",
+  "song": "s06_village",
   "audio_id": "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs",
   "hold": 15,
   "mode": "video",
-  "stills": "5,21.6,31,60,85,95,110,127.5,134.7",
+  "stills": "13,24,49,62,84,93,110,129.5,134.7",
   "still_parts": 3,
   "res": "1080p",
   "fps": 60,
   "parts": 30,
-  "name": "06 Heavenly Mother Tells Us to Be Grains - The Wilderness That Learned to Bloom - 1080p60 preview",
+  "name": "06 Heavenly Mother Tells Us to Be Grains - Where a Mother's Love Reaches - 1080p60 preview",
   "folder": "Videos/06 Heavenly Mother Tells Us to Be Grains/Full song",
-  "rev": 6
+  "rev": 7
 }

@@ -88,7 +88,7 @@ jobs:
         with: { python-version: "3.11" }
       - name: Packages and fonts
         run: |
-          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg >/dev/null) &
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-wqy-zenhei >/dev/null) &
           (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0) &
           (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
           wait
@@ -228,3 +228,11 @@ jobs:
           name: full-song-check
           path: report.txt
           retention-days: 7
+      # Anthony's request (2026-12-02): the finished preview also as the s06-preview artifact (he knows the
+      # repository is public)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-preview
+          path: final/*.mp4
+          retention-days: 14
+          compression-level: 0
