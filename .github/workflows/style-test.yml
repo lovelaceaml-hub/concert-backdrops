@@ -222,6 +222,12 @@ jobs:
           python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
           python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER"
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
+          # live show cues for this film (section markers: names and times only), when the song has them
+          if [[ -d "style_tests/cues/$SONG" ]]; then
+            for f in style_tests/cues/$SONG/*; do
+              cp "$f" "final/$NAME $(basename "$f")" && python tools/drive_sync.py put "final/$NAME $(basename "$f")" --path "$FOLDER"
+            done
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: style-test-check
