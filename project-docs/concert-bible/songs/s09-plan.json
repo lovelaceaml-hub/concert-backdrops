@@ -6,7 +6,7 @@
   "bpm": null,
   "key": "not measured"
  },
- "idea": "The carnation wind (real 3D in Blender): a carnation blooms in a cottage window on a sunlit hillside; its petals carry a mother's love on the wind over the valley, meadows bloom and villages warm where they settle, lit words of love shine in the air, and at the end the petals gather into a heart that holds the whole Earth.",
+ "idea": "The whole Earth from orbit in bright daylight (real 3D in Blender): kind words in many languages circle the planet as ribbons of light, the continents bloom wherever they pass, and at the end the ribbons draw together into a heart that holds the world.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "(piano introduction)",
    "music": "Quiet solo piano, gentle and open.",
-   "picture": "The title card dissolves into bright day; the camera glides up a green hill to a stone cottage with a carnation in its window box.",
+   "picture": "The title card dissolves into space; the sunlit Earth rises into view.",
    "expression": "",
-   "camera": "Slow glide up the hill toward the home."
+   "camera": "Rising toward the Earth."
   },
   {
    "id": "verse1a",
@@ -28,9 +28,9 @@
    "level": 1,
    "summary": "Long ago ordinary people were called to a great mission.",
    "music": "The melody enters; soft and steady.",
-   "picture": "Close by the window: the carnation opens with the piano; the valley beyond is quiet and its far cottages dim.",
+   "picture": "Low orbit over the bright limb of the Earth; clouds and ocean glint below; the first thin ribbon of light appears.",
    "expression": "",
-   "camera": "Gentle push past the carnation."
+   "camera": "Slow low orbit along the bright limb."
   },
   {
    "id": "verse1b",
@@ -40,9 +40,9 @@
    "level": 2,
    "summary": "We too were called, as many as the sand, to save the world.",
    "music": "The piano grows fuller; downbeats step forward.",
-   "picture": "Petals lift on the wind to the neighbour's cottage, its windows warm and its garden flowers; \"How are you?\" shines in the air in coral; then the camera rises with the petals as cottage after cottage lights up.",
+   "picture": "The first ribbon sweeps across the view carrying kind words in many languages and the land below it blooms; \"How are you?\" lit in orbit in coral; then we follow the ribbon round the planet as more ribbons join.",
    "expression": "Greeting",
-   "camera": "Follows the first bubble, then rises over the village."
+   "camera": "Following the ribbon round the planet."
   },
   {
    "id": "chorus1",
@@ -52,9 +52,9 @@
    "level": 3,
    "summary": "Mother is our life, our future and our hope.",
    "music": "The fullest playing so far.",
-   "picture": "Petals swirl back round the first cottage and its carnation glows; the thanks shine in gold over the village in flower.",
+   "picture": "A ribbon comes all the way round to where the first began and the two meet in a glow; the thanks shine in gold.",
    "expression": "Gratitude",
-   "camera": "Wide view of the village and the first home."
+   "camera": "Arcing round to the meeting point."
   },
   {
    "id": "interlude",
@@ -64,9 +64,9 @@
    "level": 1,
    "summary": "(instrumental)",
    "music": "A short rest; lighter playing.",
-   "picture": "High over the hills: the village in flower, other valleys still pale; the wind carries the petals on.",
+   "picture": "A slow high drift; the Earth turns beneath.",
    "expression": "",
-   "camera": "Slow high drift."
+   "camera": "High slow drift."
   },
   {
    "id": "verse2a",
@@ -76,9 +76,9 @@
    "level": 2,
    "summary": "The early believers counted hardship as an honour.",
    "music": "Steady, a little heavier.",
-   "picture": "A far town under a grey shade; the wind falters and the petals reach it slowly.",
+   "picture": "Night creeps over part of the world; one region lies under heavy storm cloud and the ribbons there thin and flicker.",
    "expression": "",
-   "camera": "Long travel over the hills with the bubbles."
+   "camera": "Gliding toward the storm."
   },
   {
    "id": "verse2b",
@@ -88,9 +88,9 @@
    "level": 2,
    "summary": "Their voices call to us: pain is our lot, but glory waits.",
    "music": "Building toward the chorus.",
-   "picture": "The petals reach the town; the shade lifts, sunlight and blossom pour through its streets; \"It's okay. I understand.\" in green.",
+   "picture": "The ribbons reach the storm, the cloud parts, sunlight returns and the land blooms; \"It's okay. I understand.\" in green.",
    "expression": "Inclusiveness",
-   "camera": "Eases in toward the town as it warms."
+   "camera": "Easing in as the storm clears."
   },
   {
    "id": "chorus2",
@@ -100,9 +100,9 @@
    "level": 3,
    "summary": "Work with joy for the day of glory.",
    "music": "Big and bright; the climax of the song.",
-   "picture": "High over the whole valley: a river of petals sweeps through, every village warms, kind words in many languages shine over them.",
+   "picture": "Wide orbit: ribbons in all nine colours wrap the whole globe, every continent in bloom.",
    "expression": "",
-   "camera": "Long high flight over the land."
+   "camera": "Long wide orbit."
   },
   {
    "id": "pause",
@@ -112,9 +112,9 @@
    "level": 0,
    "summary": "(a held breath)",
    "music": "The music stops for a moment.",
-   "picture": "The wind holds; two streams of petals meet over the river bridge.",
+   "picture": "Everything holds; two ribbons approach one crossing.",
    "expression": "",
-   "camera": "Slow drift toward the meeting road."
+   "camera": "Slow drift toward the crossing."
   },
   {
    "id": "lastchorus",
@@ -124,7 +124,7 @@
    "level": 3,
    "summary": "Let's save the world, telling the whole world about Mother.",
    "music": "The final lift; the peak at 4:02.",
-   "picture": "One stream yields and lets the other pass; on the peak every meadow bursts into flower; \"Please, after you.\" in blue.",
+   "picture": "One ribbon dips and lets the other pass, then both flow on; on the peak every ribbon flares and the whole Earth glows; \"Please, after you.\" in blue.",
    "expression": "Concession",
    "camera": "Push in on the peak."
   },
@@ -136,9 +136,9 @@
    "level": 1,
    "summary": "(closing bars)",
    "music": "The piano settles and ends.",
-   "picture": "The wind rises through the clouds; the whole Earth appears and the petals gather into a heart that holds it; the shared Earth-to-emblem ending.",
+   "picture": "The ribbons draw together into a heart that holds the Earth; the shared Earth-to-emblem ending.",
    "expression": "",
-   "camera": "Climb into the sky."
+   "camera": "Pulling back as the heart forms."
   },
   {
    "id": "hold",
@@ -2519,64 +2519,63 @@
  "big_moments": [
   {
    "t": 28.48,
-   "what": "verse begins: the carnation opens"
+   "what": "verse begins: the first ribbon of light appears over the limb"
   },
   {
    "t": 60.46,
-   "what": "the first word reaches the neighbour: Greeting"
+   "what": "the first ribbon sweeps past: Greeting"
   },
   {
    "t": 115.32,
-   "what": "chorus 1: the thanks come back: Gratitude"
+   "what": "the ribbon's two ends meet: Gratitude"
   },
   {
    "t": 172.5,
-   "what": "the grey shade lifts: Inclusiveness"
+   "what": "the storm parts: Inclusiveness"
   },
   {
    "t": 186.0,
-   "what": "chorus 2: the countryside bursts into flower"
+   "what": "chorus 2: ribbons in nine colours wrap the globe"
   },
   {
    "t": 228.0,
-   "what": "the pause: two streams of words meet on one road"
+   "what": "the pause: two ribbons approach one crossing"
   },
   {
    "t": 242.0,
-   "what": "the peak: one stream makes way, every land blossoms: Concession"
+   "what": "the peak: one ribbon makes way, every ribbon flares: Concession"
   },
   {
    "t": 256.76,
-   "what": "the climb to the Earth and the emblem"
+   "what": "the ribbons form the heart holding the Earth"
   }
  ],
  "lyric_lines": [],
  "direction": [
-  "Real 3D in Blender: modelled cottages, carnation, trees and meadows, real materials and sunlight, depth of field, warm air, a moving 3D camera.",
-  "Feel of the Mother's Love and Peace Day campaign: warm cream light, carnation petals, blossom, the heart holding the globe at the end.",
-  "Four words as lit 3D letters in the scene: Greeting, Gratitude, Inclusiveness, Concession, readable 8 to 10 seconds each; kind words in other languages also lit in 3D.",
-  "No lyric lines on screen; no people drawn; the camera never stops; effects follow the music as a whole.",
+  "Song 9 owns the whole Earth: the camera stays in orbit the whole song (no homes, villages or towns).",
+  "Real 3D in Blender: real continents, oceans, clouds and atmosphere, sunlight, depth of field, petals drifting, a moving 3D camera.",
+  "Four words as lit 3D letters in orbit: Greeting, Gratitude, Inclusiveness, Concession, readable 8 to 10 seconds each; kind words in many languages along the ribbons.",
+  "No lyric lines on screen; no people; effects follow the music as a whole.",
   "Sung-line times are not included here: the soloist recording is piano only, and the sung guide's line times in Drive need the studio-to-live tempo map before they match.",
   "Tempo: the soloist plays freely (rubato), so there is no single steady BPM; the picture follows the measured beats and downbeats instead."
  ],
  "questions": [
   {
    "id": "q1",
-   "section": "chorus2",
-   "q": "Kind words in other languages over the villages (Gracias, 고마워요, ありがとう): keep them?",
+   "section": "verse2a",
+   "q": "Verse 2's trouble: a storm over one region that the ribbons clear, or keep the whole song sunny?",
    "options": [
-    "Keep a few, as in still 2 (Recommended)",
-    "English only"
+    "A storm that clears (Recommended)",
+    "Sunny all the way"
    ]
   },
   {
    "id": "q2",
-   "section": "intro",
-   "q": "The cottages: keep the warm stone and plaster cottages, or a different kind of home?",
+   "section": "chorus2",
+   "q": "Space behind the Earth: deep blue with a warm glow toward the sun, or a lighter pastel sky?",
    "options": [
-    "Keep the cottages (Recommended)",
-    "Modern houses",
-    "Mixed homes from around the world"
+    "Deep blue warming to cream (Recommended)",
+    "Lighter pastel"
    ]
   }
  ]
