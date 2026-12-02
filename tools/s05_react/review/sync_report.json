@@ -1,0 +1,104 @@
+{
+ "music_seconds": 153.108,
+ "audio_driven_events": 1082,
+ "distinct_event_moments": 897,
+ "events_per_minute": 424.0,
+ "distinct_moments_per_minute": 351.5,
+ "by_kind": {
+  "beat: flowers, garland, crown and sun pulse": 242,
+  "bass drum or timpani: sun and crown thump, grass tufts jump": 295,
+  "snare or hand percussion: a flower jumps and throws confetti": 104,
+  "cymbal: a glint flashes on the lake": 41,
+  "harp or plucked string: a glint on the lake": 167,
+  "downbeat: ripple ring from the island": 61,
+  "Encouragement: a word arrives": 20,
+  "Consideration: a word arrives": 16,
+  "stepping stone appears": 15,
+  "fruit ripens": 14,
+  "piano: a blossom opens on the tree": 69,
+  "high strings: a petal blows across": 29,
+  "Respect: a word arrives": 8,
+  "the climax burst": 1
+ },
+ "continuous_signals": [
+  "loudness swell: sky brightness, sun size and rays, pollen amount and fall",
+  "double basses: hills breathe, lake shimmer height",
+  "cellos and horns: clouds puff, rain density, crown sway, reeds",
+  "violas and violins: sky ribbons wave",
+  "high violins and flutes: leaves flutter, butterflies' and doves' wings, sun rays turn",
+  "harp: pollen sparkle",
+  "choir: the people's glow, prayer sparks, Mother's hands"
+ ],
+ "response_alignment": {
+  "beat": {
+   "hits": 242,
+   "jumps_within_one_frame": 242,
+   "worst_offset_ms": 13.33
+  },
+  "down": {
+   "hits": 61,
+   "jumps_within_one_frame": 61,
+   "worst_offset_ms": 13.33
+  },
+  "kick": {
+   "hits": 544,
+   "jumps_within_one_frame": 544,
+   "worst_offset_ms": 13.33
+  },
+  "snare": {
+   "hits": 104,
+   "jumps_within_one_frame": 104,
+   "worst_offset_ms": 13.33
+  },
+  "cymbal": {
+   "hits": 41,
+   "jumps_within_one_frame": 41,
+   "worst_offset_ms": 13.33
+  },
+  "harp": {
+   "hits": 176,
+   "jumps_within_one_frame": 176,
+   "worst_offset_ms": 13.33
+  },
+  "piano": {
+   "hits": 171,
+   "jumps_within_one_frame": 171,
+   "worst_offset_ms": 13.33
+  },
+  "high": {
+   "hits": 128,
+   "jumps_within_one_frame": 128,
+   "worst_offset_ms": 13.33
+  },
+  "choir": {
+   "hits": 46,
+   "jumps_within_one_frame": 46,
+   "worst_offset_ms": 13.33
+  }
+ },
+ "story_moments_on_the_music": {
+  "seed": {
+   "time": 13.92,
+   "on_measured": "down"
+  },
+  "c1_burst": {
+   "time": 53.94,
+   "on_measured": "down"
+  },
+  "c2_burst": {
+   "time": 123.92,
+   "on_measured": "down"
+  },
+  "climax": {
+   "time": 140.53,
+   "on_measured": "kick"
+  }
+ },
+ "card_reading_seconds": {
+  "Encouragement 1": 6.1,
+  "Consideration 2": 9.8,
+  "Encouragement 3": 5.74,
+  "Respect 4": 3.52,
+  "Consideration 5": 9.52
+ }
+}

@@ -171,12 +171,20 @@ jobs:
           ffmpeg -v error -y -i silent.mp4 -i clip.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "out/film/$OUTNAME.mp4"
           python3 tools/style_test/check_film.py "out/film/$OUTNAME.mp4" --recording "work/rec/$REC" --start "$A" \
             --total "$TOT" --frames "$NF" --res "$OUT_RES" --fps "$OUT_FPS" --parts out/parts --out out/film/check.json
+      - name: Show cues and sync report (the rich film only; numbers, no words)
+        if: env.SONG == 's05_rich'
+        run: python3 tools/s05_react/review.py --out out/cues
       - name: Save the film to Drive
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
           python tools/drive_sync.py put "out/film/$OUTNAME.mp4" --path "$DEST"
           python tools/drive_sync.py put out/film/check.json --path "$DEST"
+          if [ -d out/cues ]; then
+            mkdir -p "out/rich"
+            for f in cues.csv cues.py sync_report.json; do cp "out/cues/$f" "out/rich/$OUTNAME - $f"; done
+            for f in out/rich/*; do python tools/drive_sync.py put "$f" --path "$DEST"; done
+          fi
       # public repository: only the check report, never the film
       - uses: actions/upload-artifact@v4
         with:
