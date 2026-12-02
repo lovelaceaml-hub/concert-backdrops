@@ -1,0 +1,227 @@
+name: Song 2 rose garden 3D (Blender, cloud CPU)
+
+# Song 2, The Rose, "The Moonlit Rose Garden" in real 3D (engine/styles/s02_garden/, Blender in the background on
+# cloud CPU). engine/styles/s02_garden/request.json says what to render:
+#   samples  Cycles samples per pixel (denoised)
+#   parts    parallel machines (1 to 120)
+#   dest, name  Drive folder under "Concert Backdrops - Songs" and the file name without .mp4
+# Each machine renders its slice of the 3D frames at 30 per second, interpolates them to 60, lays on the shared
+# bookends and saves its part to this run's private Drive folder; then the parts are joined, given the recording's
+# sound (unstretched, then the 15 s calm hold), checked, and saved to Drive with the show cues. The film is also kept
+# as the s02-preview artifact (Anthony, 2026-12-02, aware the repository is public: "upload it to github. i want the
+# artifact").
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [engine/styles/s02_garden/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s02-garden-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RECORDING_ID: 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO
+  RECORDING_SHA: 45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      samples: ${{ steps.p.outputs.samples }}
+      list: ${{ steps.p.outputs.list }}
+      parts: ${{ steps.p.outputs.parts }}
+      dest: ${{ steps.p.outputs.dest }}
+      name: ${{ steps.p.outputs.name }}
+      parts_path: ${{ steps.p.outputs.parts_path }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("engine/styles/s02_garden/request.json"))
+          s = int(d["samples"]); assert 1 <= s <= 1024
+          parts = int(d.get("parts", 1)); assert 1 <= parts <= 120
+          dest = d.get("dest", "Videos/02 The Rose/Full song")
+          name = d["name"]
+          assert re.fullmatch(r"[A-Za-z0-9 _.,!'()/-]+", dest) and ".." not in dest, "bad dest"
+          assert re.fullmatch(r"[A-Za-z0-9 _.,!'()-]+", name), "bad name"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write(f"samples={s}\nlist={list(range(parts))}\nparts={parts}\n")
+              o.write(f"dest={dest}\nname={name}\nparts_path={dest}/garden parts/run-{os.environ['GITHUB_RUN_ID']}\n")
+          print(s, parts, dest, name)
+          PY
+      - name: Make this run's private parts folder on Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          echo "{\"run\": \"$GITHUB_RUN_ID\"}" > run.json
+          python3 tools/drive_sync.py put run.json --path "${{ steps.p.outputs.parts_path }}"
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender download (once, before the parallel machines; official site, then checksum-verified mirrors)
+        run: bash engine/styles/s02_garden/get_blender.sh
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      SAMPLES: ${{ needs.plan.outputs.samples }}
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: System packages (software graphics for the bookends, ffmpeg, CJK fonts for the kind words)
+        timeout-minutes: 16
+        run: |
+          PKGS="libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-noto-cjk"
+          O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do
+            timeout 200 sudo apt-get $O install -y -qq --no-install-recommends $PKGS >/dev/null && break
+            echo "install attempt $i failed; refreshing the lists"; timeout 200 sudo apt-get $O update -qq || true
+          done
+          command -v ffmpeg && command -v ffprobe
+      - name: Python packages
+        run: pip install -q numpy scipy moderngl pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender (pinned official build, checksum verified)
+        run: bash engine/styles/s02_garden/get_blender.sh
+      - name: Render part ${{ matrix.part }} (3D frames at 30 fps, interpolated to 60, then the shared bookends)
+        run: |
+          set -e
+          read A B NR < <(python3 -c "
+          import sys, os; sys.path.insert(0, 'engine/styles/s02_garden'); import timeline_s02 as TL
+          n, p, k = TL.NRFRAMES, int(os.environ['PARTS']), int(os.environ['PART'])
+          print(n * k // p, n * (k + 1) // p, n)")
+          echo "3D frames $A to $B (plus 2 after, for the interpolation)"
+          E=$(( B + 2 < NR ? B + 2 : NR - 1 ))
+          BL=$(python scripts/install-blender.py --check)
+          "$BL" -b --factory-startup -P engine/styles/s02_garden/film_s02.py -- --frames "$A" "$E" --out work/f30 \
+            --res 1080p --samples "$SAMPLES" 2>&1 | grep -E "FRAME|Error|Traceback" | tail -400
+          n=$(ls work/f30/*.png | wc -l); [[ "$n" == "$(( E - A + 1 ))" ]] || { echo "rendered $n frames, expected $(( E - A + 1 ))"; exit 1; }
+          mkdir -p work/f60
+          ffmpeg -v error -y -framerate 30 -start_number "$A" -i work/f30/f%05d.png \
+            -vf "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" -start_number $(( 2 * A )) work/f60/g%05d.png
+          P=$(printf %03d "$PART")
+          python3 engine/styles/s02_garden/overlay_s02.py --frames $(( 2 * A )) $(( 2 * B )) --src work/f60 --out "out/part$P.mp4"
+      - name: Save the part to this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          P=$(printf %03d "$PART")
+          for k in 1 2 3 4; do python tools/drive_sync.py put "out/part$P.mp4" --path "${{ needs.plan.outputs.parts_path }}" && break; sleep 20; done
+
+  film:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      OUTNAME: ${{ needs.plan.outputs.name }}
+      DEST: ${{ needs.plan.outputs.dest }}
+      PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do timeout 200 sudo apt-get $O install -y -qq --no-install-recommends ffmpeg >/dev/null && break; timeout 200 sudo apt-get $O update -qq || true; done
+          pip install -q numpy pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts and the recording from Drive
+        run: |
+          set -e
+          mkdir -p out/parts work/src
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            P=$(printf %03d "$i")
+            for k in 1 2 3; do python3 tools/drive_sync.py get "part$P.mp4" --path "$PARTS_PATH" --to out/parts/ && break; sleep 15; done
+          done
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s02.m4a
+          echo "$RECORDING_SHA  work/src/s02.m4a" | sha256sum -c -
+      - name: Join, add the music, check (fails before saving if any check fails)
+        run: |
+          set -e
+          read TOT NF MUS < <(python3 -c "import sys; sys.path.insert(0, 'engine/styles/s02_garden'); import timeline_s02 as TL; print(TL.NFRAMES / TL.FPS, TL.NFRAMES, TL.MUSIC)")
+          n=$(ls out/parts/part*.mp4 | wc -l); [[ "$n" == "$PARTS" ]] || { echo "have $n parts, expected $PARTS"; exit 1; }
+          for f in out/parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy joined.mp4
+          # every frame on an exact 1/60 s step, so no join can leave a gap or a held frame
+          ffmpeg -v error -y -i joined.mp4 -vf "setpts=N/(60*TB)" -r 60 -fps_mode cfr -c:v libx264 -preset medium -crf 14 \
+            -pix_fmt yuv420p -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv silent.mp4
+          # the whole recording from its first sample (unstretched), then silence for the calm hold
+          ffmpeg -v error -y -i work/src/s02.m4a -vn -af "apad" -t "$TOT" -ac 2 -ar 48000 -c:a aac -b:a 320k clip.m4a
+          mkdir -p out/film
+          ffmpeg -v error -y -i silent.mp4 -i clip.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "out/film/$OUTNAME.mp4"
+          python3 engine/styles/s02_garden/check_film.py "out/film/$OUTNAME.mp4" --recording work/src/s02.m4a --start 0 \
+            --total "$TOT" --frames "$NF" --res 1080p --fps 60 --parts out/parts --music "$MUS" --out out/film/check.json
+      - name: Show cues (numbers and scene names only)
+        run: |
+          mkdir -p out/cues
+          python3 - <<'PY'
+          import sys; sys.path.insert(0, "engine/styles/s02_garden"); import timeline_s02 as TL
+          def tc(s, fps=60):
+              n = int(round(s * fps)); return f"{n // (fps * 3600):02d}:{(n // (fps * 60)) % 60:02d}:{(n // fps) % 60:02d}:{n % fps:02d}"
+          rows = TL.cues()
+          with open("out/cues/cues.csv", "w") as f:
+              f.write("name,start_seconds,start_timecode_60fps\n")
+              for n, t in rows: f.write(f"{n},{t:.4f},{tc(t)}\n")
+          with open("out/cues/cues.py", "w") as f:
+              f.write('"""Song 2 "The Moonlit Rose Garden" (3D): scene cues for engine/live.py."""\n')
+              f.write(f"TOTAL = {TL.TOTAL}\nCUES = [\n")
+              for n, t in rows:
+                  if t < TL.TOTAL - 1e-6:
+                      f.write(f"    ({n!r}, {round(t, 4)!r}, {round(TL.TOTAL, 4) if n == 'Calm hold' else None!r}),\n")
+              f.write("]\n")
+          print(open("out/cues/cues.csv").read())
+          PY
+      - name: Save the film, its check and its cues to Drive
+        run: |
+          python tools/drive_sync.py put "out/film/$OUTNAME.mp4" --path "$DEST"
+          cp out/film/check.json "out/film/$OUTNAME - checks.json"; python tools/drive_sync.py put "out/film/$OUTNAME - checks.json" --path "$DEST"
+          for f in cues.csv cues.py; do cp "out/cues/$f" "out/cues/$OUTNAME - $f"; python tools/drive_sync.py put "out/cues/$OUTNAME - $f" --path "$DEST"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s02-garden-check
+          path: |
+            out/film/check.json
+            out/cues/
+          retention-days: 14
+      - name: Keep the preview as the s02-preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: s02-preview
+          path: out/film/${{ env.OUTNAME }}.mp4
+          retention-days: 30
+          compression-level: 0

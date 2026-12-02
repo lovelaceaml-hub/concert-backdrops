@@ -349,6 +349,7 @@ class Garden:
         self.rng = random.Random(seed)
         self.M = Mats()
         self.bushes = []          # (object, shape key, distance)
+        self.lamps = []
         self.words = {}
         self.coll = bpy.context.scene.collection
 
@@ -504,13 +505,14 @@ class Garden:
         lf = mesh_obj(name + "Leaves", leaf_v, leaf_f, self.m_leaf)
         for o in (ob, st, lf):
             o["hold"] = 0.0
+        ob["cx"], ob["cy"] = x, y
         self._last_extra = [st, lf]
         if register:
             self.bushes.append((ob, key, math.hypot(x, y), [st, lf]))
         return ob
 
     # The garden plan: the first rose on a low mound at the centre; beds in rings divided by six paths; clipped
-    # hedges round each ring; blossom trees round the edge; open snowfields and hills with homes beyond.
+    # hedges round each ring; blossom trees round the edge; open snowfields and hills beyond.
     RINGS = [(2.2, 6.2), (7.4, 13.2), (14.4, 21.0), (22.2, 30.0)]
     HEDGES = [6.8, 13.8, 21.6]
     PATHS = 6
@@ -671,32 +673,6 @@ class Garden:
                 continue
             self.tree(x, y, rng.uniform(1.0, 1.35), m_bark, m_bloom)
 
-    def far_lights(self):
-        """Warm windows in the far hills (homes and other gardens) that wake when the love reaches them: small
-        clusters of lights, villages scattered over the hills all round."""
-        rng = self.rng
-        self.lamps = []
-        mats = []
-        for i in range(8):
-            mats.append(self.M.emit("Lamp%d" % i, hexrgb("#FFD79A"), 0.0))
-        verts = {i: ([], []) for i in range(8)}
-        for c in range(26):
-            a = rng.uniform(0, 2 * math.pi)
-            r = rng.uniform(62, 140)
-            cx, cy = r * math.cos(a), r * math.sin(a)
-            band = min(7, int((r - 60) / 11))
-            for _ in range(rng.randint(6, 16)):
-                x, y = cx + rng.gauss(0, 3), cy + rng.gauss(0, 3)
-                z = self.height(x, y) + 0.5
-                s = rng.uniform(0.18, 0.32)
-                v, f = icosphere(s, 1)
-                vs, fs = verts[band]
-                o = len(vs); vs += [(x + p[0], y + p[1], z + p[2]) for p in v]; fs += [tuple(o + q for q in t) for t in f]
-        for i in range(8):
-            if verts[i][0]:
-                mesh_obj("Lamps%d" % i, verts[i][0], verts[i][1], mats[i], smooth=False)
-            self.lamps.append((mats[i], 60 + 11 * i))
-
     def fog(self):
         """A low moonlit mist over the garden and the hills."""
         m, n, l = self.M.new("Mist")
@@ -844,7 +820,19 @@ def setup_render(res, samples=32, engine="cycles"):
     gl.inputs["Size"].default_value = 0.8
     ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     out = n.new("NodeGroupOutput")
-    l.new(rl.outputs["Image"], gl.inputs["Image"])
+    # moonlit mist by distance (the render's mist pass; far cheaper than a volume)
+    bpy.context.view_layer.use_pass_mist = True
+    w = s.world
+    if w is not None:
+        w.mist_settings.start = 12.0
+        w.mist_settings.depth = 170.0
+        w.mist_settings.falloff = "QUADRATIC"
+    fm = n.new("ShaderNodeMath"); fm.operation = "MULTIPLY"; fm.inputs[1].default_value = 0.5; fm.name = "MistAmount"
+    l.new(rl.outputs["Mist"], fm.inputs[0])
+    mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.name = "Mist"
+    mx.inputs["B"].default_value = (0.035, 0.05, 0.12, 1.0)
+    l.new(fm.outputs[0], mx.inputs["Factor"]); l.new(rl.outputs["Image"], mx.inputs["A"])
+    l.new(mx.outputs["Result"], gl.inputs["Image"])
     l.new(gl.outputs["Image"], out.inputs["Image"])
 
 
@@ -875,8 +863,6 @@ def build():
     G.flowers()
     G.hedges()
     G.trees()
-    G.far_lights()
-    G.fog()
     G.motes(70, centre=(0, 0, 1.7), spread=(1.6, 1.6, 0.8), name="HeroMotes", size=0.012)
     G.air = G.petals_air()
     return G

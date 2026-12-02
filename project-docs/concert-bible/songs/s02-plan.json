@@ -6,7 +6,7 @@
   "bpm": 64,
   "key": "not measured"
  },
- "idea": "The Moonlit Rose Garden: a vast rose garden lies frozen under snow and moonlight; one rose glows warm with a mother's love, and its warmth spreads through the garden in waves to the music, melting the frost and opening every flower, then out over the hills to the whole world.",
+ "idea": "The Moonlit Rose Garden: a vast rose garden lies frozen under snow and moonlight; one rose glows warm with a mother's love and slowly opens, petals lifting in the moonlight, and its warmth spreads through the garden in waves to the music, melting the frost and opening every flower.",
  "sections": [
   {
    "id": "intro",
@@ -88,7 +88,7 @@
    "level": 2,
    "summary": "Remember: under the winter snow a seed is waiting for warmth.",
    "music": "The biggest build of the song.",
-   "picture": "Encouragement forms in violet light. On the word seed (175.7 s) the warmth bursts over the hedges: the trees burst into pink blossom, the outer beds bloom, the far homes light up, and kind words in many languages drift as light.",
+   "picture": "Encouragement forms in violet light. On the word seed (175.7 s) the warmth bursts over the hedges: the trees burst into pink blossom, the outer beds bloom, and kind words in many languages drift as light.",
    "expression": "Encouragement",
    "camera": "Long push out over the garden as the warmth breaks over the land."
   },
@@ -100,9 +100,9 @@
    "level": 0,
    "summary": "In spring the seed becomes a rose.",
    "music": "The music resolves and ends.",
-   "picture": "Full spring: petals fill the air. On the word rose (196.4 s) the view rises high over the land as warm lights spread across the Earth; the shared ending begins (the Earth, the nine expression lights, the heart that holds the globe).",
+   "picture": "Full spring: petals fill the air. On the word rose (196.4 s) the view rises high over the land into the moonlit sky; the shared ending begins (the Earth, the nine expression lights, the heart that holds the globe).",
    "expression": "",
-   "camera": "Rises high above the land to the Earth."
+   "camera": "Rises high above the garden into the moonlit sky."
   },
   {
    "id": "hold",
@@ -1988,11 +1988,11 @@
   },
   {
    "t": 175.68,
-   "what": "on seed: the warmth bursts over the whole land; trees blossom, far homes light up"
+   "what": "on seed: the warmth bursts over the whole land; the trees blossom and the outer beds bloom"
   },
   {
    "t": 196.36,
-   "what": "on rose: the view rises high over the land"
+   "what": "on rose: the view rises high over the garden into the sky"
   },
   {
    "t": 203.5,
@@ -2143,8 +2143,10 @@
   "The expressions form as words of light inside the scene, in their exact wording and colours, readable for at least 4 seconds.",
   "One cohesive music response: the beat carries the warmth from bed to bed; big changes land on the turn, breaking, remember, seed and rose.",
   "The camera never stops moving.",
-  "No people, no arch, no row of nine lights.",
-  "1080p60 until Anthony approves; then 4K60."
+  "1080p60 until Anthony approves; then 4K60.",
+  "No people, no homes, windows, streets or villages; the journey to the whole world happens only in the shared ending.",
+  "Signature motion: one rose opening, petals lifting in moonlight.",
+  "3D frames rendered at 30 per second in the cloud and interpolated to 60."
  ],
  "questions": [
   {
