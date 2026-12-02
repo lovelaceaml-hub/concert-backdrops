@@ -156,7 +156,7 @@ jobs:
     needs: [plan, render]
     if: needs.plan.outputs.mode != 'stills'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 300
     env:
       NAME: ${{ needs.plan.outputs.name }}
       PARTS: ${{ needs.plan.outputs.parts }}
@@ -194,7 +194,10 @@ jobs:
         run: |
           ls parts/part*.mp4 | wc -l | grep -qx "$PARTS" || { echo "missing parts"; exit 1; }
           for f in parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
-          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          # one continuous final encode over the joined parts, so no encoder restart shows at a join
+          if [[ "$MODE" == film ]]; then Q="-preset medium -crf 14"; else Q="-preset medium -crf 20"; fi
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c:v libx264 $Q -pix_fmt yuv420p -g 120 \
+            -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -movflags +faststart silent.mp4
           # the recording exactly from 0, unchanged, then silence to the end of the 15 s hold
           ffmpeg -v error -y -i work/song-sources/s08.mp3 -af "apad=whole_dur=$TOTAL" -t "$TOTAL" -ar 48000 -ac 2 \
             -c:a aac -b:a 320k music.m4a

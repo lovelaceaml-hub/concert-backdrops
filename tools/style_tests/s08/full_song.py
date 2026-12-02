@@ -60,7 +60,7 @@ TITLE_Y, TITLE_PX = (1000.0, 1125.0), (118.0, 88.0)
 SONG_Y, SONG_PX = 1590.0, 76.0
 BLOCKS = {"Compliment": 1830.0, "Gratitude": 2330.0}      # top of each expression block (its label pill)
 GARLAND_Y = 2720.0
-BORDER = (70.0, 55.0, 2490.0, 1290.0)                     # the gold border round the medallion
+BORDER = (70.0, 55.0, 2490.0, 1270.0)                     # the gold border round the medallion
 
 # --------------------------------------------------------------------------------------------- the music
 TIMING = json.load(open(os.path.join(HERE, "timing.json")))
@@ -556,7 +556,8 @@ def camera_keys(tracks):
     K += [(P["link"][1] + 2.5, 900.0, 620.0, 1.35), (P["hearts"][0], 1280.0, 640.0, 1.38),
           (P["fills"]["branch_r"][1], 1280.0, 650.0, 1.32)]
     K += [(P["title"][0][0], 1280.0, 900.0, 1.40), (P["title"][1][1] + 2.0, 1280.0, 880.0, 1.35)]
-    K += [(P["border"][0] - 1.0, 1280.0, 720.0, 1.0), (MUSIC, 1280.0, 712.0, 1.025), (TOTAL, 1280.0, 710.0, 1.04)]
+    K += [(P["border"][0] - 1.0, 1280.0, 720.0, 1.0), (P["corners"][1] + 1.0, 1280.0, 716.0, 1.0),
+          (MUSIC - 6.0, 1280.0, 695.0, 1.05), (MUSIC + 1.0, 1280.0, 700.0, 1.04), (TOTAL, 1280.0, 706.0, 1.03)]
     K.sort(key=lambda k: k[0])
     out = []
     for k in K:
@@ -643,6 +644,22 @@ class Renderer:
             g += (0.12 + 0.45 * loud(b)) * math.exp(-(t - b) / 0.45)
         return g
 
+    def shimmer(self, t):
+        """The finale: a band of light sweeps across the gold, one sweep every four downbeats, as strong as
+        the music (178 s to the end of the music, fading out into the hold)."""
+        t0, t1 = PLAN["border"][1] + 2.0, MUSIC + 3.0
+        if not t0 <= t <= t1:
+            return 0.0
+        i = int(np.searchsorted(DOWNBEATS, t)) - 1
+        j = i - (i % 4)
+        if j < 0 or j + 4 >= len(DOWNBEATS):
+            return 0.0
+        a, b = DOWNBEATS[j], DOWNBEATS[j + 4]
+        u = (t - a) / max(b - a, 1e-3)
+        pos = -0.25 * self.OW + u * 1.5 * self.OW + 0.35 * (self.yy - self.OH / 2)
+        k = (0.4 + 1.2 * loud(t)) * float(ss(t0, t0 + 2.0, t)) * (1.0 - float(ss(MUSIC - 2.0, t1, t)))
+        return k * np.exp(-((self.xx - pos) / (0.10 * self.OW)) ** 2)
+
     def frame(self, t):
         OW, OH, k = self.OW, self.OH, self.k
         box, cam = self.view(t)
@@ -656,6 +673,7 @@ class Renderer:
         level = 0.88 + 0.22 * L
         expo = (0.45 + 0.55 * float(ss(0.0, 5.0, t))) * level
         bt = self.glint(t)
+        wave = self.shimmer(t)
         warm = hexrgb("#ffe2b0")
         fab = np.stack([self.get(f"fab{c}", box) for c in range(3)], -1)
         sheen = self.get("sheen", box)
@@ -678,7 +696,7 @@ class Renderer:
             m = self.get(f"{ln}_m", box) * inv
             shadow_src = np.maximum(shadow_src, aa)
             lit = alb * (0.66 + 0.55 * pool)[..., None] * (0.35 + 0.75 * r)[..., None]
-            spec = (0.10 + 0.55 * m) * (r ** 6) * (0.35 + 0.9 * pool) * (1.0 + bt + 2.5 * fresh)
+            spec = (0.10 + 0.55 * m) * (r ** 6) * (0.35 + 0.9 * pool) * (1.0 + bt + 2.5 * fresh + wave)
             col = lit + warm * spec[..., None] + alb * (0.18 * (1 - m) * r ** 3 * pool)[..., None]
             img = img * (1.0 - aa[..., None]) + col * aa[..., None]
             glow += warm * (spec * aa * m)[..., None] * 0.6 + alb * (0.25 * fresh * aa)[..., None]
@@ -816,7 +834,7 @@ def main():
             print(f"still {s} in {time.time() - t0:.2f}s", flush=True)
         return
     f0, f1 = a.range
-    crf = a.crf or ("20" if a.proxy else "14")
+    crf = a.crf or ("12" if a.proxy else "9")      # near lossless parts: the joined film gets one final encode
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{R.OW}x{R.OH}", "-r", str(FPS),
            "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset",
            "medium" if a.proxy else "slow", "-crf", crf, "-pix_fmt", "yuv420p", "-g", "120", "-color_primaries",
