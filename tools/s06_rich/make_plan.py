@@ -47,80 +47,78 @@ S = [  # id, name, start, end, level, summary, music, picture, expression, camer
     ("title", "Title card", 0.0, 9.0, 0,
      "The song opens; no singing yet.",
      "Soft instrumental opening.",
-     "The shared title card gathers from sparkles over a soft dawn, then dissolves into a warm cream morning over a "
-     "hillside village.", "", "From the sky, gently down toward the village."),
-    ("home", "The first home", 9.0, 18.0, 0,
+     "The shared title card, then it dissolves into a golden grain field at sunrise.", "",
+     "Gliding low over the tops of the wheat."),
+    ("field", "The golden field", 9.0, 18.0, 0,
      "Still the introduction; the song is about to begin.",
      "Quiet, warm, building gently toward the first sung line.",
-     "One small home with a warm window and a carnation on the sill; a 'Good morning' speech bubble. The rest of the "
-     "village is still quiet.", "", "A slow push in to the first home's window."),
-    ("seeds", "The seeds", 18.0, 26.68, 1,
+     "Wind waves roll across the golden field; the camera comes down to one ripe, heavy head of grain.", "",
+     "A glide over the field, then down to the ripe head."),
+    ("grains", "The grains let go", 18.0, 26.68, 1,
      "Heavenly Mother asks her children to be like grains that give themselves.",
      "The voice enters; a steady pulse begins.",
-     "On the first sung line the carnation lets its seeds of light go, one on each beat; they drift to the "
-     "neighbours' doors, which warm and bloom ring by ring.", "", "Follows the seeds from the sill toward the neighbours."),
-    ("words", "Kind words", 26.68, 35.86, 1,
+     "On the first sung line the ripe head lets its grains go, one on each beat; they tumble down to the dark soil.",
+     "", "Close, following the grains down to the soil."),
+    ("sprout", "Sprouting", 26.68, 35.86, 1,
      "Love one another.",
      "Verse continues, warm and steady.",
-     "Kind words rise from the windows as lit 3D letters in many languages (Thank you, Korean, Spanish, Japanese, "
-     "French), petals and leaves in the air.", "", "A slow glide up over the roofs."),
-    ("lanes", "The lanes", 35.86, 44.7, 1,
+     "Each grain sprouts on a beat: a green shoot pushes up and unfolds its first leaves.", "",
+     "Very close to the soil, a slow turn around the shoots."),
+    ("grow", "Growing", 35.86, 44.7, 1,
      "Mother's word reaches a world that needs light.",
      "The verse lifts a little.",
-     "The seeds drift down into the lower lanes, still quiet in the morning mist.", "",
-     "Down toward the lower lane and the bridge."),
-    ("concession", "Concession at the bridge", 44.7, 53.16, 2,
+     "The shoots grow tall among the wheat and form buds.", "", "Rising with the shoots."),
+    ("concession", "Concession: the wheat makes way", 44.7, 53.16, 2,
      "The world grows bright; building into the refrain.",
      "Build into the first refrain.",
-     "Two streams of morning light meet at a narrow stone bridge; the coral one waits and the blue one goes first. "
-     "'Please, after you.' stands in lit letters above the bridge in Concession blue.", "Concession",
-     "A slow sideways drift at the bridge."),
-    ("refrain1", "Refrain 1", 53.16, 69.3, 3,
+     "The tall wheat around the young shoots bows aside to let the morning sun reach them. 'Please, after you.' "
+     "in lit letters in Concession blue.", "Concession", "A slow drift around the shoots."),
+    ("refrain1", "Refrain 1: the field blooms", 53.16, 69.3, 3,
      "We are God's children, shining for everyone.",
      "Full refrain; the loudest bar is about 1:04.",
-     "The love reaches the whole village ring by ring: windows warm, carnations open, kind words rise from every "
-     "street; the sun washes the valley on the loudest bar.", "", "A wide rising arc over the village."),
+     "The buds open into carnations, and a wave of carnations blooms out across the whole golden field with the "
+     "wind; the sun swells on the loudest bar.", "", "Rising high and wide over the field."),
     ("interlude", "Interlude", 69.3, 80.6, 0,
      "Instrumental break.",
      "Softer; a breath between verses.",
-     "A gentle breeze of petals over the village.", "", "A slow drift toward the blossom tree."),
-    ("consideration", "Consideration at the blossom tree", 80.6, 88.7, 1,
+     "The wind rolls through gold and coral; petals and chaff on the air.", "",
+     "A slow drift over the field, then down."),
+    ("consideration", "Consideration: the bowed stalk", 80.6, 88.7, 1,
      "Verse 2: giving yourself again.",
      "Verse 2 begins quietly.",
-     "At the old blossom tree one branch is bowed under its load; the branches beside it lean in and lift it, and it "
-     "opens in bloom. 'Can I give you a hand with anything?' in Consideration pink.", "Consideration",
-     "A slow push to the bowed branch."),
-    ("respect", "Respect in the orchard", 88.7, 97.72, 1,
+     "One stalk bowed low under its heavy head; the stalks beside it lean in under it and lift it. 'Can I give you "
+     "a hand with anything?' in Consideration pink.", "Consideration", "Close, a slow push to the bowed stalk."),
+    ("respect", "Respect: the listening clearing", 88.7, 97.72, 1,
      "Forgiving one another.",
      "The quietest, most tender part of verse 2.",
-     "In the orchard meadow greetings in many languages stand in a ring of lit letters; on each beat one glows while "
-     "the others turn toward it. 'I'd love to hear more about your thoughts.' in Respect's colour above the ring.",
-     "Respect", "A slow orbit inside the orchard meadow."),
-    ("valley", "The valley", 97.72, 104.88, 2,
+     "In a quiet clearing seven carnations stand in a ring with a greeting above each in its own language; on each "
+     "beat one lifts its face to the light and the others turn toward it and listen. 'I'd love to hear more about "
+     "your thoughts.' in Respect's colour.", "Respect", "A slow arc around the clearing."),
+    ("rise", "The field from above", 97.72, 104.88, 2,
      "Mother's word brings life to dry places.",
      "The verse builds again.",
-     "The love flows out over the fields to the far villages of the valley; more windows warm.", "",
-     "A long rise out over the valley."),
+     "A long rise over the field, gold now patterned with carnations, wind waves rolling across it.", "",
+     "A long rise."),
     ("fragrance", "Fragrance", 104.88, 115.32, 2,
      "The scent of her love spreads.",
      "Building toward the last refrain.",
-     "Petals and leaves carry the fragrance across the valley; carnations along the roads.", "",
-     "Continues the rise over the valley."),
+     "The bloom reaches the far edges of the field; petals carry the fragrance on the wind.", "",
+     "High, continuing the rise."),
     ("refrain2", "Refrain 2", 115.32, 127.02, 3,
      "We are God's children, carrying this love to the world.",
      "Final refrain, the fullest part of the song.",
-     "Light rises from every home in a slow spiral toward the sky; kind words in more languages (Cheer up, Merci, "
-     "Danke, Korean, Obrigado, Thank you).", "", "High, turning with the rising spiral."),
+     "Light rises from across the field in a slow spiral toward the sky; kind words in many languages float up "
+     "(Thank you, Korean, Gracias, Merci, Japanese, Cheer up).", "", "High, turning with the rising spiral."),
     ("ending", "Ending", 127.02, SONG_LEN, 2,
      "The last line and the last note.",
      "The peak at 2:07, then the music resolves.",
-     "The gathered light forms the Earth in the sky and the emblem's two hearts close around it in 3D; at 2:12 it "
+     "The gathered light forms the Earth in the sky and the emblem's two hearts close around it; at 2:12 it "
      "cross-fades into the shared ending and the pastel end card settles as the last note ends.", "",
      "A slow rise to the emblem in the sky."),
     ("hold", "Calm hold", SONG_LEN, SONG_LEN + 15.0, 0,
      "Silence after the song.",
      "No music (15 s).",
-     "The end card over the peaceful morning valley, petals drifting.", "", "A very slow drift."),
+     "The shared end card.", "", "Still."),
 ]
 
 
@@ -134,32 +132,35 @@ def main(wav, words, out):
     plan = dict(
         song=dict(num=6, title="Heavenly Mother Tells Us to Be Grains", duration=SONG_LEN,
                   bpm=round(float(m["tempo_bpm"]), 1), key=key_of(wav, out)),
-        build=("Real 3D in Blender (Cycles): modelled cottages, carnations, blossom trees and a stone bridge, real "
-               "sunlight and materials, depth of field, drifting petals and light, a camera always moving through one "
-               "continuous village; rendered 1080p60 in the cloud. Shared title card and ending from Song 1's module."),
+        build=("Real 3D in Blender (Cycles): a golden wheat field of modelled stalks bent by rolling wind waves, "
+               "grains, shoots and carnations, real morning sunlight, depth of field, drifting petals and chaff, a "
+               "camera always moving; rendered 1080p60 in the cloud. Shared title card and ending from Song 1's "
+               "module."),
         stills=["project-docs/concert-bible/songs/s06/still-1.jpg", "project-docs/concert-bible/songs/s06/still-2.jpg",
                 "project-docs/concert-bible/songs/s06/still-3.jpg"],
-        idea=("On a warm morning a mother's love begins in one small home and, like a grain that gives itself away, "
-              "spreads door to door to the whole village, the valley and the world: wherever it reaches, carnations "
-              "bloom, windows warm, kind words pass between homes in many languages, and peace settles."),
+        idea=("A golden grain field in the morning, seen big and close: a ripe head gives its grains away, they fall "
+              "to the soil, sprout and grow into carnations, and the bloom rolls out across the whole field with the "
+              "wind; the three expressions are the kind words the field lives by"),
         sections=[dict(id=i, name=n, start=round(a, 2), end=round(b, 2), level=lev, summary=s, music=mu, picture=p,
                        expression=e, camera=c) for i, n, a, b, lev, s, mu, p, e, c in S],
         loudness=[[round(float(a), 1), round(float(b), 3)] for a, b in zip(ts, lv)],
         downbeats=[round(float(x), 2) for x in m["downbeats"]],
         big_moments=[
-            dict(t=21.46, what="First sung line: the carnation gives its seeds away, one on each beat."),
-            dict(t=44.84, what="Concession at the bridge: 'Please, after you.'"),
-            dict(t=64.8, what="Loudest bar of refrain 1: the sun washes the whole village in light."),
-            dict(t=82.62, what="Consideration: the bowed branch is lifted by its neighbours."),
-            dict(t=90.94, what="Respect: the kind words form a ring and listen in turn."),
-            dict(t=127.02, what="The peak: every home glows and the light rises into the Earth and the emblem."),
+            dict(t=21.46, what="First sung line: the ripe head lets its grains go, one on each beat."),
+            dict(t=44.84, what="Concession: the wheat bows aside for the young shoots, 'Please, after you.'"),
+            dict(t=53.16, what="Refrain 1: the buds open into carnations and the bloom rolls out over the field."),
+            dict(t=64.8, what="Loudest bar of refrain 1: the sun swells over the whole field."),
+            dict(t=82.62, what="Consideration: the bowed stalk is lifted by the stalks beside it."),
+            dict(t=90.94, what="Respect: the ring of carnations listens, one at a time."),
+            dict(t=127.02, what="The peak: the light gathers into the Earth and the emblem."),
         ],
         # the sung-word timing misses the first two lines (18 to 28.8 s); their times come from the earlier
         # alignment with the sung guide (first sung note 18.0 s, second line from about 22.6 s)
         lyric_lines=[dict(start=18.0, end=22.4), dict(start=22.6, end=28.4)] + lines_of(words),
         direction=[
-            "Reflects the Mother's Love and Peace campaign: love spreading from one home to the world.",
-            "Warm cream morning, carnations, blossoms and leaves, kind words in many languages.",
+            "Song 6's own world (bible section 0, nine different worlds): a golden grain field in the morning; no "
+            "homes, streets or villages. The journey to the whole world is only in the shared ending.",
+            "Signature motion: wind waves rolling across the field. Warm morning light, carnations, petals.",
             "Concession, Consideration and Respect appear where the story calls for them as lit letters inside the 3D "
             "scene, in their colours.",
             "No people; the camera always moves; the music as a whole drives the picture.",
@@ -171,10 +172,10 @@ def main(wav, words, out):
                    "screen, or only the kind words in many languages?",
                  options=["Only kind words in many languages (Recommended)", "All three words return briefly",
                           "One combined line with all three"]),
-            dict(id="q2", section="words",
-                 q="Which languages should the speech bubbles use?",
-                 options=["A mix of English, Korean, Spanish, Japanese and a few more (Recommended)",
-                          "English and Korean only", "Many languages, one per bubble, never repeated"]),
+            dict(id="q2", section="refrain1",
+                 q="How should the carnations fill the field in refrain 1?",
+                 options=["Scattered through the gold, so the field stays golden (Recommended)",
+                          "Thick drifts of carnations", "Carnations only along the wind waves"]),
         ],
     )
     json.dump(plan, open(out, "w"), ensure_ascii=False, indent=1)

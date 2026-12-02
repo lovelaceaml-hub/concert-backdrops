@@ -1,11 +1,12 @@
 name: Song 6 Blender (stills and film)
 
-# Song 6 in real 3D: Blender Cycles on cloud CPU runners (2026-12-02). Started by a change to
+# Song 6 in real 3D, the golden grain field (tools/s06_blender/grain.py): Blender Cycles on cloud CPU runners
+# (2026-12-02). Started by a change to
 # tools/s06_blender/job.json on a working branch, or by hand.
 #   mode "stills": the three design stills at 1920x1080 (artifacts s06-still-N, JPEG under 400 KB).
 #   mode "film":   the 1080p60 film. Blender renders 9.0 s to 133.3 s of the song in parts; the shared title card
 #                  (0 to 9.5 s) and the shared emblem ending and pastel card (from 132.3 s) come from Song 1's
-#                  bookend module through the p3d engine (song s06_village); the finish job cross-fades them on,
+#                  bookend module through the p3d engine (song s06_ends); the finish job cross-fades them on,
 #                  adds the whole recording, checks the file, saves it to the private Drive folder and, at
 #                  Anthony's request (he knows the repository is public), as the s06-preview artifact.
 # tools/s06_blender/job.json: {"mode": "stills" | "film", "res": 1920, "samples": 8, "parts": 40, "rev": 1}
@@ -22,7 +23,7 @@ env:
   LIBGL_ALWAYS_SOFTWARE: "1"
   SONG_ID: "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs"
   FOLDER: "Videos/06 Heavenly Mother Tells Us to Be Grains/Full song"
-  NAME: "06 Heavenly Mother Tells Us to Be Grains - Where a Mother's Love Reaches 3D - 1080p60 preview"
+  NAME: "06 Heavenly Mother Tells Us to Be Grains - The Grain That Gives Itself 3D - 1080p60 preview"
   F0: "540"      # first Blender frame (9.0 s)
   F1: "7998"     # one past the last Blender frame (133.3 s)
   E0: "7938"     # first frame of the engine ending (132.3 s)
@@ -56,7 +57,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        still: [1, 2, 3]
+        include:
+          - { still: 1, at: "24.6" }
+          - { still: 2, at: "49.0" }
+          - { still: 3, at: "64.0" }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -81,8 +85,9 @@ jobs:
           RES=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['res'])")
           SAM=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['samples'])")
           mkdir -p out
-          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/build.py -- \
-            --still ${{ matrix.still }} --out out/still-${{ matrix.still }}.png --res $RES --samples $SAM
+          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/grain.py -- \
+            --at ${{ matrix.at }} --outdir out --res $RES --samples $SAM 2>&1 | grep -E "FRAME|Error|Traceback|line [0-9]+"
+          mv out/at_*.png out/still-${{ matrix.still }}.png
           python3 - <<'PY'
           from PIL import Image
           import os
@@ -136,7 +141,7 @@ jobs:
           a = f0 + (f1 - f0) * p // n; b = f0 + (f1 - f0) * (p + 1) // n
           print(f'A={a}; B={b}; RES={j[\"res\"]}; SAM={j[\"samples\"]}')")"
           echo "part ${{ matrix.part }}: frames $A to $B"
-          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/film.py -- \
+          .tools/blender-5.2.4-linux-x64/blender -b --factory-startup -P tools/s06_blender/grain.py -- \
             --frames $A $B --outdir frames --res $RES --samples $SAM 2>&1 | grep -E "FRAME|Error|Traceback|line [0-9]+" | awk 'NR % 20 == 1 || /Error|Traceback|line/'
           n=$(ls frames/f*.png | wc -l)
           [[ "$n" == "$(( B - A ))" ]] || { echo "part has $n frames, expected $(( B - A ))"; exit 1; }
@@ -157,7 +162,7 @@ jobs:
     timeout-minutes: 200
     env:
       GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
-      SONG: s06_village
+      SONG: s06_ends
       OUT_FPS: "60"
       OUT_RES: "1080p"
       HOLD: "15"
@@ -223,7 +228,7 @@ jobs:
           merge-multiple: true
       - name: Join, cross-fade the bookends, add the music, check, save
         run: |
-          export SONG=s06_village OUT_FPS=60
+          export SONG=s06_ends OUT_FPS=60
           FR=$(cd engine && python -c 'import song; print(song.NFRAMES)')
           TOT=$(python3 -c "print($FR / 60)")
           N=$(python3 -c "import json;print(json.load(open('tools/s06_blender/job.json'))['parts'])")
