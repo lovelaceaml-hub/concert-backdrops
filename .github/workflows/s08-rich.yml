@@ -37,7 +37,7 @@ env:
   DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Full song"
   FRAMES: "13500"
   TOTAL: "225.0"
-  NAME: "08 Out of Heaven, Favor From God - Mother's Embroidery - RICH full song - 1080p60 preview"
+  NAME: "08 Out of Heaven, Favor From God - The Overflowing Hill - 1080p60 preview"
 
 jobs:
   plan:
@@ -124,22 +124,36 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - run: pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Fonts
         run: |
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
-      - name: Video part (two render processes on this machine, then joined)
+      - name: Video part (the shared bookends layer where needed, then the hill in two processes, joined)
         env:
           PART: ${{ matrix.part }}
           PARTS: ${{ needs.plan.outputs.parts }}
         run: |
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS )); M=$(( (A + B) / 2 ))
-          mkdir -p out sub
-          python tools/style_tests/s08/rich/film.py --range "$A" "$M" --out sub/a.mp4 > sub/a.log 2>&1 &
+          mkdir -p out sub work/s08_bookends
+          # the bookends layer (title card, corner logo, Earth-to-emblem ending, end card) only for parts that need it
+          NEED=$(python3 -c "import json;p=json.load(open('tools/style_tests/s08/hill/bookends_plan.json'));w=[(p['title'][0],p['title'][3])]+[tuple(x) for x in p['corner']]+[(p['ending']['world']-0.5,225.0)];a,b=$A/60,$B/60;print(int(any(x<b and y>a for x,y in w)))")
+          BA=""; BB=""
+          if [[ "$NEED" == 1 ]]; then
+            python3 -c "import numpy as np,soundfile as sf;sf.write('work/s08_bookends/audio.wav',np.zeros(22050*226,np.float32),22050)"
+            python engine/analyze.py work/s08_bookends/audio.wav work/s08_bookends/features.npz | tail -1
+            (cd engine && OUT_FPS=60 SONG=s08_bookends python render.py --range "$A" "$M" --out ../sub/bka.mp4 --crf 14 > ../sub/bka.log 2>&1) &
+            ka=$!
+            (cd engine && OUT_FPS=60 SONG=s08_bookends python render.py --range "$M" "$B" --out ../sub/bkb.mp4 --crf 14 > ../sub/bkb.log 2>&1) &
+            kb=$!
+            wait "$ka" || { tail -n 30 sub/bka.log; exit 1; }
+            wait "$kb" || { tail -n 30 sub/bkb.log; exit 1; }
+            BA="--bookends sub/bka.mp4"; BB="--bookends sub/bkb.mp4"
+          fi
+          python tools/style_tests/s08/hill/hill.py --range "$A" "$M" --out sub/a.mp4 $BA > sub/a.log 2>&1 &
           pa=$!
-          python tools/style_tests/s08/rich/film.py --range "$M" "$B" --out sub/b.mp4 > sub/b.log 2>&1 &
+          python tools/style_tests/s08/hill/hill.py --range "$M" "$B" --out sub/b.mp4 $BB > sub/b.log 2>&1 &
           pb=$!
           wait "$pa" || { tail -n 30 sub/*.log; exit 1; }
           wait "$pb" || { tail -n 30 sub/*.log; exit 1; }
@@ -205,7 +219,7 @@ jobs:
           python3 tools/style_tests/s08/rich/check_rich.py "out/$NAME.mp4" work/song-sources/s08.mp3 \
             --parts "$PARTS" --report out/check.json
           (cd out && sha256sum "$NAME.mp4" | tee SHA256SUMS.txt)
-          python3 tools/style_tests/s08/rich/film.py --cues out
+          python3 tools/style_tests/s08/hill/cues.py out
           ffmpeg -v error -y -i silent.mp4 -vf "fps=1/8,scale=384:-2,tile=6x5" -frames:v 1 -q:v 3 "out/sheet.jpg"
       - name: Save the film to the song's private Drive folder
         env:
