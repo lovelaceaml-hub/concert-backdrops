@@ -13,7 +13,8 @@ CUES = [
     ('Chorus 2: every memory returns', 240.500, None),
     ('Gratitude', 273.100, None),
     ('The nine practices', 282.800, None),
-    ('Climax: the emblem', 314.600, None),
-    ('Grand pause and closing', 331.900, None),
+    ('Climax: the heart of nine colours', 314.600, None),
+    ('Grand pause', 331.900, None),
+    ('Ending: the world becomes the emblem', 333.900, None),
     ('Calm hold', 355.090, None),
 ]

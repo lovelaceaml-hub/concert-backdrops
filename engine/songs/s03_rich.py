@@ -7,7 +7,9 @@ haze), far richer: depth, layers, motion, story; the Words of Mother's Love at t
 moved by the measured music (s03_rich_kit/react.py, data from the cloud job tools/s03_react/build.py).
 
 The story (Mother and the child are faceless figures of light in long modest robes; parent and child only):
-  0:00  Intro       memories asleep in the dark haze; on the orchestra's swell they wake, one per hit; title.
+  0:00  Title card  the song's title assembles out of star dust under a particle heart, shooting stars in the nine
+                    colours on the measured hits, a navy starry sky to a purple horizon; it crumbles back to dust.
+  0:12  Intro       memories asleep in the night; on the orchestra's swell the sky warms and they wake.
   0:24  Verse 1     Her hidden pain: warm rain; Mother walks through it shielding a small flame (our life); the
                     child walks away, stops, NOTICES, turns back, bows and reaches out first (the ACT):
                     APOLOGY "I'm sorry. It must have been hard on you." Mother takes the hand (RESPONSE); the rain
@@ -24,9 +26,14 @@ The story (Mother and the child are faceless figures of light in long modest rob
   4:00  Chorus 2    every memory bursts back on the cymbal swell; the heart again in nine colours; the child
                     bows in thanks: GRATITUDE "Thank you. It's all thanks to you. You've worked hard."; the nine
                     practices draw themselves round the two of them, one per downbeat pair.
-  5:14  Climax      every memory's light streams into the campaign emblem, whole on the loudest hit.
+  5:14  Climax      every memory's light gathers into one great heart of the nine colours, whole on the loudest
+                    hit; it bursts on the last "I love You Mother".
   5:32  Pause       the grand pause: everything nearly stops and holds its breath.
-  5:34  Closing     Mother and child together under a keepsake of Her warm hands; the music fades; 15 s calm hold.
+  5:34  Ending      as the promo: the Earth forms in the night, the nine expression lights circle it, it turns
+                    into the globe of the emblem, the emblem glides up into the end card (song title and concert
+                    line, no date or place), settled by 5:49; then the 15 s calm hold.
+  All film long: the bottom left corner logo now and then (emblem, song title, concert line); a camera that never
+  stops moving (drift, sway, push in on the swells, lift on the builds).
 
 Music: the selected reference recording (Drive, catalogs/songs.json s03, 355.09 s), whole and unchanged, then
 the hold. Times are seconds of the recording from the Music sync (sections, downbeats, phrase starts, key
@@ -138,14 +145,36 @@ _MOVES = [
 ]
 
 
-def _rig(focus=None, aperture=0.0, handheld=0.0):
+class MusicRig(Rig):
+    """The rig of the section moves, plus a motion that never stops (Anthony, 2026-12-02: "the camera shouldn't
+    be stationary. But it should also move."): a slow drift and sway through the depth layers (parallax), a push
+    in that follows the music's loudness (closer as it swells, back as it calms) and a lift on the builds. Every
+    part is smooth (slow sines and the slow loudness, which has a 1 to 2 s attack and release), so nothing jitters;
+    the section moves themselves start and land on the measured section changes."""
+
+    def raw(self, t, ref=None, swing=True):
+        x = super().raw(t, ref, swing).copy()
+        w = 2 * np.pi * t
+        drift = np.array([1.1 * np.sin(w / 47.0) + 0.4 * np.sin(w / 19.0 + 0.7),
+                          0.35 * np.sin(w / 31.0 + 1.0) + 0.12 * np.sin(w / 13.0 + 2.0),
+                          0.8 * np.sin(w / 59.0 + 2.0)])
+        pos, tgt = x[0:3], x[3:6]
+        f = tgt - pos
+        f = f / max(np.linalg.norm(f), 1e-6)
+        push = 0.9 * R.slow(t) + 0.5 * max(R.build(t), 0.0) * R.slow(t)
+        x[0:3] = pos + drift + f * push + np.array([0.0, 0.35 * R.slow(t), 0.0])
+        x[3:6] = tgt + 0.35 * drift
+        return x
+
+
+def _rig(focus=None, aperture=0.0, handheld=0.0, cls=Rig):
     moves = []
     for p0, p1, look, t0, t1, bl in _MOVES:
         kw = dict(look=look, fov=42.0, aperture=aperture, blend=bl, ease="smooth")
         if focus is not None:
             kw["focus"] = focus
         moves.append(dolly(p0, p1, t0, t1, **kw))
-    return Rig(moves, blend=3.0, handheld=handheld)
+    return cls(moves, blend=3.0, handheld=handheld)
 
 
 _LAYOUT = _rig()
@@ -242,7 +271,7 @@ def _density(t):
         return 2.0
     if t < T["pause"]:
         return 3.2
-    return 6.0
+    return 60.0
 
 
 def _drift(a, b, depth, t0, t1):
@@ -262,6 +291,9 @@ while _t < TOTAL - 6.0:
     _i += 1
 
 
+TCL_ = T["closing"]
+
+
 def _t_out(s):
     t_out = min(s["t"] + s["life"], TOTAL + 4.0)
     # the drop and the storm blow the chorus's memories away; the closing keeps its last ones
@@ -269,8 +301,8 @@ def _t_out(s):
         t_out = T["drop"] + 3.0
     if s["t"] < T["chorus1"] - 1.0 < t_out and s["t"] < T["rise1"]:
         t_out = min(t_out, T["chorus1"] + 1.5)          # make room for the heart
-    if t_out > TOTAL - 8.0:
-        t_out = TOTAL + 4.0
+    if t_out > T["pause"]:
+        t_out = min(t_out, TCL_ + 4.0)                  # the memories make way for the world at the end
     return t_out
 
 
@@ -489,7 +521,7 @@ FX_WIND = fx.Rain(place(180.0, 0.5, 0.55, 16.0), (34.0, 16.0, 18.0), n=1300, spe
                amount=K((TD - 1.0, 0.0), (TD + 0.4, 1.0), (TC + 1.0, 1.0), (THN + 4.0, 0.0)),
                gust=soft(lambda t: max(R.hit("snare", t), R.hit("strings", t))), color="#C9B9C6", bright=0.45,
                clock=CLOCK, seed=29)
-FX_HANDS = fx.Drawing("Consideration", lambda t: place(THN + 4.0, 0.49, 0.47, FIG_D + 3.0), 5.4, THN - 0.3,
+FX_HANDS = fx.Drawing("Consideration", lambda t: place(THN + 4.0, 0.49, 0.45, FIG_D + 4.0), 6.2, THN - 0.3,
                    T["imagine"] + 5.0, draw=3.0, fade=3.5, level=lambda t: R.env("choir", t) + 0.5 * BEAT(t),
                    pulse=BEAT)
 FX_SHAFT = fx.Shaft(place(TT, 0.56, FY, FIG_D) + np.array([0.0, 0.0, -0.5]), height=16.0, radius=1.6,
@@ -516,19 +548,11 @@ C4 = Figure(_path_keys(TG, (0, 0.44)), CH, child=True,
             t_in=T["mother2"] - 2.0, t_out=T["climax"] + 2.0, fade=2.5, color=GOLD, glow=lambda t: 0.4 * BEAT(t),
             seed=8, layout=_LAYOUT)
 TCL = T["closing"]
-M5 = Figure(_path_keys(TCL, (0, 0.53)), MH * 0.9, veil=True,
-            pose=dict(face=-1.0, arm_f=(70.0, 72.0), arm_b=(62.0, 80.0), bow=0.3),
-            t_in=TCL + 1.0, t_out=TOTAL + 5.0, fade=4.0, color=WARM, glow=lambda t: 0.35 + 0.2 * np.sin(t * 0.8),
-            seed=9, layout=_LAYOUT)
-C5 = Figure(_path_keys(TCL, (0, 0.47)), CH * 0.9, child=True,
-            pose=dict(face=1.0, arm_f=(125.0, 20.0), arm_b=(115.0, 25.0)),
-            t_in=TCL + 1.0, t_out=TOTAL + 5.0, fade=4.0, color=GOLD, glow=lambda t: 0.25 + 0.15 * np.sin(t * 0.8 + 1),
-            seed=10, layout=_LAYOUT)
-FX_FIGS = [M1, C1, M2, C2, C3, M3, M4, C4, M5, C5]
+FX_FIGS = [M1, C1, M2, C2, C3, M3, M4, C4]
 
 # ------------------------------------------------------------------------------------- the words
 WORD_DEPTH = 13.0
-WY = 0.76
+WY = 0.73
 
 
 def _word(expr, t_in, r0, r1, t_out, **kw):
@@ -548,7 +572,7 @@ WORDS = PW.Words([
 
 
 def _focus_default(t):
-    for f in (M1, M2, M3, M4, M5):
+    for f in (M1, M2, M3, M4):
         if f.t_in + 1.0 <= t <= f.t_out - 1.0:
             return f.path(t) + np.array([0.0, 1.2, 0.0])
     if H_ARRIVE0 <= t <= B1 + 1.0:
@@ -556,7 +580,7 @@ def _focus_default(t):
     return place(t, 0.5, 0.5, 15.0)
 
 
-CAMERA = _rig(focus=lambda t: WORDS.focus_point(t, _focus_default), aperture=0.10, handheld=0.04)
+CAMERA = _rig(focus=lambda t: WORDS.focus_point(t, _focus_default), aperture=0.10, handheld=0.04, cls=MusicRig)
 
 # ------------------------------------------------------------------------- living detail moved by the music
 CENTER = place(150.0, 0.5, 0.5, 16.0)
@@ -566,7 +590,8 @@ FX_RIVER = fx.River(place(60.0, -0.2, 0.80, 40.0), place(60.0, 1.2, 0.86, 40.0),
                  level=lambda t: 0.25 + 0.75 * R.env("strings", t) * (0.5 + 0.5 * R.slow(t)) + 0.4 * DOWN(t),
                  swell=lambda t: R.env("low_strings", t), runners=_run, clock=CLOCK,
                  show=lambda t: float(_ss(T["swell"] - 4.0, T["swell"] + 4.0, t)
-                                      * (1 - 0.7 * _ss(TD - 0.5, TD + 2.0, t) * (1 - _ss(T["imagine"], T["imagine"] + 6, t)))))
+                                      * (1 - 0.7 * _ss(TD - 0.5, TD + 2.0, t) * (1 - _ss(T["imagine"], T["imagine"] + 6, t)))
+                                      * (1 - 0.8 * _ss(TCL_, TCL_ + 5.0, t))))
 # middle: fireflies of light (violins sparkle, piano lights), the breath of the beat
 FX_FIREFLIES = fx.Field(CENTER, (30.0, 16.0, 22.0), 700, (GOLD, "#FFE8B8", "#F3A49A"), size=(0.04, 0.10),
                      drift=(0.25, 0.18, 0.0), sway=0.8, level=lambda t: 0.25 + 0.75 * R.slow(t),
@@ -595,7 +620,7 @@ _ring_hits = np.column_stack([_ring_hits[:, 0], _ring_hits[:, 1] * np.array([0.3
 
 
 def _ring_center(t):
-    for f in (M1, M2, M3, M4, M5):
+    for f in (M1, M2, M3, M4):
         if f.t_in + 1.0 <= t <= f.t_out - 0.5:
             return f.path(t) + np.array([-0.4, 1.1, 0.0])
     return place(t, 0.5, 0.53, HEART_D)
@@ -614,12 +639,24 @@ FX_BIG = fx.Bursts([(B1, 1.0), (T["burst2"], 1.0), (T["emblem_hit"], 1.0), (T["f
                 lambda i, ht: place(ht, 0.5, 0.53, 16.0), n=320, speed=8.0, life=3.0,
                 colors=PW.NINE + [GOLD], gravity=0.4, size=0.06, seed=53)
 TB2 = T["burst2"]
+_intro = np.vstack([R.hits(f, 0.6, T["verse1"] - 1.0, 0.4) for f in ("harp", "violins", "piano", "cymbal", "timpani")])
+_intro = _intro[np.argsort(-_intro[:, 1])]
+_pick = []
+for ht, st in _intro:
+    if all(abs(ht - q) > 1.6 for q, _ in _pick):
+        _pick.append((ht, st))
+_pick = sorted(_pick)[:12]
+FX_SHOOT = fx.ShootingStars(_pick, lambda i: place(5.0, 0.15 if i % 2 == 0 else 0.85, 0.86 - 0.04 * (i % 3), 30.0),
+                            span=(16.0, -4.0, 0.0), life=1.4)
+FX_TITLE_HEART = BR.HeartForm(tuple(place(5.0, 0.5, 0.83, 18.0)), size=1.9, face="camera", camera=CAMERA, n=900,
+                              scatter=6.0, t0=0.4, t1=3.2, hold=8.2, release=2.2, then="up", fill=True,
+                              color=[GOLD, "#E25F70", "#F2B25E", "#EE62A6"], point=0.06)
 
 PIECES = [
     ("rain", FX_RAIN), ("wind", FX_WIND), ("splash", FX_SPLASH), ("bloom1", FX_BLOOM1), ("bloom2", FX_BLOOM2), ("wave", FX_WAVE),
     ("flame", FX_FLAME), ("warmth", FX_WARMTH), ("hands", FX_HANDS), ("shaft", FX_SHAFT),
     ("river", FX_RIVER), ("fireflies", FX_FIREFLIES), ("petals", FX_PETALS), ("bokeh", FX_BOKEH), ("lanterns", FX_LANTERNS),
-    ("rings", FX_RINGS), ("sparks", FX_SPARKS), ("drops", FX_DROPS), ("big", FX_BIG),
+    ("rings", FX_RINGS), ("shooting", FX_SHOOT), ("title heart", FX_TITLE_HEART), ("sparks", FX_SPARKS), ("drops", FX_DROPS), ("big", FX_BIG),
     ("apology hearts", BR.HeartDrift(WORDS["Apology"], TA + 1.5, TA + 8.8, color="Apology", rate=4.0, life=3.0,
                                      rise=0.5, spread=0.9, size=(0.09, 0.18), style="sparkle")),
     ("prayer hearts", BR.HeartDrift(WORDS["Encouragement"], TT + 1.0, T["feeble"] + 6.0, color="Encouragement",
@@ -639,9 +676,6 @@ PIECES = [
     ("petal hearts", BR.Hearts("petal", n=44, center=tuple(place(290.0, 0.5, 0.5, 14.0)), box=(22.0, 10.0, 8.0),
                                drift=(0.5, -0.12, 0.1), colors=[ROSE, GOLD, "#EE62A6", "#F2B25E"],
                                t0=T["chorus2"], t1=T["pause"], fade=3.0)),
-    ("closing card", Keepsake("Consideration", fixed(TCL + 6.0, 0.5, 0.80, WORD_DEPTH + 1.5), 1.8, t_in=TCL + 3.0,
-                              t_out=TOTAL + 5.0, fade=4.0, seed=7, layout=_LAYOUT,
-                              glow=lambda t: 0.4 * float(_ss(TCL + 6, TCL + 10, t)) * (1.0 + 0.25 * np.sin(t * 0.9)))),
 ]
 # chorus 2: on the cymbal swell every memory flies back in from behind the viewer
 _rush = np.random.default_rng(77)
@@ -660,7 +694,7 @@ for k in range(16):
                        n=(1000, 400, 1000), layout=_LAYOUT, wash=lambda t: 1.0,
                        notes=[(h, s) for h, s in R.hits("piano", TB2, T["nine"] + 6, 0.25)][k % 6::6]))
 # the nine practices draw themselves in light round Mother and child, one on each downbeat pair
-_ring = [(0.5 + 0.31 * np.cos(a), 0.52 + 0.31 * np.sin(a)) for a in np.radians(np.linspace(90, 90 - 320, 9))]
+_ring = [(0.5 + 0.37 * np.cos(a), 0.53 + 0.32 * np.sin(a)) for a in np.radians(np.linspace(90, 90 - 320, 9))]
 _downs = R.downbeats[R.downbeats >= T["nine"] - 0.05]
 PRACTICE_FX = []
 for _k, _name in enumerate(NINE):
@@ -669,9 +703,29 @@ for _k, _name in enumerate(NINE):
     PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.9,
                                  camera=CAMERA, t0=_t0, dur=1.4, hold=max(T["climax"] - _t0 - 1.0, 3.0), out=2.0,
                                  intensity=0.85))
-LOGO = BR.Logo(pos=tuple(place(T["emblem"] + 2.0, 0.5, 0.56, 15.0)), size=4.4, face="camera", camera=CAMERA,
-               t_in=T["climax"], t_full=T["emblem_hit"], t_out=TCL + 0.5, leave_dur=2.6, arrive="build", leave="rise",
-               n=60000, paint=lambda t: float(np.clip((t - (T["emblem_hit"] - 1.2)) / 1.2, 0, 1)))
+# the climax: every memory's light gathers into one great heart of the nine colours, whole on the loudest hit,
+# held, and on the last "I love You Mother" it bursts into light (the emblem itself comes from the world at the end)
+CLIMAX_HEART = BR.HeartForm(tuple(place(T["emblem"] + 2.0, 0.5, 0.56, 15.0)), size=4.8, face="camera", camera=CAMERA,
+                            n=700, scatter=14.0, t0=T["emblem_hit"] - 5.5, t1=T["emblem_hit"],
+                            hold=T["final_hit"] - T["emblem_hit"], release=2.2, then="burst", color="nine", point=0.1)
+
+# ------------------------------------------------------------------------------- the ending (as the promo)
+# The music resolves after the grand pause: the Earth forms out of the night, the nine expression lights circle it,
+# it turns into the globe of the emblem (ring, grid, hearts and olive branches forming in place), and the emblem
+# glides up into the end card, settled well before the 15 second calm hold (p3d.brand.Finale and
+# master_brand.SymbolSwirl, the promo's own pieces).
+from p3d.master_brand import SymbolSwirl  # noqa: E402
+
+EARTH_AT = place(TCL + 6.0, 0.5, 0.55, 34.0)
+EARTH_R = 4.6
+FINALE = BR.Finale(pos=tuple(EARTH_AT), radius=EARTH_R, camera=CAMERA, look="night", t_world=TCL + 0.4, spin=6.0,
+                   front=-110.0, hearts=False, t_settle=(TCL + 8.2, TCL + 9.8), t_logo=(TCL + 9.4, TCL + 11.8),
+                   shrink=0.72, bloom=False, end=dict(t=(TCL + 12.0, TCL + 13.8), ride=(0.5, 0.66, 20.0), frac=0.28),
+                   logo=dict(reflect=False), n=40000)
+SWIRL = SymbolSwirl(EARTH_AT, EARTH_R, BR.LABELS, [BR.EXPRESSION_COLORS[n] for n in BR.LABELS], TCL + 0.8,
+                    TCL + 9.4, CAMERA, scale=FINALE.scale, size=0.5, orbit=(2.4, 1.7), rise=(-0.3, 0.4), turns=0.9,
+                    n=700, life=1.4, bright=0.9, glow_world=0.7)
+END_CARD_IN = TCL + 13.4
 
 
 class _Pulse:
@@ -710,8 +764,13 @@ def _setup(scene):
         scene.add("keepsake %d" % i, PW.KeepClear(c, WORDS), reflect=False)
     for i, s in enumerate(PRACTICE_FX):
         scene.add("practice %d" % i, _Pulse(s, lambda t: 1.0 + 0.6 * BEAT(t) + 0.4 * DOWN(t)), reflect=False)
-    scene.add("emblem", _Pulse(LOGO, lambda t: 1.0 + 0.25 * BEAT(t) * float(_ss(T["emblem_hit"], T["emblem_hit"] + 1, t))),
+    scene.add("climax heart", _Pulse(CLIMAX_HEART, lambda t: 1.0 + 0.35 * BEAT(t) + 0.3 * R.hit("timpani", t)),
               reflect=False)
+    FINALE.add_to(scene)
+    scene.add("swirl", SWIRL, reflect=False)
+    import titles                                   # the song's own cards (title, corner logo, end card)
+    from songs.s03_rich_kit.cards import Cards
+    titles.Titles = Cards
     WORDS.check(CAMERA, need_all=False, calm=0.335)
 
 
@@ -723,8 +782,12 @@ _KEEP = dict(base="dusk", sky_top="#170c10", sky_mid="#4a2b2e", sky_hor="#b97c66
              dust_color=GOLD, dust_color2="#f3a49a", bokeh=0.9, floats=0.0, lanterns=0.0)
 LOOKS = dict(
     keepsake=_KEEP,
-    asleep=dict(_KEEP, sky_top="#08040a", sky_mid="#1e1215", sky_hor="#4e3230", sun_int=0.12, sun_glow=0.6,
-                haze_color="#4e3430", mist_color="#523630", rays=0.04, dust=0.3),
+    asleep=dict(_KEEP, sky_top="#03061a", sky_mid="#121638", sky_hor="#4a2c5e", sun_int=0.10, sun_glow=0.5,
+                sun_color="#c9a6e8", haze=0.5, haze_color="#2e2448", mist=0.6, mist_color="#3a2c56", rays=0.03,
+                dust=0.35, stars=0.85, milky=0.25, clouds=0.15),
+    endnight=dict(_KEEP, sky_top="#040820", sky_mid="#1c1a44", sky_hor="#6a4268", sun_int=0.14, sun_glow=0.6,
+                  sun_color="#ffcfae", haze=0.55, haze_color="#3a2c50", mist=0.6, mist_color="#46345a", rays=0.06,
+                  dust=0.4, stars=0.8, milky=0.2, clouds=0.12),
     rain=dict(_KEEP, sky_top="#0e080e", sky_mid="#2e1e26", sky_hor="#6e4a4c", sun_int=0.2, sun_glow=0.8,
               haze_color="#5e4048", mist_color="#644650", rays=0.06, dust=0.35, clouds=0.55),
     memory=dict(_KEEP, haze=0.95, sky_hor="#c48a6e", rays=0.26, dust=0.85),
@@ -745,7 +808,7 @@ LOOK = [(0.0, "asleep"), (T["swell"], "keepsake", 5.0), (T["verse1"], "rain", 3.
         (T["gather"], "memory", 4.0), (T["rise1"], "keepsake", 3.0), (WASH0 + 4.0, "golden", 8.0),
         (T["chorus1"], "glow", 3.0), (T["settle1"], "keepsake", 8.0), (TD, "storm", 1.0), (TC + 3.0, "rain", 6.0),
         (THN + 2.0, "keepsake", 6.0), (TPR, "violet", 5.0), (T["chorus2"], "dawn", 2.5), (T["nine"], "glow", 4.0),
-        (T["climax"], "radiant", 5.0), (T["pause"], "glow", 1.4), (TCL + 2.0, "keepsake", 6.0)]
+        (T["climax"], "radiant", 5.0), (T["pause"], "glow", 1.4), (TCL + 1.5, "endnight", 5.0)]
 
 
 def _react_world(s, t):
@@ -792,6 +855,17 @@ def _init(self, cfg=None):
 
 _world.World.__init__ = _init
 
+# the song's cards (s03_rich_kit/cards.py): the title card, the bottom left corner logo now and then (never over
+# the people or the words), and the end card under the emblem the finale builds
+_SIG = [(14.5, 23.0), (52.0, 62.0), (127.0, 139.0), (160.0, 171.0), (211.0, 219.0), (256.0, 267.0), (300.0, 311.0)]
+TITLES = dict(
+    opening=dict(t_end=12.0, y=0.40, palette="night", dissolve=2.2, build=0.0, build_from=0.3, build_to=3.2),
+    signature=dict(windows=[w for a, b in _SIG for w in ((a, b, "bl", "night:logo"),
+                                                          (a + 1.0, b - 1.0, "bl", "night:text", 1.5, 1.5))],
+                   protect=dict(keep=0.6, blur=30.0, gain=10.0)),
+    end_card=dict(t_in=END_CARD_IN, y=0.57, fade=1.8, reveal="sweep"),
+)
+
 P3D = dict(
     camera=CAMERA,
     world=_WORLD_CFG,
@@ -811,6 +885,7 @@ CUES = [("Intro: memories wake", 0.0, None), ("Verse 1: the rain and the Apology
         ("Verse 2: the storm", T["drop"], None), ("Her warm hands", T["hands"], None),
         ("Her prayer", T["prayer"], None), ("Chorus 2: every memory returns", T["chorus2"], None),
         ("Gratitude", T["repeat"], None), ("The nine practices", T["nine"], None),
-        ("Climax: the emblem", T["climax"], None), ("Grand pause and closing", T["pause"], None),
+        ("Climax: the heart of nine colours", T["climax"], None), ("Grand pause", T["pause"], None),
+        ("Ending: the world becomes the emblem", T["closing"], None),
         ("Calm hold", MUSIC, None)]
 

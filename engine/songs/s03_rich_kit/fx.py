@@ -344,3 +344,39 @@ def warp_clock(slow_from, slow_to, rate=0.12, ease=0.5):
             return x - (1 - rate) * win_int(x)
         return integral(t)
     return clock
+
+
+class ShootingStars:
+    """Shooting stars in the campaign's nine colours, each launched on a measured hit: a bright head with a
+    fading tail crossing the sky. hits: (time, strength) rows; colors cycle."""
+
+    def __init__(self, hits, start, span=(14.0, -3.0, 0.0), life=1.3, colors=None, k=26, seed=61):
+        from p3d import words as PW
+        self.h = np.asarray(hits, float).reshape(-1, 2)
+        rng = np.random.default_rng(seed)
+        self.start = [np.asarray(start(i), float) + rng.normal(0, 1.0, 3) * (3.0, 1.0, 2.0) for i in range(len(self.h))]
+        self.vel = [np.asarray(span, float) * (0.8 + 0.4 * rng.random()) * (1 if i % 2 == 0 else -1) * np.array([1, 1, 1])
+                    for i in range(len(self.h))]
+        cols = colors or PW.NINE
+        self.col = [BR.lin(cols[i % len(cols)]) for i in range(len(self.h))]
+        self.life, self.k = life, k
+
+    def sample(self, t):
+        idx = np.nonzero((self.h[:, 0] <= t) & (self.h[:, 0] > t - self.life))[0]
+        if not len(idx):
+            return None
+        pos, pos2, al, col = [], [], [], []
+        for i in idx:
+            u = (t - self.h[i, 0]) / self.life
+            v = self.vel[i]
+            head = self.start[i] + v * u
+            tail = head - v * 0.22
+            pos.append(head)
+            pos2.append(tail)
+            al.append(self.h[i, 1] * np.sin(np.pi * min(u * 1.3, 1.0)) ** 0.6)
+            col.append(self.col[i])
+        a = np.asarray(al, np.float32)
+        return [dict(pos=np.array(pos, np.float32), pos2=np.array(pos2, np.float32), size=np.float32(0.05),
+                     color=np.array(col) * 2.5, alpha=a, alpha2=np.zeros(len(a), np.float32), kind="line", fog=0.2),
+                dict(pos=np.array(pos, np.float32), size=np.float32(0.14), color=np.array(col) * 3.0, alpha=a,
+                     kind="soft", fog=0.2)]
