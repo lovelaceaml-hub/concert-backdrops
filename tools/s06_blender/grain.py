@@ -283,7 +283,7 @@ def field_nodes(name, proto, density, scale=(0.85, 1.12), carnation=False, near=
     fac.operation = "MULTIPLY"
     L.new(cl.outputs[0], fac.inputs[0])
     L.new(ahead.outputs[0], fac.inputs[1])
-    L.new(fac.outputs[0], dist.inputs["Density Factor"])
+    L.new(fac.outputs[0], [i for i in dist.inputs if i.name == "Density Factor"][0])
     inst = N.new("GeometryNodeInstanceOnPoints")
     L.new(dist.outputs["Points"], inst.inputs["Points"])
     oi = N.new("GeometryNodeObjectInfo")
