@@ -179,7 +179,8 @@ class Globe:
     hearts    dict(t0, t1, n=42, size=0.15, start=LAS_VEGAS, colors="nine", pulse=1.0): hearts light up across
               the land spreading from `start` (lat, lon), each blooming open with a soft pulse of light in its
               colour; painted in their exact colours (they stay true over the land's light); size in globe
-              radii; False for none
+              radii; times=[...] (n sorted times) opens each heart at its own time instead of spreading
+              them over t0..t1 (for example on the music's downbeats); False for none
     arcs      True: each new heart is joined to the nearest one already lit by an arc of light that rises
               and travels with a glowing head (dict(height=0.2, width=0.009, dur=1.0, glow=1.0); height: how
               far a long arc rises above the land, in radii)
@@ -379,6 +380,10 @@ class Globe:
         t0, t1 = float(h.get("t0", 0.0)), float(h.get("t1", 4.0))
         rank = np.arange(n) / max(n - 1, 1)
         tl = t0 + (t1 - t0) * rank ** 0.85
+        if h.get("times") is not None:        # explicit opening times (for example on the music's beats), sorted
+            tl = np.sort(np.asarray(h["times"], np.float64))[:n]
+            if len(tl) < n:
+                raise ValueError("Globe hearts: times has %d entries, n is %d" % (len(tl), n))
         parent = np.full(n, -1)
         for k in range(1, n):
             parent[k] = int(np.argmin(np.arccos(np.clip(v[:k] @ v[k], -1, 1))))

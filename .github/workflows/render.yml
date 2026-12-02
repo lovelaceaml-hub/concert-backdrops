@@ -34,7 +34,7 @@ on:
         required: false
         default: "30"
       drive_audio:
-        description: "Optional: take the music from a song's recording in Drive instead of the repo, as <catalog file id>@<start s>+<seconds> (the clip is cut in the job, never committed); audio then names the path it is written to"
+        description: "Optional: take the music from a song's recording in Drive instead of the repo, as <catalog file id>@<start s>+<seconds> (the clip is cut in the job, never committed; silence pads it past the recording's end); audio then names the path it is written to"
         required: false
         default: ""
       qa:
@@ -125,7 +125,7 @@ jobs:
           mkdir -p work/drive-audio "$(dirname "$AUDIO")"
           python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
           ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
-            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8,apad=whole_dur=$dur" \
             -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - name: Measure the music
@@ -183,7 +183,7 @@ jobs:
           mkdir -p work/drive-audio "$(dirname "$AUDIO")"
           python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
           ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
-            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8,apad=whole_dur=$dur" \
             -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - uses: actions/download-artifact@v4
@@ -320,7 +320,7 @@ jobs:
           mkdir -p work/drive-audio "$(dirname "$AUDIO")"
           python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
           ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
-            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8,apad=whole_dur=$dur" \
             -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - name: Measure the music
@@ -373,7 +373,7 @@ jobs:
           mkdir -p work/drive-audio "$(dirname "$AUDIO")"
           python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
           ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
-            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8,apad=whole_dur=$dur" \
             -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - uses: actions/download-artifact@v4
