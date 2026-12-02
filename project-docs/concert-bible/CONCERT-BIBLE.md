@@ -9,6 +9,29 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Earlier the same day: keep the title cards, end cards and bottom-left logo like his pictures (`project-docs/references/2026-12-02-cards/`); every ending has the expression lights circle the Earth, then the Earth becomes the emblem, as in the promo; no people needed; the camera is never stationary; everything moves with the music.
 - He approves all nine designs on one page before any song is built.
 
+## 0. The words come first (Anthony, 2026-12-02, overrides anything below that disagrees)
+
+After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) and left the Words of Mother's Love as a side detail. That is wrong for all nine.
+
+- **Every film is about the Words of Mother's Love bringing peace.** Its story is: a word of Mother's love is given, and peace follows (what was cold, lonely, hurt, divided or dark becomes warm, joined, healed and bright). The viewer must be able to say, without being told: "they said these words, and that brought peace."
+- **3 to 4 expressions per song** (Anthony's choice), from the table below. Each one is a real turn in the story: it is given at a key musical moment, its exact wording and campaign colour fill the screen large and readable (at least 4 s), and the picture visibly changes because of it. Never a small caption in a corner of the sky.
+- **The song still shapes the film**: its mood, setting, time of light and music decide how each word is shown and where. But the central symbol must be the words and the peace they bring, not a lyric image. A lyric image (stars, a rose, a lamp) may appear only as a setting that the words transform.
+- Still no people, no arch or row of nine lights, the camera always moves, effects follow the music as a whole.
+
+| Song | Expressions (in story order is up to the builder) |
+| --- | --- |
+| 1 All You Stars of Zion | Greeting, Compliment, Encouragement |
+| 2 The Rose | Inclusiveness, Respect, Encouragement |
+| 3 I Reminisce About Your Love | Gratitude, Apology, Inclusiveness, Consideration |
+| 4 I'm Sorry, Please Forgive Me | Apology, Inclusiveness, Concession, Respect |
+| 5 God Bless You! | Greeting, Encouragement, Consideration, Compliment |
+| 6 Heavenly Mother Tells Us to Be Grains | Concession, Consideration, Respect |
+| 7 May No One Ever Feel Lonely | Greeting, Consideration, Respect, Concession |
+| 8 Out of Heaven, Favor From God | Gratitude, Compliment, Encouragement |
+| 9 Let's Save the World | Greeting, Gratitude, Inclusiveness, Concession |
+
+Across the concert every expression appears two to four times. Exact wording and colours: `engine/p3d/words.py` (EXPRESSIONS).
+
 ## 1. Fresh means fresh
 
 Design each film from scratch, from **this song's own words and meaning** and the campaign theme, The Words of Mother's Love That Bring Peace (https://heavenlymotherslove.org/en/about and /en/checklist).
@@ -17,12 +40,12 @@ Do NOT take imagery, scenes, story or look from: `project-docs/designs/*`, last 
 
 You MAY reuse plumbing only: the music sync data and your audio-reactive module, the render and delivery workflows, the official emblem and brand code, and the shared title card, corner logo and ending code (section 3).
 
-Start from the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "what is this song saying, and what single picture would make someone in the audience feel it?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
+Start from your song's expressions (section 0) and the peace they bring, then use the song: read its sung words (the Music sync job's word timing in Drive, Status/Sync; never commit lyric text), listen to its structure, and ask "how do these words of Mother's love bring peace in this song's world, at these musical moments?" Every element on screen must answer to that idea. If you cannot say why something is there, remove it.
 
 ## 2. What every song shares (the "same event" feeling)
 
 1. **The nine colours.** The expression colours from `engine/p3d/words.py` are the concert's light. Every song uses them as its accents, exactly.
-2. **The expression words.** Choose the Words of Mother's Love your song's own words call for. They appear in their exact wording and colour when the song sings that meaning, readable for at least 2.5 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
+2. **The expression words.** Your song's 3 to 4 expressions from section 0, each the turning point of a part of the story, large, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
