@@ -33,6 +33,10 @@ on:
         description: "Frames per second: 30 or 60 (the share copy is always 30)"
         required: false
         default: "30"
+      drive_audio:
+        description: "Optional: take the music from a song's recording in Drive instead of the repo, as <catalog file id>@<start s>+<seconds> (the clip is cut in the job, never committed); audio then names the path it is written to"
+        required: false
+        default: ""
       qa:
         description: "Quality check (tools/qa_check.py): flag (report and warn), fail (fail the run on a HIGH issue), or off"
         required: false
@@ -45,6 +49,7 @@ env:
   STILLS: ${{ inputs.stills }}
   OUTNAME: ${{ inputs.name }}
   QA: ${{ inputs.qa }}
+  DRIVE_AUDIO: ${{ inputs.drive_audio }}
   FEATURES: ${{ github.workspace }}/work/${{ inputs.song }}/features.npz
   LIBGL_ALWAYS_SOFTWARE: "1"
   PARTS: "10"
@@ -65,7 +70,8 @@ jobs:
         run: |
           [[ "$SONG" =~ ^[a-z0-9_]+$ ]] || { echo "bad song name"; exit 1; }
           [[ -f "engine/songs/$SONG.py" ]] || { echo "no such song file"; exit 1; }
-          [[ "$AUDIO" =~ ^audio/[A-Za-z0-9_./-]+\.mp3$ && "$AUDIO" != *..* && -f "$AUDIO" ]] || { echo "bad audio path"; exit 1; }
+          [[ "$AUDIO" =~ ^audio/[A-Za-z0-9_./-]+\.mp3$ && "$AUDIO" != *..* && ( -f "$AUDIO" || -n "$DRIVE_AUDIO" ) ]] || { echo "bad audio path"; exit 1; }
+          [[ -z "$DRIVE_AUDIO" || "$DRIVE_AUDIO" =~ ^[A-Za-z0-9_-]+@[0-9.]+\+[0-9.]+$ ]] || { echo "bad drive_audio"; exit 1; }
           [[ "$MODE" == stills || "$MODE" == video || "$MODE" == draft ]] || { echo "bad mode"; exit 1; }
           [[ "$QA" == flag || "$QA" == fail || "$QA" == off || -z "$QA" ]] || { echo "bad qa setting"; exit 1; }
           [[ "$STILLS" =~ ^[0-9.,]*$ ]] || { echo "bad stills list"; exit 1; }
@@ -109,6 +115,19 @@ jobs:
           mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
           for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
           cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Music from Drive (drive_audio; the clip is cut here and never committed)
+        if: inputs.drive_audio != ''
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client google-auth
+          id="${DRIVE_AUDIO%%@*}"; rest="${DRIVE_AUDIO#*@}"; ss="${rest%%+*}"; dur="${rest#*+}"
+          mkdir -p work/drive-audio "$(dirname "$AUDIO")"
+          python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
+          ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - name: Measure the music
         run: |
           mkdir -p "work/$SONG"
@@ -151,6 +170,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/setup-python@v5
+        if: inputs.drive_audio != ''
+        with: { python-version: "3.11" }
+      - name: Music from Drive (drive_audio; the clip is cut here and never committed)
+        if: inputs.drive_audio != ''
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client google-auth
+          id="${DRIVE_AUDIO%%@*}"; rest="${DRIVE_AUDIO#*@}"; ss="${rest%%+*}"; dur="${rest#*+}"
+          mkdir -p work/drive-audio "$(dirname "$AUDIO")"
+          python tools/drive_sync.py get-id "$id" --as work/drive-audio/source
+          ffmpeg -v error -y -ss "$ss" -t "$dur" -i work/drive-audio/source \
+            -af "afade=t=in:st=0:d=0.3,afade=t=out:st=$(python3 -c "print(max($dur-0.8,0))"):d=0.8" \
+            -ar 48000 -ac 2 -c:a libmp3lame -b:a 192k "$AUDIO"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$AUDIO"
       - uses: actions/download-artifact@v4
         with: { path: parts, pattern: "part*", merge-multiple: true }
       - name: Join the parts, add the music, check the result
