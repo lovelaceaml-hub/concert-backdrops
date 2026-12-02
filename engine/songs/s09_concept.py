@@ -18,7 +18,6 @@ import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 import songs.s03_original as _base
 
@@ -131,6 +130,8 @@ def carnation(at, scale=1.0, n=6000, seed=1):
 
 def _glyphs(text, px=64, font=None):
     """Points on the dark pixels of `text` drawn in a speech bubble (x right, y up, about 1 unit per 100 px)."""
+    from PIL import Image, ImageDraw, ImageFont   # here, so the cloud job's preparation step needs only NumPy
+
     f = ImageFont.truetype(font, px)
     x0, y0, x1, y1 = f.getbbox(text)
     W, H = x1 - x0 + 2 * px // 2, y1 - y0 + px
