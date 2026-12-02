@@ -143,5 +143,12 @@
   "beats": 368,
   "rise_on_the_beat_frame": 56,
   "within_one_frame": 368
+ },
+ "measured_on_rendered_frames": {
+  "method": "two 4 s clips rendered at 1080p60 (99.0 to 103.0 s and 240.5 to 244.5 s); the lake's brightness per frame, slow changes removed; the frame of its quickest rise near each strong hit",
+  "hits": 25,
+  "within_one_frame": 17,
+  "median_frames": 0.5,
+  "note": "the others fall inside the light of a neighbouring note (the whole-picture measure cannot separate them); each effect drawn on its own peaks on its hit's frame (peak_frame_check)"
  }
 }
