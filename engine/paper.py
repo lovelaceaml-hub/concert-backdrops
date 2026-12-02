@@ -91,7 +91,7 @@ def _shift(a, dx, dy):
     out = np.zeros_like(a)
     h, w = a.shape
     if abs(dx) >= w or abs(dy) >= h:
-        return out
+        return out   # moved wholly out of a region clipped at the frame edge
     ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
     xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
     out[yd, xd] = a[ys, xs]
