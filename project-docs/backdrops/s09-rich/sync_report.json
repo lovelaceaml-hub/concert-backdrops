@@ -1,0 +1,147 @@
+{
+ "music_seconds": 271.0,
+ "events_total": 3611,
+ "distinct_moments": 1344,
+ "events_per_minute": 799.5,
+ "distinct_moments_per_minute": 297.6,
+ "by_kind": {
+  "lake rings (piano attacks)": {
+   "n": 621,
+   "per_minute": 137.5
+  },
+  "far rings (left-hand bass)": {
+   "n": 156,
+   "per_minute": 34.5
+  },
+  "glints on the water (every note)": {
+   "n": 727,
+   "per_minute": 161.0
+  },
+  "sparks in the sky (strong chords)": {
+   "n": 275,
+   "per_minute": 60.9
+  },
+  "hearts from the melody": {
+   "n": 453,
+   "per_minute": 100.3
+  },
+  "heart lanterns lit on the lake (melody)": {
+   "n": 710,
+   "per_minute": 157.2
+  },
+  "rings from the calling light (downbeats)": {
+   "n": 14,
+   "per_minute": 3.1
+  },
+  "columns of light (bass notes)": {
+   "n": 120,
+   "per_minute": 26.6
+  },
+  "hearts rising to the world": {
+   "n": 99,
+   "per_minute": 21.9
+  },
+  "hearts opening on the globe (downbeats)": {
+   "n": 68,
+   "per_minute": 15.1
+  },
+  "beat pulses (globe ring, marks, bokeh, light)": {
+   "n": 217,
+   "per_minute": 48.0
+  },
+  "downbeat accents (ring, globe)": {
+   "n": 151,
+   "per_minute": 33.4
+  }
+ },
+ "by_section": [
+  {
+   "start": 0.0,
+   "end": 15.100000381469727,
+   "events_per_minute": 615.9
+  },
+  {
+   "start": 15.100000381469727,
+   "end": 28.479999542236328,
+   "events_per_minute": 399.1
+  },
+  {
+   "start": 28.479999542236328,
+   "end": 59.459999084472656,
+   "events_per_minute": 794.1
+  },
+  {
+   "start": 59.459999084472656,
+   "end": 114.81999969482422,
+   "events_per_minute": 848.6
+  },
+  {
+   "start": 114.81999969482422,
+   "end": 129.39999389648438,
+   "events_per_minute": 971.2
+  },
+  {
+   "start": 129.39999389648438,
+   "end": 141.1199951171875,
+   "events_per_minute": 824.2
+  },
+  {
+   "start": 141.1199951171875,
+   "end": 169.10000610351562,
+   "events_per_minute": 761.3
+  },
+  {
+   "start": 169.10000610351562,
+   "end": 220.27999877929688,
+   "events_per_minute": 971.9
+  },
+  {
+   "start": 220.27999877929688,
+   "end": 240.97999572753906,
+   "events_per_minute": 924.6
+  },
+  {
+   "start": 240.97999572753906,
+   "end": 256.760009765625,
+   "events_per_minute": 813.7
+  },
+  {
+   "start": 256.760009765625,
+   "end": 275.7120056152344,
+   "events_per_minute": 190.0
+  }
+ ],
+ "peak_frame_check": {
+  "method": "each triggered effect drawn alone at the frames round its hit (60 per effect kind)",
+  "hits_checked": 298,
+  "on_the_hit_frame": 298,
+  "within_one_frame": 298,
+  "by_kind": {
+   "lake rings": {
+    "n": 60,
+    "on_frame": 60
+   },
+   "far rings": {
+    "n": 60,
+    "on_frame": 60
+   },
+   "glints": {
+    "n": 60,
+    "on_frame": 60
+   },
+   "sky sparks": {
+    "n": 60,
+    "on_frame": 60
+   },
+   "columns": {
+    "n": 58,
+    "on_frame": 58
+   }
+  }
+ },
+ "beat_pulse_check": {
+  "beats": 368,
+  "rise_on_the_beat_frame": 56,
+  "within_one_frame": 368
+ }
+}
