@@ -1,0 +1,221 @@
+name: Song 8 full song (cloud CPU)
+
+# Renders the full Song 8 film (tools/style_tests/s08/full_song.py, "Mother's Embroidery"): stills, a 960x540
+# sync proxy, or the film at native 3840x2160, 60 fps, in parallel parts. The recording (catalog s08) comes from
+# the private Drive folder; the film is the recording and a 15 s calm hold (225.0 s, 13500 frames). Results go to
+# Drive, Videos/08 Out of Heaven, Favor From God/Full song. The repository is public: no picture, part, film or
+# recording is ever uploaded as an artifact.
+# Starts by hand, or when tools/style_tests/s08/full_request.json changes on a working branch (never on main).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "stills, proxy or film"
+        type: choice
+        options: [stills, proxy, film]
+        default: stills
+      stills:
+        description: "Film seconds for stills"
+        default: "8,20,44,60,90,118,133,150,180,220"
+      parts:
+        description: "Parallel machines (1 to 40)"
+        default: "40"
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s08/full_request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s08-full-song-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RECORDING_ID: 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn     # catalog s08: "08 Out of Heaven, Favor From God (ensemble, backdrop timing).mp3"
+  RECORDING_SHA256: 7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c
+  SYNC_PATH: "Status/Sync/08 Out of Heaven, Favor From God (ensemble, backdrop timing)"
+  DRIVE_FOLDER: "Videos/08 Out of Heaven, Favor From God/Full song"
+  FRAMES: "13500"
+  TOTAL: "225.0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      stills: ${{ steps.p.outputs.stills }}
+      list: ${{ steps.p.outputs.list }}
+      parts: ${{ steps.p.outputs.parts }}
+      tag: ${{ steps.p.outputs.tag }}
+      name: ${{ steps.p.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/style_tests/s08/full_request.json")) if os.environ["EVENT"] == "push" else json.loads(os.environ["INPUTS"])
+          mode = str(v.get("mode", "stills"))
+          stills = str(v.get("stills", "8,20,44,60,90,118,133,150,180,220"))
+          parts = int(v.get("parts", 40 if mode == "film" else 10)) if mode != "stills" else 1
+          tag = re.sub(r"[^A-Za-z0-9_-]", "", str(v.get("tag", "run"))) or "run"
+          if mode not in ("stills", "proxy", "film") or not re.fullmatch(r"[0-9.,]+", stills) or not 1 <= parts <= 40:
+              raise SystemExit("bad request")
+          name = ("08 Out of Heaven, Favor From God - Mother's Embroidery - full song - 4K60" if mode == "film"
+                  else "08 Out of Heaven, Favor From God - Mother's Embroidery - full song - sync proxy 540p")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"mode={mode}\nstills={stills}\nparts={parts}\ntag={tag}\nname={name}\n")
+              out.write("list=" + json.dumps(list(range(parts))) + "\n")
+          PY
+      - name: Make this run's private parts folder on Drive (once, before the parallel machines)
+        if: steps.p.outputs.mode != 'stills'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          echo '{"run": "${{ github.run_id }}"}' > run.json
+          python3 tools/drive_sync.py put run.json --path "$DRIVE_FOLDER/work/parts-${{ github.run_id }}"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: System packages (ffmpeg)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Python packages
+        run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env:
+          STILLS: ${{ needs.plan.outputs.stills }}
+        run: python tools/style_tests/s08/full_song.py --stills "$STILLS" --outdir out/stills
+      - name: Video part (two render processes on this machine, then joined)
+        if: needs.plan.outputs.mode != 'stills'
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: |
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS )); M=$(( (A + B) / 2 ))
+          P=""; [[ "$MODE" == proxy ]] && P="--proxy"
+          mkdir -p out sub
+          python tools/style_tests/s08/full_song.py $P --range "$A" "$M" --out sub/a.mp4 > sub/a.log 2>&1 &
+          python tools/style_tests/s08/full_song.py $P --range "$M" "$B" --out sub/b.mp4 > sub/b.log 2>&1 &
+          wait -n || { tail -20 sub/*.log; exit 1; }
+          wait -n || { tail -20 sub/*.log; exit 1; }
+          tail -3 sub/a.log sub/b.log
+          printf "file '%s'\nfile '%s'\n" "$PWD/sub/a.mp4" "$PWD/sub/b.mp4" > sub/list.txt
+          name="out/part$(printf %02d $PART).mp4"
+          ffmpeg -v error -y -f concat -safe 0 -i sub/list.txt -c copy "$name"
+          n=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$name")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+      - name: Save to the private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if [[ -d out/stills ]]; then
+            for f in out/stills/*.png; do
+              python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER/work/stills-$TAG-${{ github.run_id }}"
+            done
+          fi
+          for f in out/part*.mp4; do
+            [ -e "$f" ] || continue
+            for attempt in 1 2 3 4 5; do
+              python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER/work/parts-${{ github.run_id }}" && break
+              [ $attempt = 5 ] && exit 1; sleep $((attempt * 20))
+            done
+          done
+
+  film:
+    needs: [plan, render]
+    if: needs.plan.outputs.mode != 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      NAME: ${{ needs.plan.outputs.name }}
+      PARTS: ${{ needs.plan.outputs.parts }}
+      MODE: ${{ needs.plan.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy scipy pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts, the recording and the sync cues
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ env.DRIVE_FOLDER }}/work/parts-${{ github.run_id }}
+        run: |
+          mkdir -p work/song-sources out
+          python tools/drive_sync.py get-id "$RECORDING_ID" --as work/song-sources/s08.mp3
+          echo "$RECORDING_SHA256  work/song-sources/s08.mp3" | sha256sum -c -
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("parts")))
+          print(len(names), "parts")
+          for n in ("cues.csv", "cues.py"):
+              try:
+                  print(ds.get(drive, n, os.environ["SYNC_PATH"], Path("out")))
+              except Exception as e:
+                  print("no", n, e)
+          PY
+      - name: Join, add the music and the hold, check everything
+        run: |
+          ls parts/part*.mp4 | wc -l | grep -qx "$PARTS" || { echo "missing parts"; exit 1; }
+          for f in parts/part*.mp4; do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          # the recording exactly from 0, unchanged, then silence to the end of the 15 s hold
+          ffmpeg -v error -y -i work/song-sources/s08.mp3 -af "apad=whole_dur=$TOTAL" -t "$TOTAL" -ar 48000 -ac 2 \
+            -c:a aac -b:a 320k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart "out/$NAME.mp4"
+          python3 tools/style_tests/s08/check_film.py "out/$NAME.mp4" work/song-sources/s08.mp3 --mode "$MODE" \
+            --parts "$PARTS" --report out/check.json
+          (cd out && sha256sum "$NAME.mp4" | tee SHA256SUMS.txt)
+          python3 tools/style_tests/s08/full_song.py --cues out/film-cues.csv
+          # a short preview for review (1080p, 45 s: the emblem and the title being sewn)
+          if [[ "$MODE" == film ]]; then
+            ffmpeg -v error -y -ss 120 -t 45 -i "out/$NAME.mp4" -vf "scale=1920:1080:flags=lanczos" -c:v libx264 \
+              -preset slow -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "out/preview.mp4"
+          fi
+          ffmpeg -v error -y -i silent.mp4 -vf "fps=1/10,scale=480:-2,tile=6x4" -frames:v 1 -q:v 3 "out/sheet.jpg"
+      - name: Save the film to the song's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          W="$DRIVE_FOLDER/work"
+          [[ "$MODE" == film ]] && dest="$DRIVE_FOLDER" || dest="$W"
+          for attempt in 1 2 3 4; do python tools/drive_sync.py put "out/$NAME.mp4" --path "$dest" && break; sleep 30; done
+          for f in out/check.json out/SHA256SUMS.txt out/sheet.jpg out/film-cues.csv; do
+            python tools/drive_sync.py put "$f" --path "$W/${{ github.run_id }}"
+          done
+          for f in out/cues.csv out/cues.py; do [ -e "$f" ] && python tools/drive_sync.py put "$f" --path "$DRIVE_FOLDER"; done
+          [ -e out/preview.mp4 ] && python tools/drive_sync.py put out/preview.mp4 --path "$W/${{ github.run_id }}" || true
