@@ -17,7 +17,6 @@ import numpy as np
 
 from track import Track
 from p3d import brand as BR
-from p3d.brand_hearts import heart_points
 from p3d.camera import Rig, dolly
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -256,7 +255,7 @@ def arch_curve(t, n=80):
 
 class Stream:
     """The rain, the ripples, the mist, the two willows, the woven arch and the light where it meets, the far
-    willow pairs downstream, and the warm heart canopy at the climaxes."""
+    willow pairs downstream, and the arch's blossom of light at the climaxes."""
 
     def __init__(self):
         rng = np.random.default_rng(4)
@@ -365,18 +364,23 @@ class Stream:
                 dict(pos=p.astype(np.float32), size=2.0 + 2.0 * heal, color=col * 0.6,
                      alpha=np.array([0.3 * seen], np.float32), kind="soft")]
 
-    def _heart(self, t):
+    def _blossom(self, t):
+        """The climaxes: the woven arch bursts into leaves of light in the nine colours that float upward."""
         f = flare(t)
         if f < 0.02 or meet(t) < 0.9:
             return []
-        n = 900
-        hp = heart_points(n)
-        c = MID + np.array([0.0, 7.4, -0.6])
-        s = 2.6 + 1.0 * f
-        pts = np.stack([c[0] + hp[:, 0] * s, c[1] + hp[:, 1] * s, np.full(n, c[2])], 1)
-        cols = np.stack([lin(NINE[i * 9 // n]) for i in range(n)])
-        return [dict(pos=pts.astype(np.float32), size=0.09, color=(cols * 1.6).astype(np.float32),
-                     alpha=np.full(n, 0.7 * f, np.float32), emit=1.5, kind="petal", twinkle=0.8,
+        A, B = arch_curve(t)
+        path = np.concatenate([A, B[::-1]])
+        rng = np.random.default_rng(5)
+        n = 1400
+        i = rng.integers(0, len(path), n)
+        rise = rng.random(n)
+        up = (1.0 - f) * 4.0 + 0.6
+        pts = path[i] + np.stack([rng.normal(0, 0.5, n) * (0.4 + rise), rise * up * 2.2 + rng.normal(0, 0.2, n),
+                                  rng.normal(0, 0.4, n)], 1)
+        cols = np.stack([lin(NINE[k % 9]) for k in range(n)])
+        return [dict(pos=pts.astype(np.float32), size=0.10, color=(cols * 1.7).astype(np.float32),
+                     alpha=(0.85 * f * (1 - 0.5 * rise)).astype(np.float32), emit=1.5, kind="petal", twinkle=0.8,
                      rot=np.stack([np.sin(np.arange(n)), np.cos(np.arange(n))], 1).astype(np.float32))]
 
     def _downstream(self, t):
@@ -421,7 +425,7 @@ class Stream:
         out.extend(self.B.sample(t, col_b, 0.2 + 0.8 * w + flare(t)))
         out.extend(self._arch(t))
         out.extend(self._knot(t))
-        out.extend(self._heart(t))
+        out.extend(self._blossom(t))
         out.extend(self._downstream(t))
         out.extend(self._rain(t))
         out.extend(self._ripples(t))
