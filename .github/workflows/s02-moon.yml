@@ -37,6 +37,7 @@ jobs:
       stills: ${{ steps.r.outputs.stills }}
       name: ${{ steps.r.outputs.name }}
       frames: ${{ steps.r.outputs.frames }}
+      partial: ${{ steps.r.outputs.partial }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -53,9 +54,11 @@ jobs:
           assert mode in ("stills", "film") and res in ("4k", "1080p", "540p") and 1 <= parts <= 60
           assert re.fullmatch(r"[0-9.,]+", stills) and re.fullmatch(r"[A-Za-z0-9 _.,-]+", name)
           n = parts if mode == "film" else 1
+          only = [int(x) for x in v.get("only", [])]          # re-render only these parts (film mode)
+          assert all(0 <= x < n for x in only)
           frames = int(round(P.TOTAL * 60))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"mode={mode}\nres={res}\nparts={n}\nlist={json.dumps(list(range(n)))}\nstills={stills}\nname={name}\nframes={frames}\n")
+              f.write(f"mode={mode}\nres={res}\nparts={n}\nlist={json.dumps(only or list(range(n)))}\nstills={stills}\nname={name}\nframes={frames}\npartial={'1' if only else '0'}\n")
           print(mode, res, n, "parts,", frames, "frames")
           PY
 
@@ -115,7 +118,8 @@ jobs:
           for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$P.mp4" --path "$PARTS_DIR" && break; sleep 15; done
 
   finish:
-    if: needs.plan.outputs.mode == 'film'
+    # a partial re-render is joined by the "finish" workflow (s02-moon-finish.yml), with its parts mixed in
+    if: needs.plan.outputs.mode == 'film' && needs.plan.outputs.partial != '1'
     needs: [plan, render]
     runs-on: ubuntu-24.04
     timeout-minutes: 60

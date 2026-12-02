@@ -359,7 +359,7 @@ class Bookends:
     """The shared bookends (engine/concert_bookends.py via engine/songs/s02_moon_bookends.py), drawn by the
     engine over black and added as light over the Moon Rose frame (screen blend). Only rendered while a bookend
     is on screen: the title card, the corner windows and the ending."""
-    WINDOWS = [(0.0, 11.2), (14.2, 27.0), (40.5, 52.5), (109.9, 123.7), (130.8, 142.4), (203.3, 1e9)]
+    WINDOWS = ([(0.0, 11.2)] + [(a - 0.2, b + PLAN.CORNER_FADE) for a, b in PLAN.CORNER] + [(203.3, 1e9)])
 
     def __init__(self, w, h):
         os.environ["SONG"] = "s02_moon_bookends"

@@ -62,6 +62,10 @@ def strike(t0, t, decay):
 
 
 WORLD = [(0, 0.0), (WORLD_IN, 0.0), (10.7, 1.0)]
+# the bottom-left corner emblem with the song title (shared bookends), shown in these windows; each takes 1.2 s
+# to form and 1.6 s to fade after its end (p3d.brand.Logo leave_dur), so it is drawn until 1.8 s after
+CORNER = [(14.4, 26.5), (40.7, 52.0), (110.1, 123.2), (131.0, 141.9)]
+CORNER_FADE = 1.8
 SNOW = [(0, 0.0), (WORLD_IN, 0.6), (32.3, 0.5), (54.8, 0.55), (104, 0.3), (126.9, 0.7), (164.5, 0.55),
         (SEED_BURST, 0.55), (176.6, 0.0)]
 COLD = [((8.6, 10.6), (12.68, 14.6)), ((12.68, 14.7), (20.4, 22.4)), ((20.4, 22.4), (28.3, 31.0))]
@@ -124,7 +128,7 @@ def state(t):
     u = {}
     zoom, pan = camera(t, vox)
     u["uZoom"], u["uPan"] = zoom, pan
-    w = _W[min(int(round(t * FPS)), len(_W) - 1)]
+    w = _W[min(int(t * FPS), len(_W) - 1)]
     u["uWind"] = (w[0], w[1])
     u["uMusic"] = (beat, down, vox, acc)
     u["uStrings"] = (hi, lo)

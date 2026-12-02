@@ -36,6 +36,11 @@ jobs:
           assert re.fullmatch(r"[0-9]+", str(v["run"])) and re.fullmatch(r"[A-Za-z0-9 _.,-]+", v["name"])
           with open(os.environ["GITHUB_ENV"], "a") as f:
               f.write(f"SRC_RUN={v['run']}\nPARTS={int(v['parts'])}\nFRAMES={int(v['frames'])}\nRES={v['res']}\nNAME={v['name']}\n")
+          # parts re-rendered in a later run: {"part index": run id}
+          ov = {int(k): int(r) for k, r in (v.get("overrides") or {}).items()}
+          with open("part_runs.txt", "w") as f:
+              for i in range(int(v["parts"])):
+                  f.write(f"{i} {ov.get(i, int(v['run']))}\n")
           PY
       - name: Tools
         timeout-minutes: 16
@@ -53,8 +58,9 @@ jobs:
           mkdir -p parts
           for i in $(seq 0 $(( PARTS - 1 ))); do
             P=$(printf "%02d" "$i")
-            python3 tools/drive_sync.py get "run${SRC_RUN}-part$P.mp4" --path "$PARTS_DIR" --to parts/
-            echo "file '$PWD/parts/run${SRC_RUN}-part$P.mp4'" >> list.txt
+            RUN=$(awk -v i="$i" '$1 == i {print $2}' part_runs.txt)
+            python3 tools/drive_sync.py get "run${RUN}-part$P.mp4" --path "$PARTS_DIR" --to parts/
+            echo "file '$PWD/parts/run${RUN}-part$P.mp4'" >> list.txt
           done
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy joined.mp4
           # every frame on an exact 1/60 s step, so no join can leave a gap or a held frame

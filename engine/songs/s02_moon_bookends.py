@@ -52,7 +52,10 @@ CAMERA = Rig([dolly((0.0, 6.0, 10.0), (0.0, 6.2, 8.0), 0.0, TOTAL, look=((0.0, 6
                     fov=44.0, roll=(0.0, 0.0), aperture=0.0, blend=0.0, ease="smooth")], blend=1.0, handheld=0.0)
 BK = Bookends(CAMERA, title="The Rose", subtitle="The Words of Mother’s Love That Bring Peace")
 BK.title_card(t_in=0.8, t_read=3.2, t_leave=7.90, t_gone=10.7, beats=BEATS[BEATS < 10.0])
-BK.corner(windows=[(14.4, 26.5), (40.7, 52.0), (110.1, 123.2), (131.0, 141.9)])
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.join(_HERE, "..", "styles", "s02_moon"))
+from plan_s02m import CORNER  # noqa: E402  (one list for the windows, shared with the film's overlay)
+BK.corner(windows=CORNER)
 BK.ending(t_world=203.50, t_burst=208.54, t_logo=(208.54, 210.56), t_card=(210.56, 211.9), card="night",
           height=0.62)
 
