@@ -22,19 +22,7 @@ Start from the song: read its sung words (the Music sync job's word timing in Dr
 ## 2. What every song shares (the "same event" feeling)
 
 1. **The nine colours.** The expression colours from `engine/p3d/words.py` are the concert's light. Every song uses them as its accents, exactly.
-2. **The arch of nine lights** carries across the concert, one or two new lights each song (from the song catalog):
-   | Song | Lights already lit at start | Lights for the first time | Lights lit at end |
-   | --- | --- | --- | --- |
-   | 1 | none | Compliment, Encouragement | 2 |
-   | 2 | Encouragement, Compliment | (Encouragement shines again) | 2 |
-   | 3 | 2 | Apology | 3 |
-   | 4 | 3 | Inclusiveness | 4 |
-   | 5 | 4 | Consideration, Respect | 6 |
-   | 6 | 6 | Concession | 7 |
-   | 7 | 7 | Greeting | 8 |
-   | 8 | 8 | Gratitude | all 9 |
-   | 9 | all 9 | (Encouragement shines again) | all 9 |
-   Show the arch quietly somewhere in each film (a constellation, a row of lights, flowers, windows: in your song's own language), and make the new light's arrival a real moment. The expression words in their exact wording and colour appear when the song sings that meaning, readable for at least 2.5 s.
+2. **The expression words.** Choose the Words of Mother's Love your song's own words call for. They appear in their exact wording and colour when the song sings that meaning, readable for at least 2.5 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
