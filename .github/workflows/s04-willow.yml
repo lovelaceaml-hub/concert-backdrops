@@ -189,6 +189,11 @@ jobs:
             -af "apad" -t "$total" -c:a aac -b:a 320k -ar 48000 -movflags +faststart "film/$NAME.mp4"
           python3 tools/style_tests/s04_full_check.py "film/$NAME.mp4" s04.mp3 list.txt --frames "$FRAMES" --fps "$FPS" --res "$RES" --out film/check.json
           python3 -c "import sys; sys.path.insert(0, 'tools/style_tests'); import s04_willow_cues as c; c.write('film')"
+          # a light viewing copy (1080p, H.264 CRF 24, AAC) for quick watching; private Drive only, never an
+          # artifact (the repository is public and the film carries the recording)
+          ffmpeg -v error -y -i "film/$NAME.mp4" -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart "film/$NAME - viewing copy.mp4"
+          ls -la film
           (cd film && sha256sum *.mp4 | tee SHA256SUMS.txt)
       - name: Save the film to Drive
         env:
