@@ -1,8 +1,7 @@
 """Song 02, The Rose: concept stills for the fresh concert-bible design ("The Moon Rose", 2026-12-02).
 
 A new look, drawn from the song alone: a hushed moonlit snowfield seen at the scale of a seed, glittering crystals
-close to the lens, silver pines and the moon with its halo far off, the concert's arch of nine lights as a quiet
-constellation (Encouragement and Compliment lit). The signature motion is the golden-angle spiral: drifting
+close to the lens, silver pines and the moon with its halo far off. The signature motion is the golden-angle spiral: drifting
 crystals gather round the seed in the spiral every rose is built on, and on the sung word "rose" that spiral opens
 as the petals of a rose of moonlight. At the ending the rose's light rises into the moon, and the moon becomes the
 Earth.
@@ -80,16 +79,6 @@ void main(){
     vec2 moon = vec2(0.46, 0.27);
     float moonR = 0.075;
     vec3 c = sky(p * 0.9, moon);
-    // the arch of nine lights: a quiet constellation over the sky (Encouragement and Compliment lit)
-    for (int i = 0; i < 9; i++) {
-        float fi = float(i);
-        float a = radians(158.0 - fi * 17.0);
-        vec2 q = vec2(-0.02, -0.02) + vec2(cos(a) * 0.62, sin(a) * 0.40);
-        float lit = (i == 6) ? (0.75 + 0.9 * uEnc) : ((i == 8) ? 0.7 : 0.10);
-        vec3 col = (i == 8) ? vec3(0.55, 0.62, 0.92) : uCol[i];
-        float d = length(p * 0.9 - q);
-        c += col * lit * (exp(-d / 0.005) * 1.8 + exp(-d / 0.03) * 0.45);
-    }
     // the moon (it becomes the Earth at the ending)
     float dm = length(p * 0.9 - moon);
     if (dm < moonR * 1.02) {
@@ -131,6 +120,14 @@ void main(){
         c += vec3(0.95, 0.97, 1.0) * glint * (0.4 + 0.6 * sin(uT * 3.0 + hh.y * 50.0) * 0.5 + 0.5) * 0.9;
         // the moonpath on the snow
         c += vec3(0.5, 0.56, 0.72) * 0.25 * exp(-abs(p.x - moon.x / 0.9 * 0.8) * 6.0) * (1.0 - depth);
+    }
+    // Encouragement: the moon's beam turns violet and runs down to the seed
+    if (uEnc > 0.0) {
+        vec2 a0 = moon / 0.9, b0 = vec2(-0.20, -0.30);
+        vec2 ab = b0 - a0;
+        float h = clamp(dot(p - a0, ab) / dot(ab, ab), 0.0, 1.0);
+        float d = length(p - a0 - ab * h);
+        c += vec3(0.62, 0.42, 0.96) * uEnc * 0.18 * exp(-d * 40.0) * (0.6 + 0.4 * h);
     }
     // the seed beneath the snow: a warm-violet heart of light, beating
     vec2 seed = vec2(-0.20, -0.30);
