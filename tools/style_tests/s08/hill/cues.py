@@ -21,13 +21,13 @@ def tc(x):
 def main(out):
     os.makedirs(out, exist_ok=True)
     T, P = Hm.T, Hm.BKP
-    story = [("Title card", P["title"][0]), ("One warm home at sunset", T["favor"]),
-             ("Encouragement: the first kind words leave the home", T["entry"]),
-             ("Words pass from window to window; blossoms open", T["wind"]),
-             ("Compliment: praise along the street", Hm.CMP[0]), ("Two paths of light", T["bride"]),
-             ("The paths meet", T["meet"]), ("Gratitude: thanks rise from every window", Hm.GRA[0]),
-             ("The warm answer", T["answer"]), ("Evening: the valley begins to light", T["soul"]),
-             ("Village after village lights", T["home"]), ("The curve of the world", T["yarns"]),
+    story = [("Title card", P["title"][0]), ("The summit at sunset", T["favor"]),
+             ("Encouragement: the light begins to fall", T["entry"]),
+             ("Buds open along the branches", T["wind"]),
+             ("Compliment: the crown bursts into blossom", Hm.CMP[0]), ("A brighter fall of light", T["bride"]),
+             ("The crown answers with petals", T["meet"]), ("Gratitude: thanks rise from the blossoms", Hm.GRA[0]),
+             ("The warm answer", T["answer"]), ("Evening: the tree glows", T["soul"]),
+             ("Full bloom under the stars", T["home"]), ("Petals stream over the valley", T["yarns"]),
              ("Climax: the Earth forms", T["climax"]), ("Emblem", P["ending"]["logo"][0]),
              ("End card settled", P["ending"]["card"][1]), ("Music ends, calm hold", Hm.MUSIC),
              ("End of hold", Hm.TOTAL)]

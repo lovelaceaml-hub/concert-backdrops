@@ -6,7 +6,7 @@
   "bpm": 166.7,
   "key": "not measured"
  },
- "idea": "Real 3D (Blender): at sunset one home glows with a mother's love and carnations; ribbons of light carry kind words, in many languages, from window to window, until the street, the valley and the whole world are lit; the three expressions stand as glowing 3D words in the evening air.",
+ "idea": "Real 3D (Blender): a mountain top at sunset. Light pours down from the sky like a slow golden waterfall onto one great blossom tree, which flowers branch by branch into the glowing evening; the three expressions stand as glowing 3D words in the air beside it.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "Instrumental opening before the first line.",
    "music": "Soft orchestral introduction; the first beats arrive about 0:04.",
-   "picture": "Shared title card over a quiet hillside village at sunset; one home's window glows warm with carnations on its sill; the other homes are dark.",
+   "picture": "Shared title card dissolves into a quiet mountain top at sunset; one bare blossom tree on the summit, far ridges below in haze.",
    "expression": "",
-   "camera": "Slow drift toward the first warm window."
+   "camera": "Slow drift up the slope toward the tree."
   },
   {
    "id": "line1-2",
@@ -28,9 +28,9 @@
    "level": 2,
    "summary": "Favor comes down from Heaven like gold; blessings overflow.",
    "music": "Full orchestra enters on the first big entry at 0:16 and stays loud.",
-   "picture": "On the loud entry the first kind words leave the warm home in speech bubbles ('Cheer up!', '¡Ánimo!') and light the neighbours' windows.",
+   "picture": "On the loud entry at 0:16 the golden light begins to fall from the sky onto the tree; the first branches bud.",
    "expression": "Encouragement",
-   "camera": "Pans gently from the first home along the street."
+   "camera": "Gentle push toward the tree as the light lands."
   },
   {
    "id": "line3-4",
@@ -40,9 +40,9 @@
    "level": 2,
    "summary": "A soft wind carries a sweet fragrance; Mother's love spreads over the world.",
    "music": "Strong, flowing; eases at about 0:35.",
-   "picture": "Words pass from window to window in many languages; blossoms open beside each home they reach; petals drift.",
+   "picture": "A soft wind; the light keeps falling in drops; buds open along the lower branches; the first petals drift down the slope.",
    "expression": "",
-   "camera": "Follows each bubble along its arc."
+   "camera": "Slow orbit around the tree."
   },
   {
    "id": "line5-8",
@@ -52,9 +52,9 @@
    "level": 1,
    "summary": "Praise for a brother with a generous heart and a sister full of love.",
    "music": "Quieter verse, building to a peak near 1:17.",
-   "picture": "More windows light; at 1:10 praise passes back and forth along the street and the last homes light.",
+   "picture": "More branches flower with each phrase; at 1:10 the upper crown bursts into blossom in a wave.",
    "expression": "Compliment",
-   "camera": "Gentle push while the words hold; the village moves behind them."
+   "camera": "Push while the words hold; the tree turns slowly behind them."
   },
   {
    "id": "line9",
@@ -64,9 +64,9 @@
    "level": 3,
    "summary": "The bridegroom and the bride meet.",
    "music": "Big loud entry at 1:27.",
-   "picture": "Two paths of light run from both ends of the street and meet in the middle on the 1:27 entry; a ring of light spreads.",
+   "picture": "On the loud entry at 1:27 a second, brighter fall of light pours down and the whole crown answers with a burst of petals.",
    "expression": "",
-   "camera": "Lateral move that brings the two paths together."
+   "camera": "Lateral move across the summit."
   },
   {
    "id": "line10",
@@ -76,9 +76,9 @@
    "level": 2,
    "summary": "Praise and thanks to God the Father and Mother.",
    "music": "Strong; a peak at 1:51.",
-   "picture": "Thanks rise from every window in many languages ('Gracias', 'Merci', 'ありがとう', 'Thank you'); a warm wave of gold answers at 1:51.",
+   "picture": "Thanks rise as small lights from the blossoms into the sky; at 1:51 a warm wave of gold answers back down.",
    "expression": "Gratitude",
-   "camera": "Slow rise above the street."
+   "camera": "Slow rise beside the tree."
   },
   {
    "id": "line11",
@@ -88,9 +88,9 @@
    "level": 1,
    "summary": "A pure soul returns to Mother's arms.",
    "music": "Quiet start, then a loud entry at 2:01 and a peak at 2:12.",
-   "picture": "Evening: the camera rises; across the valley the villages begin to light, one after another, tiny greetings hopping between them.",
+   "picture": "Evening: the sky turns to rose and deep blue; the tree glows from within; petals float out over the valley.",
    "expression": "",
-   "camera": "Crane up from the street to the valley."
+   "camera": "Crane up and back from the summit."
   },
   {
    "id": "line12-15",
@@ -100,9 +100,9 @@
    "level": 2,
    "summary": "The lamp and its oil, fine linen, good deeds becoming glory, the holy place being made.",
    "music": "Long build to the loudest part of the song.",
-   "picture": "Village after village lights in a wave across the valley; stars come out; the curve of the world appears above the hills.",
+   "picture": "Long build: the light falls stronger with the music, the tree is in full bloom, stars come out, petals stream across the valley.",
    "expression": "",
-   "camera": "Keeps rising slowly; the whole valley and the world's curve come into view."
+   "camera": "Keeps rising slowly; the whole summit and the evening sky in view."
   },
   {
    "id": "ending",
@@ -112,7 +112,7 @@
    "level": 3,
    "summary": "The glory of Zion; the song closes.",
    "music": "Loudest moment at 3:15, final chord about 3:23, then silence for the calm hold.",
-   "picture": "The lights of all the homes gather into the Earth; the nine colours circle it; it becomes the emblem; the night end card; 15 s calm hold.",
+   "picture": "The falling light and the blossoms gather into the Earth; it becomes the emblem; night end card; 15 s calm hold.",
    "expression": "",
    "camera": "Rises into the sky toward the Earth, then holds almost still."
   }
@@ -1948,31 +1948,31 @@
  "big_moments": [
   {
    "t": 16.34,
-   "what": "first loud entry: Encouragement, the first kind words leave the warm home"
+   "what": "first loud entry: Encouragement, the golden light begins to fall on the tree"
   },
   {
    "t": 69.86,
-   "what": "Compliment: praise passes along the street"
+   "what": "Compliment: the upper crown bursts into blossom"
   },
   {
    "t": 86.87,
-   "what": "loud entry: two paths of light meet in the middle of the street"
+   "what": "loud entry: a brighter fall of light, the whole crown answers with petals"
   },
   {
    "t": 101.04,
-   "what": "thanksgiving line: Gratitude, thanks rise from every window"
+   "what": "thanksgiving line: Gratitude, thanks rise from the blossoms"
   },
   {
    "t": 111.0,
-   "what": "peak: a warm wave of gold answers the thanks"
+   "what": "peak: a warm wave of gold answers"
   },
   {
    "t": 132.43,
-   "what": "peak: the far villages begin to light"
+   "what": "peak: the tree glows from within as evening falls"
   },
   {
    "t": 194.7,
-   "what": "loudest moment: the lights gather into the Earth (shared ending)"
+   "what": "loudest moment: light and blossoms gather into the Earth (shared ending)"
   }
  ],
  "lyric_lines": [
@@ -2042,32 +2042,37 @@
   }
  ],
  "direction": [
-  "Real 3D in Blender (Cycles): modelled homes, carnations, blossom trees, sunset sky, volumetric haze, depth of field; expressions as lit 3D words in the scene.",
-  "Campaign design: love spreads from one warm home to the whole world, with kind words passing in many languages.",
+  "Real 3D in Blender (Cycles): modelled summit terrain, a branching blossom tree, volumetric falling light, petals and stars, depth of field, a moving 3D camera; expressions as lit 3D words in the scene.",
+  "World: a mountain top at sunset; light pours down like a slow golden waterfall onto one great blossom tree that flowers branch by branch. No homes, streets or villages.",
+  "Signature motion: light falling and blossoms bursting, on the music.",
   "Expressions: Encouragement (0:16), Compliment (1:10), Gratitude (1:41), large, exact wording and colour, at least 4 s each.",
-  "Sunset into a glowing evening; warm cream window light, carnations, blossoms and petals.",
-  "No people drawn; no row of lights; the camera always moves.",
+  "No people drawn; the camera always moves.",
   "Shared title card, corner logo, Earth-to-emblem ending and night end card (Song 1's module).",
   "Line times come from aligning the old sung guide to this orchestra recording; confirm by ear."
  ],
  "questions": [
   {
    "id": "q1",
-   "section": "intro",
-   "q": "Korean greetings in the speech bubbles need a Korean font on the render machines (added in the workflow). Keep Korean among the languages?",
+   "section": "line12-15",
+   "q": "In the long build, should the camera stay near the tree or rise high above the summit before the ending?",
    "options": [
-    "Yes, include Korean (Recommended)",
-    "No, other languages only"
+    "Rise slowly above the summit (Recommended)",
+    "Stay close to the tree"
    ]
+  }
+ ],
+ "stills": [
+  {
+   "file": "s08/still-1.jpg",
+   "caption": "Sunset: the light begins to fall, the first branches bud (Encouragement)"
   },
   {
-   "id": "q2",
-   "section": "line12-15",
-   "q": "In the evening, should the camera rise all the way to show the curve of the world before the ending, or stay over the valley?",
-   "options": [
-    "Rise to the curve of the world (Recommended)",
-    "Stay over the valley until the ending"
-   ]
+   "file": "s08/still-2.jpg",
+   "caption": "Dusk: the crown bursts into blossom (Compliment)"
+  },
+  {
+   "file": "s08/still-3.jpg",
+   "caption": "Glowing evening: full bloom under the stars (Gratitude)"
   }
  ]
 }
