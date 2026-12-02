@@ -6,7 +6,7 @@
   "bpm": 79.0,
   "key": "not measured"
  },
- "idea": "The Bridge of Kind Words: before dawn in the rain, an apology crosses a footbridge between two halves of a river town, the answer comes back, the lanterns meet in the middle, and from that bridge peace spreads down the river, bridge after bridge, to the whole world.",
+ "idea": "The Bridge of Kind Words, in real 3D (Blender): before dawn in the rain, a stone river town lies on two banks with an arched stone footbridge between them; the apology lights over the bridge from one bank, the answer comes back from the other, the lanterns meet in the middle and carnations bloom, and from that bridge peace spreads down the river, bridge after bridge, to the whole land at dawn.",
  "sections": [
   {
    "id": "intro",
@@ -16,9 +16,9 @@
    "level": 0,
    "summary": "(instrumental)",
    "music": "Quiet piano and strings, a soft drum fill near the end",
-   "picture": "The shared title card over a river town in the night rain; an old dark footbridge between the two banks; every window cold",
+   "picture": "The shared title card over the 3D stone town in the night rain; the dark arched bridge ahead; every window cold blue; mist on the water",
    "expression": "",
-   "camera": "Slow descent toward the river, drifting up it toward the bridge"
+   "camera": "Low over the water, drifting up the river toward the bridge"
   },
   {
    "id": "verse1a",
@@ -28,9 +28,9 @@
    "level": 1,
    "summary": "She apologizes for not seeing her sister's hidden hurt, takes her hands and humbles herself",
    "music": "Voice enters over piano and strings",
-   "picture": "A golden bubble crosses over the bridge from the near bank; her window warms and the bridge lanterns light from her side to the middle; the rain around turns to warm light",
+   "picture": "APOLOGY in golden 3D lettering over the left half of the bridge; her bank's windows warm and the lanterns light from her side",
    "expression": "Apology",
-   "camera": "Gentle lift as the bubble crosses, then low over the water nearer the bridge"
+   "camera": "Slow push toward the bridge with a gentle sway"
   },
   {
    "id": "verse1b",
@@ -40,9 +40,9 @@
    "level": 1,
    "summary": "The other answers: you came to me first and comforted me; in your humility I found Mother's love",
    "music": "Bass and light drums join, building",
-   "picture": "A green bubble answers from the far bank; the lanterns light from that end and meet in the middle; carnations bloom along the railing; windows on both banks warm; small kind words in other languages cross the river",
+   "picture": "INCLUSIVENESS in green 3D lettering over the right half; lanterns light from both ends and meet; carnations bloom on the parapet; petals drift",
    "expression": "Inclusiveness",
-   "camera": "Back a little to see both banks, then rising"
+   "camera": "Settles low near the bridge, then lifts"
   },
   {
    "id": "chorus1",
@@ -52,9 +52,9 @@
    "level": 3,
    "summary": "Thanks for a warm heart that can love a sister, and a prayer that this love never changes",
    "music": "Full chorus, loudest at 84.6",
-   "picture": "The rain stops; cream light fills the town; petals on the river; every lantern flares on the loudest moment",
+   "picture": "Windows warm on both banks; the rain stops before the loudest moment; cream light fills the town",
    "expression": "",
-   "camera": "Push in over the water to the climax, then up and over the bridge"
+   "camera": "Rises over the bridge toward the town"
   },
   {
    "id": "interlude",
@@ -64,9 +64,9 @@
    "level": 1,
    "summary": "(instrumental)",
    "music": "Strings and piano",
-   "picture": "Gliding down the river; the next bridge downstream begins to light",
+   "picture": "The next bridge downstream begins to light",
    "expression": "",
-   "camera": "Glide down the river"
+   "camera": "Long climb along the river"
   },
   {
    "id": "verse2",
@@ -76,9 +76,9 @@
    "level": 2,
    "summary": "Living God's teaching: understanding one another with compassion makes love complete",
    "music": "Voice returns, building",
-   "picture": "A large blue bubble over the river; the banks answer each other in many languages; more bridges light",
+   "picture": "RESPECT in blue 3D lettering over the river ahead; the next bridges light",
    "expression": "Respect",
-   "camera": "Higher, the bridges ahead"
+   "camera": "High glide down the river"
   },
   {
    "id": "chorus2",
@@ -88,9 +88,9 @@
    "level": 3,
    "summary": "The thanks and the prayer again, wanting to tell everyone of God's love",
    "music": "Full chorus, second climax at 163.0",
-   "picture": "Cream and rose dawn; bridge after bridge lights down the river to other towns",
+   "picture": "Cream and rose dawn; bridge after bridge lights down the river",
    "expression": "",
-   "camera": "Rising as the bridges light"
+   "camera": "Higher glide toward the dawn"
   },
   {
    "id": "final",
@@ -100,9 +100,9 @@
    "level": 3,
    "summary": "A prayer that everyone may love beautifully and become one in God's love",
    "music": "Final chorus, peaks on the two sung 'one' (202.1 and 206.8)",
-   "picture": "A light-blue bubble high over the river; every bridge to the horizon lit; then the town's light gathers into the Earth and the expression lights circle it",
+   "picture": "CONCESSION in blue 3D lettering high over the river; every bridge to the horizon lit",
    "expression": "Concession",
-   "camera": "High over the river toward the dawn, slow and nearly level for the ending"
+   "camera": "Highest slow glide toward the dawn glow"
   },
   {
    "id": "outro",
@@ -112,9 +112,9 @@
    "level": 0,
    "summary": "(last chord, then silence)",
    "music": "Last chord fades at 219.4; then a 15 s calm hold",
-   "picture": "The Earth becomes the globe in the emblem's heart; the pastel dawn end card settles and stays",
+   "picture": "The 3D dawn dissolves into the shared ending: the Earth, the emblem's heart, the pastel end card, 15 s hold",
    "expression": "",
-   "camera": "Very slow drift"
+   "camera": "Ending camera of the shared bookends"
   }
  ],
  "loudness": [
@@ -2061,10 +2061,10 @@
  ],
  "direction": [
   "Reflect the Mother's Love and Peace campaign: where a mother's love reaches, peace settles",
-  "Four kind words, each a large speech bubble on the line that means it: Apology, Inclusiveness, Respect, Concession",
-  "Rain and cold blue before the words; warm cream light, carnations and petals after",
-  "Kind words also in other languages (Korean, Japanese, Spanish, French, German)",
-  "No people; the camera always moves; effects follow the music as a whole",
+  "Real 3D in Blender (Cycles): modelled stone houses and bridge, materials, real lights, volumetric mist, rain and petals, depth of field, bloom",
+  "Four kind words as lit 3D lettering in the scene, on the line that means it: Apology, Inclusiveness, Respect, Concession",
+  "Rain and cold blue before the words; warm cream light, carnations and petals after; dawn at the end",
+  "No people; no arch or row of nine lights; the camera always moves; effects follow the music as a whole",
   "Shared title card, corner logo, Earth-to-emblem ending, pastel dawn end card",
   "1080p60 preview first; 4K only after approval"
  ],
@@ -2076,16 +2076,6 @@
    "options": [
     "Pastel dawn card (Recommended, matches the sunrise Song 5 begins with)",
     "Night card"
-   ]
-  },
-  {
-   "id": "q2",
-   "section": "verse1b",
-   "q": "The small kind words in other languages crossing the river: keep them?",
-   "options": [
-    "Keep them (Recommended)",
-    "Fewer, only in the choruses",
-    "Leave them out"
    ]
   }
  ]

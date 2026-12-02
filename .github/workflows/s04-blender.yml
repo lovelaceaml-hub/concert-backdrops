@@ -4,6 +4,8 @@ name: Song 4 Blender 3D
 # Anthony (2026-12-02): real 3D in Blender; 3 stills first at 1920x1080 in the cloud, then the 1080p60 film.
 # Started by a push to a working branch that changes tools/style_tests/s04_blender.json:
 #   {"mode": "stills", "times": [31, 63.5, 186.5], "samples": 128, "rev": 1}
+#   {"mode": "video", "samples": 8, "parts": 126, "rev": 1}   (1080p60; parts and film saved to the private Drive
+#   folder; the finished film also as the artifact "s04-preview", as Anthony asked on 2026-12-02)
 on:
   push:
     branches-ignore: [main]
@@ -13,6 +15,14 @@ on:
 permissions:
   contents: read
 
+env:
+  AUDIO_ID: 1zdEjaTvRAA-Xvx5TxAKZRd-cxgCId-Fr
+  AUDIO_SHA: a1fa529d6f6dd5f477a429f7c8587c017ed94efebabe669fa8e05e1dd32e7220
+  FOLDER: "Videos/04 I'm Sorry, Please Forgive Me/Full song/Preview - The Bridge of Kind Words 3D"
+  FRAMES: 14070
+  FPS: 60
+  LIBGL_ALWAYS_SOFTWARE: "1"
+
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -20,6 +30,9 @@ jobs:
       mode: ${{ steps.p.outputs.mode }}
       times: ${{ steps.p.outputs.times }}
       samples: ${{ steps.p.outputs.samples }}
+      parts: ${{ steps.p.outputs.parts }}
+      list: ${{ steps.p.outputs.list }}
+      path: ${{ steps.p.outputs.path }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -31,7 +44,21 @@ jobs:
           print("mode=" + c.get("mode", "stills"))
           print("times=" + json.dumps([str(t) for t in c.get("times", [31, 63.5, 186.5])]))
           print("samples=" + str(int(c.get("samples", 128))))
+          n = int(c.get("parts", 126))
+          assert 1 <= n <= 250
+          print("parts=%d" % n)
+          print("list=" + json.dumps(list(range(n))))
+          import os
+          print("path=%s/parts/run-%s" % (os.environ["FOLDER"], os.environ["GITHUB_RUN_ID"]))
           EOF
+      - name: This run's private Drive folder (once, before the parallel machines)
+        if: steps.p.outputs.mode == 'video'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          cp tools/style_tests/s04_blender.json run.json
+          python3 tools/drive_sync.py put run.json --path "${{ steps.p.outputs.path }}"
 
   stills:
     needs: plan
@@ -75,4 +102,144 @@ jobs:
         with:
           name: s04-still-${{ matrix.t }}
           path: out/*.png
+          retention-days: 14
+
+  render:
+    needs: plan
+    if: needs.plan.outputs.mode == 'video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      OUT_FPS: 60
+      OUT_RES: 1080p
+      FEATURES: ${{ github.workspace }}/work/s04_bridge/features.npz
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender, packages and fonts
+        run: |
+          (for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1) &
+          B=$!
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-wqy-zenhei >/dev/null) &
+          (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile google-api-python-client==2.187.0 google-auth==2.43.0) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait $B
+          wait
+          cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+          echo "BLENDER_BIN=$(ls -d $GITHUB_WORKSPACE/.tools/blender-*-linux-x64)/blender" >> "$GITHUB_ENV"
+      - name: The recording (from Drive, checked) and its measurements (for the bookends)
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p work/s04_bridge
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as work/s04_bridge/s04.mp3
+          echo "$AUDIO_SHA  work/s04_bridge/s04.mp3" | sha256sum -c -
+          ffmpeg -v error -y -i work/s04_bridge/s04.mp3 -ac 1 -ar 22050 work/s04_bridge/audio.wav
+          python engine/analyze.py work/s04_bridge/audio.wav "$FEATURES" | tail -2
+      - name: Part ${{ matrix.part }} (3D picture, bookends, encode)
+        run: |
+          set -o pipefail
+          mkdir -p out
+          f="out/part$(printf %03d ${{ matrix.part }}).mp4"
+          python tools/style_tests/s04_blender_part.py --part ${{ matrix.part }} --parts ${{ needs.plan.outputs.parts }} \
+            --frames "$FRAMES" --fps "$FPS" --samples ${{ needs.plan.outputs.samples }} --out "$f" 2>&1 \
+            | grep -vE "^Fra:|EGL Error|Deprecation|use_nodes|Saved:" | tail -60
+          A=$(( FRAMES * ${{ matrix.part }} / ${{ needs.plan.outputs.parts }} )); B=$(( FRAMES * (${{ matrix.part }} + 1) / ${{ needs.plan.outputs.parts }} ))
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$f")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part has $n frames, expected $(( B - A ))"; exit 1; }
+      - name: Save to this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in out/*.mp4; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "${{ needs.plan.outputs.path }}" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+            done
+          done
+
+  film:
+    if: needs.plan.outputs.mode == 'video'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      PARTS_PATH: ${{ needs.plan.outputs.path }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Parts and recording from Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("parts")))
+          print(len(names), "parts")
+          PY
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as s04.mp3
+          echo "$AUDIO_SHA  s04.mp3" | sha256sum -c -
+      - name: Join, add the music, check (fails before saving if any check fails)
+        run: |
+          mkdir -p film
+          ls parts/part*.mp4 | sort | sed "s|^|file '$PWD/|; s|$|'|" > list.txt
+          [[ "$(wc -l < list.txt)" == "${{ needs.plan.outputs.parts }}" ]] || { echo "parts missing"; exit 1; }
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          total=$(python3 -c "print($FRAMES/$FPS)")
+          NAME="04 I'm Sorry, Please Forgive Me - Preview - The Bridge of Kind Words 3D - 1080p 60fps"
+          ffmpeg -v error -y -i silent.mp4 -i s04.mp3 -map 0:v -map 1:a -c:v copy \
+            -af "apad" -t "$total" -c:a aac -b:a 320k -ar 48000 -movflags +faststart "film/$NAME.mp4"
+          python3 tools/style_tests/s04_full_check.py "film/$NAME.mp4" s04.mp3 list.txt --frames "$FRAMES" --fps "$FPS" --res 1080p --out film/check.json
+          SONG=s04_bridge python3 tools/style_tests/s04_willow_cues.py film >/dev/null 2>&1 || cp tools/style_tests/s04_cues/cues.py tools/style_tests/s04_cues/cues.csv film/
+          ls film; (cd film && sha256sum *.mp4 | tee SHA256SUMS.txt)
+      - name: Save the film to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for f in film/*.mp4 film/check.json film/SHA256SUMS.txt film/cues.py film/cues.csv; do
+            [ -e "$f" ] || continue
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "$FOLDER" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 20))
+            done
+          done
+      # Anthony (2026-12-02): "upload it to github. i want the artifact ... Im fully aware its public."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-preview
+          path: film/*.mp4
+          retention-days: 30
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-blender-check
+          path: |
+            film/check.json
+            film/SHA256SUMS.txt
+            film/cues.py
+            film/cues.csv
           retention-days: 14

@@ -672,8 +672,16 @@ def _gate_bookend_masks():
 _gate_bookend_masks()
 
 
+# S04_LAYER (for the Blender 3D film, scenes/blender/s04_bridge3d.py): "overlay" renders only the shared title
+# card and corner logos on black (added over the 3D picture); "ending" renders the shared ending without the
+# line-drawn town (the 3D picture dissolves into it on the last "one in your love").
+LAYER = os.environ.get("S04_LAYER", "")
+
+
 def _setup(scene):
     BK.add_to(scene)
+    if LAYER:
+        return
     scene.add("town", TOWN)
     scene.add("bubbles", BubbleLines(), reflect=False)
     for label, word, *_ in SPEECH:
@@ -700,8 +708,12 @@ P3D = dict(
             dawn=dict(_LOOK, sky_top="#6f6aaa", sky_mid="#d8b4bc", sky_hor="#ffe4cc", clouds=0.25, sun_int=0.35,
                       sun_color="#fff1dc", sun_el=-1.5, sun_az=180.0, haze=0.25, haze_color="#e0b8b8",
                       hill_color="#4a3f62", mirror=0.18, mirror_min=0.1),
+            black=dict(_LOOK, sky_top="#000000", sky_mid="#000000", sky_hor="#000000", clouds=0.0, sun_int=0.0,
+                       haze=0.0, haze_color="#000000", hills=0.0, hill_color="#000000", mist=0.0, mirror=0.0,
+                       mirror_min=0.0, water="#000000"),
         ),
-        look=[(0.0, "rain"), (T["loud1"] - 8.0, "cream", 10.0), (T["chorus2"], "dawn", 12.0)],
+        look=([(0.0, "black")] if LAYER == "overlay" else
+              [(0.0, "rain"), (T["loud1"] - 8.0, "cream", 10.0), (T["chorus2"], "dawn", 12.0)]),
         arch=None,
         react=dict(beat=0.03, level=0.10),
     )),
