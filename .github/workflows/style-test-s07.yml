@@ -1,0 +1,156 @@
+name: Song 7 style test (cloud CPU)
+
+# The 15 second style test of Song 7, May No One Ever Feel Lonely ("Windows of welcome", ink wash and lantern
+# light; tools/style_tests/s07_inkwash.py), December 2026 style round.
+# Starts when tools/style_tests/s07.json changes on a working branch (never on main) or by hand.
+# The repository is public: no recording, picture or film is uploaded as an artifact. The recording is read
+# from the private Drive folder; stills and the finished clip are saved to
+# "Videos/07 May No One Ever Feel Lonely/Style tests" in that folder. Only logs stay on GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/style_tests/s07.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: style-test-s07-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RECORDING_ID: 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA
+  DRIVE_DIR: Videos/07 May No One Ever Feel Lonely/Style tests
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      mode: ${{ steps.r.outputs.mode }}
+      start: ${{ steps.r.outputs.start }}
+      list: ${{ steps.r.outputs.list }}
+      parts: ${{ steps.r.outputs.parts }}
+      stills: ${{ steps.r.outputs.stills }}
+      name: ${{ steps.r.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        name: Read the request
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/style_tests/s07.json"))
+          mode = v.get("mode", "stills"); parts = int(v.get("parts", 6)); stills = str(v.get("stills", "2,8,13"))
+          name = str(v.get("name", "07 May No One Ever Feel Lonely - style test")); start = float(v.get("start", 52.0))
+          assert mode in ("stills", "video") and 1 <= parts <= 20 and re.fullmatch(r"[0-9.,]+", stills)
+          assert re.fullmatch(r"[A-Za-z0-9 _.,-]+", name) and 0 <= start < 230
+          n = parts if mode == "video" else 1
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\nparts={n}\nlist={json.dumps(list(range(n)))}\nstills={stills}\nname={name}\nstart={start:.3f}\n")
+          PY
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 numpy
+      - name: Check the window (the first big lift should land about 1.3 s in)
+        env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", START: "${{ steps.r.outputs.start }}" }
+        run: |
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          ffmpeg -v error -y -ss "$START" -i work/src/s07.mp3 -t 15 -ac 1 -ar 8000 -f f32le work/src/w.raw
+          python3 - <<'PY'
+          import numpy as np
+          x = np.fromfile("work/src/w.raw", dtype="f4"); w = 2000
+          r = [20 * np.log10(np.sqrt(np.mean(x[i:i + w] ** 2)) + 1e-9) for i in range(0, len(x) - w, w)]
+          print("loudness every 0.25 s:", " ".join(f"{v:.0f}" for v in r))
+          d = np.diff(r); k = int(np.argmax(d[:12])); print(f"largest rise in the first 3 s: at {0.25 * (k + 1):.2f} s (+{d[k]:.1f} dB)")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.list) }}
+    env:
+      PARTS: ${{ needs.plan.outputs.parts }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q numpy scipy pillow fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fonts
+        run: |
+          mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE" && python tools/setup_fonts.py /tmp/fs fonts
+      - name: Stills
+        if: needs.plan.outputs.mode == 'stills'
+        env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", STILLS: "${{ needs.plan.outputs.stills }}" }
+        run: |
+          python tools/style_tests/s07_inkwash.py --stills "$STILLS" --outdir out/stills
+          for f in out/stills/*.png; do
+            b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 3 "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg"
+            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_NUMBER}-$b.jpg" --path "$DRIVE_DIR/stills"
+          done
+      - name: Video part
+        if: needs.plan.outputs.mode == 'video'
+        env: { GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}" }
+        run: |
+          FRAMES=900
+          A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
+          mkdir -p out
+          python tools/style_tests/s07_inkwash.py --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$PART.mp4" --fps 60 --crf 16
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$PART.mp4")
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for k in 1 2 3; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$PART.mp4" --path "$DRIVE_DIR/parts" && break; sleep 10; done
+
+  finish:
+    if: needs.plan.outputs.mode == 'video'
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      START: ${{ needs.plan.outputs.start }}
+      PARTS: ${{ needs.plan.outputs.parts }}
+      NAME: ${{ needs.plan.outputs.name }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Join the parts, add the music, check, save to Drive
+        run: |
+          set -e
+          mkdir -p parts
+          for i in $(seq 0 $(( PARTS - 1 ))); do
+            python3 tools/drive_sync.py get "run${GITHUB_RUN_ID}-part$i.mp4" --path "$DRIVE_DIR/parts" --to parts/
+            echo "file '$PWD/parts/run${GITHUB_RUN_ID}-part$i.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          python3 tools/drive_sync.py get-id "$RECORDING_ID" --as work/src/s07.mp3
+          ffmpeg -v error -y -ss "$START" -i work/src/s07.mp3 -t 15 -af "afade=t=in:d=0.3,afade=t=out:st=14.2:d=0.8" -c:a aac -b:a 256k music.m4a
+          ffmpeg -v error -y -i silent.mp4 -i music.m4a -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest -movflags +faststart "$NAME.mp4"
+          python3 - <<'PY'
+          import json, os, subprocess
+          name = os.environ["NAME"] + ".mp4"
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+              "stream=codec_type,width,height,avg_frame_rate,nb_read_frames:format=duration", "-of", "json", name]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          d = float(j["format"]["duration"])
+          ok = v["width"] == 1920 and v["height"] == 1080 and v["avg_frame_rate"] == "60/1" and int(v["nb_read_frames"]) == 900 \
+              and len(a) == 1 and abs(d - 15.0) < 0.1
+          print("check:", dict(width=v["width"], height=v["height"], fps=v["avg_frame_rate"], frames=v["nb_read_frames"],
+                               audio_streams=len(a), duration=d), "OK" if ok else "FAILED")
+          raise SystemExit(0 if ok else 1)
+          PY
+          ffmpeg -v error -i "$NAME.mp4" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          sha256sum "$NAME.mp4"
+          python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
