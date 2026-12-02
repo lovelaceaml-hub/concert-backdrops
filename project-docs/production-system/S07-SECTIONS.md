@@ -28,7 +28,7 @@ choices were empty, so the calls below are Claude's and can all be changed from 
 | 7 | The kingdom appears | 2:27.18 to 2:53 | Changed: "the eternal kingdom" now appears as it is sung (2:45.7, was 2:28.6), over the heavenly dawn as heads turn upward. |
 | 8 | The long lift | 2:53 to 3:29.23 | Kept: the current through joined hands (2:54.7), far villages answer, the bridge of light (3:07), the procession into the sky (3:21). |
 | 9 | Climax | 3:29.23 to 3:43.5 | Kept: "my heavenly home" on the peak, the gate opens, gold pours over the mountains and lake. |
-| 10 | Ending and hold | 3:43.5 to 4:19 | Changed (the Planner's version 2 idea, "Bring back the footprints"): as the first wish returns at 3:44 the film comes home to the lake behind the bench; the opening's footprints glow once more, one by one down the path toward the bridge and the gate, and rest softly into the hold. Replaces "the last two look back from the gate". End card on the last chord over the navy lake; 15 s hold, never black. |
+| 10 | Ending and hold | 3:43.5 to 4:19 | Changed (the Planner's version 2 idea, "Bring back the footprints"): as the first wish returns at 3:44 the film comes home to the lake behind the bench; the opening's footprints glow once more, one by one down the path toward the bridge and the gate, and rest softly into the hold. Replaces "the last two look back from the gate". The end card arrives at about 3:47 over the lake (finding f05 suggests 3:56); 15 s hold, never black. |
 
 ## Render record (2026-12-01)
 
