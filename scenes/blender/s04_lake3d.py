@@ -210,6 +210,7 @@ class Ripples:
                 r_front = 0.15 + 0.85 * age
                 w = 0.35 + 0.05 * age
                 fade = s * math.exp(-age / 14.0) * min(1.0, age / 0.3)
+            fade *= 1.0 - ss(45.0, 60.0, age)                # taper to nothing before the ring is dropped
             d = np.sqrt((self.bx - x) ** 2 + (self.by - y) ** 2) - r_front
             band = np.exp(-(d / w) ** 2)
             # the ring is a short train of waves behind its front
