@@ -217,8 +217,8 @@ jobs:
           PY
           python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER"
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
-          if [[ "$SONG" == "s06_rich_seeds" ]]; then
-            (cd engine && python ../tools/s06_rich/export_cues.py ../cues >/dev/null)
+          if [[ "$SONG" == s06_* ]]; then
+            (cd engine && SONG="$SONG" python ../tools/s06_rich/export_cues.py ../cues >/dev/null)
             cp cues/cues.csv "final/$NAME cues.csv" && cp cues/cues.py "final/$NAME cues.py"
             python tools/drive_sync.py put "final/$NAME cues.csv" --path "$FOLDER"
             python tools/drive_sync.py put "final/$NAME cues.py" --path "$FOLDER"

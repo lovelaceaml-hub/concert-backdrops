@@ -2,7 +2,7 @@
 
 Same formats as tools/music_sync cues, but the sections are the film's own story sections (song file SECTIONS,
 times in seconds of the recording; the hold is the last cue). Run from engine/:
-    SONG=s06_rich_seeds python ../tools/s06_rich/export_cues.py <out folder>
+    SONG=s06_bloom python ../tools/s06_rich/export_cues.py <out folder>   (SONG: the Song 6 film file)
 """
 import csv
 import os
@@ -13,7 +13,9 @@ sys.path.insert(0, os.getcwd())
 sys.path.insert(0, os.path.dirname(os.getcwd()))
 from tools.music_sync.cues import format_cues_python, seconds_to_timecode  # noqa: E402
 
-import songs.s06_rich_seeds as R  # noqa: E402
+import importlib  # noqa: E402
+
+R = importlib.import_module("songs." + os.environ.get("SONG", "s06_rich_seeds"))
 
 
 def main(out):
@@ -21,7 +23,7 @@ def main(out):
     out.mkdir(parents=True, exist_ok=True)
     cues = [(name.capitalize(), round(float(t), 4), None) for t, name in R.SECTIONS]
     (out / "cues.py").write_text(format_cues_python(cues, source_name="Heavenly Mother Tells us to be Grains.m4a "
-                                                    "(rich film sections)", duration_seconds=R.TOTAL),
+                                                    "(film sections)", duration_seconds=R.TOTAL),
                                  encoding="utf-8")
     with (out / "cues.csv").open("w", encoding="utf-8", newline="") as h:
         w = csv.writer(h, lineterminator="\n")

@@ -245,7 +245,7 @@ class Cracks:
         if t >= SEC["peak"] - 0.02:                    # the peak: every river surges from the centre outward
             surge = np.exp(-((d - 30.0 * (t - SEC["peak"])) / 3.0) ** 2) * np.exp(-(t - SEC["peak"]) / 2.5)
         w = 0.06 + 0.1 * water
-        quiet = 1.0 - 0.65 * _reading(t)              # the rivers step back while the words are read
+        quiet = (1.0 - 0.65 * _reading(t)) * (1.0 - 0.5 * _ss(T_LOGO[0], T_CARD[1], t))   # step back for words, card
         out.append(dict(pos=a, pos2=b, size=w, color=col * (1.4 * gain + 2.5 * surge)[:, None], alpha=edge * 0.85 * quiet,
                         kind="line", emit=1.8, reflect=False))
         if water > 0:
@@ -590,7 +590,8 @@ class Fragrance:
             cen = C0 + np.array([0.0, 0.0, 0.0])
             p = np.stack([cen[0] + r * np.cos(ang), y, cen[2] + r * np.sin(ang)], 1)
             k = 1.0 + 0.8 * M.env("swell", t) + 1.5 * M.hit("down", t, 0.8) * (1 - _hush(t))
-            out.append(dict(pos=p, size=0.07, color=self.c * k, alpha=0.85 * g * (1 - 0.8 * _hush(t)), kind="spark",
+            fade = 1.0 - _ss(T_WORLD + 1.0, T_LOGO[0], t)        # gathered into the Earth
+            out.append(dict(pos=p, size=0.07, color=self.c * k, alpha=0.85 * g * fade, kind="spark",
                             emit=1.8, twinkle=0.4, reflect=False))
         return out
 
@@ -636,10 +637,11 @@ def _cam_keys():
         # fragrance: a rise with the coloured mist
         ((-3.0, 6.0, 16.0), (6.0, 8.0, 14.0), SEC["scent"], SEC["r2"], (0.0, 0.0, -18.0), (0.0, 3.0, -10.0), 0.0),
         # refrain 2: high circling move around the column
-        ((6.0, 8.0, 14.0), (-8.0, 10.0, 12.0), SEC["r2"], SEC["peak"], (0.0, 3.0, -10.0), (0.0, 7.0, -7.0), 0.0),
-        # ending: rising with the column to the sky
-        ((-8.0, 10.0, 12.0), (0.0, 12.0, 18.0), SEC["peak"], SEC["end"], (0.0, 7.0, -7.0), (0.0, 16.0, -7.0), 0.0),
-        ((0.0, 12.0, 18.0), (0.0, 12.6, 16.5), SEC["end"], TOTAL, (0.0, 16.0, -7.0), (0.0, 16.0, -7.0), 0.0),
+        ((6.0, 8.0, 14.0), (-3.0, 10.0, 17.0), SEC["r2"], SEC["peak"] - 1.0, (0.0, 3.0, -10.0), (0.0, 9.0, -30.0), 0.0),
+        # ending: a slow, level drift while the light gathers into the Earth and the emblem forms
+        ((-3.0, 10.0, 17.0), (-1.2, 10.4, 15.6), SEC["peak"] - 1.0, SEC["end"], (0.0, 9.0, -30.0), (0.0, 9.6, -30.0),
+         0.0),
+        ((-1.2, 10.4, 15.6), (-0.6, 10.5, 15.0), SEC["end"], TOTAL, (0.0, 9.6, -30.0), (0.0, 9.8, -30.0), 0.0),
     ]
     return K
 
@@ -702,6 +704,30 @@ _CREAM = dict(_MORNING, sky_top="#8fc0ea", sky_mid="#d4e6f4", sky_hor="#fbecd8",
 _DAWNISH = dict(_MORNING, sky_top="#3c5c9c", sky_mid="#8aa6cc", sky_hor="#f0c8a8")
 
 
+# ------------------------------------------------------------------- the shared bookends (Song 1's module)
+from concert_bookends import Bookends  # noqa: E402
+from p3d.brand_world import PASTEL  # noqa: E402
+
+T_WORLD = SEC["peak"] + 0.2                       # the column's light gathers into the Earth from the peak
+T_LOGO = (131.2, 133.0)
+T_CARD = (133.0, 134.7)                           # settled as the last note ends, before the 15 s hold
+BK = Bookends(CAMERA, title="Heavenly Mother Tells Us to Be Grains")
+BK.title_card(t_in=0.8, t_read=3.0, t_leave=7.6, t_gone=9.2, beats=M.beats[M.beats < 9.2])
+BK.corner(windows=[(10.0, 17.0), (45.5, 52.5), (70.5, 79.0)])
+BK.ending(t_world=T_WORLD, t_burst=131.6, t_logo=T_LOGO, t_card=T_CARD, card="pastel", dist=60.0, height=0.66)
+M.use("title card shooting stars on the beats", M.beats[M.beats < 9.2])
+_TB = T_LOGO[1] + 0.3                              # the bloom into the pastel end card
+
+
+def _to_pastel(name, f):
+    """My music-driven world value, handing over to the pastel end card's own value after the bloom."""
+    def g(t):
+        u = float(_ss(_TB, _TB + 1.5, t))
+        v = f(t)
+        return v if u <= 0 or name not in PASTEL else (1 - u) * v + u * float(PASTEL[name])
+    return g
+
+
 def _setup(scene):
     scene.add("ground", Ground(), reflect=False, depth_of_field=False)
     scene.add("clay", ClayGrain())
@@ -719,19 +745,20 @@ def _setup(scene):
         w = scene.get(nm)
         scene.remove(nm)
         scene.add(nm, w, reflect=False)
-    try:                                           # the shared bookends (Song 1's module), once it exists
-        import concert_bookends as CB
-        CB.add(scene, song=6, title="Heavenly Mother Tells Us to Be Grains", camera=CAMERA, song_end=SONG_LEN,
-               total=TOTAL, earth_at=(0.0, 16.0, -7.0))
-    except ImportError:
-        pass
+    BK.add_to(scene)
+    for name, e in list(scene._entries.items()):   # the valley floor has no lake: no mirror image of the emblem
+        if name.startswith("bookend"):
+            scene._entries[name] = e._replace(reflect=False) if hasattr(e, "_replace") else e
+            if not hasattr(e, "_replace"):
+                e.reflect = False
 
 
 P3D = dict(
     camera=CAMERA,
-    world=dict(looks=dict(dawnish=_DAWNISH, morning=_MORNING, shadow=_SHADOW, cream=_CREAM), arch=None,
-               keep_hue=0.6, shore=1500.0, sun_int=sun_int, sun_el=_EL, sun_glow=sun_glow, exposure=exposure,
-               mist=mist, look=[(0.0, "dawnish"), (SEC["intro"] - 1.0, "morning", 6.0), (SEC["dark"], "shadow", 3.0),
-                                (SEC["bright"], "morning", 6.0), (SEC["scent"], "cream", 8.0)]),
+    world=BK.world(dict(looks=dict(dawnish=_DAWNISH, morning=_MORNING, shadow=_SHADOW, cream=_CREAM), arch=None,
+               keep_hue=0.6, shore=1500.0, sun_int=_to_pastel("sun_int", sun_int), sun_el=_to_pastel("sun_el", _EL),
+               sun_glow=_to_pastel("sun_glow", sun_glow), exposure=_to_pastel("exposure", exposure),
+               mist=_to_pastel("mist", mist), look=[(0.0, "dawnish"), (SEC["intro"] - 1.0, "morning", 6.0), (SEC["dark"], "shadow", 3.0),
+                                (SEC["bright"], "morning", 6.0), (SEC["scent"], "cream", 8.0)])),
     setup=_setup,
 )
