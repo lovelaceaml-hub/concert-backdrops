@@ -205,6 +205,7 @@ jobs:
           pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Parts and music from Drive, join, add the music, check, save
         run: |
+          set -o pipefail
           eval "$(python3 -c "
           import json, os
           v = json.loads(os.environ['REQ'])
@@ -247,7 +248,6 @@ jobs:
           sys.exit(0 if ok else 1)
           PY
           # the frame check: no black frames, no frozen stretches, clean joins between the parallel parts
-          set -o pipefail
           python3 tools/full_s01/frame_check.py "final/$NAME.mp4" "$N" "$FR" | tee -a report.txt
           python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER"
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
