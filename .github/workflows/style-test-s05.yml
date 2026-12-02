@@ -199,3 +199,13 @@ jobs:
           name: style-test-s05-check
           path: out/film/check.json
           retention-days: 14
+      # Anthony (2026-12-02), aware the repository is public: "upload it to github. i want the artifact." The full
+      # 1080p preview of the Sunrise Pond film is kept as the s05-preview artifact (only for that film).
+      - name: Keep the preview as the s05-preview artifact
+        if: env.SONG == 's05_pond'
+        uses: actions/upload-artifact@v4
+        with:
+          name: s05-preview
+          path: out/film/${{ env.OUTNAME }}.mp4
+          retention-days: 14
+          compression-level: 0
