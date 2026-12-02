@@ -1,7 +1,9 @@
-name: Song 2 Moon Rose film (cloud CPU)
+name: Song 2 village film (cloud CPU)
 
-# Song 2, The Rose, "The Moon Rose" (approved concert-bible design, 2026-12-02): engine/styles/s02_moon/film_s02m.py
-# with the timeline in plan_s02m.py, with the 15 s calm hold. Starts when tools/style_tests/s02_moon.json changes on
+# Song 2, The Rose, "Where Love Reaches, Spring Comes" (approved concert-bible design, 2026-12-02):
+# engine/styles/s02_village/film_s02v.py, timeline in plan_s02v.py, with the 15 s calm hold. The finished film is
+# saved to Drive and uploaded as the s02-preview artifact (Anthony, 2026-12-02: "upload it to github. i want the
+# artifact ... Im fully aware its public"). Starts when tools/style_tests/s02_moon.json changes on
 # a working branch (never on main) or by hand.
 # Public repository: no recording, picture or film is uploaded as an artifact. Stills, parts, the film and a
 # small preview go to the private Drive folder "Videos/02 The Rose/Full song".
@@ -23,7 +25,7 @@ env:
   RECORDING_ID: 1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO
   RECORDING_SHA: 45ba01babded6297abef3ea531154c7e3c6a75a690af370461457a5e82cb19f9
   DRIVE_DIR: Videos/02 The Rose/Full song
-  PARTS_DIR: Videos/02 The Rose/Full song/moon parts
+  PARTS_DIR: Videos/02 The Rose/Full song/village parts
 
 jobs:
   plan:
@@ -84,7 +86,7 @@ jobs:
       - name: System packages (software graphics, ffmpeg)
         timeout-minutes: 16
         run: |
-          PKGS="libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg"
+          PKGS="libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 ffmpeg fonts-noto-cjk fonts-noto-core"
           O="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
           for i in 1 2 3 4; do
             timeout 200 sudo apt-get $O install -y -qq --no-install-recommends $PKGS >/dev/null && break
@@ -102,17 +104,17 @@ jobs:
         if: needs.plan.outputs.mode == 'stills'
         env: { STILLS: "${{ needs.plan.outputs.stills }}" }
         run: |
-          python engine/styles/s02_moon/film_s02m.py --res "$RES" --stills "$STILLS" --outdir out/stills
+          python engine/styles/s02_village/film_s02v.py --res "$RES" --stills "$STILLS" --outdir out/stills
           for f in out/stills/*.png; do
             b=$(basename "$f" .png); ffmpeg -v error -y -i "$f" -q:v 2 "out/stills/run${GITHUB_RUN_ID}-$RES-$b.jpg"
-            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_ID}-$RES-$b.jpg" --path "$DRIVE_DIR/moon stills"
+            python tools/drive_sync.py put "out/stills/run${GITHUB_RUN_ID}-$RES-$b.jpg" --path "$DRIVE_DIR/village stills"
           done
       - name: Film part
         if: needs.plan.outputs.mode == 'film'
         run: |
           A=$(( FRAMES * PART / PARTS )); B=$(( FRAMES * (PART + 1) / PARTS ))
           P=$(printf "%02d" "$PART")
-          mkdir -p out && python engine/styles/s02_moon/film_s02m.py --res "$RES" --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$P.mp4" --crf 15
+          mkdir -p out && python engine/styles/s02_village/film_s02v.py --res "$RES" --range "$A" "$B" --out "out/run${GITHUB_RUN_ID}-part$P.mp4" --crf 15
           n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "out/run${GITHUB_RUN_ID}-part$P.mp4")
           [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
           for k in 1 2 3 4; do python tools/drive_sync.py put "out/run${GITHUB_RUN_ID}-part$P.mp4" --path "$PARTS_DIR" && break; sleep 15; done
@@ -221,6 +223,13 @@ jobs:
           cp check.json "$NAME - checks.json"
           python3 tools/drive_sync.py put "$NAME - checks.json" --path "$DRIVE_DIR"
           python3 tools/drive_sync.py put "$NAME.mp4" --path "$DRIVE_DIR"
+      - name: The preview as a GitHub artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: s02-preview
+          path: ${{ env.NAME }}.mp4
+          compression-level: 0
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: s02-moon-checks

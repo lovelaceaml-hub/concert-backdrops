@@ -1,14 +1,7 @@
 {
   "mode": "film",
   "res": "1080p",
-  "stills": "2,20,75,118,172,186,196.6,206,220",
+  "stills": "5,36,72,170,190,206,220",
   "parts": 30,
-  "name": "02 The Rose - Moon Rose 1080p preview, 1080p60",
-  "only": [
-    3,
-    6,
-    7,
-    16,
-    18
-  ]
+  "name": "02 The Rose - village 1080p preview, 1080p60"
 }
