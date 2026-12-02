@@ -698,7 +698,9 @@ _ring = [(0.5 + 0.37 * np.cos(a), 0.53 + 0.32 * np.sin(a)) for a in np.radians(n
 _downs = R.downbeats[R.downbeats >= T["nine"] - 0.05]
 PRACTICE_FX = []
 for _k, _name in enumerate(NINE):
-    _t0 = float(_downs[min(2 * _k, len(_downs) - 1)]) if len(_downs) else T["nine"] + 3.0 * _k
+    # nine entrances on downbeats spread over the window before the climax, so the ring is whole before it fades
+    _win = _downs[_downs <= T["climax"] - 8.0]
+    _t0 = float(_win[int(round(_k * (len(_win) - 1) / 8.0))]) if len(_win) >= 9 else T["nine"] + 2.5 * _k
     _x, _y = _ring[_k]
     PRACTICE_FX.append(BR.Traced(_name, style="sparks", pos=tuple(place(_t0 + 1.5, _x, _y, 18.0)), size=2.9,
                                  camera=CAMERA, t0=_t0, dur=1.4, hold=max(T["climax"] - _t0 - 1.0, 3.0), out=2.0,
