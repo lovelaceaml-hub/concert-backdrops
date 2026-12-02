@@ -1,0 +1,42 @@
+name: Song 5 viewing copy (cloud CPU, private Drive)
+
+# Makes a smaller viewing copy (1920x1080, H.264 CRF 24, AAC) of a finished Song 5 film and saves it next to the
+# film in the private Drive folder. The repository is public, so the film is never kept as a GitHub artifact.
+# Starts when tools/s05_react/viewing_copy.json changes on a working branch, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [tools/s05_react/viewing_copy.json]
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the film, make the viewing copy, save it to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python3 - <<'PY'
+          import json, re
+          r = json.load(open("tools/s05_react/viewing_copy.json"))
+          assert re.fullmatch(r"[A-Za-z0-9 _.,!'()-]+", r["name"]) and re.fullmatch(r"[A-Za-z0-9 _.,!'()/-]+", r["dest"])
+          open("req.txt", "w").write(r["name"] + "\n" + r["dest"] + "\n")
+          PY
+          mapfile -t Q < req.txt
+          python tools/drive_sync.py get "${Q[0]}.mp4" --path "${Q[1]}" --to work
+          ffmpeg -v error -y -i "work/${Q[0]}.mp4" -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -c:a aac -b:a 160k \
+            -movflags +faststart "work/${Q[0]} (viewing copy).mp4"
+          ls -la work
+          s=$(stat -c %s "work/${Q[0]} (viewing copy).mp4"); [ "$s" -lt 157286400 ] || { echo "viewing copy is $s bytes"; exit 1; }
+          python tools/drive_sync.py put "work/${Q[0]} (viewing copy).mp4" --path "${Q[1]}"
