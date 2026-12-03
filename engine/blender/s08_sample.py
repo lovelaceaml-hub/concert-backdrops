@@ -192,7 +192,15 @@ def build(scene, rng, downbeats, peak):
     titles = []
     for index, block in enumerate(lines):
         grp = parent("Words formed in the golden air")
-        mat = kit.emission("Lit cream lettering " + str(index), "#FFF2DA", 3)
+        mat = kit.emission("Lit cream lettering " + str(index), "#FFF2DA", 3.4)
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        fade = nodes.new("ShaderNodeMixShader")
+        clear = nodes.new("ShaderNodeBsdfTransparent")
+        emissive = next(n for n in nodes if n.type == "EMISSION")
+        out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+        links.new(clear.outputs[0], fade.inputs[1])
+        links.new(emissive.outputs[0], fade.inputs[2])
+        links.new(fade.outputs[0], out.inputs["Surface"])
         size = (0.048, 0.044, 0.042)[index]
         for j, line in enumerate(block):
             txt = kit.lit_text(line, (0, -(j - (len(block)-1)/2)*0.040, 0), size, mat,
@@ -208,7 +216,7 @@ def build(scene, rng, downbeats, peak):
                 speck = stills.instance(dots[9], "Pollen edging the word", pt, rng.uniform(0.00039, 0.001))
                 speck.parent = grp
             glyph.to_mesh_clear()
-        titles.append((grp, mat, *timings[index]))
+        titles.append((grp, fade, *timings[index]))
 
     bubbles = []
     for i, phrase in enumerate(("Cheer up!", "¡Ánimo!", "Courage !", "Força!")):
@@ -225,18 +233,6 @@ def build(scene, rng, downbeats, peak):
                            extrude=0.005, bevel=0)
         txt.parent = grp
         bubbles.append((grp, mat))
-
-    scene.use_nodes = True
-    tree = bpy.data.node_groups.new("Optical halation", "CompositorNodeTree")
-    scene.compositing_node_group = tree
-    tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    glare.inputs["Type"].default_value = "Fog Glow"
-    glare.inputs["Quality"].default_value = "Medium"
-    out = tree.nodes.new("NodeGroupOutput")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs[0], out.inputs[0])
 
     def animate(sc, *_):
         t = (sc.frame_current - 1) / FPS
@@ -286,7 +282,7 @@ def build(scene, rng, downbeats, peak):
         globe.scale = (heart * 0.82,) * 3
         globe.rotation_euler.z = t*0.29
         globe.hide_render = heart < 0.001
-        for index, (grp, mat, on, off) in enumerate(titles):
+        for grp, fade, on, off in titles:
             appear = envelope(t, on, off, 0.63)
             for child in grp.children:
                 child.hide_render = appear < 0.001
@@ -295,7 +291,7 @@ def build(scene, rng, downbeats, peak):
             grp.location = cam.location + rotation @ Vector((-span*0.263, span*(0.080+0.018*appear), -depth))
             grp.rotation_euler = rotation.to_euler()
             grp.scale = (span * (0.985 + 0.015*appear),) * 3
-            emission_strength(mat, appear * 3.4)
+            fade.inputs[0].default_value = appear
         for i, (grp, mat) in enumerate(bubbles):
             dt = t - peak - 1.05 - i * 1.35
             opacity = envelope(dt, 0, 10, 1.1)
@@ -312,7 +308,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--stop", type=int, default=FRAMES)
-    parser.add_argument("--samples", type=int, default=12)
+    parser.add_argument("--samples", type=int, default=2)
     parser.add_argument("--scale", type=float, default=1)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--review", action="store_true")
@@ -323,16 +319,24 @@ def main():
     beats = [v-OFFSET for v in plan["downbeats"] if OFFSET <= v < OFFSET+30]
     peak = min(beats, key=lambda t: abs(t + OFFSET - plan["big_moments"][-1]["t"]))
     scene = kit.reset()
-    kit.render_setup(scene, round(1920*args.scale), round(1080*args.scale), args.samples, bounces=3)
+    kit.render_setup(scene, round(1920*args.scale), round(1080*args.scale), args.samples, bounces=2)
     scene.render.use_persistent_data = True
     scene.cycles.adaptive_threshold = 0.075
     scene.cycles.use_light_tree = False
+    scene.cycles.diffuse_bounces = 1
+    scene.cycles.denoising_use_gpu = False
+    scene.cycles.denoising_prefilter = "FAST"
+    scene.cycles.denoising_quality = "FAST"
+    scene.cycles.denoising_input_passes = "RGB_ALBEDO"
     scene.render.image_settings.color_depth = "8"
     scene.render.image_settings.compression = 2
     scene.render.fps = FPS
     scene.render.use_file_extension = True
     args.out.mkdir(parents=True, exist_ok=True)
     build(scene, random.Random(8054), beats, peak)
+    # Highlights remain visible to camera. The area and sun lights illuminate the geometry.
+    for material in bpy.data.materials:
+        material.cycles.emission_sampling = "NONE"
     if args.review:
         for second in (0, 5, 10, 15, 20, 25, 29):
             scene.frame_set(second*FPS + 1)
