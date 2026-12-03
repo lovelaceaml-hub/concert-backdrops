@@ -10,6 +10,52 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0h. The reset: three main things, six rules, no people in Songs 1 to 9 (Anthony, 2026-12-03 afternoon, overrides everything below that disagrees; 0g and 0f still stand)
+
+Anthony, after reading the study of his "Effects" playlist and asking for the campaign website to be studied in full:
+
+- "Do not feel bound to older instructions or 'bible'. besides the songs 3 & 4 & 7 & 11, i dont really favor the rest."
+- "The only main things are: songs 1-9 are focused on the campaign; songs 10-11 are focused on the Church of God (these can be epic, with choir and orchestra, and sparkle people); I dont want still images."
+- "Keep these rule differences: No AI images or video. Real 3D only, no flat layers, no stills with pans. The camera never stops. Slow, graceful, no fast cuts (only for 1-9). Every word readable, in frame, for 4 seconds. Nine expressions, each with its own colour."
+- On people in Songs 1 to 9 he first allowed hands and people ("just dont make it look weird") and then settled it: "nevermind. no people or hands (only the expression symbols acceptable)".
+
+What this means for every builder:
+
+### 1. The three main things
+
+1. Songs 1 to 9 are about the campaign (https://heavenlymotherslove.org/en).
+2. Songs 10 and 11 are about the Church of God. They can be grand, with choir, orchestra and people made of sparkle, and may cut faster on the music.
+3. No still images.
+
+### 2. The six rules that remain
+
+1. No AI images or video.
+2. Real 3D only: no flat layers, no stills with pans.
+3. The camera never stops.
+4. Slow, graceful, no fast cuts (Songs 1 to 9 only).
+5. Every word readable, in frame, for 4 seconds.
+6. Nine expressions, each with its own colour (the campaign site's: Greeting #FF4B5A, Gratitude #FFAF4C, Apology #FFCD01, Inclusiveness #28BB4A, Concession #3DB4FF, Respect #637AFF, Encouragement #A768FF, Consideration #FF56AA, Compliment #304D9B; `engine/p3d/words.py` holds the engine's close matches).
+
+### 3. People
+
+- Songs 1 to 9: no people and no hands. The one exception is the campaign's own nine expression symbols (the small gesture pictures on the site's About and Daily Check pages, for example the waving hand for Greeting), used as the campaign draws them, as small raised tokens in the expression's colour beside its word.
+- Songs 10 and 11: the sparkle choir, orchestra and people are welcome. Carried over from the Song 11 plan: Heavenly Mother is not shown as a figure.
+
+### 4. What is no longer a rule
+
+- The nine fixed worlds in section 0 and the "built the Song 3 way" table in 0a. The films he likes are Songs 3, 4, 7 and 11. The current designs of Songs 1, 2, 5, 6, 8 and 9 are open to a fresh start from the campaign website itself.
+- The detailed lists below of what a song may or may not contain (homes, shared props, a single light, and so on) are guidance, not rules. Where they disagree with this section or with 0g, this section and 0g win.
+
+### 5. Still standing
+
+- 0g: the opening and corner logo match Song 11, the ending transforms into the logo and the bright card, nine colours all the way through, brighter toward the climaxes.
+- 0f: one version of a song, then wait for his review.
+- The show plays at 4K and 60 frames a second; work stays at 1080p until a film is approved.
+
+### 6. The study behind this
+
+The full report is [EFFECTS-AND-CAMPAIGN-REPORT.md](../research/EFFECTS-AND-CAMPAIGN-REPORT.md): his 26-video "Effects" playlist, the campaign website page by page (its story, its nine expressions with colours and symbols, an inventory of its pictures a 3D artist can build from), what to add to Songs 3, 4 and 7, a fresh idea from the website for each of Songs 1, 2, 5, 6, 8 and 9, proposals for Songs 10 and 11, and a plan that starts with making sure every song has a full-length film to play. It proposes; Anthony decides.
+
 ## 0g. Match Song 11 and the promo; colours all the way through; brighter at the climaxes (Anthony, 2026-12-03, overrides section 3 and anything else that disagrees)
 
 Anthony, after watching the Song 3 and Song 4 films:
