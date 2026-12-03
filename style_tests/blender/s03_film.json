@@ -7,10 +7,38 @@
   "mode": "video",
   "fps": 60,
   "res": "1080p",
-  "parts": 12,
-  "film_parts": 120,
-  "film_frames": 20190,
-  "name": "03 I Reminisce About Your Love - The Keepsake Table - 1080p60 preview v4",
+  "name": "03 I Reminisce About Your Love - Song 3 v2 film - 0g motion check",
   "folder": "Videos/03 I Reminisce About Your Love/Full song",
-  "rev": 5
+  "rev": 6,
+  "film_window": [
+    721,
+    20190
+  ],
+  "part_seconds": 1100,
+  "ranges": [
+    [
+      90,
+      300
+    ],
+    [
+      690,
+      900
+    ],
+    [
+      3480,
+      3720
+    ],
+    [
+      18800,
+      19040
+    ],
+    [
+      19740,
+      20220
+    ],
+    [
+      21240,
+      21480
+    ]
+  ]
 }
