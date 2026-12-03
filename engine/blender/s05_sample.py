@@ -37,8 +37,9 @@ BEAT_FRAMES = (
     1274, 1312, 1350, 1386, 1423, 1460, 1499, 1536, 1574, 1612, 1650, 1687, 1724, 1762,
 )
 
-DRUM_HIT_FRAMES = (
-    ,
+ORCHESTRA_HIT_FRAMES = (
+    0, 251, 282, 300, 356, 413, 470, 600, 659, 676, 712, 750, 848, 863, 880, 899, 1013,
+    1051, 1143, 1162, 1200, 1275, 1424, 1462, 1498, 1537, 1651, 1667,
 )
 
 VOCAL_HIT_FRAMES = (
@@ -291,9 +292,9 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
     beat = max((math.exp(-4.7 * (t-b)) for b in beats if b <= t < b+.9), default=0)
     level = np.interp(t + SOURCE_START, loudness[:, 0], loudness[:, 1])
     grid = max((math.exp(-9*(t-f/FPS)) for f in BEAT_FRAMES if 0 <= t-f/FPS < .32), default=0)
-    drums = max((math.exp(-8*(t-f/FPS)) for f in DRUM_HIT_FRAMES if 0 <= t-f/FPS < .3), default=0)
+    orchestra = max((math.exp(-8*(t-f/FPS)) for f in ORCHESTRA_HIT_FRAMES if 0 <= t-f/FPS < .3), default=0)
     vocal = max((math.exp(-5*(t-f/FPS)) for f in VOCAL_HIT_FRAMES if 0 <= t-f/FPS < .45), default=0)
-    glow_amount = .09 * beat + .12 * level + .033 * grid + .033 * drums
+    glow_amount = .09 * beat + .12 * level + .033 * grid + .033 * orchestra
     for i, (bank, energy, tint) in enumerate(banks):
         bank.location.x = (i * 2 - 1) * .57 * drift if i < 2 else 0
         bank.location.y = .085 * t * (1 if i == 2 else -.5)
