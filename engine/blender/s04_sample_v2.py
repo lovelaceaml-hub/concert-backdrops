@@ -1,7 +1,7 @@
 """Song 4 sample v2. Render independent frame ranges with Blender Cycles.
 
 Run from the repo with Blender in background mode, then pass --start, --stop
-(exclusive), and --out after the double dash. The soundtrack starts at 140 s.
+(exclusive), and --out after the double dash. The soundtrack starts at 164.65 s.
 """
 import argparse
 import json
@@ -21,9 +21,9 @@ import kit
 
 FPS = 60
 FRAMES = 1800
-SONG_START = 140
-REVEAL = round((155.34 - SONG_START) * FPS) / FPS
-CLIMAX = round((163.04 - SONG_START) * FPS) / FPS
+SONG_START = 164.65
+REVEAL = round((179.98 - SONG_START) * FPS) / FPS
+CLIMAX = round((187.66 - SONG_START) * FPS) / FPS
 A, B = (-0.85, -0.15), (0.85, 0.25)
 GOLD = "#FFD8A2"
 
@@ -78,7 +78,8 @@ def build(samples):
     scene.render.fps = FPS
     scene.render.use_persistent_data = True
     scene.cycles.adaptive_threshold = 0.12
-    scene.cycles.adaptive_min_samples = 3
+    scene.cycles.adaptive_min_samples = 1
+    scene.cycles.denoising_prefilter = "FAST"
     scene.cycles.volume_step_rate = 8
     scene.render.image_settings.color_depth = "8"
     scene.render.image_settings.compression = 12
@@ -272,6 +273,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--resume", action="store_true", help="Keep frames already rendered with the same settings")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     if not 0 <= args.start < args.stop <= FRAMES:
         parser.error("frame range must fall within the 30-second sample")
@@ -282,10 +284,15 @@ def main():
     began = time.monotonic()
     frames = [0,300,600,900,1200,1500,1740] if args.check else range(args.start,args.stop)
     for index in frames:
+        frame = (args.out/f"frame-{index:04}.png").resolve()
+        if args.resume and frame.is_file():
+            continue
         scene.frame_set(index+1)
         move(data, index/FPS, song)
-        scene.render.filepath = str((args.out/f"frame-{index:04}.png").resolve())
+        partial = frame.with_name(frame.stem + ".partial.png")
+        scene.render.filepath = str(partial)
         bpy.ops.render.render(write_still=True)
+        partial.replace(frame)
     print(f"Rendered {len(frames)} native 1920x1080 Cycles frames in {time.monotonic()-began:.2f} s", flush=True)
 
 
