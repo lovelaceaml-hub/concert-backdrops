@@ -49,9 +49,10 @@ WORDS = [  # label, colour, official headline, official explanation, in, out
     ("Gratitude", "#F2B25E", ["“Thank you. It’s all thanks to you.", "You’ve worked hard.”"],
      "Express gratitude even for small efforts and acts of kindness.", 321.0, 327.9),
 ]
-PAGES = [  # label, in, out, sideways place in the close-up (the heart glows on the other side)
-    ("Apology", 305.6, 309.8, 0.035), ("Inclusiveness", 310.2, 314.4, -0.035),
-    ("Consideration", 314.8, 318.8, 0.035), ("Gratitude", 322.3, 326.4, -0.035)]
+PAGES = [  # label, in, out, sideways place in the close-up (the heart glows on the other side). Three pages, spaced
+    # so one has gone before the next arrives; the heart's reveal (5:20.8) and the last hit stay wide.
+    ("Apology", 305.6, 310.0, 0.035), ("Inclusiveness", 312.2, 316.6, -0.035),
+    ("Gratitude", 322.3, 326.4, -0.035)]
 CLOSING = ["Where a mother’s love reaches,", "peace settles."]
 TITLE = "The Words of Mother’s Love"
 
@@ -365,6 +366,7 @@ class Climax(F.Film):
         self._rings(t)
         self._petals(t)
         self._trails(t)
+        self.clear_view(t)
         # the lamp and the heart swell with the music; a soft pulse on every downbeat of the climax
         pulse = 0.0
         for d in F.downs(T["climax"], T["pause"]):

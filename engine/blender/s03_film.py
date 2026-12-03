@@ -284,8 +284,8 @@ class WrittenPage:
         return ss(self.t_in - 1.8, self.t_in + 0.4, t) * (1 - ss(self.t_out - 0.2, self.t_out + 1.8, t))
 
     def update(self, t):
-        ein = ss(self.t_in - 2.4, self.t_in + 0.2, t)
-        eout = ss(self.t_out, self.t_out + 2.4, t)
+        ein = ss(self.t_in - 2.0, self.t_in + 0.2, t)
+        eout = ss(self.t_out, self.t_out + 1.8, t)
         if ein <= 0.0 or eout >= 1.0:
             self.ob.hide_render = True
             for o, _, _ in self.parts:
@@ -294,7 +294,7 @@ class WrittenPage:
         anchor, f, r, u, dc = self.frame_at()
         cam = anchor - f * dc
         bob = 0.004 * math.sin(t * 0.9)
-        pos = anchor + r * (-0.75 * (1 - ein) ** 2 + 0.9 * eout ** 2) + u * (bob + 0.05 * (1 - ein) - 0.03 * eout)
+        pos = anchor + r * (-0.75 * (1 - ein) ** 2 + 1.1 * eout ** 1.5) + u * (bob + 0.05 * (1 - ein) - 0.03 * eout)
         q = (cam - pos).to_track_quat("Z", "Y")
         tumble = (1 - ein) + eout
         e = q.to_euler()
@@ -545,6 +545,7 @@ class Film:
         self._little(t)
         self._heart_frame(t)
         self._words(t)
+        self.clear_view(t)
         # dust: more, and brighter, when the music is fuller
         self.dust_emit.default_value = on * (4.0 + 6.0 * L) * (1 - ss(TCL + 0.5, FADE_END, t_real))
         for i, (d, p0, v, s) in enumerate(self.dust):
@@ -571,6 +572,20 @@ class Film:
         self.cam.data.dof.focus_distance = focus
         for pg in self.wpages:
             pg.update(t)
+
+    def clear_view(self, t):
+        """While a written page is read, flying pages and birds near the camera step aside, so nothing crosses it."""
+        w = max([pg.weight(t) for pg in self.wpages] + [0.0])
+        if w <= 0.0:
+            return
+        cam = self.cam.location
+        for ob in [pg["ob"] for pg in self.pages] + [b.ob for b in self.birds]:
+            if ob.hide_render:
+                continue
+            near = 1 - ss(0.45, 0.7, (ob.location - cam).length)
+            k = 1 - w * near
+            ob.scale = tuple(c * k for c in ob.scale)
+            ob.hide_render = k < 0.02
 
     def _pages(self, t, storm):
         c1 = win(t, T["chorus1"], T["settle1"], 1.5, 4.0)
