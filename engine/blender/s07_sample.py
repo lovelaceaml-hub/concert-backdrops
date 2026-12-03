@@ -285,7 +285,7 @@ def render_shot(shot, frames, args, downbeats):
             for index, (label, border, origin, shader) in enumerate(bubbles):
                 stage = t - 5.3 - .58 * index
                 fade = ease(stage / .66) * (1 - ease((stage - 2.4) / 1.0))
-                position = origin + Vector((.17 * stage, .07 * stage, .22 * stage))
+                position = origin + Vector((.17 * stage, .07 * stage, .085 * stage))
                 rotation = (camera.location - position).to_track_quat("Z", "Y").to_euler()
                 for obj in (label, border):
                     obj.hide_render = fade <= .001
