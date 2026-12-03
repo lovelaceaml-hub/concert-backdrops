@@ -242,7 +242,13 @@ class Shot:
         self.scene.render.image_settings.color_depth = "8"
         self.scene.cycles.adaptive_threshold = 0.095
         self.scene.cycles.adaptive_min_samples = min(samples, 3)
-        self.scene.cycles.use_light_tree = True
+        if samples <= 4:
+            self.scene.cycles.denoising_quality = "FAST"
+            self.scene.cycles.denoising_prefilter = "FAST"
+            self.scene.cycles.denoising_input_passes = "RGB_ALBEDO"
+            self.scene.cycles.use_light_tree = False
+        if samples > 4:
+            self.scene.cycles.use_light_tree = True
         self.rng = random.Random(61023 + number)
         self.wheat = grain_stock()
         self.dirt = surface("Fine earth and damp hollows", "#594137", .81)
