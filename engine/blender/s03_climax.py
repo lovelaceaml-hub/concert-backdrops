@@ -1,4 +1,4 @@
-"""Song 3, I Reminisce About Your Love: the 30 second climax sample (5:04 to 5:35), "The Keepsake Table".
+"""Song 3, I Reminisce About Your Love: the 30 second climax sample (5:05.5 to 5:35.5), "The Keepsake Table".
 
 Built on the film (engine/blender/s03_film.py) and lifted for the climax: a sweeping camera that circles the lamp,
 descends to meet the heart as it forms and pulls back to reveal it crowned by the four expressions; letters written
@@ -32,8 +32,8 @@ import s03_film as F  # noqa: E402
 
 T = F.T
 ss, win, loud = F.ss, F.win, F.loud
-T0 = 304.0                     # the sample starts here in the song
-T1 = 335.5                     # and ends here (after the grand pause, as the ending begins)
+T0 = 305.5                     # the sample starts here in the song (5:05.5)
+T1 = 335.5                     # and ends here: exactly 30 seconds, through the grand pause
 FPS = 60
 HEART = Vector((0.0, 0.3, 0.2))
 CREAM = "#FFF4E4"
@@ -41,9 +41,9 @@ CREAM = "#FFF4E4"
 # ------------------------------------------------------------------------------------------------ the words
 WORDS = [  # label, colour, official headline, official explanation, in, out
     ("Apology", "#F6CE46", ["“I’m sorry.", "It must have been hard on you.”"],
-     "A phrase that melts the heart by understanding the other’s feelings first.", 304.4, 309.7),
+     "A phrase that melts the heart by understanding the other’s feelings first.", 305.9, 309.6),
     ("Inclusiveness", "#5ABA5A", ["“It’s okay. I understand.”"],
-     "A phrase of forgiveness that embraces faults.", 309.9, 315.0),
+     "A phrase of forgiveness that embraces faults.", 310.2, 315.0),
     ("Consideration", "#EE62A6", ["“Can I give you a hand", "with anything?”"],
      "Consideration begins with paying attention to those around you.", 315.2, 320.5),
     ("Gratitude", "#F2B25E", ["“Thank you. It’s all thanks to you.", "You’ve worked hard.”"],
