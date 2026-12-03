@@ -235,11 +235,13 @@ class Shot:
     def __init__(self, number, width, samples):
         self.number = number
         self.scene = kit.reset()
-        kit.render_setup(self.scene, width, int(width * 9 / 16), samples)
+        kit.render_setup(self.scene, width, int(width * 9 / 16), samples, bounces=2 if samples <= 4 else 4)
+        self.scene.render.use_persistent_data = True
+        self.scene.render.image_settings.compression = 10
         self.scene.render.fps = FPS
         self.scene.render.image_settings.color_depth = "8"
         self.scene.cycles.adaptive_threshold = 0.095
-        self.scene.cycles.adaptive_min_samples = 3
+        self.scene.cycles.adaptive_min_samples = min(samples, 3)
         self.scene.cycles.use_light_tree = True
         self.rng = random.Random(61023 + number)
         self.wheat = grain_stock()
@@ -474,6 +476,7 @@ def main():
     parser.add_argument("--width",type=int,default=1920)
     parser.add_argument("--samples",type=int,default=12)
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--resume",action="store_true",help="Skip existing completed PNG frames")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     frames=args.at or range(args.start,args.end+1)
     if any(n<0 or n>=COUNT for n in frames):
@@ -483,12 +486,17 @@ def main():
     scene=None
     start=time.monotonic()
     for index in frames:
+        destination = output / f"{index:04d}.png"
+        if args.resume and destination.exists():
+            continue
         number=1+int(index/FPS>=SEEDBED)+int(index/FPS>=REFRAIN)
         if scene is None or scene.number!=number:
             scene=Shot(number,args.width,args.samples)
         scene.pose(index)
-        scene.scene.render.filepath=str(output/f"{index:04d}.png")
+        temporary = destination.with_name(f".{destination.stem}.tmp.png")
+        scene.scene.render.filepath = str(temporary)
         bpy.ops.render.render(write_still=True)
+        temporary.replace(destination)
         print(f"FRAME {index:04d} ELAPSED {time.monotonic()-start:.2f}",flush=True)
 
 

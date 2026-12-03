@@ -9,12 +9,14 @@ from PIL import Image
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--delivery", type=Path, required=True)
-    delivery = args.parse_args().delivery
+    args.add_argument("--samples", type=int, required=True)
+    config = args.parse_args()
+    delivery = config.delivery
     drive = (delivery / "link.txt").read_text().strip()
     if not re.fullmatch(r"https://drive.google.com/file/d/[\w-]+/view", drive):
         raise ValueError("Missing verified Drive delivery receipt")
     report = (delivery / "report.txt").read_text()
-    seconds = float(re.search(r"; ([\d.]+) aggregate render seconds", report)[1])
+    seconds = float(re.search(r"([\d.]+) local render seconds", report)[1])
     songs = Path("project-docs/concert-bible/songs")
     frames = songs / "s06/sample-v2"
     frames.mkdir(parents=True, exist_ok=True)
@@ -31,8 +33,8 @@ def main():
     )
     spec = (
         f"Blender Cycles rendered 1,800 distinct 1920 × 1080 frames at 60 fps with denoising "
-        f"and a 12-sample cap. Aggregate render time across 90 parallel shards was {seconds / 60:.1f} minutes. "
-        "The concert recording was added after encoding the silent shards."
+        f"and a {config.samples}-sample cap. Rendering on the Codex cloud CPU took {seconds / 60:.1f} minutes. "
+        "The verified concert recording was added locally during encoding."
     )
     links = " · ".join(f"[{t} s](s06/sample-v2/{t:02d}s.jpg)" for t in times)
     doc = songs / "s06.md"
