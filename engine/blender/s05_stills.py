@@ -22,11 +22,11 @@ VOXEL_SIZE = 0.065
 
 # Wide aerial, breakthrough at cloud level, and a close passing crest.
 CAMERAS = (
-    ((0, -6.1, 3.7), (-0.5, 8, 1.12), 31, 4.0, 9.8),
-    ((0.52, -4.4, 1.46), (0.65, 8, 1.73), 41, 3.4, 5.0),
-    ((-0.74, -3.4, 0.96), (0.32, 5, 1.18), 58, 2.8, 3.7),
+    ((0, -7.1, 4.5), (-0.5, 12, 2.55), 32, 11, 12.5),
+    ((0.52, -5, 2.12), (0.15, 12, 2.46), 41, 8, 8.0),
+    ((-0.74, -3.4, 2.08), (0.32, 5, 1.70), 48, 16, 4.8),
 )
-SUNS = ((-6.0, 19, 1.48), (-4.7, 17, 4.31), (7.7, 15, 4.2))
+SUNS = ((-8.9, 21, 3.58), (-3.95, 17, 5.05), (6.8, 22, 4.6))
 
 
 def cloud_field(loc, size, rng):
@@ -55,7 +55,7 @@ def cloud_field(loc, size, rng):
                         (tx if i else 1 - tx) * (ty if j else 1 - ty) * (tz if k else 1 - tz))
     # Taper density smoothly at the sampled boundary even where turbulence is strong.
     boundary = np.clip((1.0 - radial) * 9, 0, 1)
-    density = 14 * np.maximum(0, 0.88 - radial + noise * 1.7) ** 1.69 * boundary
+    density = 9.0 * np.maximum(0, 0.86 - radial + noise * 1.02) ** 1.08 * boundary
     return first, density.astype(np.float32)
 
 
@@ -78,27 +78,66 @@ def clouds(banks, shot, path):
 
     volume = bpy.data.volumes.new("Volumetric cloud banks")
     volume.filepath = str(path)
-    volume.render.step_size = 0.13
-    material = kit.volume("Cloud water droplets", 1, (0.98, 0.89, 0.98, 1), 0.56)
+    volume.render.step_size = 0.075
+    material = kit.volume("Cloud water droplets", 1, (1, .97, 1, 1), .32)
     volume.materials.append(material)
     kit.link(bpy.data.objects.new("Cloud banks", volume))
 
 
-def dawn_sky(sc, shot):
-    world = kit.night_sky(sc, strength=0.62, stars=0)
-    ramp = world.node_tree.nodes.get("Color Ramp").color_ramp
+def dawn_sky(sc, origin, sun, shot):
+    world = kit.night_sky(sc, strength=1, stars=0)
+    tree = world.node_tree
+    ramp = tree.nodes.get("Color Ramp").color_ramp
     ramp.interpolation = "EASE"
     ramp.elements.remove(ramp.elements[1])
     ramp.elements[0].position = 0
-    ramp.elements[0].color = kit.hex_rgb(("#9D6D83", "#DB9C78", "#C88C89")[shot])
-    ramp.elements[1].position = 0.25
-    ramp.elements[1].color = kit.hex_rgb(("#161B39", "#201A3D", "#59446D")[shot])
-    for height, color in ((0.064, "#AA6C84"), (0.135, "#4D4266")):
+    ramp.elements[0].color = kit.hex_rgb(("#C97279", "#EC8E6C", "#F4A581")[shot])
+    ramp.elements[1].position = .25
+    ramp.elements[1].color = kit.hex_rgb("#181335")
+    for height, color in ((.06, "#A34F80"), (.145, "#51316C")):
         ramp.elements.new(height).color = kit.hex_rgb(color)
+
+    direction = (Vector(sun) - Vector(origin)).normalized()
+    distance = tree.nodes.new("ShaderNodeVectorMath")
+    distance.operation = "DISTANCE"
+    distance.inputs[1].default_value = direction
+    tree.links.new(tree.nodes.get("Texture Coordinate").outputs["Generated"], distance.inputs[0])
+    halo = tree.nodes.new("ShaderNodeValToRGB")
+    halo.color_ramp.interpolation = "EASE"
+    halo.color_ramp.elements[0].color = (3.0, .84, .16, 1)
+    halo.color_ramp.elements[1].position = .38
+    halo.color_ramp.elements[1].color = (0, 0, 0, 1)
+    halo.color_ramp.elements.new(.11).color = (.52, .14, .052, 1)
+    tree.links.new(distance.outputs["Value"], halo.inputs[0])
+    mix = tree.nodes.new("ShaderNodeMixRGB")
+    mix.blend_type = "ADD"
+    mix.inputs[0].default_value = 1
+    tree.links.new(tree.nodes.get("Color Ramp").outputs["Color"], mix.inputs[1])
+    tree.links.new(halo.outputs[0], mix.inputs[2])
+    tree.links.new(mix.outputs[0], tree.nodes.get("Background").inputs[0])
+
+
+def billows(banks, shot):
+    """Build the crowns from overlapping lobes, with smaller lobes along their shoulders."""
+    rng = random.Random(711 + shot)
+    crowns = []
+    for (x, y, z), (w, d, h) in banks:
+        if w > 12:
+            continue
+        count = max(5, int(w * d * 1.2))
+        for _ in range(count):
+            angle = rng.uniform(0, math.tau)
+            spread = rng.uniform(.10, .40)
+            u, v = spread * math.cos(angle), spread * math.sin(angle)
+            radius = rng.uniform(.16, .43) * min(w, d, h * 1.4)
+            location = x + u * w, y + v * d, z + h * rng.uniform(.15, .38)
+            crowns.append((location, (radius * 2, radius * rng.uniform(1.4, 2.5),
+                                       radius * rng.uniform(1.4, 2.3))))
+    return crowns
 
 
 def atmosphere(sc, sun, shot, grid_path):
-    dawn_sky(sc, shot)
+    dawn_sky(sc, CAMERAS[shot][0], sun, shot)
     # The shadowed valley between the two banks opens toward the eastern light.
     banks = [
         ((-2.8, .85, 0.14), (4.6, 5.8, 1.68)),
@@ -141,41 +180,60 @@ def atmosphere(sc, sun, shot, grid_path):
             rng = random.Random(335 + i)
             banks.append(((rng.uniform(-.9, 1.95), rng.uniform(.55, 3.4), rng.uniform(.34, .83)),
                           (rng.uniform(.32, 1.4), rng.uniform(.31, 1.7), rng.uniform(.35, .91))))
-    clouds(banks, shot, grid_path)
+    if shot == 2:
+        # Keep the far crowns below the close crest so the light can cross the frame.
+        banks = [((x, y, z), (w, d, h * .55 if y > 5 else h))
+                 for (x, y, z), (w, d, h) in banks]
+        banks.extend([
+            ((.92, 1.55, .97), (1.09, 1.46, 1.50)),
+            ((.46, 1.23, .88), (.88, 1.22, 1.22)),
+            ((.04, 1.02, .74), (.83, .87, 1.17)),
+            ((1.45, 1.87, 1.12), (1.17, 1.50, 1.37)),
+            ((1.81, 2.21, 1.02), (1.30, 1.45, 1.30)),
+        ])
+    for row in range(4):
+        y = 29 + row * 6
+        for col in range(-4, 5):
+            rng = random.Random(900 + row * 9 + col)
+            banks.append(((col * 6 + rng.uniform(-2, 2), y, rng.uniform(-.65, .38)),
+                          (rng.uniform(4, 9), rng.uniform(3, 7), rng.uniform(.9, 2))))
+    clouds(banks + billows(banks, shot), shot, grid_path)
 
-    haze = kit.mist_volume("Sunlight in the air", (39, 32, 19), (0, 8.6, 3.5),
-                           density=(.009, .033, .0065)[shot],
-                           color=(.98, .93, .99, 1))
+    haze = kit.mist_volume("Sunlight in the air", (46, 47, 14), (0, 13, 2),
+                           density=(.002, .014, .0025)[shot], color=(1, .96, .94, 1))
     haze.data.materials[0].node_tree.nodes.get("Principled Volume").inputs[
-        "Anisotropy"].default_value = (.64, .42, .64)[shot]
+        "Anisotropy"].default_value = .40
 
-    # Light from the low eastern sun, with the flash at the gap in shot two.
-    kit.point(sun, ("#FFCDA1", "#FFD298", "#FFDEB3")[shot],
-              (1750, 14000, 9300)[shot], (.16, .11, .30)[shot], "Low sun")
+    disc = kit.emission("Gold solar photosphere", "#FF9E47", (8, 10, 10)[shot])
+    disc.cycles.emission_sampling = "NONE"
+    orb = kit.uv_sphere("Low gold sun", (.49, .49, .42)[shot], sun, disc, 48, 24)
+    orb.visible_shadow = False
+    orb.visible_diffuse = False
+    orb.visible_glossy = False
+    kit.sun((.46, -.88, -.33) if shot < 2 else (-.70, -.66, -.36),
+            "#FFCA8D", (4.9, 5.8, 6.6)[shot], .8, "Grazing eastern sunlight")
+    kit.area((-.5, -3, 10), (0, 5, 0), "#A9A6FF",
+             (1400, 1200, 1650)[shot], 12, "Violet skylight")
     if shot == 1:
-        disc = kit.emission("Sun seen through the cloud gap", "#FFE4B9", 40)
-        disc.cycles.emission_sampling = "NONE"
-        kit.uv_sphere("Sun", .21, sun, disc, 24, 12)
-        beam = bpy.data.lights.new("Sunlight through the gap", "SPOT")
-        beam.energy = 58000
-        beam.color = kit.hex_rgb("#FFD69B")[:3]
-        beam.spot_size = .265
-        beam.spot_blend = .60
-        beam.shadow_soft_size = .12
-        shaft = kit.link(bpy.data.objects.new(beam.name, beam))
-        shaft.location = sun
-        shaft.rotation_euler = (Vector((2.3, 1.2, .55)) - Vector(sun)).to_track_quat("-Z", "Y").to_euler()
-    kit.area((sun[0], 6, 5.2), (0, 1, 0), "#FFD09A",
-             (250, 680, 1040)[shot], (4.2, 2.7, 3.4)[shot], "Sunlit cloud rim")
-    kit.area((0, -1, 7), (0, 5, 0), ("#95A9FF", "#B2B8F9", "#C1AFF9")[shot],
-             (2100, 1410, 790)[shot], 13, "High skylight")
+        cam = sc.camera
+        for aim, angle, energy in ((in_view(cam, 2.45, .04, 8), .157, 57000),
+                                   (in_view(cam, 1.45, -.36, 7), .063, 22000)):
+            beam = bpy.data.lights.new("Sunlight through the gap", "SPOT")
+            beam.energy = energy
+            beam.color = kit.hex_rgb("#FFBA76")[:3]
+            beam.spot_size = angle
+            beam.spot_blend = .78
+            beam.shadow_soft_size = .08
+            shaft = kit.link(bpy.data.objects.new(beam.name, beam))
+            shaft.location = sun
+            shaft.rotation_euler = (Vector(aim) - Vector(sun)).to_track_quat("-Z", "Y").to_euler()
 
 
 def in_view(cam, x, y, depth):
     return cam.location + cam.rotation_euler.to_matrix() @ Vector((x, y, -depth))
 
 
-def type_material(name, tint, strength, scale):
+def type_material(name, tint, strength, scale, streak=False):
     """Cream light carried by a small turbulent density pattern across each letter."""
     material = kit.glow_glass(name, tint, strength, 1.55)
     tree = material.node_tree
@@ -185,6 +243,12 @@ def type_material(name, tint, strength, scale):
     noise.inputs["Scale"].default_value = scale
     noise.inputs["Detail"].default_value = 3
     tree.links.new(tex.outputs["Object"], noise.inputs["Vector"])
+    if streak:
+        stretch = tree.nodes.new("ShaderNodeVectorMath")
+        stretch.operation = "MULTIPLY"
+        stretch.inputs[1].default_value = (.28, 4.0, 1.0)
+        tree.links.new(tex.outputs["Object"], stretch.inputs[0])
+        tree.links.new(stretch.outputs[0], noise.inputs["Vector"])
     light = tree.nodes.new("ShaderNodeValToRGB")
     light.color_ramp.elements[0].position = .23
     light.color_ramp.elements[0].color = kit.hex_rgb(tint)
@@ -208,19 +272,19 @@ def text_object(cam, body, xy, depth, size, font, material, roll=0, spacing=1.0)
 def typography(sc, cam, shot):
     depth = cam.data.dof.focus_distance
     italic = "cormorant-garamond-latin-600-italic.ttf"
-    sans = "jost-latin-600-normal.ttf"
+    sans = "jost-latin-400-normal.ttf"
     if shot == 0:
         # A small coral greeting is the first warmth at the mouth of the valley.
         mat = type_material("First warmth in the mist", "#FFA6AD", 2.55, 19)
-        text = text_object(cam, "How are you?", (-.24, 1.47), depth, .75, italic, mat, .032)
+        text = text_object(cam, "How are you?", (-.05, 1.72), depth, .91, italic, mat, .032)
     elif shot == 1:
         # Spaced letters follow the angle of the beam beyond the cloud wall.
-        mat = type_material("Words caught in the light shaft", "#E2ACDA", 3.8, 34)
-        text = text_object(cam, "Consideration", (.38, .68), depth, .35, sans, mat, -.112, 1.21)
+        mat = type_material("Words caught in the light shaft", "#FFBB87", 2.05, 42, streak=True)
+        text = text_object(cam, "Consideration", (.49, .43), depth, .50, sans, mat, -.174, 1.0)
     else:
         # The bright leading edge of the letter is echoed by loose points of light.
         mat = type_material("Cream light on the cloud rim", "#CBD4FA", 2.45, 50)
-        text = text_object(cam, "You’re doing great!", (-.18, .37), depth, .185,
+        text = text_object(cam, "You’re doing great!", (-.26, .58), depth, .237,
                            "cormorant-garamond-latin-500-italic.ttf", mat, -.057)
     bpy.context.view_layer.update()
     for corner in text.bound_box:
@@ -248,17 +312,25 @@ def airborne(cam, text, shot):
         kit.uv_sphere("Light on a droplet", radius, in_view(cam, x * depth, y * depth, depth),
                       pearl, 8, 5)
 
-    if shot == 2:
-        # In the close shot only, beads of light break away from the italic strokes.
+    if shot in (1, 2):
+        # Sample the strokes and shed particles along the direction of the light.
         evaluated = text.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mesh = evaluated.to_mesh()
         try:
             front = [v.co.copy() for v in mesh.vertices if v.co.z > 0]
-            for vertex in rng.sample(front, min(60, len(front))):
-                vertex.x += rng.uniform(-.010, .010)
-                vertex.y += rng.uniform(-.012, .012)
-                vertex.z += rng.uniform(.006, .021)
-                kit.uv_sphere("Droplet at the edge of a letter", rng.uniform(.0007, .0027),
+            start = min(v.x for v in front)
+            end = max(v.x for v in front)
+            for vertex in rng.sample(front, min(190, len(front))):
+                fraction = (vertex.x - start) / (end - start)
+                if shot == 2 and rng.random() > .18 + .82 * fraction:
+                    continue
+                travel = rng.random() ** 2
+                direction = 1 if shot == 2 else -1
+                vertex.x += direction * travel * (.42 if shot == 2 else .23)
+                vertex.y += (travel * (.105 if shot == 2 else .06) + rng.uniform(-.009, .009))
+                vertex.z += rng.uniform(.008, .038)
+                kit.uv_sphere("Light shed from the letters",
+                              rng.uniform(.0011, .0044) * (1 - travel * .41),
                               text.matrix_world @ vertex, pearl, 8, 5)
         finally:
             evaluated.to_mesh_clear()
@@ -272,12 +344,14 @@ def main():
     parser.add_argument("--samples", type=int, default=None)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     shot = args.still - 1
-    samples = args.samples or (64, 96, 64)[shot]
+    samples = args.samples or (64, 96, 96)[shot]
     origin, target, lens, aperture, focus = CAMERAS[shot]
     sc = kit.reset()
     kit.render_setup(sc, int(1920 * args.scale), int(1080 * args.scale), samples)
-    sc.cycles.adaptive_threshold = .045 if shot == 1 else .085
-    sc.cycles.adaptive_min_samples = min(9, samples)
+    sc.cycles.adaptive_threshold = (.085, .045, .05)[shot]
+    sc.cycles.adaptive_min_samples = min((9, 9, 14)[shot], samples)
+    if shot == 2:
+        sc.cycles.denoising_input_passes = "RGB_ALBEDO"
     sc.cycles.volume_bounces = 0
     cam = kit.camera(origin, target, lens=lens, fstop=aperture, focus=focus)
     bpy.context.view_layer.update()
