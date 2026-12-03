@@ -48,6 +48,7 @@ A 30-second sample is a short test of the film, not a film. Only Song 3 may rend
 - Not allowed: still images with pans, zooms or crossfades; AI-generated images or video; flat 2D layers slid over each other; a slideshow of the three stills.
 - Write in the PR how it was made: the script, the scene, the frame count and the render time. Commit the script that makes the sample.
 - **Codex renders on its own machine** (Anthony, 2026-12-03: "This codex chats are using GitHub's rendering. They should be using their own"). Codex tasks render in their own Codex cloud workspace, not on GitHub Actions: no new `.github/workflows` files, no Actions runs from `codex/` branches. GitHub Actions stays for the Claude song builders (for example Song 3's film).
+- **Where each song renders** (Anthony, 2026-12-03, on the Codex chats "moving insanely slow": "keep song 3 in github. render im sorry please forgive me on macbook"). Song 3 keeps rendering on GitHub Actions. Song 4 renders on Anthony's MacBook graphics chip (Blender Cycles on Metal, about twice as fast as a processor-only render): the Codex task writes and pushes the scene script and frame checks, and the coordinator renders it on the MacBook, adds the concert recording, checks it and uploads it. The other Codex songs render on Codex's own machine.
 
 ### 2. Format
 
