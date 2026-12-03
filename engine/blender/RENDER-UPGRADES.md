@@ -29,3 +29,10 @@ tools/render_upgrade_comparison.sh 04 /path/to/blender /path/to/config.ocio /pat
 The script uses 600 native 1920 by 1080 source frames per side at 60 fps, with the recording aligned to the excerpt. Song 3 covers frames 19740 through 20339, starting at 5:29. Song 4 covers frames 12180 through 12779, starting at 3:23. Each comparison fits both whole pictures in one 1920 by 1080 output. The baseline runs the ordinary PNG bloom and screen math on source pixels. The production workflows also resize, sharpen and encode their inputs before the join.
 
 For one selective-glow EXR without p3d, use `python engine/blender/post.py --exr FRAME.exr --ocio CONFIG --out FRAME.png`. For still comparisons, pass `--frames` to `composite_film.py` in place of `--range`. `tests/blender/check_render_upgrades.py` checks emitter isolation, the star axes, overlapping EXR frames and Blender Z occlusion.
+
+The shutter input check reads evaluated transforms, vertex positions and instance matrices at shutter open, midpoint and close.
+
+```bash
+blender -b --python-exit-code 1 -P tests/blender/check_shutter_poses.py -- 03 20100
+blender -b --python-exit-code 1 -P tests/blender/check_shutter_poses.py -- 04 12480
+```
