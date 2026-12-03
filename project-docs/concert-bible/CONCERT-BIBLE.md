@@ -10,6 +10,32 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0e. Beyond professional: detailed, colourful, sparkling with love (Anthony, 2026-12-03, adds to 0d and 0c)
+
+Anthony: "Make sure that the designs are extremely high quality detailed top level beyond professional. Do not just have simple, plain, rendering. It needs to be highly detailed and expressive. We must feel and understand mother's words of love that bring peace. Beautiful sparkles glitter and expressions of love. Use more color and pieces that reflect the actual campaign websites."
+
+### 1. Beyond professional, never plain
+
+- Every frame looks like a top feature-film or title-sequence studio made it: many layers of fine detail, rich materials, light that glows and spills, and motion everywhere (particles, mist, ripples, petals, light). A frame with large plain areas, simple shapes, one flat colour or nothing moving is not finished.
+- Expressive: the picture itself shows the feeling (lonely and cold, then warmed, then overflowing with joy and peace). Someone who reads no words should still feel a mother's love arriving and peace spreading.
+
+### 2. Sparkles, glitter and love
+
+- Beautiful sparkle and glitter in every song: twinkling glints, fine glitter dust, star flares and soft bokeh at several depths, in the nine expression colours and warm gold. Glitter swirls and bursts on the big musical moments, gently drifts in the quiet ones.
+- Expressions of love in the world itself: soft heart shapes formed by light, particles or the song's own elements (lanterns, ripples, stars, petals, clouds), warm embraces of light, two lights meeting and glowing brighter.
+
+### 3. More colour, like the campaign's own pages
+
+The campaign pages (https://heavenlymotherslove.org/en, /en/checklist, /en/about) are warm, bright and joyful. Bring their pieces into each song's own world, made in rich 3D, not flat drawings:
+
+- **Warm cream light and the campaign's colours:** coral pink and rose (its "Peace" headings), warm orange and gold (its heart logo), sunny yellow, leaf green, lavender and sky blue, with the nine expression colours from `engine/p3d/words.py`. More colour than a dark, single-tone frame, always harmonious, never muddy.
+- **The heart that holds the globe:** the emblem's two warm hearts (orange and pink) embracing the Earth; echo its shape in light, never as a flat logo pasted in, except the bookends.
+- **Celebration confetti:** the site's small stars, sparkles, squiggles, triangles and dots in many colours, as glowing 3D confetti and glitter that celebrates when the word of love is spoken.
+- **Bouquets of soft blossoms and green leaves** in coral, pink, yellow and white, like the site's flower bunches: real, crafted, believable blossoms where the song's world allows them. The spiky kit carnation stays banned (0c).
+- **Speech bubbles of kind words in many languages:** like the site's bubbles (고마워요, Cheer Up, Gracias, धन्यवाद), as rounded shapes of light floating in the scene with a kind word inside, passing from one place to another.
+
+Each song uses these in its own world and its own way (section 0 and 4): a lantern's glow forming a heart in Song 7, star confetti in Song 1, rain rings meeting as hearts in Song 4, blossoms and glitter falling with the golden light in Song 8. No people, homes or streets.
+
 ## 0d. The 30-second samples: real 3D, majestic, moved by the music (Anthony, 2026-12-03)
 
 Anthony: "Make sure that chatgpt is NOT just making images for these videos. Give all approval to upload to drive. Continue with making a 30 second sample. Make it beautiful with glorious and majestic effects. Make it beyond all expectations to completely leave us in awe. Deeply move us to feel the music through the visual effects. Include effects for the text so that it interprets well with the designs. You can theatrically explain them with the words nicely integrated cinematically through the video so that people can better understand the expressions. Bring us on a magnificent and peaceful adventure through the camera work. Make the effects and overall feel and movements match the main musical parts."
