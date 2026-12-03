@@ -13,6 +13,7 @@ from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Euler, Vector
+from mathutils.noise import fractal
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "styles" / "s02_garden")]
@@ -48,7 +49,7 @@ def leaf(origin, direction, length, material, vein):
     verts = []
     for j in range(17):
         v = j / 16
-        serration = 1 - 0.13 * (j % 2)
+        serration = 1 - 0.22 * (j % 2)
         width = length * 0.30 * math.sin(math.pi * v) ** 0.85 * serration + 0.0002
         for i in range(7):
             u = i / 3 - 1
@@ -58,16 +59,29 @@ def leaf(origin, direction, length, material, vein):
     obj.location = origin
     obj.rotation_euler = Vector(direction).to_track_quat("X", "Z").to_euler()
     axis = obj.rotation_euler.to_matrix()
+    for v in (0.24, 0.42, 0.60, 0.75):
+        for side in (-1, 1):
+            coords = [Vector((length * (v + t * 0.12),
+                              side * length * 0.23 * math.sin(math.pi * v) * t,
+                              length * (0.24 - 0.09 * t * t) *
+                              math.sin(math.pi * (v + t * 0.12)) + 0.0006))
+                      for t in (0, 0.5, 1)]
+            strand("Fine lateral leaf vein", [origin + axis @ co for co in coords], vein, length * 0.0023)
     strand("Leaf midrib", [origin + axis @ Vector((length * v, 0, length * 0.24 *
                                                   math.sin(math.pi * v) + 0.0007))
                            for v in (0, 0.25, 0.5, 0.75, 0.98)], vein, length * 0.008)
 
 
 def petal_material(name, color, roughness):
-    material = kit.principled(name, color, roughness, sss=0.12)
+    material = kit.principled(name, color, roughness, sss=0.27)
     nodes = material.node_tree.nodes
     links = material.node_tree.links
     bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.40, 0.28)
+    bsdf.inputs["Subsurface Scale"].default_value = 0.004
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    bsdf.inputs["Sheen Weight"].default_value = 0.20
+    bsdf.inputs["Sheen Roughness"].default_value = 0.58
     uv = nodes.new("ShaderNodeTexCoord")
     split = nodes.new("ShaderNodeSeparateXYZ")
     links.new(uv.outputs["UV"], split.inputs[0])
@@ -92,6 +106,40 @@ def petal_material(name, color, roughness):
     bump.inputs["Distance"].default_value = 0.00035
     links.new(fibers.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    vein_coord = nodes.new("ShaderNodeVectorMath")
+    vein_coord.operation = "MULTIPLY"
+    vein_coord.inputs[1].default_value = (13, 0.92, 1)
+    links.new(uv.outputs["UV"], vein_coord.inputs[0])
+    veins = nodes.new("ShaderNodeTexVoronoi")
+    veins.feature = "DISTANCE_TO_EDGE"
+    veins.inputs["Scale"].default_value = 3.9
+    links.new(vein_coord.outputs[0], veins.inputs["Vector"])
+    vein_profile = nodes.new("ShaderNodeValToRGB")
+    vein_profile.color_ramp.elements[0].position = 0.02
+    vein_profile.color_ramp.elements[0].color = (0.69, 0.53, 0.52, 1)
+    vein_profile.color_ramp.elements[1].position = 0.17
+    links.new(veins.outputs["Distance"], vein_profile.inputs[0])
+    dyed = nodes.new("ShaderNodeMixRGB")
+    dyed.name = "Pigment and vascular grain"
+    dyed.blend_type = "MULTIPLY"
+    dyed.inputs[0].default_value = 0.6
+    links.new(pigment.outputs["Color"], dyed.inputs[1])
+    links.new(vein_profile.outputs[0], dyed.inputs[2])
+    links.new(dyed.outputs[0], bsdf.inputs["Base Color"])
+    relief = nodes.new("ShaderNodeBump")
+    relief.inputs["Distance"].default_value = 0.00074
+    relief.inputs["Strength"].default_value = 0.20
+    links.new(vein_profile.outputs[0], relief.inputs["Height"])
+    links.new(bump.outputs["Normal"], relief.inputs["Normal"])
+    links.new(relief.outputs["Normal"], bsdf.inputs["Normal"])
+    # Light passing through the thin petal margins.
+    translucent = nodes.new("ShaderNodeBsdfTranslucent")
+    links.new(dyed.outputs[0], translucent.inputs["Color"])
+    mix = nodes.new("ShaderNodeMixShader")
+    mix.inputs[0].default_value = 0.15
+    links.new(bsdf.outputs[0], mix.inputs[1])
+    links.new(translucent.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], nodes["Material Output"].inputs["Surface"])
     return material
 
 
@@ -99,6 +147,15 @@ def rose(location, scale, opened, tilt, palette, rng, dew, leaf_mat, vein, drops
     petals = 30
     nu, nv = (19, 23) if drops else (9, 12)
     verts, faces = rose_head(rng, petals, nu, nv, opened, scale)
+    for index, (x, y, z) in enumerate(verts):
+        petal = index // (nu * nv)
+        u = (index % nu) / (nu - 1)
+        v = ((index // nu) % nv) / (nv - 1)
+        rim = v ** 4.5
+        curl = scale * rim * (0.035 * math.sin(u * 8 + petal * 1.7)
+                              + 0.013 * math.sin(u * 17 + petal * 2.1))
+        radius = max(0.001, math.hypot(x, y))
+        verts[index] = (x + curl * x / radius, y + curl * y / radius, z + curl * 0.59)
     faces_per_petal = (nu - 1) * (nv - 1)
     obj = kit.mesh_obj("Layered bloom", verts, faces, smooth=True)
     uv = obj.data.uv_layers.new(name="Petal fiber direction")
@@ -126,7 +183,7 @@ def rose(location, scale, opened, tilt, palette, rng, dew, leaf_mat, vein, drops
         normal = (Vector(verts[vertex + 1]) - p).cross(Vector(verts[vertex + nu]) - p).normalized()
         radius = scale * rng.uniform(0.009, 0.026)
         bead = dew.copy()
-        bead.location = location + rotation @ (p + normal * radius * 0.42)
+        bead.location = location + rotation @ (p + normal * radius * 0.70)
         bead.rotation_euler = (rotation @ normal).to_track_quat("Z", "Y").to_euler()
         bead.scale = (radius, radius * 0.92, radius * 0.73)
         kit.link(bead)
@@ -148,12 +205,15 @@ def garden_materials():
     petals = {name: [petal_material(f"{name} petal {i}", c, 0.36 + i * 0.014)
                      for i, c in enumerate(colors)] for name, colors in PALETTES.items()}
     leaf_mat = kit.principled("Waxy green leaf", "#31534A", 0.32, noise=0.55,
-                              noise_scale=55, bump=0.20, bump_scale=145)
+                              noise_scale=55, bump=0.27, bump_scale=145, sss=0.08)
     frosted = kit.principled("Hoarfrost over leaf", "#697F9A", 0.45, noise=0.74,
                              noise_scale=44, bump=0.25, bump_scale=195)
     vein = kit.principled("Rose stems", "#52654B", 0.5, noise=0.34, bump=0.2, bump_scale=110)
     water = kit.principled("Thawing clear water", "#E6F3FF", 0.045, transmission=1)
-    water.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 1.333
+    drops = water.node_tree.nodes["Principled BSDF"]
+    drops.inputs["IOR"].default_value = 1.333
+    drops.inputs["Coat Weight"].default_value = 0.19
+    drops.inputs["Coat Roughness"].default_value = 0.047
     dew = kit.uv_sphere("Dew geometry", 1, (0, 0, -20), water, 24, 14)
     return petals, leaf_mat, frosted, vein, dew
 
@@ -164,7 +224,7 @@ def look(location, target, lens, aperture, focus):
     return camera
 
 
-def skyline(scene, camera, colors):
+def skyline(scene, camera, colors, landscape=False):
     world = bpy.data.worlds.new("Last twilight")
     scene.world = world
     nodes = world.node_tree.nodes
@@ -184,6 +244,9 @@ def skyline(scene, camera, colors):
     links.new(interval.outputs["Result"], tint.inputs[0])
     links.new(tint.outputs["Color"], nodes["Background"].inputs["Color"])
     nodes["Background"].inputs["Strength"].default_value = 0.58
+    if landscape:
+        hills()
+        return
     for k, (depth, level, color) in enumerate(((70, 0.31, "#575D82"), (48, 0.255, "#363F65"),
                                                 (30, 0.19, "#202C47"))):
         verts = []
@@ -196,6 +259,31 @@ def skyline(scene, camera, colors):
                                    depth + row * 1.1))
         mat = kit.principled("Haze on distant hills", color, 0.93, emit=color, emit_strength=0.63)
         kit.mesh_obj("Garden ridge", verts, petal_grid(111, 4), mat, smooth=True)
+
+
+def hills():
+    """Rounded hills with actual slopes, gullies and increasingly blue distant air."""
+    for k, (distance, elevation, rock, haze) in enumerate((
+        (34, 4.6, "#414A4E", "#273140"),
+        (57, 8.6, "#3B4052", "#4B536E"),
+        (86, 12.6, "#45485E", "#666D88"),
+    )):
+        verts = []
+        nx, ny = 211, 56
+        for row in range(ny):
+            t = row / (ny - 1)
+            y = distance + (t - 0.5) * (25 + 5 * k)
+            slope = math.sin(math.pi * t) ** 1.5
+            for col in range(nx):
+                x = (col / (nx - 1) - 0.5) * (86 + 32 * k)
+                hill_noise = fractal(Vector((x * 0.043 + k * 6.4, y * 0.060, k + 1.6)), 0.85, 2.02, 4)
+                foothill = 0.22 * math.sin(x * 0.14 + k)
+                h = -1.0 + max(0, elevation * (0.78 + foothill + hill_noise * 0.50)) * slope
+                verts.append((x, y, h))
+        stone = kit.principled(f"Weathered hillside {k + 1}", rock, 0.93, noise=0.45,
+                               noise_scale=0.5, bump=0.24, bump_scale=1.5,
+                               emit=haze, emit_strength=0.13 + 0.17 * k)
+        kit.mesh_obj("Rounded and weathered ridge", verts, petal_grid(nx, ny), stone, smooth=True)
 
 
 def scatter(name, placements, material, mesh=None):
@@ -215,7 +303,7 @@ def scatter(name, placements, material, mesh=None):
 
 
 def frost_soil():
-    soil = kit.principled("Frost over earth", "#626889", 0.66)
+    soil = kit.principled("Granular frost over soil", "#5D574E", 0.91)
     nodes, links = soil.node_tree.nodes, soil.node_tree.links
     bsdf = nodes["Principled BSDF"]
     coord = nodes.new("ShaderNodeTexCoord")
@@ -224,15 +312,15 @@ def frost_soil():
     noise.inputs["Detail"].default_value = 3
     links.new(coord.outputs["Object"], noise.inputs[0])
     ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.30
-    ramp.color_ramp.elements[0].color = kit.hex_rgb("#222840")
-    ramp.color_ramp.elements[1].position = 0.73
-    ramp.color_ramp.elements[1].color = kit.hex_rgb("#909CB4")
+    ramp.color_ramp.elements[0].position = 0.42
+    ramp.color_ramp.elements[0].color = kit.hex_rgb("#403C31")
+    ramp.color_ramp.elements[1].position = 0.65
+    ramp.color_ramp.elements[1].color = kit.hex_rgb("#AAA896")
     links.new(noise.outputs["Fac"], ramp.inputs[0])
     sheltered = nodes.new("ShaderNodeAttribute")
     sheltered.attribute_name = "Snow cover"
     pigment = nodes.new("ShaderNodeMixRGB")
-    pigment.inputs[2].default_value = kit.hex_rgb("#9DAABE")
+    pigment.inputs[2].default_value = kit.hex_rgb("#A19C87")
     links.new(sheltered.outputs["Fac"], pigment.inputs[0])
     links.new(ramp.outputs[0], pigment.inputs[1])
     links.new(pigment.outputs[0], bsdf.inputs["Base Color"])
@@ -241,30 +329,31 @@ def frost_soil():
     granular.inputs["Detail"].default_value = 2
     links.new(coord.outputs["Object"], granular.inputs[0])
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Distance"].default_value = 0.018
-    bump.inputs["Strength"].default_value = 0.27
+    bump.inputs["Distance"].default_value = 0.026
+    bump.inputs["Strength"].default_value = 0.39
     links.new(granular.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs[0], bsdf.inputs["Normal"])
     return soil
 
 
 def terrain(x, y):
-    return 0.055 * math.sin(x * 0.9 + y * 0.51) + 0.040 * math.cos(y * 1.24 - x * 0.8)
+    return (0.076 * math.sin(x * 0.9 + y * 0.51) + 0.046 * math.cos(y * 1.24 - x * 0.8)
+            + 0.075 * fractal(Vector((x * 0.70, y * 0.67, 1.44)), 0.9, 2.0, 3))
 
 
 def arc(y):
-    return 1.9 * math.sin(y * 0.22 + 0.5)
+    return 1.14 * math.sin(y * 0.22 + 0.5)
 
 
 def field():
     verts = []
-    for j in range(82):
-        y = (j - 15) * 0.42
-        for i in range(95):
-            x = (i - 47) * 0.5
+    for j in range(196):
+        y = (j - 22) * 0.24
+        for i in range(185):
+            x = (i - 92) * 0.26
             bank = 0.20 * min(1.0, abs(x - arc(y)) * 0.32)
             verts.append((x, y, terrain(x, y) + bank))
-    ground = kit.mesh_obj("Undulating frost and bare earth", verts, petal_grid(95, 82), frost_soil(), smooth=True)
+    ground = kit.mesh_obj("Undulating frost and bare earth", verts, petal_grid(185, 196), frost_soil(), smooth=True)
     snow = ground.data.attributes.new("Snow cover", "FLOAT", "POINT")
     for idx, (x, y, _) in enumerate(verts):
         taper = 1.0 + 0.13 * math.sin(y * 3.7 + x * 1.6) + 0.08 * math.cos(x * 4 - y)
@@ -295,6 +384,116 @@ def quick_bushes(rng, positions, colors, foliage):
         scatter("Stems rooted in the frost", blades, foliage)
 
 
+def frosted_beds(rng, foliage, frost, stem):
+    """Two banks of woody roses with distinct branching silhouettes and closed buds."""
+    buds = [([], []) for _ in range(3)]
+    stems, leaves = [], [([], []), ([], [])]
+    for side in (-1, 1):
+        for index in range(50):
+            y = rng.uniform(-5.8, 23)
+            spacing = rng.uniform(1.72, 6.6) if index > 13 else rng.uniform(1.8, 3.05)
+            x = arc(y) + side * spacing
+            origin = Vector((x, y, terrain(x, y) + 0.17))
+            height = rng.uniform(0.50, 1.46) * (1.15 if index < 14 else 0.88)
+            for branch in range(rng.randrange(5, 8)):
+                angle = rng.uniform(0, math.tau)
+                direction = Vector((math.cos(angle), math.sin(angle), 0))
+                tip = origin + direction * height * rng.uniform(0.25, 0.65)
+                tip.z += height * rng.uniform(0.58, 1.21)
+                elbow = origin.lerp(tip, 0.52) + direction * height * 0.12
+                stem_radius = height * rng.uniform(0.012, 0.020)
+                stems.append((origin, elbow, tip, stem_radius))
+                if (index + branch) % 3 != 1:
+                    variant = (index + branch) % len(buds)
+                    bud_v, bud_f = rose_head(rng, petals=9 + variant * 3, nu=6, nv=8,
+                                              opened=0.018 + variant * 0.066,
+                                              scale=height * rng.uniform(0.083, 0.153))
+                    transform = Euler((rng.uniform(-0.38, 0.38), rng.uniform(-0.45, 0.45), angle)).to_matrix()
+                    verts, faces = buds[variant]
+                    start = len(verts)
+                    verts.extend(tip + transform @ Vector(v) for v in bud_v)
+                    faces.extend(tuple(start + j for j in face) for face in bud_f)
+                for layer in range(2, 7):
+                    joint = elbow.lerp(tip, layer / 7) if layer >= 4 else origin.lerp(elbow, layer / 4)
+                    azimuth = angle + layer * 2.04
+                    for leaflet in (-1, 0, 1):
+                        axis = Vector((math.cos(azimuth + leaflet * 0.97),
+                                       math.sin(azimuth + leaflet * 0.97),
+                                       rng.uniform(-0.12, 0.63)))
+                        leaf_rot = axis.to_track_quat("X", "Z")
+                        length = height * rng.uniform(0.16, 0.28) * (1 if leaflet == 0 else 0.83)
+                        verts, faces = leaves[(layer + leaflet + branch) % 4 == 0]
+                        start = len(verts)
+                        for row in range(9):
+                            v = row / 8
+                            w = (0.24 * math.sin(math.pi * v) ** 0.83) * (1 - 0.14 * (row % 2))
+                            for u in (-1, 0, 1):
+                                p = Vector((length * v, length * w * u,
+                                            length * math.sin(math.pi * v) * (0.20 - 0.15 * abs(u))))
+                                verts.append(joint + leaf_rot @ p)
+                        faces.extend(tuple(start + j for j in face) for face in petal_grid(3, 9))
+    for (verts, faces), material in zip(leaves, (foliage, frost)):
+        kit.mesh_obj("Compound leaves with serrated margins", verts, faces, material, smooth=True)
+    for (verts, faces), color in zip(buds, ("#8B929F", "#ACA6AF", "#807B85")):
+        material = kit.principled("Closed bud with pale frost", color, 0.64, noise=0.34,
+                                  noise_scale=21, bump=0.16, bump_scale=120)
+        kit.mesh_obj("Closed buds on the branching canes", verts, faces, material, smooth=True)
+
+    curves = bpy.data.curves.new("Rooted arching canes", "CURVE")
+    curves.dimensions = "3D"
+    curves.resolution_u = 5
+    curves.bevel_depth = 0.013
+    curves.bevel_resolution = 1
+    for origin, elbow, tip, width in stems:
+        stem_curve = curves.splines.new("BEZIER")
+        stem_curve.bezier_points.add(2)
+        for point, location, taper in zip(stem_curve.bezier_points, (origin, elbow, tip), (1.0, 0.75, 0.39)):
+            point.co = location
+            point.handle_left_type = point.handle_right_type = "AUTO"
+            point.radius = width / curves.bevel_depth * taper
+    kit.link(bpy.data.objects.new("Branching rose canes", curves)).data.materials.append(stem)
+
+
+def garden_floor(rng):
+    # Dark soil and frost show between stones, grass litter and fallen rose leaves.
+    rock = kit.principled("Frosted gravel", "#999383", 0.82, noise=0.55, noise_scale=36,
+                          bump=0.27, bump_scale=100)
+    pebble = kit.uv_sphere("Pebble source", 1, (0, 0, -10), rock, 8, 6)
+    for i, v in enumerate(pebble.data.vertices):
+        v.co *= 0.79 + 0.31 * math.sin(i * 1.8) ** 2
+    stone_mesh = ([tuple(v.co) for v in pebble.data.vertices], [tuple(f.vertices) for f in pebble.data.polygons])
+    gravel = []
+    for _ in range(1800):
+        y = rng.uniform(-6.2, 20)
+        x = arc(y) + rng.uniform(-1.57, 1.57)
+        if rng.random() < 0.44 and abs(x - arc(y)) < 0.56:
+            continue
+        radius = rng.uniform(0.014, 0.082)
+        ground = terrain(x, y) + 0.20 * min(1.0, abs(x - arc(y)) * 0.32)
+        gravel.append(((x, y, ground + radius * 0.20),
+                       (radius, radius * rng.uniform(0.56, 1.13), radius * rng.uniform(0.28, 0.65))))
+    scatter("Loose frost-gravel on the footpath", gravel, rock, stone_mesh)
+    grass = kit.principled("Straw and dried grass under frost", "#777061", 0.86, noise=0.37,
+                           noise_scale=12)
+    verts, faces = [], []
+    for _ in range(2600):
+        y = rng.uniform(-6.5, 19)
+        x = arc(y) + rng.choice((-1, 1)) * rng.uniform(1.08, 7.9)
+        base = Vector((x, y, terrain(x, y) + 0.20 * min(1, abs(x - arc(y)) * 0.32)))
+        h = rng.uniform(0.03, 0.27)
+        theta = rng.uniform(0, math.tau)
+        d = Vector((math.cos(theta), math.sin(theta), 0))
+        width = rng.uniform(0.003, 0.014)
+        sideways = d.cross(Vector((0, 0, 1))) * width
+        mid = base + d * h * 0.18 + Vector((0, 0, 0.55 * h))
+        tip = base + d * h * 0.56 + Vector((0, 0, h))
+        i = len(verts)
+        verts.extend((base - sideways, base + sideways, mid + sideways * 0.7,
+                      mid - sideways * 0.7, tip))
+        faces.extend(((i, i+1, i+2, i+3), (i+3, i+2, i+4)))
+    kit.mesh_obj("Bent grass and fine litter under the rose beds", verts, faces, grass, smooth=True)
+
+
 def camera_letters(camera, body, position, size, material, font, spacing=1.0):
     text = kit.lit_text(body, position, size, material, font, extrude=size * 0.010,
                         bevel=0, spacing=spacing, name=body)
@@ -304,7 +503,7 @@ def camera_letters(camera, body, position, size, material, font, spacing=1.0):
     return text
 
 
-def letter_grains(text, rng, material, count, radius, depth_offset):
+def letter_grains(text, rng, material, count, radius, depth_offset, bead_shape=None):
     mesh = text.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     mesh.calc_loop_triangles()
     triangles = [t for t in mesh.loop_triangles if t.normal.z > 0.9 and t.area > 0]
@@ -320,7 +519,7 @@ def letter_grains(text, rng, material, count, radius, depth_offset):
         r = radius * rng.uniform(0.45, 1.5)
         grains.append((text.matrix_world @ p, (r, r, r * 1.14)))
     text.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
-    scatter("Small crystals of light along the lettering", grains, material)
+    scatter("Small glints along the lettering", grains, material, bead_shape)
 
 
 def glints(camera, rng, count, depth, scale, area, color, strength):
@@ -335,10 +534,11 @@ def glints(camera, rng, count, depth, scale, area, color, strength):
 
 
 def wide(scene, rng, mats):
-    camera = look((-1.45, -11.0, 3.1), (0.3, 3.2, 0.56), 38, 4.5, 14.2)
-    skyline(scene, camera, ("#172341", "#A688A1", "#445981"))
-    kit.sun((0.38, 0.27, -0.8), "#B7CDFF", 1.55, 9, "Low moonlight")
-    kit.area((-4.5, -5, 5), (0, -2.0, 0.7), "#C5C8F3", 690, 5, "Moonlight on the near buds")
+    camera = look((-1.45, -11.0, 3.1), (0.3, 3.2, 1.48), 38, 4.0, 12.8)
+    skyline(scene, camera, ("#1E2840", "#A08391", "#4B556E"), landscape=True)
+    kit.sun((-0.48, -0.23, -0.65), "#D1DBFF", 1.65, 8, "Raking moonlight")
+    kit.area((-5.0, -5, 4.1), (-2.1, -1.1, 0.78), "#CBD8EF", 390, 4.2, "Moonlight on the left bed")
+    kit.area((4.9, -3.8, 4.8), (2.5, 0.1, 0.68), "#DADFE5", 315, 5.1, "Moonlight on the right bed")
     moon = kit.principled("Fine-grained moon", "#E0DDFC", 0.88, emit="#D8DBFF",
                           emit_strength=2.1, noise=0.65, noise_scale=23, bump=0.36, bump_scale=40)
     lunar = moon.node_tree
@@ -352,38 +552,20 @@ def wide(scene, rng, mats):
     tint.color_ramp.elements[1].color = kit.hex_rgb("#F4EBE8")
     lunar.links.new(mare.outputs["Fac"], tint.inputs[0])
     lunar.links.new(tint.outputs[0], lunar.nodes["Principled BSDF"].inputs["Emission Color"])
-    kit.uv_sphere("Moon above the garden", 1.62, frame(camera, 0.33, 0.355, 79), moon, 48, 24)
+    kit.uv_sphere("Moon above the garden", 1.62, frame(camera, 0.33, 0.363, 79), moon, 48, 24)
     field()
-    positions = []
-    for side in (-1, 1):
-        for row in range(5):
-            for j in range(28):
-                y = -4.6 + j * 0.80 + rng.uniform(-0.22, 0.22)
-                x = arc(y) + side * (1.9 + row * 0.78) + rng.uniform(-0.19, 0.19)
-                warm = side > 0 and row < 2 and 2 < y < 4.8
-                positions.append((x, y, rng.uniform(0.105, 0.205), warm))
-    quick_bushes(rng, positions, PALETTES, mats[2])
-    petals, _, frost, vein, dew = mats
-    for x, y, depth, size in ((-0.35, -0.20, 6.5, 0.31), (-0.42, -0.27, 7.4, 0.27),
-                               (0.39, -0.23, 6.1, 0.32), (0.33, -0.31, 7.7, 0.27)):
-        rose(frame(camera, x, y, depth), size, 0.052, 0.30, petals["ice"], rng, dew, frost, vein, 0)
-    warm = (arc(3.3) + 1.9, 3.1, 1.0)
-    kit.point(warm, "#FF9F72", 48, 0.7, "First warmth in the garden")
-    kit.mist_volume("Mist just above the beds", (28, 38, 2.2), (0, 10, 1.0), 0.018)
-    shimmer = kit.emission("Frost crystals in indigo moonlight", "#B7C8FF", 1.12)
-    sprinkles = []
-    for _ in range(1200):
-        x, y = rng.uniform(-10, 10), rng.uniform(-5, 18)
-        if abs(x - arc(y)) < 1.28:
-            continue
-        s = rng.uniform(0.010, 0.044)
-        sprinkles.append(((x, y, terrain(x, y) + 0.21), (s, s, s * 0.6)))
-    scatter("Ground frost catching the moon", sprinkles, shimmer)
+    petals, foliage, frost, stem, dew = mats
+    frosted_beds(rng, foliage, frost, stem)
+    garden_floor(rng)
+    for x, y, depth, size in ((-0.40, -0.24, 6.4, 0.22), (0.40, -0.23, 6.6, 0.21)):
+        rose(frame(camera, x, y, depth), size, 0.055, 0.27, petals["ice"], rng, dew, frost, stem, 0)
+    kit.mist_volume("Mist lifting between the beds", (28, 45, 1.8), (0, 13, 1.11), 0.019)
+    kit.mist_volume("Low mist in front of the hills", (75, 15, 4.0), (0, 23, 2.1), 0.028)
 
     silver = kit.principled("Ice lettering", "#D6DBFF", 0.29, metal=0.25, emit="#D8E0FF",
                             emit_strength=1.3, noise=0.44, noise_scale=15, bump=0.20, bump_scale=70)
     inscription = camera_letters(camera, WORDS["respect"][0].title(),
-                                 frame(camera, -0.075, 0.074, 11.5), 1.01, silver,
+                                 frame(camera, -0.035, 0.083, 10.3), 0.98, silver,
                                  "jost-latin-500-normal.ttf", spacing=1.24)
     # Pitch the lettering toward the frozen ground so the moon catches its ridges.
     inscription.rotation_euler.rotate_axis("X", -0.38)
@@ -398,34 +580,44 @@ def conversation(scene, rng, mats):
     skyline(scene, camera, ("#202746", "#9B718C", "#4B567C"))
     petals, green, frost, vein, dew = mats
     field()
-    kit.area((-0.4, 0.6, 1.9), (0, 0, 0.92), "#A9C8FF", 64, 0.92, "Moon rim")
+    reflection = kit.area((-0.29, -1.78, 1.83), (0, 0, 0.98), "#E1E9FF", 110, 0.42,
+                          "Moonlight reflected in the drops")
+    reflection.data.diffuse_factor = 0.12
+    kit.area((-0.4, 0.6, 1.9), (0, 0, 0.92), "#A9C8FF", 48, 0.92, "Moon rim")
     first = frame(camera, -0.26, -0.22, 2.19)
     other = frame(camera, 0.27, -0.18, 2.24)
     rose(first, 0.220, 0.92, 0.94, petals["ruby"], rng, dew, green, vein, 25)
     rose(other, 0.168, 0.20, 0.62, petals["ice"], rng, dew, frost, vein, 16)
-    kit.point(first + Vector((0.06, -0.25, 0.23)), "#FFAF86", 20, 0.18, "Warmth from the open rose")
-    kit.point(other + Vector((-0.19, -0.19, 0.25)), "#FFC697", 10, 0.14, "Warmth answering on the bud")
+    kit.point(first + Vector((0.06, -0.25, 0.23)), "#FFAF86", 12, 0.18, "Warmth from the open rose")
+    kit.point(other + Vector((-0.19, -0.19, 0.25)), "#FFC697", 7.7, 0.14, "Warmth answering on the bud")
     beds = [(rng.uniform(-3.5, 3.5), rng.uniform(0.9, 6.0), rng.uniform(0.09, 0.17), False)
             for _ in range(58)]
     quick_bushes(rng, beds, PALETTES, frost)
     kit.mist_volume("Garden mist", (9, 10, 2.3), (0, 2.3, 0.8), 0.029)
     phrase = WORDS["inclusiveness"][1][0].split(".")[0].lstrip("“") + "."
-    glass = kit.glow_glass("Fine warm light through suspended dew", "#FFE9C6", 2.05, 1.23)
-    center = frame(camera, 0.015, 0.19, 2.24)
-    script = camera_letters(camera, phrase, center, 0.176, glass, "cormorant-garamond-latin-600-italic.ttf")
-    script.rotation_euler.rotate_axis("Z", 0.12)
+    pearl = kit.principled("Dew with refracted moonlight", "#E8F3E0", 0.13, transmission=0.65,
+                           emit="#FFE9C6", emit_strength=1.8)
+    pearl.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 1.333
+    bead_mesh = kit.uv_sphere("Floating dew geometry", 1, (0, 0, -20), pearl, 8, 5)
+    bead_shape = ([tuple(v.co) for v in bead_mesh.data.vertices],
+                  [tuple(f.vertices) for f in bead_mesh.data.polygons])
+    template = kit.emission("Faint optical overlap in the densest dew", "#FFEDD3", 0.39)
+    script = camera_letters(camera, phrase, frame(camera, 0.015, 0.16, 2.24), 0.177,
+                            template, "cormorant-garamond-latin-600-italic.ttf")
+    script.rotation_euler.rotate_axis("Z", 0.10)
     bpy.context.view_layer.update()
-    letter_grains(script, rng, kit.glow_glass("Dew with a green tinge", WORDS["inclusiveness"][2], 2.8, 1.3),
-                  290, 0.0024, 0.007)
+    letter_grains(script, rng, pearl, 2300, 0.0025, 0.005, bead_shape)
+    accent = kit.glow_glass("Green glints in the dew", WORDS["inclusiveness"][2], 1.6, 1.3)
+    letter_grains(script, rng, accent, 110, 0.0015, 0.010, bead_shape)
     bridge = []
-    for i in range(55):
-        u = i / 54
-        position = frame(camera, -0.23 + 0.46 * u,
-                         0.024 + 0.112 * math.sin(math.pi * u) - 0.083 * u + rng.uniform(-0.009, 0.009), 2.28 + 0.12 * u)
-        radius = rng.uniform(0.0015, 0.0057)
+    for i in range(71):
+        u = i / 70
+        position = frame(camera, -0.246 + 0.50 * u,
+                         0.023 + 0.126 * math.sin(math.pi * u) - 0.070 * u + rng.uniform(-0.008, 0.008),
+                         2.27 + 0.09 * u)
+        radius = rng.uniform(0.0014, 0.0048)
         bridge.append((position, (radius, radius, radius)))
-    scatter("Dew carrying warmth from rose to rose", bridge,
-            kit.glow_glass("Pearl-colored dew along the opening gap", "#FFDBAF", 3.4, 1.3))
+    scatter("Dew carrying warmth from rose to rose", bridge, pearl, bead_shape)
     glints(camera, rng, 62, (2.65, 5.0), (0.0003, 0.0025), (-0.51, 0.51, -0.39, 0.39), "#AEC8FF", 2.2)
     glints(camera, rng, 29, (1.85, 2.7), (0.00032, 0.00116), (-0.42, 0.40, -0.34, 0.29), "#FFCF95", 3.2)
 
@@ -434,6 +626,7 @@ def petal_position(camera, u, v, lower, upper, bend, depth):
     x = -0.73 + 1.46 * u
     ridge = bend * math.sin(u * math.pi * 1.35 - 0.9) + 0.037 * math.cos(u * 12)
     y = lower + (upper - lower) * v + ridge + 0.035 * math.sin(u * 14.1) * v ** 5
+    y += (0.0042 * math.sin(u * 97 + depth * 3) + 0.0025 * math.cos(u * 219)) * v ** 11
     z = depth + 0.12 * math.cos(u * math.pi) + 0.11 * math.sin(v * math.pi) - 0.075 * v ** 8
     z += 0.016 * math.sin(31 * u + v * 8) * v ** 10
     return frame(camera, x, y, z)
@@ -461,7 +654,7 @@ def macro_petal(name, color):
     mat = petal_material(name, color, 0.41)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     shader = nodes["Principled BSDF"]
-    color_ramp = nodes.get("Color Ramp")
+    color_ramp = nodes["Pigment and vascular grain"]
     stretch = nodes.new("ShaderNodeVectorMath")
     stretch.operation = "MULTIPLY"
     stretch.inputs[1].default_value = (12, 1.1, 1)
@@ -482,8 +675,36 @@ def macro_petal(name, color):
     links.new(tinted.outputs[0], shader.inputs["Base Color"])
     bump = nodes.get("Bump")
     bump.inputs["Strength"].default_value = 0.28
-    bump.inputs["Distance"].default_value = 0.0011
+    bump.inputs["Distance"].default_value = 0.0015
+    shader.inputs["Sheen Weight"].default_value = 0.39
+    shader.inputs["Subsurface Scale"].default_value = 0.011
     return mat
+
+
+def petal_fuzz(camera, fold, rng, count):
+    fibers = bpy.data.curves.new("Pale microfibers at the rim", "CURVE")
+    fibers.dimensions = "3D"
+    fibers.bevel_depth = 0.00012
+    fibers.bevel_resolution = 0
+    for _ in range(count):
+        u, v = rng.uniform(0.13, 0.89), rng.uniform(0.975, 1.0)
+        p = petal_position(camera, u, v, *fold)
+        q = petal_position(camera, u + 0.004, v, *fold)
+        r = petal_position(camera, u, v + 0.004, *fold)
+        toward = (q-p).cross(r-p).normalized()
+        if toward.dot(camera.location - p) < 0:
+            toward.negate()
+        length = rng.uniform(0.0007, 0.0030)
+        spline = fibers.splines.new("POLY")
+        spline.points.add(2)
+        direction = (r-p).normalized()
+        for i, point in enumerate(spline.points):
+            t = i / 2
+            co = p + toward * (length * t) + direction * (length * t ** 2 * 0.7)
+            point.co = (*co, 1.0)
+            point.radius = 1.0 - 0.90 * t
+    hair = kit.principled("Translucent petal fibers", "#ECC1AE", 0.73, sss=0.22)
+    kit.link(bpy.data.objects.new("Fine rim fuzz catching grazing light", fibers)).data.materials.append(hair)
 
 
 def macro(scene, rng, mats):
@@ -500,7 +721,9 @@ def macro(scene, rng, mats):
     near = macro_petal("Closer curled rose edge", "#8C284A")
     rear_fold = (-0.75, 0.24, 0.15, 1.55)
     petal_fold(camera, rear, *rear_fold)
-    surface, nu, nv = petal_fold(camera, middle, -0.60, -0.12, 0.22, 1.44)
+    front_fold = (-0.60, -0.12, 0.22, 1.44)
+    surface, nu, nv = petal_fold(camera, middle, *front_fold)
+    petal_fuzz(camera, front_fold, random.Random(47), 790)
     petal_fold(camera, near, -0.77, -0.39, -0.055, 1.29)
     kit.area((0.36, 0.34, 1.23), (0, 0, 0.68), "#FFC4A1", 13, 0.42, "Warmth through the rose")
     kit.area((-0.6, -0.26, 1.8), (0, 0, 0.63), "#A2BBFF", 21, 0.51, "Moonlight reflected in dew")
