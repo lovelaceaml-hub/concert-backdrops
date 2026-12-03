@@ -38,6 +38,29 @@ The Song 3 way for each world:
 
 Stills first (three per song, real 3D, 1920x1080). Full films only after Anthony approves each song (see his 2026-12-02 direction above).
 
+## 0b. The quality bar: very high and detailed (Anthony, 2026-12-03)
+
+Anthony, looking at the first stills in the Song 3 look: "the design quality needs to be very high and detailed like these attached. some of the songs look cheap and plain and low effort." These five stills are the bar. Every still, and every frame of every film, must look at least this rich and detailed:
+
+![Song 4, Apology: a frozen rain crown, rings and a floating candle at dusk](references/2026-12-03-quality/s04-apology-candle-and-rain.jpg)
+![Song 7, Greeting: two ribbed paper lanterns, lily pads and a pink flower at dusk](references/2026-12-03-quality/s07-greeting-lanterns-dusk.jpg)
+![Song 7, Greeting in golden light](references/2026-12-03-quality/s07-greeting-lanterns-golden.jpg)
+![Song 7, Concession: lanterns gathering, many more behind them](references/2026-12-03-quality/s07-concession-lanterns.jpg)
+![Song 7: the lantern heart, a wide shot done right](references/2026-12-03-quality/s07-lantern-heart-wide.jpg)
+
+What makes them good (check every still against this list before it goes on the planner):
+
+1. **A detailed hero up close.** One or two crafted objects fill the foreground with fine detail: the frozen crown splash and its flying droplets; the candle glowing through its wax in a clay bowl; lanterns with ribs, scalloped paper rims and a warm inner glow; a lily pad with a pink flower.
+2. **Depth in layers.** A foreground hero, a middle ground (more lanterns, spreading rings), a far shore of misty hills, then a soft sky. No part of the frame is an empty flat area.
+3. **Light that does the work.** A dusk or dawn sky gradient (rose, apricot, violet) plus warm practical lights (a flame, a lantern) that spill onto the scene and make long reflections and sparkling highlights on the water.
+4. **Surface and texture.** Rippled water with real reflections, translucent paper, wax, glazed clay. No plain untextured surfaces.
+5. **Life in the air.** Raindrops, motes and bokeh orbs at several depths.
+6. **Words that belong.** A large, crisp, glowing name and quote set in open sky or water, fully inside the frame, never covered.
+7. **Rich but calm.** Many details, one clear subject, one harmonious palette. Never busy, never plain.
+8. **Wide shots only when they are this full.** The lantern heart works because it is made of many detailed lanterns under layered mountains and a warm sky.
+
+What reads as cheap (never hand these in): plain primitive shapes (boxes, cones, discs, sticks); flat, even or grey light; a muddy palette; large empty areas of flat ground, water or sky; a hero that is small or far away; floating flat cards or planes; words that are small, flat, cut off or covered.
+
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
 After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Then: "you might be taking 'mothers words of love' too literal. What I mean is it should designed to reflect the campaign: https://heavenlymotherslove.org/en". Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) that has nothing to do with the campaign. Each film must instead feel like the campaign itself.
