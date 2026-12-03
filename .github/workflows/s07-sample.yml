@@ -22,8 +22,35 @@ jobs:
       - id: shards
         run: python3 -c 'import json; print("list=" + json.dumps(list(range(60))))' >> "$GITHUB_OUTPUT"
 
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        id: archive
+        with:
+          path: .tools/blender-download
+          key: s07-verified-blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Fetch the pinned Blender archive from a mirror
+        if: steps.archive.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools/blender-download
+          archive=$(jq -r .blender.archive infra/toolchain.lock.json)
+          checksum=$(jq -r .blender.sha256 infra/toolchain.lock.json)
+          for host in ftp.halifax.rwth-aachen.de mirrors.dotsrc.org; do
+            destination=".tools/blender-download/$archive"
+            if curl -fLsS --max-time 300 "https://$host/blender/release/Blender5.2/$archive" -o "$destination" &&
+                printf '%s  %s\n' "$checksum" "$destination" | sha256sum -c -; then
+              exit 0
+            fi
+            rm -f "$destination"
+          done
+          exit 1
+
   render:
-    needs: plan
+    needs: [plan, blender]
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -53,10 +80,11 @@ jobs:
           done
           cd "$GITHUB_WORKSPACE"
           /tmp/s07-venv/bin/python tools/setup_fonts.py /tmp/s07-fonts fonts
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
+          fail-on-cache-miss: true
           path: .tools/blender-download
-          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+          key: s07-verified-blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Render 30 unique 1080p Cycles frames
         shell: bash
         run: |
