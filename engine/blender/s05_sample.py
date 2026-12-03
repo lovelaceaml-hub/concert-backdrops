@@ -24,26 +24,27 @@ import s05_stills as stills
 
 FPS = 60
 FRAME_COUNT = 1800
-SOURCE_START = 26.44
-REVEAL = 36.42 - SOURCE_START
+SOURCE_START = 121.40
+REVEAL = 133.94 - SOURCE_START
+CREST = 140.53 - SOURCE_START
 PLAN = kit.ROOT / "project-docs/concert-bible/songs/s05-plan.json"
 PALETTE = ("#EA5A5E", "#EE62A6", "#9E6AF6", "#364E96", "#F2B25E",
            "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#FFD399")
 
 # Frame indices from the concert recording’s Status/Sync export, rounded to 60 fps.
 BEAT_FRAMES = (
-    0, 37, 74, 112, 149, 185, 224, 262, 299, 336, 374, 412, 449, 486, 524, 562, 599, 636,
-    674, 712, 750, 787, 826, 862, 899, 936, 973, 1012, 1049, 1086, 1123, 1162, 1199, 1236,
-    1274, 1312, 1350, 1386, 1423, 1460, 1499, 1536, 1574, 1612, 1650, 1687, 1724, 1762,
+    0, 37, 76, 114, 151, 190, 228, 265, 302, 340, 378, 414, 451, 488, 526, 563, 601, 640,
+    677, 714, 752, 790, 827, 865, 902, 938, 976, 1014, 1051, 1090, 1127, 1165, 1202, 1240,
+    1278, 1314, 1352, 1390, 1427, 1464, 1502, 1540, 1577, 1614, 1651, 1688, 1726, 1762,
 )
 
 ORCHESTRA_HIT_FRAMES = (
-    0, 251, 282, 300, 356, 413, 470, 600, 659, 676, 712, 750, 848, 863, 880, 899, 1013,
-    1051, 1143, 1162, 1200, 1275, 1424, 1462, 1498, 1537, 1651, 1667,
+    39, 76, 153, 228, 266, 433, 452, 565, 604, 677, 735, 758, 975, 1035, 1091, 1128, 1203,
+    1277, 1334, 1428, 1652,
 )
 
 VOCAL_HIT_FRAMES = (
-    58, 243, 377, 751, 1144, 1277, 1500, 1667, 1745,
+    305, 562, 680, 845, 976, 1429,
 )
 
 
@@ -215,8 +216,8 @@ def expressions():
     titles = [
         ("Consideration", "jost-latin-500-normal.ttf", .234, 2.0, 3.6, 8.4, 9.72),
         ("Can I give you a hand with anything?", "cormorant-garamond-latin-600-italic.ttf",
-         .142, REVEAL, 11.65, 17.1, 18.4),
-        ("Notice who might need help", "jost-latin-400-normal.ttf", .149, 18.8, 20.2, 25.4, 27.3),
+         .142, REVEAL, 14.15, 18.40, 19.6),
+        ("Notice who might need help", "jost-latin-400-normal.ttf", .149, 19.9, 21.0, 26.2, 27.5),
     ]
     result = []
     for body, font, size, start, ready, leave, gone in titles:
@@ -318,7 +319,7 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
         beam.data.energy = 2150 * reveal * (1 + glow_amount) / (1 + i*.22)
 
     center = Vector((1.65, 12.1, 2.62))
-    form = ease(15.5, 20.5, t)
+    form = ease(CREST - 3.7, CREST + .25, t)
     release = ease(24.0, 30.0, t)
     for i, (obj, original, phase, size, is_petal) in enumerate(particles_):
         flow = original + Vector((.26 * math.sin(t*.37 + phase) + .030*t,
@@ -332,6 +333,7 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
         obj.location = flow
         obj.rotation_euler = (.60 * t + phase, .34 * t + phase, .31 * t + phase)
         pulse = .67 + .27*math.sin(2.6*t + phase) ** 2 + .43*beat + .15*vocal
+        pulse += .36 * math.exp(-((t - CREST) / .71)**2)
         visible = (.02 + .98*reveal) if is_petal else (.36 + .64 * reveal)
         obj.scale = (max(.0001, size * pulse * visible),) * 3
 

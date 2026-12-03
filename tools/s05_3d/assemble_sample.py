@@ -46,7 +46,7 @@ def main():
             f"file {part.name}\n" for part in parts))
         subprocess.run([
             "ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "concat", "-i", str(listing),
-            "-ss", "26.44", "-i", str(args.recording), "-t", "30.000",
+            "-ss", "121.40", "-i", str(args.recording), "-t", "30.000",
             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
             "-movflags", "+faststart", str(args.output),
         ], check=True)
