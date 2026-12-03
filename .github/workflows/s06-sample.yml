@@ -1,0 +1,68 @@
+name: Song 6 sample v2 (silent 3D frames)
+on:
+  push:
+    branches: [codex/s06-song-3-look]
+    paths: [engine/blender/s06_sample.py, .github/workflows/s06-sample.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: s06-review-sample-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - id: plan
+        run: python3 -c 'import json; print("parts="+json.dumps(list(range(90))))' >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Install pinned Blender and type
+        run: |
+          python3 scripts/install-blender.py &
+          BLENDER_PID=$!
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libsm6
+          python3 -m venv /tmp/s06-venv
+          /tmp/s06-venv/bin/pip -q install fonttools brotli
+          mkdir -p /tmp/s06-fonts
+          npm --prefix /tmp/s06-fonts install --no-audit --no-fund @fontsource/jost @fontsource/cormorant-garamond
+          /tmp/s06-venv/bin/python tools/setup_fonts.py /tmp/s06-fonts/node_modules/@fontsource fonts
+          wait "$BLENDER_PID"
+      - name: Render and encode this silent sample shard
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -o pipefail
+          START=$((PART*20))
+          END=$((START+19))
+          mkdir -p shard result
+          BLENDER=$(python3 scripts/install-blender.py --check)
+          "$BLENDER" -b -t 4 --python-exit-code 1 -P engine/blender/s06_sample.py -- --start "$START" --end "$END" --out shard | tee result/render.log
+          [[ $(find shard -name '*.png' | wc -l) -eq 20 ]]
+          ffmpeg -hide_banner -loglevel error -framerate 60 -start_number "$START" -i shard/%04d.png \
+            -frames:v 20 -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p -an result/part.mp4
+          for frame in 0000 0300 0600 0900 1200 1500 1740; do
+            if [[ -f shard/$frame.png ]]; then cp "shard/$frame.png" result/; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-v2-${{ matrix.part }}
+          path: result/
+          retention-days: 2
