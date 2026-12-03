@@ -16,7 +16,6 @@ import argparse
 import math
 import random
 import sys
-import time
 from pathlib import Path
 
 import bpy
@@ -26,6 +25,8 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import kit  # noqa: E402
+import passes  # noqa: E402
+from motion_pass import Shutter  # noqa: E402
 import s03_stills as ST  # noqa: E402
 
 FPS = 60
@@ -387,6 +388,7 @@ class Film:
         rng = random.Random(3)
         self.rng = rng
         sc = bpy.context.scene
+        self.depth_composite = False
         self.sc = sc
         self.room = ST.room(sc, 45)
         self.keep = ST.keepsakes(rng, kit.paper_mat("paper"))
@@ -457,7 +459,7 @@ class Film:
             self.nine.append((b, light))
         self.heart_light = kit.point((0, 0.36, 0.2), "#FFD39A", 0.0, 0.05, "heart_light")
         # dust in the lamplight
-        dm = kit.emission("dustf", "#FFE7B8", 7)
+        dm = self.dust_material = kit.emission("dustf", "#FFE7B8", 7)
         self.dust_emit = dm.node_tree.nodes["Emission"].inputs["Strength"]
         dot = kit.uv_sphere("dustf0", 0.0018, (0, 0, -5), dm, 6, 4)
         self.dust = []
@@ -486,6 +488,29 @@ class Film:
                      m.node_tree.nodes["Map Range"].inputs["To Max"].default_value) for m in mats]
             self.words.append(dict(obs=obs, base=base, light=light, power=light.data.energy, pos=Vector(pos),
                                    t_in=t_in, t_out=t_out, z0=[o.location.z for o in obs]))
+
+    def motion_blur(self):
+        birds = [bird.ob for bird in self.birds + [self.little] + [bird for bird, _ in self.nine]]
+        movers = [page["ob"] for page in self.pages] + [obj for obj, *_ in self.dust]
+        return Shutter(self.sc, FPS, birds + movers, deform=birds)
+
+    def instance_particles(self):
+        sys.path.insert(0, str(HERE.parent))
+        from particles import Field
+
+        return Field("Paper fragments in lamplight", count=2400,
+                     bounds=((-1.0, 0.14, 0.19), (1.0, 1.35, 0.8)),
+                     sizes=(0.0005, 0.0028), speed=(0.07, 0.22),
+                     kinds=("petal", "glitter", "heart"), seed=31, emission=0.85)
+
+    def update_particles(self, t, field):
+        on = ss(T["swell"], T["swell"] + 1.4, t)
+        reading = max(win(t, a, b, 0.6, 0.6) for _, a, b, _ in PAGE_TIMES)
+        field.set_amount(on * (0.42 + 0.45 * loud(t)) * (1 - 0.94 * reading))
+
+    def select_emitters(self):
+        self.shade_emit = passes.emitter(self.room["shade"], hero=True)
+        self.dust_emit = passes.emitter(self.dust_material)
 
     def _heart(self):
         heart_p = kit.paper_mat("heart_paper_f", "#FFF1DC", lines=True, glow=0.35)
@@ -518,7 +543,8 @@ class Film:
         on = ss(T["swell"] - 0.4, T["swell"] + 1.4, t)
         storm = win(t, T["storm"], T["hands"] + 1.5, 0.6, 2.5)
         flick = 1.0 - storm * (0.25 + 0.2 * math.sin(t * 23.0) * math.sin(t * 7.3 + 1.0))
-        glow = on * (0.85 + 0.3 * L) * flick * (1 - ss(TCL + 0.5, FADE_END, t_real))
+        handoff = 1.0 if self.depth_composite else 1 - ss(TCL + 0.5, FADE_END, t_real)
+        glow = on * (0.85 + 0.3 * L) * flick * handoff
         self.bulb.data.energy = 45.0 * glow
         self.shade_emit.default_value = 3.0 * glow
         self.bulb_glass.hide_render = glow < 0.01
@@ -553,7 +579,7 @@ class Film:
         self._words(t)
         self.clear_view(t)
         # dust: more, and brighter, when the music is fuller
-        self.dust_emit.default_value = on * (4.0 + 6.0 * L) * (1 - ss(TCL + 0.5, FADE_END, t_real))
+        self.dust_emit.default_value = on * (4.0 + 6.0 * L) * handoff
         for i, (d, p0, v, s) in enumerate(self.dust):
             p = p0 + v * t + storm * np.array([0.05 * math.sin(t * 3 + i), 0.0, 0.0])
             p[2] = 0.02 + (p[2] - 0.02) % 0.85
@@ -561,7 +587,8 @@ class Film:
             k = s * (0.6 + 0.6 * L)
             d.scale = (k, k, k)
         # fade the 3D scene to black for the shared ending
-        self.sc.view_settings.exposure = math.log2(max(1e-4, 1 - ss(TCL + 0.4, FADE_END, t_real)))
+        if not self.depth_composite:
+            self.sc.view_settings.exposure = math.log2(max(1e-4, 1 - ss(TCL + 0.4, FADE_END, t_real)))
 
     def set_camera(self, t, pos, tgt, lens, fstop, focus):
         """Place the camera; while a written page is being read the camera comes in close to it."""
@@ -732,11 +759,14 @@ def args():
     p.add_argument("--scale", type=float, default=0.75)     # rendered at 1440x810, scaled to 1920x1080 on encode
     p.add_argument("--samples", type=int, default=6)
     p.add_argument("--times", default="", help="comma-separated seconds instead of a frame range (review stills)")
+    p.add_argument("--glow", action="store_true", help="export selected HDR emitters")
+    p.add_argument("--depth", action="store_true", help="export Z and leave the world handoff to the compositor")
+    p.add_argument("--motion-blur", action="store_true", help="enable a 180 degree Cycles shutter")
+    p.add_argument("--instances", action="store_true", help="enable the expression colour particle instances")
     return p.parse_args(a)
 
 
-def main():
-    a = args()
+def build(a):
     sc = kit.reset()
     kit.render_setup(sc, int(1920 * a.scale), int(1080 * a.scale), a.samples)
     cy = sc.cycles
@@ -744,33 +774,23 @@ def main():
     cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 3, 1, 1, 2
     cy.denoising_prefilter = "FAST"
     cy.denoising_quality = "FAST"
-    sc.render.use_persistent_data = True          # the scene is built once; only what moves is updated per frame
+    sc.render.fps = FPS
+    sc.render.use_persistent_data = not a.motion_blur
     sc.render.image_settings.color_depth = "8"
     film = Film()
-    film.room["air"].hide_render = True           # the lamplight glow comes from the bloom pass (engine/blender/post.py)
-    out = Path(a.outdir)
-    out.mkdir(parents=True, exist_ok=True)
-    if a.times:
-        jobs = [(f"t{float(x):07.2f}", float(x)) for x in a.times.split(",")]
-    else:
-        jobs = [(f"{f:06d}", f / FPS) for f in range(a.start, a.end)]
-    black = None
-    for name, t in jobs:
-        path = out / f"{name}.png"
-        if t >= FADE_END:
-            if black is None:
-                img = bpy.data.images.new("black", sc.render.resolution_x, sc.render.resolution_y)
-                img.pixels.foreach_set(np.tile([0, 0, 0, 1], img.size[0] * img.size[1]).astype(np.float32))
-                black = img
-            black.filepath_raw = str(path.resolve())
-            black.file_format = "PNG"
-            black.save()
-            continue
-        film.frame(t)
-        sc.render.filepath = str(path.resolve())
-        t0 = time.time()
-        bpy.ops.render.render(write_still=True)
-        print("FRAME", name, round(time.time() - t0, 1), flush=True)
+    film.room["air"].hide_render = True           # optical glow is added during finishing
+    film.depth_composite = a.depth
+    if a.glow or a.depth:
+        passes.setup(sc, glow=a.glow, depth=a.depth)
+    if a.glow:
+        film.select_emitters()
+    motion = film.motion_blur() if a.motion_blur else None
+    particles = film.instance_particles() if a.instances else None
+    return sc, film, motion, particles
+
+
+def main():
+    passes.render_range(args(), FPS, FADE_END, build)
 
 
 if __name__ == "__main__":

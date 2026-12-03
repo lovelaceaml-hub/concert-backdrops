@@ -722,7 +722,12 @@ class Layer:
             hide = (mk["dark"], ly[0]["k"] if ly[0] else 0.0, ly[1]["k"] if ly[1] else 0.0)
         else:
             hide = (0.0, 0.0, 0.0)
+        film_depth = R.film_depth
+        if film_depth is not None:
+            film_depth.use(location=10)
         for p in (self.p_sprite, self.p_seg):
+            setu(p, uFilmDepth=10, uFilmSkyMix=max(0.0, R.film_mix),
+                 uFilmDepthScale=R.film_depth_scale if film_depth is not None else 0.0)
             setu(p, uMaskTex=0, uMaskTexM=1, uMaskOn=mask_on, uPaint=1.0 if paint else 0.0, uMaskK=hide, uMaskBias=0.05,
                  **Uv)
             self._arrays(p, U)
@@ -790,6 +795,10 @@ class Layer:
             gain = float(b["gain"]) * share * (1.0 - b["paint"] * (1.0 - b["paint_light"]))
             if gain <= 0.0:
                 return
+        if self.R.film_plate is not None and e.name.startswith("_"):
+            gain *= self.R.film_mix
+        if gain <= 0.0:
+            return
         seg = b["kind"] in api.SEGMENT_KINDS
         sl = self._slot((e.name, bi), b, static=static, dome=bool(dome))
         p = self.p_seg if seg else self.p_sprite
@@ -993,7 +1002,7 @@ class Layer:
         moving = self._shutter_at(t) > 0.0 and (not np.allclose(cam.pos, prev.pos, atol=1e-5)
                                          or not np.allclose(cam.target, prev.target, atol=1e-5))
         setu(p, uMaskM=7, uMirrorK=0.85 * min(float(w["mirror"]), 1.0) if mm else 0.0)
-        setu(p, uBg=0, uRayA=1, uRayB=2, uMask=3, uPaintT=4, uBg2=5, uBg3=6, uPaintOn=1.0 if self._painted else 0.0,
+        setu(p, uBg=0, uRayA=1, uRayB=2, uMask=3, uPaintT=4, uBg2=5, uBg3=6, uPaintOn=1.0 if self._painted and R.film_plate is None else 0.0,
              uCamR=U["uCamR"], uCamU=U["uCamU"], uCamF=U["uCamF"],
              uCamPos=U["uCamPos"], uPrevVP=U["uPrevVP"], uFocal=U["uFocal"], uAspect=U["uAspect"], uT=float(t),
              uBlur=1.0 if moving else 0.0, uShore=float(w["shore"]) if float(w["hills"]) > 0.001 else 1e9, uRes=U["uRes"],
@@ -1001,4 +1010,7 @@ class Layer:
              uMaskOn=mask_on, uDarkK=mk["dark"] if mk else 0.0, uDarkTint=tuple(float(x) for x in np.asarray(w["sky_top"]) * 0.35), uNBurst=len(bursts))
         self.v_res.render(moderngl.TRIANGLE_STRIP)
         self.t_fin.use(location=CAM_UNIT)
+        if R.film_plate is not None:
+            self.t_paint.use(location=21)
+            setu(R.p_comp, uFilmPaint=21, uFilmPaintOn=float(self._painted))
         setu(R.p_comp, uCamOn=1.0, uCamBg=CAM_UNIT, uHueKeep=float(min(max(w["keep_hue"], 0.0), 1.0)))

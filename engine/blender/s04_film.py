@@ -24,15 +24,17 @@ import json
 import math
 import random
 import sys
-import time
 from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 import kit  # noqa: E402
+import passes  # noqa: E402
+from motion_pass import Shutter  # noqa: E402
 import s04_stills as lake  # noqa: E402
 import s04_sample_v2 as v2  # noqa: E402
 import s04_sample_v3 as v3  # noqa: E402
@@ -45,6 +47,10 @@ FADE_END = TCL + 2.6           # the film is black from here; the overlay carrie
 PLAN = json.loads((kit.ROOT / "project-docs/concert-bible/songs/s04-plan.json").read_text())
 DOWNBEATS = np.asarray(PLAN["downbeats"], float)
 LOUD = np.asarray(PLAN["loudness"], float)
+# Trapezoid integral of the authored loudness curve, with a sample at time zero.
+DRIFT_TIMES = np.unique(np.r_[0.0, LOUD[:, 0], TOTAL])
+DRIFT_SPEED = 0.05 + 0.16 * np.interp(DRIFT_TIMES, LOUD[:, 0], LOUD[:, 1])
+DRIFT = np.r_[0.0, np.cumsum(np.diff(DRIFT_TIMES) * (DRIFT_SPEED[:-1] + DRIFT_SPEED[1:]) / 2)]
 
 # where things happen on the lake (x right, y away from the near shore, metres)
 CANDLE = (-1.64, 0.13)
@@ -195,6 +201,7 @@ def water_heart(i):
 class Film:
     def __init__(self, samples):
         rng = random.Random(4402)
+        self.depth_composite = False
         self.sc = sc = bpy.context.scene
         lake.sky(sc, 3)
         self.ramp = next(n for n in sc.world.node_tree.nodes if n.type == "VALTORGB").color_ramp
@@ -299,12 +306,10 @@ class Film:
             p = (rng.uniform(-6, 6), rng.uniform(-3.5, 8), rng.uniform(0.15, 2.8))
             ob = kit.uv_sphere("Drifting mote of light", rng.uniform(0.006, 0.014), p, warm[i % len(warm)], seg=8, rings=5)
             self.motes.append((ob, p, rng.random()))
-        self.drift = 0.0
-        self.last_t = None
 
         # glints of coloured light riding the rings
         self.glints = []
-        gl = [kit.emission("Water glint " + str(i), hue, 9) for i, hue in enumerate(palette)]
+        self.glint_materials = gl = [kit.emission("Water glint " + str(i), hue, 9) for i, hue in enumerate(palette)]
         for i in range(160):
             ob = kit.uv_sphere("Facet of reflected light", rng.uniform(0.006, 0.014), (0, 0, 0), gl[i % 10], seg=6, rings=4)
             self.glints.append((ob, rng.random(), rng.random(), i % 8))
@@ -344,12 +349,38 @@ class Film:
             self.words.append(dict(w=w, parts=parts))
 
     # ----------------------------------------------------------------------------------------------- per frame
+    def motion_blur(self):
+        movers = [self.flame]
+        for group in (self.rain, self.spray, self.beads, self.glints, self.motes):
+            movers.extend(entry[0] for entry in group)
+        return Shutter(self.sc, FPS, movers)
+
+    def instance_particles(self):
+        sys.path.insert(0, str(HERE.parent))
+        from particles import Field
+
+        return Field("Lake spray in first light", count=2700,
+                     bounds=((-3.5, 0.05, 0.08), (3.5, 5.5, 1.7)),
+                     sizes=(0.0016, 0.008), speed=(0.15, 0.65),
+                     kinds=("glitter", "heart"), seed=44, emission=1.6)
+
+    def update_particles(self, t, field):
+        reading = max((ss(word["w"]["t0"] - 0.5, word["w"]["t0"], t)
+                       * (1 - ss(word["w"]["t1"] - 0.5, word["w"]["t1"] + 0.4, t))
+                       for word in self.words), default=0.0)
+        field.set_amount((0.30 + 0.53 * dawn_amount(t)) * (1 - 0.95 * reading))
+
+    def select_emitters(self):
+        passes.emitter(self.flame.data.materials[0], hero=True)
+        for material in self.glint_materials:
+            passes.emitter(material)
+
     def frame(self, t):
         L = loud(t)
         bt = beat(t)
         rain = rain_amount(t)
         dawn = dawn_amount(t)
-        fade = 1 - ss(TCL + 0.4, FADE_END, t)
+        fade = 1.0 if self.depth_composite else 1 - ss(TCL + 0.4, FADE_END, t)
 
         # camera
         pos, tgt, lens, fstop = cam_at(t)
@@ -437,15 +468,15 @@ class Film:
             ob.scale = (1, 1, 3.2 if not coloured else 1.6)
 
         # motes drift to the right, faster with the music
-        dt = 0 if self.last_t is None else max(0.0, min(0.5, t - self.last_t))
-        self.drift += dt * (0.05 + 0.16 * L)
-        if self.last_t is None:
-            self.drift = t * 0.11
-        self.last_t = t
+        i = int(np.clip(np.searchsorted(DRIFT_TIMES, t) - 1, 0, len(DRIFT_TIMES) - 2))
+        span = DRIFT_TIMES[i + 1] - DRIFT_TIMES[i]
+        dt = np.clip(t - DRIFT_TIMES[i], 0.0, span)
+        acceleration = (DRIFT_SPEED[i + 1] - DRIFT_SPEED[i]) / span
+        drift = DRIFT[i] + dt * (DRIFT_SPEED[i] + 0.5 * acceleration * dt)
         motes_on = 0.35 + 0.65 * ss(60, 90, t)
         mote_size = 1.0 + 0.8 * ss(98, 106, t) * (1 - ss(126, 134, t))
         for ob, (px, py, pz), ph in self.motes:
-            xx = (px + 6 + self.drift * (0.8 + 0.4 * ph)) % 12 - 6
+            xx = (px + 6 + drift * (0.8 + 0.4 * ph)) % 12 - 6
             ob.location = (xx, py, pz + 0.05 * math.sin(t * 0.7 + ph * 9))
             ob.scale = (mote_size,) * 3
             ob.hide_render = ph > motes_on
@@ -538,11 +569,14 @@ def args():
     p.add_argument("--scale", type=float, default=0.75)     # rendered at 1440x810, scaled to 1920x1080 on encode
     p.add_argument("--samples", type=int, default=8)
     p.add_argument("--times", default="", help="comma-separated seconds instead of a frame range (review stills)")
+    p.add_argument("--glow", action="store_true", help="export selected HDR emitters")
+    p.add_argument("--depth", action="store_true", help="export Z and leave the world handoff to the compositor")
+    p.add_argument("--motion-blur", action="store_true", help="enable a 180 degree Cycles shutter")
+    p.add_argument("--instances", action="store_true", help="enable the expression colour particle instances")
     return p.parse_args(a)
 
 
-def main():
-    a = args()
+def build(a):
     sc = kit.reset()
     kit.render_setup(sc, int(1920 * a.scale), int(1080 * a.scale), a.samples)
     cy = sc.cycles
@@ -553,32 +587,21 @@ def main():
     cy.denoising_quality = "FAST"
     cy.volume_step_rate = 8
     sc.render.fps = FPS
-    sc.render.use_persistent_data = True
+    sc.render.use_persistent_data = not a.motion_blur
     sc.render.image_settings.color_depth = "8"
     film = Film(a.samples)
-    out = Path(a.outdir)
-    out.mkdir(parents=True, exist_ok=True)
-    if a.times:
-        jobs = [(f"t{float(x):07.2f}", float(x)) for x in a.times.split(",")]
-    else:
-        jobs = [(f"{f:06d}", f / FPS) for f in range(a.start, a.end)]
-    black = None
-    for name, t in jobs:
-        path = out / f"{name}.png"
-        if t >= FADE_END:
-            if black is None:
-                img = bpy.data.images.new("black", sc.render.resolution_x, sc.render.resolution_y)
-                img.pixels.foreach_set(np.tile([0, 0, 0, 1], img.size[0] * img.size[1]).astype(np.float32))
-                black = img
-            black.filepath_raw = str(path.resolve())
-            black.file_format = "PNG"
-            black.save()
-            continue
-        film.frame(t)
-        sc.render.filepath = str(path.resolve())
-        t0 = time.time()
-        bpy.ops.render.render(write_still=True)
-        print("FRAME", name, round(time.time() - t0, 1), flush=True)
+    film.depth_composite = a.depth
+    if a.glow or a.depth:
+        passes.setup(sc, glow=a.glow, depth=a.depth)
+    if a.glow:
+        film.select_emitters()
+    motion = film.motion_blur() if a.motion_blur else None
+    particles = film.instance_particles() if a.instances else None
+    return sc, film, motion, particles
+
+
+def main():
+    passes.render_range(args(), FPS, FADE_END, build)
 
 
 if __name__ == "__main__":

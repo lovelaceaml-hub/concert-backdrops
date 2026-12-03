@@ -78,6 +78,10 @@ _NIGHT = dict(base="night", sky_top="#14143c", sky_mid="#2e2a5c", sky_hor="#8a64
 LOOKS = dict(black=_BLACK, night=_NIGHT)
 LOOK = [(0.0, "black"), (TCL + 0.6, "night", 2.4)]
 
+FILM_JOIN = (TCL, TCL + 2.6)
+FILM_SKY_LOOK = "night"
+FILM_DEPTH_SCALE = 0.018
+
 P3D = dict(camera=CAMERA, world=BK.world(dict(look=LOOK, looks=LOOKS, arch=None)), setup=_setup)
 
 CUES = [("Title", 0.0, None), ("Intro: rain on the lake", 12.0, None), ("Verse 1: Apology", 27.3, None),

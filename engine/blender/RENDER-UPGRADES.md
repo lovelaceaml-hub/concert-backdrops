@@ -1,0 +1,31 @@
+# Film render upgrades
+
+The opt-in film path uses Blender Cycles and the existing p3d bookends. It keeps the current shot designs, recording timing and bookend assets. Section 0g's new card and logo designs are a separate creative pass.
+
+| Switch | Shared code | Song 3 | Song 4 |
+| --- | --- | --- | --- |
+| `--depth` | `passes.setup`, `composite_film.py`, p3d sprite and segment depth shaders | Blends to the shared ending from 333.9 to 336.5 s | Blends to the shared ending from 207.5 to 210.1 s |
+| `--glow` | `passes.emitter` and `post.selective_glow` | Warm lampshade hero and the dust in lamplight | Candle flame hero and the ring and spray glints |
+| `--motion-blur` | `motion_pass.Shutter` | Wing shape keys, bird and paper transforms, dust | Rain, falling beads, candle flame, motes and spray |
+| `--instances` | `particles.Field` | 2,400 paper petals, glitter flakes and hearts | 2,700 water glitter flakes and hearts |
+
+For another song, call `passes.setup` after configuring Cycles. Give each approved emitter its own material, then call `passes.emitter(material)` or set `hero=True` on one. Animate the returned Value socket when the emission changes. The two material AOVs carry only visible selected emission. Combined and AOV colour are half-float, and Cycles stores the Z channel in full float. The optical filters use the AOV RGB directly, at scene-linear brightness, with four cross arms and four weaker 45-degree arms for the hero. Paper and text can receive light in the scene while contributing zero to the emitter passes.
+
+Pass the song's time evaluator to `Shutter.pose`. Pass moving objects and the deforming meshes to `Shutter`. Cycles integrates at a centred half-frame shutter, about 1/120 s at 60 fps. The film driver evaluates the three shutter poses at absolute times and starts the shutter render from a fresh Blender dependency graph.
+
+Build a `Field` with bounds, sizes, speeds, shapes and a fixed seed. The Geometry Nodes graph uses Scene Time for each point's position, wrap fade and rotation. The prototypes use the nine colours in `engine/p3d/words.py`. Each song controls the amount and keeps the effect low during reading shots. Song 4's existing motes calculate travel by integrating the authored loudness curve at the requested time.
+
+Set `FILM_JOIN`, `FILM_SKY_LOOK` and `FILM_DEPTH_SCALE` in a p3d bookend module. Register screen-aligned bookends in the film camera's depth scale using nearby foreground geometry. The p3d shader compares each sprite or ribbon fragment's camera-axis depth with the Cycles Z at the same pixel before p3d bloom. It retains the occluded share in proportion to the outgoing Blender world. The composite mixes the two linear worlds once and applies painted coverage and light before the AgX view. P3d lights can be occluded by Blender surfaces, while screen-anchored flat effects retain their screen placement. Cycles Z is a single surface sample per pixel, so fine alpha edges and volumetric occlusion are approximate.
+
+## Run the ten-second local comparisons
+
+Use Blender with Cycles and OpenImageDenoise, ffmpeg, the project's fonts from `tools/setup_fonts.py`, and a Python environment with NumPy, SciPy, Pillow, ModernGL, OpenEXR, OpenColorIO, librosa and soundfile. Pass the `config.ocio` from the Blender build used for rendering. Select the matching recording from the song's existing film request JSON.
+
+```bash
+tools/render_upgrade_comparison.sh 03 /path/to/blender /path/to/config.ocio /path/to/song03.mp3 /path/to/song03-test
+tools/render_upgrade_comparison.sh 04 /path/to/blender /path/to/config.ocio /path/to/song04.mp3 /path/to/song04-test
+```
+
+The script uses 600 native 1920 by 1080 source frames per side at 60 fps, with the recording aligned to the excerpt. Song 3 covers frames 19740 through 20339, starting at 5:29. Song 4 covers frames 12180 through 12779, starting at 3:23. Each comparison fits both whole pictures in one 1920 by 1080 output. The baseline runs the ordinary PNG bloom and screen math on source pixels. The production workflows also resize, sharpen and encode their inputs before the join.
+
+For one selective-glow EXR without p3d, use `python engine/blender/post.py --exr FRAME.exr --ocio CONFIG --out FRAME.png`. For still comparisons, pass `--frames` to `composite_film.py` in place of `--range`. `tests/blender/check_render_upgrades.py` checks emitter isolation, the star axes, overlapping EXR frames and Blender Z occlusion.
