@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Vector
+from mathutils.geometry import interpolate_bezier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit
@@ -77,7 +78,7 @@ def sky(scene, quiet):
 
 def quartz(name, color, metal):
     """Fine translucent veining and ridges in polished mineral."""
-    material = kit.principled(name, color, 0.22, metal=metal, transmission=0.20,
+    material = kit.principled(name, color, 0.20, metal=metal, transmission=0.39,
                               emit=color, emit_strength=0.13)
     tree = material.node_tree
     nodes, links = tree.nodes, tree.links
@@ -211,6 +212,7 @@ def haze(name, position, size, strength, color):
     tree.links.new(coord.outputs["Generated"], distance.inputs[0])
     tree.links.new(distance.outputs["Value"], fade.inputs[0])
     tree.links.new(fade.outputs["Result"], volume.inputs["Density"])
+    return obj
 
 
 def flare(name, loc, radius, color, power, material):
@@ -218,61 +220,71 @@ def flare(name, loc, radius, color, power, material):
     kit.point(loc, color, power, radius * 1.6, name + " spill")
 
 
-def mineral(name, location, radius, seed, material, edge, scale):
-    """An asymmetrical faceted silicate fragment with mineral bands."""
-    rng = random.Random(seed)
-    verts, faces = [], []
-    sides = 9
-    for j, (ring, height) in enumerate(((0.48, -0.67), (0.94, -0.25), (1.0, 0.15), (0.64, 0.52))):
-        for i in range(sides):
-            angle = math.tau * i / sides + 0.21 * j
-            r = radius * ring * rng.uniform(0.82, 1.12)
-            verts.append((math.cos(angle) * r, math.sin(angle) * r, radius * (height + rng.uniform(-0.13, 0.13))))
-    faces.append(tuple(reversed(range(sides))))
-    for j in range(3):
-        for i in range(sides):
-            a, b = j * sides + i, j * sides + (i + 1) % sides
-            faces.extend(((a, b, b + sides), (a, b + sides, a + sides)))
-    faces.append(tuple(range(3 * sides, 4 * sides)))
-    obj = kit.mesh_obj(name, verts, faces, material)
-    obj.data.materials.append(edge)
+def crystal(name, location, width, length, rotation, material, facet):
+    """A doubly terminated crystal with a six-sided prism and split shoulders."""
+    vertices = [(0.09 * width, -0.12 * width, -0.93 * length)]
+    for radius, height in ((0.79, -0.56), (1.00, -0.43), (0.95, 0.34), (0.72, 0.50)):
+        for k in range(6):
+            a = math.tau * k / 6
+            vertices.append((radius * width * math.cos(a), radius * width * math.sin(a),
+                             height * length + 0.065 * length * math.sin(a + 0.4)))
+    tip = len(vertices)
+    vertices.append((-0.15 * width, 0.11 * width, 0.93 * length))
+    faces = [(0, 1 + (k + 1) % 6, k + 1) for k in range(6)]
+    for ring in range(3):
+        for k in range(6):
+            a, b = 1 + ring * 6 + k, 1 + ring * 6 + (k + 1) % 6
+            faces.append((a, b, b + 6, a + 6))
+    faces.extend((19 + k, 19 + (k + 1) % 6, tip) for k in range(6))
+    obj = kit.mesh_obj(name, vertices, faces, material)
+    obj.data.materials.append(facet)
     for poly in obj.data.polygons:
-        poly.material_index = int(poly.index % 9 == 3)
-    obj.location, obj.scale = location, scale
-    obj.rotation_euler = (rng.uniform(-0.55, 0.55), rng.uniform(-0.62, 0.62), rng.uniform(-0.55, 0.55))
-    bevel = obj.modifiers.new("Fine broken edges", "BEVEL")
-    bevel.width, bevel.segments = radius * 0.022, 2
+        poly.material_index = int(poly.index % 6 in (1, 4))
+    obj.location, obj.rotation_euler = location, rotation
+    bevel = obj.modifiers.new("Polished edge highlights", "BEVEL")
+    bevel.width, bevel.segments = width * 0.065, 2
     return obj
 
 
-def surface(name, loc, radius, material):
-    """A close asteroid limb built from overlapping scales of stone relief."""
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=radius, location=loc)
-    obj = bpy.context.object
-    obj.name = name
-    sites = [(Vector(direction).normalized(), width) for direction, width in (
-        ((0.28, -0.92, 0.44), 0.19), ((-0.18, -0.92, 0.69), 0.28),
-        ((0.45, -0.62, 0.88), 0.12), ((-0.28, -0.90, 0.12), 0.13),
-        ((0.53, -0.92, 0.18), 0.17), ((0.09, -0.75, 0.89), 0.10),
-        ((0.04, -0.98, 0.28), 0.09))]
-    for vertex in obj.data.vertices:
-        p = vertex.co.normalized()
-        chips = noise.fractal(p * 6.4 + Vector((3, -7, 11)), 0.85, 2.08, 4)
-        corrugation = noise.noise_vector(p * 17)[0]
-        impact = 0.0
-        for direction, width in sites:
-            r = (p - direction).length / width
-            impact += width * (0.13 * math.exp(-((r - 0.83) / 0.19) ** 2)
-                               - 0.27 * math.exp(-(r / 0.62) ** 2))
-        vertex.co *= 1 + 0.067 * chips + 0.021 * corrugation + impact
-    obj.data.materials.append(material)
-    for poly in obj.data.polygons:
-        poly.use_smooth = True
-    obj.scale = (1.12, 0.81, 0.77)
-    return obj
+def crystals():
+    colors = ("#A97AE0", "#E285A6", "#9CCDEB", "#F3B591")
+    return [quartz("Translucent crystal " + c, c, 0.12) for c in colors]
 
 
-def typography(i, body, accent):
+def nebula_edge(center):
+    """Give a glowing dust bank soft, turbulent edges with procedural density."""
+    obj = haze("Backlit nebula rim", center, (4.25, 2.32, 2.85), 0.17, "#AB82E4")
+    tree = obj.data.materials[0].node_tree
+    nodes, links = tree.nodes, tree.links
+    volume = nodes.get("Principled Volume")
+    falloff = volume.inputs["Density"].links[0].from_socket
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 5.8
+    noise.inputs["Detail"].default_value = 4.0
+    noise.inputs["Roughness"].default_value = 0.69
+    noise.inputs["Distortion"].default_value = 1.25
+    coord = nodes.new("ShaderNodeTexCoord")
+    links.new(coord.outputs["Generated"], noise.inputs["Vector"])
+    density = nodes.new("ShaderNodeMath")
+    density.operation = "MULTIPLY"
+    links.new(falloff, density.inputs[0])
+    links.new(noise.outputs["Fac"], density.inputs[1])
+    links.new(density.outputs[0], volume.inputs["Density"])
+    color = nodes.new("ShaderNodeValToRGB")
+    color.color_ramp.elements[0].position = 0.25
+    color.color_ramp.elements[0].color = kit.hex_rgb("#5D49A3")
+    color.color_ramp.elements[1].position = 0.76
+    color.color_ramp.elements[1].color = kit.hex_rgb("#F6A8BC")
+    links.new(noise.outputs["Fac"], color.inputs[0])
+    links.new(color.outputs["Color"], volume.inputs["Emission Color"])
+    glow = nodes.new("ShaderNodeMath")
+    glow.operation = "MULTIPLY"
+    glow.inputs[1].default_value = 0.72
+    links.new(density.outputs[0], glow.inputs[0])
+    links.new(glow.outputs[0], volume.inputs["Emission Strength"])
+
+
+def typography(i, body):
     """Each phrase takes a distinct form within the path taken by the light."""
     material = kit.glow_glass("Cream starlight letters", CREAM, 2.2 if i == 1 else 2.75, 1.45)
     if i == 1:
@@ -281,36 +293,35 @@ def typography(i, body, accent):
         center = (-0.09, 0.03, 0.74)
         tilt, spacing = 0.105, 1.05
     elif i == 2:
-        # The answering pulse writes three words with increasing size.
-        font, size = "jost-latin-500-normal.ttf", 0.49
-        center = (0.16, 0.0, 1.16)
-        tilt, spacing = -0.06, 1.11
+        # The returning arc writes the whole phrase at one weight and scale.
+        font, size = "jost-latin-500-normal.ttf", 0.54
+        center = (0.02, 0.0, 0.98)
+        tilt, spacing = 0.035, 1.05
     else:
-        # A single quiet line rides above the ripples leaving the asteroid.
+        # A single quiet line rides above the light spreading through the nebula.
         font, size = "cormorant-garamond-latin-600-normal.ttf", 0.425
         center = (0.60, 0.03, 0.80)
         tilt, spacing = 0.11, 1.04
-    if i == 2:
-        words = (("You’re", -1.52, 0.0, 0.42), ("doing", -0.22, 0.02, 0.49), ("great!", 1.24, 0.0, 0.59))
-    else:
-        words = ((body, 0, 0, size),)
-    for word, x, z, word_size in words:
-        obj = kit.lit_text(word, (center[0] + x, center[1], center[2] + z + tilt * x),
-                           word_size, material, font=font, extrude=0.008, bevel=0,
-                           spacing=spacing, face=(math.pi / 2, 0, 0), name=word)
-        obj.rotation_euler.rotate_axis("Z", tilt)
-        obj.data.resolution_u = 24
-    if i == 2:
-        sparkle = kit.emission("Text trace accent", accent, 3.8)
-        rng = random.Random(2002)
-        grains = []
-        for j in range(120):
-            t = j / 119
-            x = (2 * t - 1) * 2.16
-            z = center[2] + tilt * x - size * (0.49 + 0.16 * math.sin(t * math.tau))
-            grains.append(((center[0] + x, rng.uniform(-0.03, 0.32), z + rng.gauss(0, 0.025)),
-                           rng.uniform(0.004, 0.011), int(j % 7 == 0)))
-        points("Afterglow from the answering words", grains, (material, sparkle))
+    obj = kit.lit_text(body, center, size, material, font=font, extrude=0.008, bevel=0,
+                       spacing=spacing, face=(math.pi / 2, 0, 0), name=body)
+    obj.rotation_euler.rotate_axis("Z", tilt)
+    obj.data.resolution_u = 24
+
+
+def underline(rng, origin, pale, accent):
+    """The answering pulse curves up and becomes the phrase's underline."""
+    join = Vector((1.82, 0.05, 0.68))
+    path = interpolate_bezier(Vector(origin), Vector((2.92, 0.20, -0.37)),
+                              Vector((2.77, 0.09, 0.72)), join, 100)
+    path += interpolate_bezier(join, Vector((0.76, 0.00, 0.64)),
+                               Vector((-1.13, 0.08, 0.49)), Vector((-2.43, 0.25, 0.62)), 125)[1:]
+    filament("Answering starlight underlines the words", path, 0.010, pale)
+    grains = []
+    for p in path:
+        for _ in range(2):
+            offset = Vector((rng.gauss(0, 0.020), rng.gauss(0, 0.046), rng.gauss(0, 0.025)))
+            grains.append((p + offset, rng.uniform(0.004, 0.012), rng.randrange(2)))
+    points("Crystalline sparks on the underline", grains, (pale, accent))
 
 
 def wide(rng, palette):
@@ -331,62 +342,65 @@ def wide(rng, palette):
 
 
 def answer(rng, palette):
-    a, b = (-2.00, -0.02, -0.49), (1.57, 0.18, -0.32)
-    stone = quartz("Dark violet mineral veins", "#4C4377", 0.30)
-    seam = quartz("Champagne mineral veins", "#B47D73", 0.42)
-    for i, center in enumerate((a, b)):
-        x, y, z = center
-        haze("Dust lit by the answering stars", center, (3.8, 2.0, 2.2), 0.060, "#EDB4C5")
-        flare("Warm focus", center, 0.075 if i == 0 else 0.116, "#FFD1A2", 220 + i * 80, palette[0])
-        for j in range(35):
-            angle = rng.uniform(0, math.tau)
-            r = rng.uniform(0.26, 1.44)
-            p = (x + math.cos(angle) * r, y + rng.uniform(-0.65, 1.7), z + math.sin(angle) * r * 0.71)
-            if p[2] > 0.63:
-                continue
-            size = rng.uniform(0.035, 0.16) if j else 0.26
-            mineral("Fragments lit from within the cluster", p, size, i * 60 + j,
-                    stone, seam, (1, 0.82, rng.uniform(0.8, 1.65)))
-    trail("Warm light reaching the neighbor", a, b, 0.58, rng,
-          (palette[0], palette[1], palette[3], palette[2]), 0.15)
-    trail("The neighbor answers", b, (3.52, 1.4, 0.37), -0.53, rng,
-          (palette[1], palette[0], palette[2]), 0.12, 3)
-    stellar_cloud("Stars below the exchange", (0.25, 3.5, -1.66), 2.78, 0.30, rng, palette, 2.2, False)
-    kit.area((-1, -3, 1), (0, 0, -0.5), "#B7B1FF", 78, 3.4)
+    a, b = (-2.22, 0.21, -0.58), (1.47, 0.16, -0.42)
+    gems = crystals()
+    haze("Dust around the first star", a, (3.0, 1.8, 1.8), 0.042, "#BFB2EC")
+    haze("Dust lit by the answering star", b, (3.6, 2.2, 2.1), 0.071, "#FFD5BE")
+    flare("The first star", a, 0.068, "#FFD1A2", 135, palette[0])
+    flare("The answering star", b, 0.105, "#FFE0B0", 340, palette[0])
+    for i, (x, y, z, width, length, tilt) in enumerate((
+        (1.13, -0.22, -0.70, 0.077, 0.27, -0.67),
+        (1.71, -0.32, -0.63, 0.102, 0.30, 0.75),
+        (2.08, 0.02, -0.20, 0.075, 0.24, 1.07),
+        (1.76, 0.56, -0.09, 0.048, 0.17, -0.52),
+        (0.92, 0.40, -0.11, 0.056, 0.24, -0.94),
+        (1.36, 0.21, -1.02, 0.064, 0.18, -0.34),
+        (2.33, 0.55, -0.65, 0.056, 0.17, 0.90),
+        (0.64, 0.82, -0.60, 0.047, 0.16, -0.9),
+        (-2.55, 0.44, -0.72, 0.055, 0.17, -0.75),
+        (-2.12, 0.22, -0.89, 0.048, 0.14, 0.64),
+    )):
+        crystal("Veined crystal catching the star's light", (x, y, z), width, length,
+                (0.31 * math.sin(i), tilt, i * 0.71), gems[i % 4], gems[(i + 1) % 4])
+    trail("Warm light reaching the neighbor", a, b, 0.36, rng,
+          (palette[0], palette[1], palette[3], palette[2]), 0.12, 3)
+    underline(rng, b, palette[0], palette[3])
+    distant = tuple(kit.emission("Far dust beneath the exchange", c, 0.85)
+                    for c in ("#ECC39E", "#D89DAD", "#ACA8E8", "#A781CB"))
+    stellar_cloud("Stars below the exchange", (-0.33, 3.5, -1.67), 2.54, 0.33, rng, distant, 2.2, False)
+    kit.area((2.8, -2.0, 1.1), b, "#C0ABFF", 100, 2.2)
 
 
 def settle(rng, palette):
-    center = (-1.81, 0.04, -1.12)
-    basalt = kit.principled("Weathered silicate", "#332A4C", rough=0.56, metal=0.32,
-                            noise=0.67, noise_scale=6, bump=0.47, bump_scale=48)
-    surface("Fractured asteroid limb", center, 1.56, basalt)
-    inclusions = quartz("Exposed seams on the crater rim", "#7A647B", 0.24)
-    crust = random.Random(855)
-    for j in range(44):
-        x = crust.uniform(-2.73, -0.76)
-        z = crust.uniform(-1.30, -0.30)
-        sx = (x - center[0]) / (1.56 * 1.12)
-        sz = (z - center[2]) / (1.56 * 0.77)
-        y = center[1] - 1.56 * 0.81 * math.sqrt(1 - sx * sx - sz * sz)
-        size = crust.uniform(0.025, 0.087)
-        mineral("Fractured grains along the near surface", (x, y, z), size, 200 + j,
-                basalt, inclusions, (1.25, 0.68, 0.8))
-    p = (-1.20, -1.25, -0.38)
-    flare("Warmth caught along the limb", p, 0.062, "#FFD5A1", 82, palette[0])
-    kit.area((-0.4, -3.45, 1.9), center, "#FFE0BA", 280, 2.5, "Warm glancing light")
-    kit.area((-3.55, -2.45, 0.55), center, "#ACA7EA", 125, 2.9, "Cool reflected starlight")
-    haze("A soft cloud of illuminated grains", p, (4.9, 3.1, 2.8), 0.073, "#D4BCF4")
-    # Ripples travel from near fissures into open space toward new star fields.
-    for j in range(4):
-        start = (p[0], p[1] + j * 0.12, p[2] - j * 0.035)
-        end = (1.32 + j * 0.66, 1.0 + j * 1.02, -0.99 + j * 0.27)
-        trail("Widening wave of warmth", start, end, -0.15 - j * 0.11, rng,
-              (palette[1], palette[3], palette[0], palette[2]), 0.05 + 0.021 * j, 2)
-    distant = tuple(kit.emission("Far answering light", color, 1.0)
-                    for color in ("#FFE0B4", "#DFAD9A", "#A5A5DA", "#C68ED4"))
-    for i, p in enumerate(((1.32, 2.55, -1.02), (2.65, 4.0, -0.62), (4.0, 6.5, -0.11))):
-        stellar_cloud("New lights wake in the distance", p, 0.48 + 0.12 * i, 0.68, rng,
-                      distant, 0.3 + i, True)
+    p = (-1.36, -0.44, -0.43)
+    gems = crystals()
+    nebula_edge((-1.55, 0.89, -0.65))
+    haze("Violet dust behind the settling light", (-1.0, 1.77, -0.57), (4.7, 2.8, 2.6), 0.077, "#A68ED2")
+    flare("Warmth waking at the nebula edge", p, 0.067, "#FFD5A1", 190, palette[0])
+    kit.area((-0.64, -2.55, 1.42), p, "#FFC99F", 150, 2.15)
+    kit.area((-2.88, 0.57, 0.2), p, "#B5A1FA", 150, 2.45)
+    for i, (x, y, z, width, length, tilt) in enumerate((
+        (-1.82, -0.36, -0.60, 0.140, 0.59, -0.88),
+        (-1.21, -0.46, -0.93, 0.098, 0.33, -0.70),
+        (-2.29, 0.03, -0.39, 0.084, 0.34, -1.12),
+        (-0.86, -0.01, -0.52, 0.073, 0.23, -0.99),
+        (-1.61, 0.33, -0.18, 0.069, 0.26, -0.58),
+        (-2.44, 0.42, -0.77, 0.051, 0.20, -0.83),
+        (-0.54, 0.56, -0.69, 0.041, 0.16, -0.81),
+    )):
+        crystal("Crystal star at the nebula edge", (x, y, z), width, length,
+                (0.24 * math.sin(i * 1.9), tilt, i * 0.47), gems[i % 4], gems[(i + 3) % 4])
+    dust = tuple(kit.emission("Dust inside the nebula rim", color, 0.78)
+                 for color in ("#FFE0B4", "#EF9DB2", "#9189E3", "#BB86E3"))
+    stellar_cloud("Fine grains inside the nebula", (-1.54, 0.44, -0.55), 1.17, 0.42, rng, dust, 1.8, True)
+    for j in range(3):
+        start = (p[0], p[1] + j * 0.17, p[2] - j * 0.03)
+        end = (1.18 + j * 1.07, 1.1 + j * 1.46, -1.01 + j * 0.43)
+        trail("Widening wave of warmth", start, end, -0.22 - j * 0.17, rng,
+              (palette[1], palette[3], palette[0], palette[2]), 0.062 + 0.018 * j, 2)
+    for i, center in enumerate(((1.18, 1.1, -1.01), (2.25, 2.56, -0.58), (3.32, 4.02, -0.15))):
+        stellar_cloud("New lights wake in the distance", center, 0.43 + 0.09 * i, 0.56, rng,
+                      dust, 0.58 + i, True)
 
 
 def build(scene, still):
@@ -400,7 +414,7 @@ def build(scene, still):
         ("Quiet lilac stars", "#B7BCF4", 2.35), ("Expression color", accent, 2.7))]
     starfield(rng, 9 * 36 / lens, palette, still)
     (wide, answer, settle)[still - 1](rng, palette)
-    typography(still, body, accent)
+    typography(still, body)
 
     scale = 0.11
     for obj in scene.objects:
