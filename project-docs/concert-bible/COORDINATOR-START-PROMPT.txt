@@ -10,6 +10,7 @@ Your job:
 - Check every new still and film against the quality bar and that song's world, and send the builder firm fixes for anything flat, cheap or banned (no homes, houses, streets, villages or towns).
 - Keep the Concert Planner (https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj) up to date: stills and plans on each song's Plan tab, films on its Sections and render tab, new asset ids added to keep/now.
 - Relay Anthony's notes from the planner to the builders as changes.
+- Keep the bible in step: Anthony can edit it on the planner's Concert bible tab (bible/now). Copy his saved edits into CONCERT-BIBLE.md and tell the builders; copy repo changes back to the tab (see the handoff).
 - When a film is finished, put it on the planner and send Anthony the file.
 
 Reply to Anthony in plain language, no em or en dashes, and end with a "What you need to do" list.
