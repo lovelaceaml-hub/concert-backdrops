@@ -19,7 +19,7 @@ jobs:
   render:
     needs: ranges
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       max-parallel: 25

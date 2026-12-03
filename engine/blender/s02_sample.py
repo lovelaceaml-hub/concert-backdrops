@@ -96,12 +96,27 @@ def plant(root, size, tilt, z_rotation, tint, leaf, stem, rng, hero=False):
     bottom = Vector((root[0]+size*.31, root[1]+size*.12, 0.02))
     elbow = bottom.lerp(pos, .55)+Vector((size*.26, 0, 0))
     tube("Rose cane", [bottom, elbow, pos], .040*size, stem)
+    leaf_points, leaf_faces = [], []
     for side in (-1, 1):
         base = bottom.lerp(elbow, .78) if side == -1 else elbow.lerp(pos, .51)
         joint = base + Vector((side*size*.53, -size*.12, size*.11))
         tube("Compound leaf stalk", [base, joint], .018*size, stem)
         for j, (x,y,z) in enumerate(((.44,-.70,.37),(.88,-.11,.36),(.50,.74,.28))):
-            garden.leaf(joint, (x*side, y, z), size*(.60+.16*(j==1)), leaf, stem)
+            length=size*(.60+.16*(j==1))
+            if hero:
+                garden.leaf(joint, (x*side, y, z), length, leaf, stem)
+                continue
+            axis=Vector((x*side,y,z)).to_track_quat("X","Z")
+            start=len(leaf_points)
+            for row in range(7):
+                v=row/6
+                bow=math.sin(math.pi*v)
+                for u in (-1,0,1):
+                    leaf_points.append(joint+axis@Vector((v*length, u*.29*bow*length*(1-.17*(row%2)),
+                                                           (.19-.09*abs(u))*bow*length)))
+            leaf_faces.extend(tuple(start+j for j in face) for face in garden.petal_grid(3,7))
+    if leaf_points:
+        kit.mesh_obj("Serrated compound rose leaves",leaf_points,leaf_faces,leaf,smooth=True)
     return p, whorls
 
 
@@ -242,8 +257,8 @@ def motion_scene(scene):
         last=max((b-START for b in beats if b-START<=t),default=-3)
         beat=math.exp(-5.4*(t-last))
         camera.location=Vector((lerp(-.40,.91,rise)+.15*math.sin(t*.17),
-                                lerp(-1.99,-6.3,reveal)-prep*.44,
-                                lerp(1.03,2.82,rise)))
+                                lerp(-1.99,-6.65,reveal)-prep*.44,
+                                lerp(1.03,3.08,rise)))
         target=Vector((lerp(-.18,.06,rise),lerp(.08,2.38,reveal),lerp(1.055,1.10,rise)))
         sight=target-camera.location
         camera.rotation_euler=sight.to_track_quat("-Z","Y").to_euler()
@@ -264,7 +279,7 @@ def motion_scene(scene):
             ob.location=transform@vertex
             ob.location.y-=r*.48
 
-        center=Vector((0,2.75,2.04))
+        center=Vector((0,2.95,1.77))
         bloom=smooth(8.9,11.1,t)*(1-smooth(11.4,15.2,t))
         for i,(ob,p,r,a) in enumerate(motes):
             drift=Vector((.16*math.sin(t*.30+a),.12*math.cos(t*.24+a),.12*math.sin(t*.40+a)))
@@ -310,7 +325,7 @@ def motion_scene(scene):
             obj.hide_render=opacity<.004
             dist=2.8
             width=dist*camera.data.sensor_width/camera.data.lens
-            obj.location=garden.frame(camera,0,(.357,.343,.335)[i]+(1-opacity)*.018,dist)
+            obj.location=garden.frame(camera,0,(.357,.343,.389)[i]+(1-opacity)*.018,dist)
             obj.rotation_euler=camera.rotation_euler
             size=(.091,.068,.084)[i]*width
             obj.scale=(size*(.94+.06*opacity),)*3
@@ -347,7 +362,7 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--end", type=int, default=NATIVE_FRAMES)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--samples", type=int, default=12)
+    parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--scale", type=float, default=1)
     parser.add_argument("--step", type=int, default=1)
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
