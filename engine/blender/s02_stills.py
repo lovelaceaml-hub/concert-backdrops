@@ -22,6 +22,9 @@ from garden_s02 import WORDS, petal_grid, rose_head
 
 PALETTES = {
     "ruby": ("#551227", "#991B40", "#C44362", "#E27589"),
+    "coral": ("#863244", "#C15262", "#E97678", "#F8A79B"),
+    "cream": ("#A9624E", "#D29A7D", "#F0C7AF", "#F9E3CF"),
+    "blush": ("#722741", "#AF4D67", "#D5798D", "#ECA3AD"),
     "ice": ("#384367", "#6C779E", "#929DC0", "#B8C8E9"),
 }
 
@@ -534,11 +537,13 @@ def glints(camera, rng, count, depth, scale, area, color, strength):
 
 
 def wide(scene, rng, mats):
-    camera = look((-1.45, -11.0, 3.1), (0.3, 3.2, 1.48), 38, 4.0, 12.8)
-    skyline(scene, camera, ("#1E2840", "#A08391", "#4B556E"), landscape=True)
-    kit.sun((-0.48, -0.23, -0.65), "#D1DBFF", 1.65, 8, "Raking moonlight")
-    kit.area((-5.0, -5, 4.1), (-2.1, -1.1, 0.78), "#CBD8EF", 390, 4.2, "Moonlight on the left bed")
-    kit.area((4.9, -3.8, 4.8), (2.5, 0.1, 0.68), "#DADFE5", 315, 5.1, "Moonlight on the right bed")
+    camera = look((-0.58, -7.4, 2.15), (0.22, 2.7, 0.99), 41, 3.2, 6.35)
+    skyline(scene, camera, ("#1C2655", "#A16C90", "#535A91"), landscape=True)
+    kit.sun((-0.55, -0.38, -0.56), "#B8CBFF", 1.22, 8, "Cool grazing moonlight")
+    kit.area((4.9, 1.8, 4.1), (-0.8, -0.7, 1.15), "#8DADFF", 805, 4.0, "Moon rim on both beds")
+    kit.area((-1.60, -3.4, 2.25), (-1.95, -0.9, 0.85), "#FFD0A7", 112, 1.9,
+             "First warmth answering the moonlight")
+    kit.area((0.5, -4.6, 3.7), (2.4, -0.6, 0.96), "#B4BBEF", 345, 4.2, "Soft fill across the path")
     moon = kit.principled("Fine-grained moon", "#E0DDFC", 0.88, emit="#D8DBFF",
                           emit_strength=2.1, noise=0.65, noise_scale=23, bump=0.36, bump_scale=40)
     lunar = moon.node_tree
@@ -552,27 +557,47 @@ def wide(scene, rng, mats):
     tint.color_ramp.elements[1].color = kit.hex_rgb("#F4EBE8")
     lunar.links.new(mare.outputs["Fac"], tint.inputs[0])
     lunar.links.new(tint.outputs[0], lunar.nodes["Principled BSDF"].inputs["Emission Color"])
-    kit.uv_sphere("Moon above the garden", 1.62, frame(camera, 0.33, 0.363, 79), moon, 48, 24)
+    kit.uv_sphere("Moon above the garden", 1.62, frame(camera, 0.33, 0.426, 79), moon, 48, 24)
     field()
     petals, foliage, frost, stem, dew = mats
     frosted_beds(rng, foliage, frost, stem)
     garden_floor(rng)
-    for x, y, depth, size in ((-0.40, -0.24, 6.4, 0.22), (0.40, -0.23, 6.6, 0.21)):
-        rose(frame(camera, x, y, depth), size, 0.055, 0.27, petals["ice"], rng, dew, frost, stem, 0)
-    kit.mist_volume("Mist lifting between the beds", (28, 45, 1.8), (0, 13, 1.11), 0.019)
+    # The two beds are composed of rooted clusters, with cool closed buds behind
+    # the colored blooms and the strongest warmth beginning at the left bank.
+    flowering = (
+        (-0.375, -0.27, 5.3, 0.35, "coral", 0.83),
+        (-0.26, -0.34, 5.9, 0.25, "cream", 0.59),
+        (-0.45, -0.39, 5.8, 0.29, "blush", 0.61),
+        (-0.305, -0.23, 7.1, 0.31, "ruby", 0.70),
+        (-0.22, -0.15, 8.0, 0.23, "blush", 0.34),
+        (-0.37, -0.13, 8.4, 0.31, "cream", 0.34),
+        (0.33, -0.27, 5.8, 0.32, "blush", 0.71),
+        (0.432, -0.34, 5.9, 0.30, "cream", 0.65),
+        (0.265, -0.40, 5.7, 0.21, "coral", 0.50),
+        (0.31, -0.22, 7.6, 0.26, "coral", 0.38),
+        (0.43, -0.18, 7.7, 0.23, "ruby", 0.27),
+        (0.23, -0.13, 8.3, 0.23, "ice", 0.12),
+        (0.37, -0.10, 8.6, 0.21, "blush", 0.21),
+    )
+    for x, y, depth, size, color, openness in flowering:
+        rose(frame(camera, x, y, depth), size, openness, rng.uniform(0.34, 0.83),
+             petals[color], rng, dew, foliage, stem, 13)
+    reflect = kit.area((-2.8, -5.8, 2.0), (-2.1, -1.7, 0.84), "#E0E8FF", 420, 0.65,
+                       "Moon reflected in the foreground dew")
+    reflect.data.diffuse_factor = 0.10
+    kit.mist_volume("Mist lifting between the beds", (28, 45, 1.8), (0, 13, 1.11), 0.014)
     kit.mist_volume("Low mist in front of the hills", (75, 15, 4.0), (0, 23, 2.1), 0.028)
 
-    silver = kit.principled("Ice lettering", "#D6DBFF", 0.29, metal=0.25, emit="#D8E0FF",
-                            emit_strength=1.3, noise=0.44, noise_scale=15, bump=0.20, bump_scale=70)
+    moonlight = kit.glow_glass("Moonlight in the clearing", "#E5EBFF", 2.9, 1.4)
     inscription = camera_letters(camera, WORDS["respect"][0].title(),
-                                 frame(camera, -0.035, 0.083, 10.3), 0.98, silver,
-                                 "jost-latin-500-normal.ttf", spacing=1.24)
-    # Pitch the lettering toward the frozen ground so the moon catches its ridges.
-    inscription.rotation_euler.rotate_axis("X", -0.38)
+                                 frame(camera, -0.015, 0.095, 8.1), 0.91, moonlight,
+                                 "cormorant-garamond-latin-600-italic.ttf")
+    inscription.rotation_euler.rotate_axis("Z", 0.06)
     bpy.context.view_layer.update()
-    letter_grains(inscription, rng, kit.emission("Indigo crystal glints", WORDS["respect"][2], 2.1),
-                  540, 0.013, 0.04)
-    glints(camera, rng, 68, (9, 27), (0.00025, 0.0013), (-0.48, 0.48, -0.4, 0.42), "#C1D2FF", 1.9)
+    letter_grains(inscription, rng, kit.emission("Indigo refractions", WORDS["respect"][2], 2.3),
+                  280, 0.009, 0.024)
+    glints(camera, rng, 79, (5, 18), (0.00035, 0.0016), (-0.48, 0.48, -0.42, 0.35), "#BCD3FF", 2.2)
+    glints(camera, rng, 22, (4.8, 10.5), (0.00031, 0.00105), (-0.49, -0.12, -0.43, 0.03), "#FFE0BF", 2.1)
 
 
 def conversation(scene, rng, mats):
@@ -622,31 +647,30 @@ def conversation(scene, rng, mats):
     glints(camera, rng, 29, (1.85, 2.7), (0.00032, 0.00116), (-0.42, 0.40, -0.34, 0.29), "#FFCF95", 3.2)
 
 
-def petal_position(camera, u, v, lower, upper, bend, depth):
-    x = -0.73 + 1.46 * u
-    ridge = bend * math.sin(u * math.pi * 1.35 - 0.9) + 0.037 * math.cos(u * 12)
-    y = lower + (upper - lower) * v + ridge + 0.035 * math.sin(u * 14.1) * v ** 5
-    y += (0.0042 * math.sin(u * 97 + depth * 3) + 0.0025 * math.cos(u * 219)) * v ** 11
-    z = depth + 0.12 * math.cos(u * math.pi) + 0.11 * math.sin(v * math.pi) - 0.075 * v ** 8
-    z += 0.016 * math.sin(31 * u + v * 8) * v ** 10
+def petal_position(camera, u, v):
+    """A single ovate outer petal, opening from its narrow heel to a reflexed lip."""
+    across = 2 * u - 1
+    spread = 0.16 + 0.78 * math.sin(math.pi * 0.52 * v) ** 0.78
+    x = -0.18 * (1 - v) + across * spread * (0.66 + 0.033 * across)
+    rim = (0.105 - 0.47 * abs(across + 0.10) ** 2.1
+           + 0.077 * math.sin(across * 3.2 + 0.4)
+           + 0.012 * math.sin(across * 15 + 0.2))
+    y = -0.61 * (1 - v) + rim * v - 0.16 * math.sin(math.pi * v)
+    y += v ** 9 * (0.0026 * math.sin(81 * u) + 0.002 * math.cos(167 * u))
+    z = (1.55 - 0.30 * v + 0.078 * math.sin(math.pi * v)
+         + 0.055 * across ** 2 + 0.027 * across + 0.031 * v ** 16)
     return frame(camera, x, y, z)
 
 
-def petal_fold(camera, material, lower, upper, bend, depth):
-    """A broad rose petal in extreme close-up, with a rolling edge and vein UVs."""
-    nu, nv = 73, 31
-    verts = []
-    for j in range(nv):
-        v = j / (nv - 1)
-        for i in range(nu):
-            u = i / (nu - 1)
-            verts.append(petal_position(camera, u, v, lower, upper, bend, depth))
-    petal = kit.mesh_obj("Translucent rose petal curl", verts, petal_grid(nu, nv), material, smooth=True)
+def outer_petal(camera, material):
+    nu, nv = 181, 79
+    verts = [petal_position(camera, i / (nu - 1), j / (nv - 1)) for j in range(nv) for i in range(nu)]
+    petal = kit.mesh_obj("One reflexed outer rose petal", verts, petal_grid(nu, nv), material, smooth=True)
     uv = petal.data.uv_layers.new(name="Petal direction")
     uv.uv.foreach_set("vector", [value for loop in petal.data.loops for value in
                                  ((loop.vertex_index % nu) / (nu - 1), (loop.vertex_index // nu) / (nv - 1))])
     shell = petal.modifiers.new("Petal edge thickness", "SOLIDIFY")
-    shell.thickness = 0.0008
+    shell.thickness = 0.00055
     return verts, nu, nv
 
 
@@ -681,16 +705,16 @@ def macro_petal(name, color):
     return mat
 
 
-def petal_fuzz(camera, fold, rng, count):
+def petal_fuzz(camera, rng, count):
     fibers = bpy.data.curves.new("Pale microfibers at the rim", "CURVE")
     fibers.dimensions = "3D"
     fibers.bevel_depth = 0.00012
     fibers.bevel_resolution = 0
     for _ in range(count):
         u, v = rng.uniform(0.13, 0.89), rng.uniform(0.975, 1.0)
-        p = petal_position(camera, u, v, *fold)
-        q = petal_position(camera, u + 0.004, v, *fold)
-        r = petal_position(camera, u, v + 0.004, *fold)
+        p = petal_position(camera, u, v)
+        q = petal_position(camera, u + 0.004, v)
+        r = petal_position(camera, u, v + 0.004)
         toward = (q-p).cross(r-p).normalized()
         if toward.dot(camera.location - p) < 0:
             toward.negate()
@@ -708,64 +732,58 @@ def petal_fuzz(camera, fold, rng, count):
 
 
 def macro(scene, rng, mats):
-    camera = look((0, -1.11, 1.62), (0, 0, 0.74), 52, 2.6, 1.45)
-    skyline(scene, camera, ("#362037", "#946070", "#53456D"))
-    dew = mats[-1]
+    camera = look((0, -1.08, 1.53), (0, 0, 0.92), 69, 2.35, 1.32)
+    skyline(scene, camera, ("#291F46", "#735877", "#454667"))
+    _, foliage, _, vein, dew = mats
     water = dew.data.materials[0].node_tree.nodes["Principled BSDF"]
     water.inputs["Base Color"].default_value = kit.hex_rgb("#FAF8FF")
-    water.inputs["Coat Weight"].default_value = 0.32
-    water.inputs["Coat Roughness"].default_value = 0.055
-    water.inputs["Transmission Weight"].default_value = 0.89
-    rear = macro_petal("Warm deep rose", "#B84C73")
-    middle = macro_petal("Apricot where the thaw reaches", "#DC8C7E")
-    near = macro_petal("Closer curled rose edge", "#8C284A")
-    rear_fold = (-0.75, 0.24, 0.15, 1.55)
-    petal_fold(camera, rear, *rear_fold)
-    front_fold = (-0.60, -0.12, 0.22, 1.44)
-    surface, nu, nv = petal_fold(camera, middle, *front_fold)
-    petal_fuzz(camera, front_fold, random.Random(47), 790)
-    petal_fold(camera, near, -0.77, -0.39, -0.055, 1.29)
-    kit.area((0.36, 0.34, 1.23), (0, 0, 0.68), "#FFC4A1", 13, 0.42, "Warmth through the rose")
-    kit.area((-0.6, -0.26, 1.8), (0, 0, 0.63), "#A2BBFF", 21, 0.51, "Moonlight reflected in dew")
-    kit.area((0.15, -0.59, 1.1), (-0.12, 0, 0.60), "#FFDEAA", 3.4, 0.32, "Soft warmth across the petals")
-    catchlight = kit.area((-0.23, -0.82, 1.58), (0, -0.05, 0.67), "#E0EBFF", 68, 0.36,
-                          "Wide moonlight reflection in the beads")
-    catchlight.data.diffuse_factor = 0.12
-    primary_drops = [(0.30, 0.78, 0.037), (0.39, 0.72, 0.025), (0.49, 0.87, 0.019),
-                     (0.58, 0.80, 0.011), (0.67, 0.82, 0.009), (0.75, 0.83, 0.007)]
+    water.inputs["Coat Weight"].default_value = 0.27
+    water.inputs["Coat Roughness"].default_value = 0.054
+    water.inputs["Transmission Weight"].default_value = 0.92
+
+    # The in-focus petal opens in front of the same bloom's softly layered cup.
+    inner_petals = [kit.principled("Soft rose behind the focal rim", tint, 0.54, sss=0.14)
+                    for tint in ("#63243B", "#943D58", "#C4687D", "#DB93A0")]
+    rose(frame(camera, 0.072, -0.23, 1.92), 0.325, 0.81, 0.80, inner_petals,
+         random.Random(308), dew, foliage, vein, 0)
+    surface, nu, nv = outer_petal(camera, macro_petal("Velvet rose petal", "#C36177"))
+    petal_fuzz(camera, random.Random(47), 670)
+    kit.area((-0.51, -0.25, 1.92), (0, 0.22, 1.05), "#B9CBFF", 25, 0.41, "Moon rim grazing the petal")
+    kit.area((0.49, 0.51, 1.4), (0.05, 0.19, 0.96), "#FFBA95", 14, 0.42, "Warmth through the rose")
+    kit.area((0.33, -0.59, 1.21), (0, 0.01, 0.87), "#F9D8D0", 4.7, 0.44, "Soft front fill")
+    catchlight = kit.area((-0.32, -0.82, 1.65), (0.0, 0.04, 0.91), "#E0EBFF", 66, 0.28,
+                          "Wide moonlight reflection in the dew")
+    catchlight.data.diffuse_factor = 0.08
+    primary_drops = [(0.28, 0.85, 0.025), (0.35, 0.80, 0.013), (0.44, 0.90, 0.009),
+                     (0.55, 0.84, 0.012), (0.68, 0.89, 0.007), (0.76, 0.78, 0.010)]
     finer_drops = []
-    for u, v, r in primary_drops:
-        for _ in range(7):
-            angle = rng.uniform(0, math.tau)
-            offset = rng.uniform(0.047, 0.104) + r * 0.34
-            lu = u + 0.64 * offset * math.cos(angle)
-            lv = v + offset * math.sin(angle)
-            if lv < 0.96:
-                finer_drops.append((lu, lv, rng.uniform(0.0015, 0.0052)))
-    for index, (u, v, r) in enumerate(primary_drops + finer_drops):
-        i, j = round(u * (nu - 2)), round(v * (nv - 2))
-        q = j * nu + i
+    for u, v, _ in primary_drops:
+        for _ in range(5):
+            lu, lv = u + rng.uniform(-0.042, 0.042), v + rng.uniform(-0.09, 0.045)
+            finer_drops.append((lu, lv, rng.uniform(0.0012, 0.0048)))
+    for u, v, radius in primary_drops + finer_drops:
+        q = round(v * (nv - 2)) * nu + round(u * (nu - 2))
         p = surface[q]
         n = (surface[q + 1] - p).cross(surface[q + nu] - p).normalized()
         if n.dot(camera.location - p) < 0:
             n.negate()
         bead = dew.copy()
-        bead.location = p + n * r * 0.76
+        bead.location = p + n * radius * 0.69
         bead.rotation_euler = n.to_track_quat("Z", "Y").to_euler()
-        bead.scale = (r * 1.04, r, r * (0.76 if index == 0 else 0.82))
+        bead.scale = (radius * 1.10, radius, radius * 0.79)
         kit.link(bead)
     phrase = WORDS["encouragement"][1][1].rstrip("”")
     cream = kit.glow_glass("Warm cream light in a rose petal", "#FFE3C5", 2.25, 1.3)
-    script = camera_letters(camera, phrase, frame(camera, 0, 0, 1.55), 0.074, cream,
+    script = camera_letters(camera, phrase, frame(camera, 0, 0, 1.32), 0.058, cream,
                             "cormorant-garamond-latin-600-normal.ttf", spacing=1.03)
     source = script.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     bm = bmesh.new()
     bm.from_mesh(source)
     bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=3, use_grid_fill=True)
     for v in bm.verts:
-        u = 0.52 + v.co.x / 1.51
-        height = 0.895 + v.co.y * 1.89
-        on_petal = petal_position(camera, u, height, *rear_fold)
+        u = 0.51 + v.co.x / 0.95
+        height = 0.945 + v.co.y * 1.82
+        on_petal = petal_position(camera, u, height)
         offset = (camera.location - on_petal).normalized() * (0.0028 + v.co.z)
         v.co = on_petal + offset
     engraving = bpy.data.meshes.new("Lettering following the curl of the petal")
