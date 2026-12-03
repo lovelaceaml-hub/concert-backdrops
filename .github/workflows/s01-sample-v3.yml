@@ -24,7 +24,7 @@ jobs:
         id: archive
         with:
           path: .tools/blender-download
-          key: s07-verified-blender-${{ hashFiles('infra/toolchain.lock.json') }}
+          key: s01-v3-verified-blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Fetch the pinned Blender archive from a mirror
         if: steps.archive.outputs.cache-hit != 'true'
         run: |
@@ -40,6 +40,14 @@ jobs:
             rm -f "$destination"
           done
           exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s01-v3-verified-blender
+          path: .tools/blender-download/*.tar.xz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
 
   render:
     needs: blender
@@ -72,11 +80,10 @@ jobs:
           done
           cd "$GITHUB_WORKSPACE"
           /tmp/s01-venv/bin/python tools/setup_fonts.py /tmp/s01-fonts fonts
-      - uses: actions/cache/restore@v4
+      - uses: actions/download-artifact@v4
         with:
-          fail-on-cache-miss: true
+          name: s01-v3-verified-blender
           path: .tools/blender-download
-          key: s07-verified-blender-${{ hashFiles('infra/toolchain.lock.json') }}
       - name: Render 40 unique 1080p Cycles frames
         shell: bash
         run: |

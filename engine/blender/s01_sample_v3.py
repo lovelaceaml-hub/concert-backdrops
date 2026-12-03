@@ -57,6 +57,7 @@ def music():
 def sky(scene):
     world = bpy.data.worlds.new("Swirling interstellar clouds")
     scene.world = world
+    world.cycles.sampling_method = "NONE"
     world.use_nodes = True
     tree = world.node_tree
     n, l = tree.nodes, tree.links
@@ -390,6 +391,8 @@ def main():
     kit.render_setup(sc,*size,args.samples,bounces=1)
     sc.cycles.use_adaptive_sampling=False
     sc.cycles.denoising_use_gpu=False
+    sc.cycles.denoising_quality="FAST"
+    sc.cycles.use_light_tree=False
     sc.cycles.denoising_input_passes="RGB_ALBEDO"
     sc.render.use_persistent_data=True
     sc.render.image_settings.color_depth="8"
