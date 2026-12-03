@@ -84,22 +84,28 @@ def main():
     for frame in args.frames if args.frames is not None else range(*args.range):
         seconds = frame / song.FPS
         mix = join_weight(seconds, song.FILM_JOIN)
+        opening = getattr(song, "FILM_OPEN", None)
+        if opening and seconds < opening[1]:
+            mix = 1.0 - join_weight(seconds, opening)
         name = f"{frame:06d}"
         start = time.perf_counter()
-        if mix < 1.0:
+        needs_plate = mix < 1.0
+        if needs_plate:
             rgb, depth, sources = read_passes(args.exr / f"{name}.exr", require_depth=True)
             rgb = selective_glow(rgb, sources)
         else:
             rgb, depth = black, no_depth
         upgraded.set_film_plate(rgb, depth, mix, song.FILM_DEPTH_SCALE, sky_look=song.FILM_SKY_LOOK)
         after = display_rgb(upgraded.frame(seconds, frame), display)
+        if upgraded.film_cards is not None:
+            after = upgraded.film_cards.apply(after, seconds)
         after_time = time.perf_counter() - start
         before_time = None
         if original:
             start = time.perf_counter()
             overlay = np.frombuffer(original.frame(seconds, frame), dtype=np.uint8).reshape(h, w, 3)
             path = args.before / f"{name}.png"
-            before = baseline(path, overlay) if path.is_file() or mix < 1.0 else overlay
+            before = baseline(path, overlay) if path.is_file() or needs_plate else overlay
             before_time = time.perf_counter() - start
             output = comparison(before, after, frame)
         else:

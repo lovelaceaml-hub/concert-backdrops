@@ -709,3 +709,14 @@ def paper_carnation(loc, scale, mat, rng, layers=4, per=9, rot=(0, 0, 0)):
     ob.location = loc
     ob.rotation_euler = rot
     return ob
+
+
+def camera_plane(scene, camera, xy, depth):
+    """Place a 3D point at a normalized screen coordinate and camera-axis depth."""
+    bounds = [corner * (depth / -corner.z) for corner in camera.data.view_frame(scene=scene)]
+    x0 = min(p.x for p in bounds)
+    x1 = max(p.x for p in bounds)
+    y0 = min(p.y for p in bounds)
+    y1 = max(p.y for p in bounds)
+    view = Vector((x0 + (x1 - x0) * xy[0], y0 + (y1 - y0) * xy[1], -depth))
+    return camera.location + camera.rotation_euler.to_matrix() @ view

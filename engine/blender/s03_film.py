@@ -23,11 +23,12 @@ import numpy as np
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import kit  # noqa: E402
 import passes  # noqa: E402
 from motion_pass import Shutter  # noqa: E402
 import s03_stills as ST  # noqa: E402
+from p3d.words import NINE  # noqa: E402
 
 FPS = 60
 TOTAL = 370.1
@@ -45,7 +46,6 @@ T = dict(swell=15.6, verse1=24.2, bore=37.1, gather=48.7, rise1=71.6, embrace=78
          chorus2=240.5, swell2=246.7, climax=314.6, emblem=320.77, love_end=328.38, pause=331.9, closing=333.9)
 TCL = T["closing"]
 FADE_END = TCL + 2.6          # the film is black from here; the shared ending (overlay) carries on
-NINE = ST.NINE
 
 
 def ss(a, b, x):
@@ -438,9 +438,9 @@ class Film:
                            fold=(0.5, rng.uniform(0.6, 1.6)), nx=10, ny=12)
             ob.hide_render = True
             self.pages.append(dict(ob=ob, seed=rng.random() * 100, t0=0.0))
-        bird_m = [kit.paper_mat(f"bird{i}", c, lines=False, glow=0.4)
-                  for i, c in enumerate(["#FFF4E4", "#F8D8D8", "#FBE3C4", "#F6E8CE"])]
-        self.birds = [Bird(f"bird{i}", rng.choice(bird_m), rng.uniform(0.04, 0.06)) for i in range(28)]
+        bird_m = [kit.paper_mat(f"bird{i}", c, lines=False, glow=0.21)
+                  for i, c in enumerate(NINE)]
+        self.birds = [Bird(f"bird{i}", bird_m[i % len(NINE)], rng.uniform(0.04, 0.06)) for i in range(28)]
         self.bird_seed = [(rng.random(), rng.random(), rng.random()) for _ in self.birds]
         bd = downs(99.0, 172.0)
         self.bird_born = [bd[i % len(bd)] + (i // len(bd)) * 0.7 for i in range(len(self.birds))]
@@ -451,6 +451,14 @@ class Film:
         self.wave = kit.point((-0.9, 0.3, 0.12), "#FFE2B0", 0.0, 0.08, "wave")
         # the heart folded from her letter, and the nine coloured birds
         self.heart = self._heart()
+        self.emblem_hearts = []
+        for name, color in (("Amber folded heart", "#F2B25E"), ("Rose folded heart", "#EE62A6")):
+            piece = self.heart.copy()
+            piece.name = name
+            piece.data = self.heart.data.copy()
+            piece.data.materials[0] = kit.paper_mat(name, color, lines=False, glow=0.40)
+            kit.link(piece)
+            self.emblem_hearts.append(piece)
         self.nine = []
         for k, col in enumerate(NINE):
             m = kit.principled(f"nine_m{k}", col, 0.7, sss=0.3, emit=col, emit_strength=1.6)
@@ -459,13 +467,16 @@ class Film:
             self.nine.append((b, light))
         self.heart_light = kit.point((0, 0.36, 0.2), "#FFD39A", 0.0, 0.05, "heart_light")
         # dust in the lamplight
-        dm = self.dust_material = kit.emission("dustf", "#FFE7B8", 7)
-        self.dust_emit = dm.node_tree.nodes["Emission"].inputs["Strength"]
-        dot = kit.uv_sphere("dustf0", 0.0018, (0, 0, -5), dm, 6, 4)
+        self.dust_materials = [kit.emission(f"Dust in expression colour {i}", color, 7)
+                               for i, color in enumerate(NINE)]
+        self.dust_emit = [m.node_tree.nodes["Emission"].inputs["Strength"] for m in self.dust_materials]
+        dot = kit.uv_sphere("dustf0", 0.0018, (0, 0, -5), self.dust_materials[0], 6, 4)
         self.dust = []
         for i in range(240):
             d = dot.copy()
             kit.link(d)
+            d.material_slots[0].link = "OBJECT"
+            d.material_slots[0].material = self.dust_materials[i % len(NINE)]
             self.dust.append((d, np.array([rng.uniform(-0.9, 0.9), rng.uniform(-0.2, 0.9), rng.uniform(0.02, 0.8)]),
                               np.array([rng.uniform(-0.01, 0.01), rng.uniform(-0.01, 0.01), rng.uniform(0.004, 0.015)]),
                               rng.uniform(0.5, 1.6)))
@@ -510,7 +521,7 @@ class Film:
 
     def select_emitters(self):
         self.shade_emit = passes.emitter(self.room["shade"], hero=True)
-        self.dust_emit = passes.emitter(self.dust_material)
+        self.dust_emit = [passes.emitter(material) for material in self.dust_materials]
 
     def _heart(self):
         heart_p = kit.paper_mat("heart_paper_f", "#FFF1DC", lines=True, glow=0.35)
@@ -545,8 +556,12 @@ class Film:
         flick = 1.0 - storm * (0.25 + 0.2 * math.sin(t * 23.0) * math.sin(t * 7.3 + 1.0))
         handoff = 1.0 if self.depth_composite else 1 - ss(TCL + 0.5, FADE_END, t_real)
         glow = on * (0.85 + 0.3 * L) * flick * handoff
-        self.bulb.data.energy = 45.0 * glow
-        self.shade_emit.default_value = 3.0 * glow
+        first_lift = win(t, 96.8, 122.0, 12.0, 20.0)
+        second_lift = win(t, 240.5, 255.0, 13.0, 22.0)
+        final_lift = win(t_real, 314.6, 329.0, 20.0, 5.0)
+        lift = 1 + 0.16 * first_lift + 0.22 * second_lift + 0.52 * final_lift
+        self.bulb.data.energy = 45.0 * glow * lift
+        self.shade_emit.default_value = 3.0 * glow * (1 + 0.4 * (lift - 1))
         self.bulb_glass.hide_render = glow < 0.01
         for b in self.bokeh:
             b.hide_render = on < 0.05
@@ -576,10 +591,12 @@ class Film:
         self._birds(t, L, storm)
         self._little(t)
         self._heart_frame(t)
+        self._assemble_emblem(t_real)
         self._words(t)
         self.clear_view(t)
         # dust: more, and brighter, when the music is fuller
-        self.dust_emit.default_value = on * (4.0 + 6.0 * L) * handoff
+        for socket in self.dust_emit:
+            socket.default_value = on * (3.6 + 4.0 * L) * lift * handoff
         for i, (d, p0, v, s) in enumerate(self.dust):
             p = p0 + v * t + storm * np.array([0.05 * math.sin(t * 3 + i), 0.0, 0.0])
             p[2] = 0.02 + (p[2] - 0.02) % 0.85
@@ -588,7 +605,8 @@ class Film:
             d.scale = (k, k, k)
         # fade the 3D scene to black for the shared ending
         if not self.depth_composite:
-            self.sc.view_settings.exposure = math.log2(max(1e-4, 1 - ss(TCL + 0.4, FADE_END, t_real)))
+            opening = ss(12.0, 14.0, t_real)
+            self.sc.view_settings.exposure = math.log2(max(1e-4, opening * (1 - ss(TCL + 0.4, FADE_END, t_real))))
 
     def set_camera(self, t, pos, tgt, lens, fstop, focus):
         """Place the camera; while a written page is being read the camera comes in close to it."""
@@ -645,6 +663,8 @@ class Film:
     def _birds(self, t, L, storm):
         c1 = win(t, T["chorus1"], T["storm"] + 0.5, 1.0, 1.5)
         c2 = win(t, T["chorus2"], T["climax"] + 2.0, 1.0, 3.0)
+        reading = max(win(t, a, b, 0.6, 0.6) for _, a, b, _ in PAGE_TIMES)
+        quiet = win(t, 18.0, T["chorus1"] - 1.0, 2.0, 2.5) * (1 - reading)
         tr = travel(t)
         span = 2.6
         for i, (b, (r1, r2, r3)) in enumerate(zip(self.birds, self.bird_seed)):
@@ -652,7 +672,10 @@ class Film:
             born2 = T["chorus2"] + 0.5 + i * 0.9
             g1 = ss(born, born + 0.8, t) * c1
             g2 = ss(born2, born2 + 0.8, t) * c2
-            g = max(g1, g2)
+            # The first folded birds pass in the back of the room a few at a time.
+            cycle = (t - 18.0 - 2.2 * i) % 23.0
+            glimpse = 0.68 * quiet * ss(0.0, 1.8, cycle) * (1 - ss(4.2, 6.0, cycle)) if i < len(NINE) else 0.0
+            g = max(g1, g2, glimpse)
             scatter = ss(T["storm"], T["storm"] + 2.5, t) * (1 - ss(T["chorus2"] - 1, T["chorus2"], t))
             if g < 0.001 and scatter < 0.001:
                 b.ob.hide_render = True
@@ -663,6 +686,9 @@ class Film:
             edge = ss(-1.3, -1.0, x) * (1 - ss(1.0, 1.3, x))
             y = 0.25 + 0.55 * r3 + 0.02 * math.sin(tr * 2.2 + r1 * 9)
             z = 0.22 + 0.38 * r1 + 0.1 * (x + 1.3) / span + 0.02 * math.sin(tr * 4.0 + r2 * 7) + 0.1 * c2
+            if glimpse > max(g1, g2):
+                y += 0.35
+                z += 0.08
             if scatter > 0:                        # the draught carries them on, the same way, and away
                 x += 1.2 * scatter
                 z += 0.25 * scatter
@@ -715,6 +741,32 @@ class Film:
             b.place(p, math.pi / 2, f - 0.2, show, bank=0.05 * math.sin(t * 0.8 + k))
             l.location = p
             l.data.energy = 0.6 * show
+
+    def _assemble_emblem(self, t):
+        # The fold splits into two coloured hearts. The birds gather along the ring.
+        k = ss(TCL - 1.6, TCL + 1.65, t)
+        for piece in self.emblem_hearts:
+            piece.hide_render = k < 0.002
+        if k < 0.002 or self.heart.hide_render:
+            return
+        center = self.heart.location.copy()
+        depth = max(0.1, (center - self.cam.location).dot(self.cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
+        self.heart.scale *= max(0.002, 1 - k)
+        settle = 1 - 0.52 * ss(TCL + 0.75, TCL + 2.35, t)
+        for i, piece in enumerate(self.emblem_hearts):
+            side = 1 if i else -1
+            target = kit.camera_plane(self.sc, self.cam, (0.50 + side * 0.056, 0.645 - 0.016 * i), depth)
+            piece.location = center.lerp(target, k)
+            piece.rotation_euler = (0.14 + 0.21 * k, side * 0.26 * k, side * 0.10 * k)
+            piece.scale = (k * settle * (1 - 0.39 * i),) * 3
+        for i, (bird, light) in enumerate(self.nine):
+            angle = math.tau * i / len(self.nine)
+            goal = kit.camera_plane(self.sc, self.cam, (0.50 + 0.115 * math.cos(angle),
+                                                        0.60 + 0.115 * math.sin(angle)), depth * 0.95)
+            bird.ob.location = bird.ob.location.lerp(goal, k)
+            bird.ob.scale *= max(0.06, 1 - 0.94 * k)
+            light.location = bird.ob.location
+            light.data.energy *= 1 - k
 
     def nine_pos(self, k, t):
         """The nine coloured birds fly in from the left, one after another, and come to rest in an arc round the

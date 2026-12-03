@@ -104,6 +104,10 @@ class Renderer:
         self.film_depth_scale = 0.0
         self.film_plate = None
         self.film_mix = -1.0
+        self.film_cards = None
+        if getattr(S, "FILM_CARDS", None):
+            from concert_cards import Cards
+            self.film_cards = Cards(w, h, S.FILM_CARDS)
         if getattr(S, "TITLES", None):
             import titles
             titles.prepare()                     # HOWTO Y: a designed end card replaces the closing title and tagline
@@ -271,9 +275,15 @@ class Renderer:
                 world = self.p3d.world
                 if sky_look not in world.looks:
                     raise ValueError(f"Unknown film handoff look {sky_look!r}")
-                world.keys = [(0.0, sky_look, 0.0)] + [
-                    key for key in world.keys if key[1] not in (world.keys[0][1], sky_look)
-                ]
+                if getattr(S, "FILM_OPEN", None):
+                    # The compositor owns the dissolve. Keep each sky at full strength behind it.
+                    world.keys = [world.keys[0], (S.FILM_JOIN[0], sky_look, 0.0)] + [
+                        key for key in world.keys if key[0] > S.FILM_JOIN[1]
+                    ]
+                else:
+                    world.keys = [(0.0, sky_look, 0.0)] + [
+                        key for key in world.keys if key[1] not in (world.keys[0][1], sky_look)
+                    ]
         self.film_plate.write(rgb[::-1].astype("f4", copy=False).tobytes())
         self.film_depth.write(depth[::-1].astype("f4", copy=False).tobytes())
         self.film_mix = float(sky_mix)
@@ -509,7 +519,11 @@ class Renderer:
             return np.frombuffer(output.read(components=3, dtype="f4"), dtype="f4").reshape(h, w, 3)
         if self.titles is not None:
             self.titles.overlay(t)      # HOWTO Y: the title and the date over the finished picture
-        return self.f_out.read(components=3)
+        pixels = self.f_out.read(components=3)
+        if self.film_cards is not None:
+            rgb = np.frombuffer(pixels, dtype=np.uint8).reshape(h, w, 3)
+            return self.film_cards.apply(rgb, t).tobytes()
+        return pixels
 
 
 def main():

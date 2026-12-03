@@ -28,16 +28,17 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import kit  # noqa: E402
 import passes  # noqa: E402
 from motion_pass import Shutter  # noqa: E402
 import s04_stills as lake  # noqa: E402
 import s04_sample_v2 as v2  # noqa: E402
 import s04_sample_v3 as v3  # noqa: E402
+from p3d.words import NINE  # noqa: E402
 
 FPS = 60
 SONG = 219.435
@@ -301,7 +302,8 @@ class Film:
 
         # motes of light in the air: they all drift to the right, faster when the music swells
         self.motes = []
-        warm = [kit.emission("Mote " + c, c, 6) for c in ("#FFE2B0", "#FFC9A8", "#F4B6C8", "#FFD388", "#D8C6FF")]
+        warm = [kit.emission("Mote " + c, c, 5) for c in NINE]
+        self.mote_power = [mat.node_tree.nodes["Emission"].inputs["Strength"] for mat in warm]
         for i in range(90):
             p = (rng.uniform(-6, 6), rng.uniform(-3.5, 8), rng.uniform(0.15, 2.8))
             ob = kit.uv_sphere("Drifting mote of light", rng.uniform(0.006, 0.014), p, warm[i % len(warm)], seg=8, rings=5)
@@ -390,22 +392,28 @@ class Film:
         cam.data.lens = lens
         cam.data.dof.aperture_fstop = fstop
         cam.data.dof.focus_distance = (tgt - pos).length
-        self.sc.view_settings.exposure = math.log2(max(1e-4, fade))
+        opening = 1 if self.depth_composite else ss(12.0, 14.0, t)
+        self.sc.view_settings.exposure = math.log2(max(1e-4, fade * opening))
 
         # sky, moon and light: night rain to dawn
         for e, n, d in zip(self.ramp.elements, self.night, self.dawn):
             e.color = tuple(n[k] + (d[k] - n[k]) * dawn for k in range(4))
-        self.sky_bg.default_value = 0.85 + 0.25 * dawn + 0.05 * L
+        chorus = ss(75.0, 85.0, t) * (1 - ss(92.0, 108.0, t))
+        final = ss(169.0, 180.5, t) * (1 - ss(202.0, 210.1, t))
+        surge = 0.20 * chorus + 0.44 * final
+        self.sky_bg.default_value = 0.85 + 0.25 * dawn + 0.05 * L + 0.40 * surge
         moon_set = ss(100, 135, t)
         self.moon.location = (-13.5, 58, 8.5 - 9.5 * moon_set)
         self.moon_power.default_value = 6.0 * (1 - moon_set) * (1 - 0.4 * dawn)
-        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L
+        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L + 150 * surge
         self.sky_light.data.energy = 150 * (1 - 0.5 * dawn)
         self.rose_light.data.energy = 95 * ss(150, 182, t)
         self.lav_light.data.energy = 117 * ss(150, 182, t)
         self.mist_density.default_value = 0.058 - 0.032 * ss(80, 130, t)
         self.candle_light.data.energy = 9.5 + math.sin(t * 9) * 0.8 + bt * 0.5
         self.flame.scale.x = 1 + 0.05 * math.sin(t * 8)
+        for power in self.mote_power:
+            power.default_value = 4 + 2.4 * L + 4 * surge
 
         # the water
         x, y = self.x, self.y
@@ -524,6 +532,7 @@ class Film:
             part.location = (0, 0.8, 0.34 + 0.38 * orb + 0.024 * math.sin(t * 1.2))
             part.scale = (max(0.001, orb),) * 3
         self.planet[0].rotation_euler = (0.15, -0.26, 2.42 + (t - T_EARTH) * 0.11)
+        self.assemble_emblem(t)
 
         # the words: written stroke by stroke, held to be read, then they sink back into the water
         for word in self.words:
@@ -539,6 +548,27 @@ class Film:
                 p["ob"].location.z = p["z"] - 0.12 * leave
 
         self.clear_view(t)
+
+    def assemble_emblem(self, t):
+        """Raise the two water crests behind the Earth in the campaign emblem's arrangement."""
+        k = ss(TCL - 2.2, TCL + 1.9, t)
+        depth = 5.25
+        camera_rotation = self.cam.rotation_euler.to_quaternion()
+        for i, (obj, *_data) in enumerate(self.hearts):
+            side = 1 if i == 0 else -1
+            rotation = camera_rotation.copy()
+            rotation.rotate(Vector((0, 0, 1)).rotation_difference(Vector((side * 0.17, 0, 1))))
+            target = kit.camera_plane(self.sc, self.cam, (0.50 + side * 0.065, 0.59 - 0.015 * i), depth + 0.3)
+            obj.rotation_euler = Euler().to_quaternion().slerp(rotation, k).to_euler()
+            scale = 1 - k * (0.73 + i * 0.03)
+            obj.scale = (scale,) * 3
+            pivot = Vector((0, 0.65 - 0.09 * i, 0))
+            obj.location = pivot.lerp(target, k) - obj.rotation_euler.to_matrix() @ (pivot * scale)
+        if k > 0:
+            target = kit.camera_plane(self.sc, self.cam, (0.50, 0.54), depth)
+            for part in self.planet:
+                part.location = part.location.lerp(target, k)
+                part.scale *= 1 - 0.44 * ss(TCL + 0.3, FADE_END, t)
 
     def clear_view(self, t):
         """Nothing near the lens; nothing between the camera and the words being read."""
