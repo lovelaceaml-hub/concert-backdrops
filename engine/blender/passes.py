@@ -2,9 +2,12 @@
 
 def setup(scene, *, glow=False, depth=False):
     """Write a multilayer EXR with half-float colour and Cycles' native Z."""
-    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
-    scene.render.image_settings.color_depth = "16"
-    scene.render.image_settings.exr_codec = "ZIP"
+    settings = scene.render.image_settings
+    if hasattr(settings, "media_type"):
+        settings.media_type = "MULTI_LAYER_IMAGE"
+    settings.file_format = "OPEN_EXR_MULTILAYER"
+    settings.color_depth = "16"
+    settings.exr_codec = "ZIP"
     layer = scene.view_layers[0]
     layer.use_pass_z = depth
     if glow:

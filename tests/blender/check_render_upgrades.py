@@ -10,7 +10,7 @@ import OpenEXR
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "engine/blender"), str(ROOT / "engine")]
-from post import read_passes, selective_glow
+from post import exr_channels, read_passes, selective_glow
 
 
 def check_glints():
@@ -29,7 +29,7 @@ def check_glints():
 
 def compare_parts(first, second):
     with OpenEXR.File(str(first), separate_channels=True) as a, OpenEXR.File(str(second), separate_channels=True) as b:
-        left, right = a.channels(), b.channels()
+        left, right = exr_channels(a), exr_channels(b)
         assert left.keys() == right.keys()
         for name, channel in left.items():
             assert np.array_equal(channel.pixels, right[name].pixels), f"Parts differ in {name}"

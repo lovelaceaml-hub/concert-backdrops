@@ -62,12 +62,17 @@ def rays(src, dst, cx, cy, strength=1.0, threshold=0.72, n=28, reach=0.32, bloom
     Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst, **({'quality': 93} if str(dst).endswith('.jpg') else {}))
 
 
+def exr_channels(exr):
+    """Collect channels from every part of a Blender EXR."""
+    return {name: channel for part in exr.parts for name, channel in part.channels.items()}
+
+
 def read_passes(path, *, require_depth=False):
     """Decode Blender's named EXR channels as scene-linear arrays."""
     import OpenEXR
 
     with OpenEXR.File(str(path), separate_channels=True) as exr:
-        channels = exr.channels()
+        channels = exr_channels(exr)
         layer, = (name.removesuffix(".Combined.R") for name in channels if name.endswith(".Combined.R"))
 
         def rgb(name):
