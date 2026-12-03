@@ -20,6 +20,12 @@ ROOT = kit.ROOT
 FPS = 60
 SOURCE_START = 86.0
 DURATION = 30
+# Instrumental Music Sync taps for the source window. No vocal data.
+SOURCE_BEATS = (
+    85.7, 86.52, 87.34, 88.16, 88.58, 88.94, 89.52, 91.18, 92.2, 92.8, 93.8, 95.44,
+    96.26, 97.06, 97.88, 98.7, 99.5, 100.32, 101.16, 101.94, 102.76, 103.58, 104.36, 105.16,
+    105.96, 106.78, 107.58, 108.38, 110.02, 111.64, 113.12, 113.9, 114.9, 115.72,
+)
 COLORS = ("#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA",
           "#667AF6", "#9E6AF6", "#EE62A6", "#364E96", "#FFE2A1")
 CREAM = "#FFF1D8"
@@ -241,6 +247,7 @@ class Film:
     def __init__(self,scene):
         rng=np.random.default_rng(41031)
         self.down,self.level,self.lift,self.crest=music()
+        self.beats=[round((t-SOURCE_START)*FPS)/FPS for t in SOURCE_BEATS]
         self.mapping,self.background=sky(scene)
         self.camera=kit.camera((0,-11,1.2),(0,0,.2),lens=42)
         self.camera.data.dof.use_dof=False
@@ -295,6 +302,8 @@ class Film:
     def frame(self,t):
         k=bisect.bisect_right(self.down,t)-1
         beat=math.exp(-max(0,t-self.down[k])*5.1) if k>=0 else 0
+        tap=bisect.bisect_right(self.beats,t)-1
+        shimmer=math.exp(-max(0,t-self.beats[tap])*11.2) if tap>=0 else 0
         level=np.interp((t+SOURCE_START)*2,np.arange(len(self.level)),self.level)
         build=smooth(self.lift-3.4,self.crest,t)
         gather=smooth(self.lift-.35,self.crest+.05,t)
@@ -312,7 +321,7 @@ class Film:
             pos=p.copy()
             pos[:,0]+=.31*np.sin(phase+t*.13)+t*.022
             pos[:,2]+=.22*np.cos(phase+t*.18)
-            radius=r*(.71+.26*np.sin(phase+t*(1.8+i*.13))**2+.12*beat)
+            radius=r*(.71+.26*np.sin(phase+t*(1.8+i*.13))**2+.12*beat+.075*shimmer)
             update(batch,pos,radius)
         for i,(batch,p,phase,r,jitter) in enumerate(self.swarm):
             angle=phase+t*(.067+i*.003)
@@ -349,7 +358,7 @@ class Film:
             r=1.6+mag*(1-np.exp(-age*.48))*1.9
             a=phase+age*.27
             pos=np.column_stack((r*np.cos(a),.91*np.sin(a*2)+.79*age*.32,r*.66*np.sin(a)))+velocity*(.14+.18*np.minimum(age,5))[:,None]+TARGET
-            radius=rad*smooth(0,.34,age)*(1-.62*smooth(3,12,age))*(.71+.35*np.sin(a*3+t*2)**2+.13*beat)
+            radius=rad*smooth(0,.34,age)*(1-.62*smooth(3,12,age))*(.71+.35*np.sin(a*3+t*2)**2+.13*beat+.12*shimmer)
             update(batch,pos,radius)
         growth=smooth(self.crest-.80,self.crest,t)
         self.globe.hide_render=bool(growth<.008)
