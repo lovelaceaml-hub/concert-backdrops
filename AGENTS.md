@@ -6,7 +6,7 @@ Treat user-configured procedures below as defaults. Anthony's direct request or 
 
 ## Healing Concert, Songs 1 to 9 (current, December 3, 2026)
 
-Concert is December 6. Status per song: [PROJECT-STATUS.md](project-docs/production-system/PROJECT-STATUS.md) and the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). Rules: [concert bible](project-docs/concert-bible/CONCERT-BIBLE.md); section 0f (Anthony, 2026-12-03): "Do not keep making versions of any song until I say so. Just create one version then I will review and give instructions. This goes for all chats."
+Concert is December 6. Status per song: [PROJECT-STATUS.md](project-docs/production-system/PROJECT-STATUS.md) and the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). Rules: [concert bible](project-docs/concert-bible/CONCERT-BIBLE.md). Read section 0h first (Anthony, 2026-12-03 afternoon): three main things (Songs 1 to 9 are about the campaign; Songs 10 and 11 are about the Church of God and can be epic with choir, orchestra and sparkle people; no still images), six rules that remain, no people or hands in Songs 1 to 9 except the campaign's nine expression symbols, and the older detailed rules are guidance only. He favours Songs 3, 4, 7 and 11. The study behind it: [effects and campaign report](project-docs/research/EFFECTS-AND-CAMPAIGN-REPORT.md). Section 0g (his notes on the Song 3 and 4 films) and section 0f still stand; 0f (Anthony, 2026-12-03): "Do not keep making versions of any song until I say so. Just create one version then I will review and give instructions. This goes for all chats."
 
 ## Song 11 assignment, November 24, 2026
 

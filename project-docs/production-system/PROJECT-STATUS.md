@@ -11,12 +11,14 @@ The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZL
 | 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive, waiting for Anthony's review | #157 |
 | 2 The Rose | Codex | 30-second sample | In Drive, waiting for review | #163 |
 | 3 I Reminisce About Your Love | Claude | Full film v4, 6:10, 1080p60 | [In Drive](https://drive.google.com/file/d/1mLdG1xtvI7rO5R0kY5eWh4Pc2VoR9pXa/view), checks passed, waiting for review | #149 |
-| 4 I'm Sorry, Please Forgive Me | Claude | Full film, 3:54, 1080p60 | Rendering on GitHub ([run 47161890079](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47161890079)) | #170 |
+| 4 I'm Sorry, Please Forgive Me | Claude | Full film, 3:54, 1080p60 | Finished on GitHub ([run 47161890079](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47161890079), success, December 3, 20:34 UTC), saved to Drive. Anthony watched it; his notes are bible section 0g | #170 |
 | 5 God Bless You! | Codex | 30-second sample v1 | In Drive, waiting for review | #164 |
 | 6 Heavenly Mother Tells Us to Be Grains | Codex | 30-second sample | In Drive, waiting for review | #162 |
 | 7 May No One Ever Feel Lonely | Codex | 30-second sample v3 | In Drive, waiting for review | #159 |
 | 8 Out of Heaven, Favor From God | Codex | 30-second sample v2 | In Drive, waiting for review | #160 |
 | 9 Let's Save the World | Codex | 1:30 sample | In Drive, waiting for review | #156 |
+
+**Direction as of December 3 afternoon** (bible section 0h): Songs 1 to 9 are about the campaign, Songs 10 and 11 are about the Church of God, no still images; six rules remain; no people or hands in Songs 1 to 9 except the nine expression symbols. Anthony favours Songs 3, 4, 7 and 11 and has given notes on the Song 3 and 4 films (section 0g). Song 10 has no film yet. The study and proposals for every song are in the [effects and campaign report](../research/EFFECTS-AND-CAMPAIGN-REPORT.md).
 
 Each PR holds the newest Drive link, review frames and notes. Only Songs 3 and 4 render full films until Anthony approves each song's design; 4K60 comes only after he approves a film. Codex chats render on their own machines; Claude's full films render on GitHub Actions.
 
