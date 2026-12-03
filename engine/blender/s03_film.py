@@ -60,6 +60,21 @@ def loud(t):
     return float(LOUD[min(len(LOUD) - 1, max(0, int(t * 60)))])
 
 
+# How far the birds and pages have flown: always forward, faster when the music is fuller (Anthony, 2026-12-03:
+# "it should go in one direction and its speed can change based on the music"). Integrated, so a change in the
+# music changes the speed, never the direction.
+_LS = np.convolve(np.clip(LOUD, 0.0, 1.3), np.ones(120) / 120.0, mode="same")
+TRAVEL = np.concatenate([[0.0], np.cumsum(0.045 + 0.12 * _LS) / 60.0])
+
+
+def travel(t):
+    x = t * 60.0
+    n = len(TRAVEL) - 1
+    if x >= n:
+        return float(TRAVEL[-1] + (x - n) / 60.0 * 0.1)
+    return float(np.interp(max(0.0, x), np.arange(n + 1), TRAVEL))
+
+
 def strings(t):
     return float(ENV_STR[min(len(ENV_STR) - 1, max(0, int(t * 60)))])
 
@@ -164,6 +179,146 @@ class Bird:
         k = self.scale * s
         self.ob.scale = (k, k, k)
         self.flap(f)
+
+
+# ------------------------------------------------------------------------------------------------ written pages
+# Anthony, 2026-12-03: "the expression texts needs to be more thoughtful - it can be written on the papers that are
+# floating and when theres a close up shot at that moment it can be read fully." Each expression is written by hand on
+# a floating page: the name in its colour, the official phrase in ink, line by line, then its meaning. The page drifts
+# in from the left (the same way the birds fly), the camera comes in close so it can be read fully, and it drifts on.
+INK = "#3B2A20"
+EXPR = {  # label: colour, official phrase lines, official explanation (heavenlymotherslove.org checklist)
+    "Apology": ("#F6CE46", ["“I’m sorry.", "It must have been hard on you.”"],
+                "A phrase that melts the heart by understanding the other’s feelings first."),
+    "Inclusiveness": ("#5ABA5A", ["“It’s okay. I understand.”"], "A phrase of forgiveness that embraces faults."),
+    "Gratitude": ("#F2B25E", ["“Thank you. It’s all thanks to you.", "You’ve worked hard.”"],
+                  "Express gratitude even for small efforts and acts of kindness."),
+    "Consideration": ("#EE62A6", ["“Can I give you a hand", "with anything?”"],
+                      "Consideration begins with paying attention to those around you."),
+}
+# (label, in, out, sideways place of the page in the close-up: + puts it right of centre)
+PAGE_TIMES = [("Apology", T["bore"] - 0.6, T["bore"] + 8.6, 0.0),
+              ("Inclusiveness", T["embrace"] - 0.6, T["embrace"] + 6.6, 0.0),
+              ("Gratitude", 120.5, 129.5, 0.0),
+              ("Consideration", T["hands"] + 6.0, T["hands"] + 14.0, 0.0)]
+PW, PH = 0.22, 0.135          # page size (m)
+CLOSE_LENS, CLOSE_FSTOP = 50, 7.0
+
+
+def _ink_mat(name, color, emit=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    rgba = list(kit.hex_rgb(color))
+    if emit:                                             # names: a deeper tone of the colour, so it reads on cream
+        rgba = [c * 0.5 for c in rgba[:3]] + rgba[3:]
+    b.inputs["Base Color"].default_value = rgba
+    b.inputs["Roughness"].default_value = 0.55
+    if emit:
+        b.inputs["Emission Color"].default_value = kit.hex_rgb(color)
+        b.inputs["Emission Strength"].default_value = emit
+    b.inputs["Alpha"].default_value = 0.0
+    return m, b.inputs["Alpha"]
+
+
+class WrittenPage:
+    def __init__(self, label, t_in, t_out, side, base_cam):
+        col, lines, meaning = EXPR[label]
+        self.t_in, self.t_out, self.side, self.base_cam = t_in, t_out, side, base_cam
+        self.paper = kit.paper_mat("wp_" + label, "#F7EBD6", lines=False, glow=0.0)
+        bp = self.paper.node_tree.nodes["Principled BSDF"]
+        bp.inputs["Emission Color"].default_value = kit.hex_rgb("#FFE2B0")
+        self.paper_emit = bp.inputs["Emission Strength"]
+        self.ob = kit.sheet("wpage_" + label, PW, PH, (0, 0, -5), (0, 0, 0), self.paper, curl=0.022, nx=18, ny=12)
+        self.ob.hide_render = True
+        self.parts = []                                  # (object, alpha socket, time it is written)
+        name_m, name_a = _ink_mat("wpn_" + label, col, emit=0.15)
+        top = PH * 0.5 - 0.024
+        tx = kit.lit_text(label.upper(), (0, top, 0.0012), 0.0095, name_m, font="jost-latin-500-normal.ttf",
+                          extrude=0.0, bevel=0.0, spacing=1.6, name="wpname_" + label)
+        tx.parent = self.ob
+        self.parts.append((tx, name_a, t_in - 0.2))
+        ls = 0.0128 if max(len(x) for x in lines) > 26 else 0.015
+        y = top - 0.026
+        for i, ln in enumerate(lines):
+            m, a = _ink_mat(f"wpl_{label}{i}", INK)
+            o = kit.lit_text(ln, (0, y, 0.0012), ls, m, font="cormorant-garamond-latin-500-italic.ttf",
+                             extrude=0.0, bevel=0.0, name=f"wpline_{label}{i}")
+            o.parent = self.ob
+            self.parts.append((o, a, t_in + 0.7 + 0.9 * i))
+            y -= ls * 1.45
+        m, a = _ink_mat("wpm_" + label, "#7A5A44")
+        words, rows, cur = meaning.split(), [], ""
+        for w in words:                                  # wrap the meaning to the page
+            if len(cur) + len(w) + 1 > 44:
+                rows.append(cur)
+                cur = w
+            else:
+                cur = (cur + " " + w).strip()
+        rows.append(cur)
+        y -= 0.006
+        for j, row in enumerate(rows):
+            o = kit.lit_text(row, (0, y - j * 0.0115, 0.0012), 0.0088, m, font="cormorant-garamond-latin-400-italic.ttf",
+                             extrude=0.0, bevel=0.0, name=f"wpmean_{label}{j}")
+            o.parent = self.ob
+            self.parts.append((o, a, t_in + 0.7 + 0.9 * len(lines) + 0.5))
+        self._frame = None
+
+    def frame_at(self):
+        """The fixed place of the page while it is read: in front of the camera's path, half-way through."""
+        if self._frame is None:
+            tm = 0.5 * (self.t_in + self.t_out)
+            p, g, _, _ = self.base_cam(tm)
+            p, g = Vector(p), Vector(g)
+            f = (g - p).normalized()
+            r = f.cross(Vector((0, 0, 1))).normalized()
+            u = r.cross(f).normalized()
+            dc = PW * 1.62 * CLOSE_LENS / 36.0          # the page fills about 60 % of the frame width
+            anchor = p + f * (dc + 0.12) + u * 0.02
+            anchor.z = max(anchor.z, 0.16)
+            self._frame = (anchor, f, r, u, dc)
+        return self._frame
+
+    def weight(self, t):
+        return ss(self.t_in - 1.8, self.t_in + 0.4, t) * (1 - ss(self.t_out - 0.2, self.t_out + 1.8, t))
+
+    def update(self, t):
+        ein = ss(self.t_in - 2.4, self.t_in + 0.2, t)
+        eout = ss(self.t_out, self.t_out + 2.4, t)
+        if ein <= 0.0 or eout >= 1.0:
+            self.ob.hide_render = True
+            for o, _, _ in self.parts:
+                o.hide_render = True
+            return
+        anchor, f, r, u, dc = self.frame_at()
+        cam = anchor - f * dc
+        bob = 0.004 * math.sin(t * 0.9)
+        pos = anchor + r * (-0.75 * (1 - ein) ** 2 + 0.9 * eout ** 2) + u * (bob + 0.05 * (1 - ein) - 0.03 * eout)
+        q = (cam - pos).to_track_quat("Z", "Y")
+        tumble = (1 - ein) + eout
+        e = q.to_euler()
+        e.x += 0.5 * tumble * math.sin(t * 1.3) + 0.02 * math.sin(t * 0.7)
+        e.y += 0.4 * tumble + 0.015 * math.sin(t * 0.55)
+        self.ob.location = pos
+        self.ob.rotation_euler = e
+        self.ob.hide_render = False
+        self.paper_emit.default_value = 0.12 + 0.1 * self.weight(t)
+        for o, a, tw in self.parts:
+            k = ss(tw, tw + 0.8, t)
+            o.hide_render = k < 0.01
+            a.default_value = k
+
+    def camera(self, t, pos, tgt, lens, fstop):
+        w = self.weight(t)
+        if w <= 0.0:
+            return pos, tgt, lens, fstop, None, 0.0
+        anchor, f, r, u, dc = self.frame_at()
+        cpos = anchor - f * dc + Vector((0.004 * math.sin(t * 0.21), 0.0, 0.003 * math.sin(t * 0.29)))
+        ctgt = anchor - r * self.side
+        pos = Vector(pos).lerp(cpos, w)
+        tgt = Vector(tgt).lerp(ctgt, w)
+        return pos, tgt, lens + (CLOSE_LENS - lens) * w, fstop + (CLOSE_FSTOP - fstop) * w, dc, w
 
 
 # ------------------------------------------------------------------------------------------------ the camera
@@ -306,9 +461,11 @@ class Film:
             self.dust.append((d, np.array([rng.uniform(-0.9, 0.9), rng.uniform(-0.2, 0.9), rng.uniform(0.02, 0.8)]),
                               np.array([rng.uniform(-0.01, 0.01), rng.uniform(-0.01, 0.01), rng.uniform(0.004, 0.015)]),
                               rng.uniform(0.5, 1.6)))
-        # the four expressions as lit letters
+        # the four expressions, written on floating pages (the old lit letters are kept below, unused)
         self.words = []
-        for label, lines, color, pos, size, t_in, t_out in [
+        self.base_cam = cam_at
+        self.wpages = [WrittenPage(lb, a, b, sd, lambda tm: self.base_cam(tm, tm)) for lb, a, b, sd in PAGE_TIMES]
+        for label, lines, color, pos, size, t_in, t_out in [] and [
             ("Apology", ["“I’m sorry.", "It must have been hard on you.”"], "#F6CE46",
              (-0.34, 0.24, 0.27), 0.07, T["bore"] - 0.6, T["bore"] + 9.0),
             ("Inclusiveness", ["“It’s okay. I understand.”"], "#5ABA5A",
@@ -363,16 +520,7 @@ class Film:
             b.hide_render = on < 0.05
         # camera
         pos, tgt, lens, fstop = cam_at(t, t_real)
-        self.cam.location = Vector(pos)
-        self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        self.cam.data.lens = lens
-        self.cam.data.dof.aperture_fstop = fstop
-        focus = (Vector(tgt) - Vector(pos)).length
-        for w in self.words:                       # while a word is read it is in focus
-            a = ss(w["t_in"], w["t_in"] + 1.2, t) * (1 - ss(w["t_out"], w["t_out"] + 1.6, t))
-            if a > 0:
-                focus = focus + (w["pos"] - Vector(pos)).length * a - focus * a
-        self.cam.data.dof.focus_distance = focus
+        self.set_camera(t, pos, tgt, lens, fstop, (Vector(tgt) - Vector(pos)).length)
         # letters and flowers
         for le in self.letters:
             le.update(t)
@@ -408,28 +556,47 @@ class Film:
         # fade the 3D scene to black for the shared ending
         self.sc.view_settings.exposure = math.log2(max(1e-4, 1 - ss(TCL + 0.4, FADE_END, t_real)))
 
+    def set_camera(self, t, pos, tgt, lens, fstop, focus):
+        """Place the camera; while a written page is being read the camera comes in close to it."""
+        for pg in self.wpages:
+            pos2, tgt2, lens2, fstop2, dc, w = pg.camera(t, pos, tgt, lens, fstop)
+            if w > 0:
+                focus = focus * (1 - w) + (pg.frame_at()[0] - pos2).length * w
+                pos, tgt, lens, fstop = pos2, tgt2, lens2, fstop2
+        pos, tgt = Vector(pos), Vector(tgt)
+        self.cam.location = pos
+        self.cam.rotation_euler = (tgt - pos).to_track_quat("-Z", "Y").to_euler()
+        self.cam.data.lens = lens
+        self.cam.data.dof.aperture_fstop = fstop
+        self.cam.data.dof.focus_distance = focus
+        for pg in self.wpages:
+            pg.update(t)
+
     def _pages(self, t, storm):
         c1 = win(t, T["chorus1"], T["settle1"], 1.5, 4.0)
         c2 = win(t, T["chorus2"], T["climax"] + 1.0, 1.5, 3.0)
         show = max(c1, c2, storm * 0.8)
+        tr = travel(t)
+        span = 2.4
         for i, pg in enumerate(self.pages):
             ob, sd = pg["ob"], pg["seed"]
-            a = (i / len(self.pages)) * 2 * math.pi + t * (0.12 + 0.03 * math.sin(sd))
-            r = 0.35 + 0.25 * math.sin(sd + t * 0.07)
-            z = 0.12 + 0.22 * (0.5 + 0.5 * math.sin(sd * 3 + t * 0.15)) + 0.15 * c2
-            x = 0.1 + r * math.cos(a) + storm * 0.3 * math.sin(t * 1.7 + sd)
-            y = 0.35 + 0.45 * r * math.sin(a)
+            # drifting one way on the warm air, left to right, faster when the music swells
+            x = -1.2 + ((i / len(self.pages)) * span + tr * (0.55 + 0.004 * (sd % 20))) % span
+            edge = ss(-1.2, -0.95, x) * (1 - ss(0.95, 1.2, x))
+            y = 0.25 + 0.5 * ((sd * 7.3) % 1.0) + 0.02 * math.sin(tr * 2.0 + sd)
+            z = 0.12 + 0.3 * ((sd * 3.1) % 1.0) + 0.04 * math.sin(tr * 2.6 + sd) + 0.15 * c2 + 0.12 * storm
             ob.location = (x, y, z)
-            ob.rotation_euler = (math.sin(t * 0.7 + sd) * 0.8 + storm * t * 1.3, math.cos(t * 0.5 + sd) * 0.6,
-                                 a + sd)
-            s = show * ss(0, 1, show * 3 - (i % 5) * 0.4)
+            ob.rotation_euler = (0.35 * math.sin(tr * 1.6 + sd), 0.25 * math.sin(tr * 1.1 + sd * 2),
+                                 sd + 0.6 * tr)
+            s = edge * show * ss(0, 1, show * 3 - (i % 5) * 0.4)
             ob.scale = (s, s, s)
             ob.hide_render = s < 0.01
 
     def _birds(self, t, L, storm):
         c1 = win(t, T["chorus1"], T["storm"] + 0.5, 1.0, 1.5)
         c2 = win(t, T["chorus2"], T["climax"] + 2.0, 1.0, 3.0)
-        orch = ss(T["orch"] - 2, T["orch"] + 3, t)
+        tr = travel(t)
+        span = 2.6
         for i, (b, (r1, r2, r3)) in enumerate(zip(self.birds, self.bird_seed)):
             born = self.bird_born[i]
             born2 = T["chorus2"] + 0.5 + i * 0.9
@@ -440,20 +607,19 @@ class Film:
             if g < 0.001 and scatter < 0.001:
                 b.ob.hide_render = True
                 continue
-            # rising spiral round the lamp, tighter in the orchestral swell
-            speed = 0.35 + 0.25 * r1 + 0.2 * L
-            a = r2 * 6.28 + t * speed
-            rad = (0.55 + 0.35 * r3) * (1 - 0.35 * orch * c1)
-            cx, cy = 0.2 if c2 > 0 else 0.15, 0.45
-            z = 0.25 + 0.4 * r3 + 0.08 * math.sin(t * 0.9 + r1 * 9) + 0.1 * c2
-            p = Vector((cx + rad * math.cos(a), cy + 0.6 * rad * math.sin(a), z))
-            if scatter > 0:
-                out = Vector((math.cos(a), math.sin(a), 0.4)) * 2.5 * scatter
-                p = p + out
+            # one direction, left to right past the lamp, gently rising; the music sets the pace
+            k = 0.85 + 0.3 * r1
+            x = -1.3 + (r2 * span + tr * k) % span
+            edge = ss(-1.3, -1.0, x) * (1 - ss(1.0, 1.3, x))
+            y = 0.25 + 0.55 * r3 + 0.02 * math.sin(tr * 2.2 + r1 * 9)
+            z = 0.22 + 0.38 * r1 + 0.1 * (x + 1.3) / span + 0.02 * math.sin(tr * 4.0 + r2 * 7) + 0.1 * c2
+            if scatter > 0:                        # the draught carries them on, the same way, and away
+                x += 1.2 * scatter
+                z += 0.25 * scatter
                 g = max(g, 1.0) * (1 - scatter)
-            heading = a + math.pi / 2
-            f = 0.5 + 0.5 * math.sin(t * (7.0 + 3 * r1) + r2 * 9)
-            b.place(p, heading, f - 0.4, g, bank=-0.3)
+            f = 0.5 + 0.5 * math.sin(tr * 40.0 * k + r2 * 9)   # the wings beat faster as they fly faster
+            b.place(Vector((x, y, z)), math.pi / 2 + 0.06 * math.sin(tr * 1.5 + r3 * 5), f - 0.4, g * edge,
+                    bank=0.08 * math.sin(tr * 1.2 + r1 * 4))
 
     def _little(self, t):
         fall = ss(T["storm"] + 6.0, T["storm"] + 8.0, t)
@@ -492,13 +658,25 @@ class Film:
         hit = math.exp(-max(0.0, t - T["emblem"]) * 2.0) if t >= T["emblem"] else 0.0
         self.heart_emit.default_value = 0.35 + 0.6 * form + 1.2 * hit + 1.6 * full
         self.heart_light.data.energy = 10.0 * form + 14.0 * full
-        nine_in = ss(T["climax"] + 1.5, T["climax"] + 5.0, t)
         for k, (b, l) in enumerate(self.nine):
-            a = 2 * math.pi * k / 9 + 0.4 + t * 0.35
-            p = Vector((math.cos(a) * 0.36, 0.3 + math.sin(a) * 0.16, 0.25 + math.sin(a * 2) * 0.06))
-            b.place(p, a + math.pi, 0.5 + 0.5 * math.sin(t * 8 + k), nine_in, bank=-0.3)
+            p, arrive, show = self.nine_pos(k, t)
+            flying = 1 - arrive
+            f = (0.5 + 0.5 * math.sin(t * 9 + k)) * flying + (0.45 + 0.15 * math.sin(t * 2.5 + k)) * arrive
+            b.place(p, math.pi / 2, f - 0.2, show, bank=0.05 * math.sin(t * 0.8 + k))
             l.location = p
-            l.data.energy = 0.6 * nine_in
+            l.data.energy = 0.6 * show
+
+    def nine_pos(self, k, t):
+        """The nine coloured birds fly in from the left, one after another, and come to rest in an arc round the
+        heart, hovering (no circling)."""
+        a = math.pi * (0.08 + 0.84 * k / 8)
+        rest = Vector((math.cos(a) * 0.36, 0.3 + 0.03 * math.sin(a * 3), 0.2 + math.sin(a) * 0.24))
+        t0 = T["climax"] + 1.2 + 0.28 * k
+        arrive = ss(t0, t0 + 3.2, t)
+        start = rest + Vector((-0.95, 0.05, 0.12))
+        p = start.lerp(rest, 1 - (1 - arrive) ** 2)
+        p = p + Vector((0, 0, 0.008 * math.sin(t * 1.6 + k) * arrive))
+        return p, arrive, ss(t0 - 0.2, t0 + 0.6, t)
 
     def _words(self, t):
         for w in self.words:

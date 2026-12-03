@@ -49,6 +49,9 @@ WORDS = [  # label, colour, official headline, official explanation, in, out
     ("Gratitude", "#F2B25E", ["“Thank you. It’s all thanks to you.", "You’ve worked hard.”"],
      "Express gratitude even for small efforts and acts of kindness.", 321.0, 327.9),
 ]
+PAGES = [  # label, in, out, sideways place in the close-up (the heart glows on the other side)
+    ("Apology", 305.6, 309.8, 0.035), ("Inclusiveness", 310.2, 314.4, -0.035),
+    ("Consideration", 314.8, 318.8, 0.035), ("Gratitude", 322.3, 326.4, -0.035)]
 CLOSING = ["Where a mother’s love reaches,", "peace settles."]
 TITLE = "The Words of Mother’s Love"
 
@@ -259,7 +262,9 @@ class Climax(F.Film):
         sides = {"Apology": (-0.07, 0.03, 0.62), "Inclusiveness": (0.1, 0.04, 0.62),
                  "Consideration": (-0.17, 0.1, 0.6)}
         self.groups = []
-        for label, col, head, expl, t_in, t_out in WORDS:
+        # Anthony, 2026-12-03: the expressions are written on floating pages, read fully in close-ups
+        self.wpages = [F.WrittenPage(lb, a, b, sd, lambda tm: cam_at(tm, tm)) for lb, a, b, sd in PAGES]
+        for label, col, head, expl, t_in, t_out in []:
             lines = [label] + head + [expl]
             n = len(lines)
             sizes = [0.052] + [0.022] * len(head) + [0.0155]
@@ -292,7 +297,8 @@ class Climax(F.Film):
                 f, r, u = basis(p, g)
                 a = ang + 0.03 * math.sin(t * 0.4)
                 return HEART + Vector((0, 0, 0.03)) + r * math.cos(a) * 0.25 + u * math.sin(a) * 0.13 - f * 0.04, r, u
-            self.crown.append(WordGroup([label], T["love_end"] - 0.25 + 0.18 * k, 1e9, anchor, [0.04], [0.0], [1.2],
+            if False:
+                self.crown.append(WordGroup([label], T["love_end"] - 0.25 + 0.18 * k, 1e9, anchor, [0.04], [0.0], [1.2],
                                         fonts[:1], [col], [2.8], spark_m, rng, sparks=10))
 
         def closing_anchor(t):
@@ -351,6 +357,7 @@ class Climax(F.Film):
             if a > 0:
                 focus = focus * (1 - a) + (g.anchor_fn(t)[0] - pos).length * a
         self.cam.data.dof.focus_distance = focus
+        self.set_camera(t, pos, tgt, lens, fstop, focus)   # close-ups on the written pages
         for g in self.groups + self.crown:
             g.update(t, pos)
         self.closing.update(t_real, pos)          # the closing line is written in real time through the pause
@@ -428,14 +435,12 @@ class Climax(F.Film):
             ob.scale = (sz * g * 6, sz * g * 6, sz * g * 6)
 
     def _trails(self, t):
-        nine_in = ss(T["climax"] + 1.5, T["climax"] + 5.0, t)
         for k, dots in enumerate(self.trails):
             for j, d in enumerate(dots):
                 tt = t - 0.045 * (j + 1)
-                a = 2 * math.pi * k / 9 + 0.4 + tt * 0.35
-                p = Vector((math.cos(a) * 0.36, 0.3 + math.sin(a) * 0.16, 0.25 + math.sin(a * 2) * 0.06))
+                p, arrive, show = self.nine_pos(k, tt)
                 d.location = p
-                s = nine_in * (1 - j / len(dots))
+                s = show * (1 - arrive) * (1 - j / len(dots))      # a trail while they fly in, none at rest
                 d.scale = (s, s, s)
                 d.hide_render = s < 0.02
 
