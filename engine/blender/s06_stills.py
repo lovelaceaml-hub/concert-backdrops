@@ -14,6 +14,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.noise import noise_vector, fractal
 from bpy_extras.object_utils import world_to_camera_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -342,7 +343,7 @@ def nearby_field(rng, wheat_mats, y_start, height, count, patch_width):
     return stock
 
 
-def earth_surface(rng, size=10, grain=1):
+def earth_surface(rng, size=10, grain=1, elevation=-0.012):
     soil = kit.principled("Fine soil and mineral grit", "#463128", 0.89, noise=0.59,
                          noise_scale=35 * grain, bump=0.4, bump_scale=240 * grain)
     mesh = PlantMesh([soil])
@@ -356,31 +357,136 @@ def earth_surface(rng, size=10, grain=1):
             row.append((x, y, z))
         rows.append(row)
     mesh.grid(rows, 0)
-    instance(mesh.finish("Uneven seedbed"), (0, size / 4, -0.012))
+    instance(mesh.finish("Uneven seedbed"), (0, size / 4, elevation))
+
+
+def soil_relief(x, y):
+    furrow = 0.024 * math.sin(29 * x + 10 * y + 1.9 * math.sin(7 * y))
+    crumbs = fractal(Vector((62 * x, 62 * y, 1.6)), 1.07, 2.15, 3)
+    return furrow + 0.026 * crumbs
 
 
 def seedbed_detail(rng):
-    """Granular clods, worn husks and grains on a shallow irregular bed."""
-    shades = [kit.principled(f"Earth crumb {i}", color, 0.85, noise=0.32, noise_scale=31)
-              for i, color in enumerate(("#412B29", "#573928", "#654832", "#886548"))]
-    meshes = [kit.uv_sphere("Crumbled soil", 1, (0, 0, -5), shade, 7, 5).data for shade in shades]
-    for i in range(2200):
-        x, y = rng.uniform(-0.93, 0.93), rng.uniform(-0.75, 0.72)
-        radius = rng.uniform(0.002, 0.019) * (0.55 + 0.45 * rng.random() ** 2)
-        base = -0.011 + 0.006 * math.sin(x * 34 + y * 16) * math.cos(y * 25)
-        lump = instance(rng.choices(meshes, (5, 6, 5, 1))[0], (x, y, base), radius, rng.uniform(0, TAU))
-        lump.scale = (radius * rng.uniform(0.75, 1.35), radius * rng.uniform(0.61, 1.17), radius * 0.65)
-    straw = kit.principled("Broken straw", "#B18549", 0.68)
-    straw_mesh = PlantMesh([straw])
-    for _ in range(420):
-        x, y = rng.uniform(-0.83, 0.83), rng.uniform(-0.58, 0.68)
-        root = Vector((x, y, -0.005 + 0.005 * math.sin(x * 34 + y * 16) * math.cos(y * 25)))
+    """The raked bed has exposed dry crests, dark damp hollows and broken roots."""
+    soil = kit.principled("Tilled loam", "#4B3429", 0.78)
+    nodes = soil.node_tree
+    shader = nodes.nodes["Principled BSDF"]
+    coord = nodes.nodes.new("ShaderNodeTexCoord")
+    noise = nodes.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 23
+    noise.inputs["Detail"].default_value = 5.0
+    noise.inputs["Roughness"].default_value = 0.75
+    nodes.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    ramp = nodes.nodes.new("ShaderNodeValToRGB")
+    for stop, color in ((ramp.color_ramp.elements[0], "#211A17"),
+                        (ramp.color_ramp.elements[1], "#A17D54")):
+        stop.color = kit.hex_rgb(color)
+    ramp.color_ramp.elements.new(0.49).color = kit.hex_rgb("#5B4131")
+    nodes.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    nodes.links.new(ramp.outputs[0], shader.inputs["Base Color"])
+    roughness = nodes.nodes.new("ShaderNodeMapRange")
+    roughness.inputs["To Min"].default_value = 0.32
+    roughness.inputs["To Max"].default_value = 0.89
+    nodes.links.new(noise.outputs["Fac"], roughness.inputs["Value"])
+    nodes.links.new(roughness.outputs[0], shader.inputs["Roughness"])
+    wet = nodes.nodes.new("ShaderNodeMapRange")
+    wet.inputs["From Min"].default_value = 0.40
+    wet.inputs["From Max"].default_value = 0.57
+    wet.inputs["To Min"].default_value = 0.16
+    wet.inputs["To Max"].default_value = 0.0
+    nodes.links.new(noise.outputs["Fac"], wet.inputs["Value"])
+    nodes.links.new(wet.outputs[0], shader.inputs["Coat Weight"])
+    shader.inputs["Coat Roughness"].default_value = 0.32
+    for scale, distance, strength in ((125, 0.008, 0.78), (760, 0.002, 0.67)):
+        grit = nodes.nodes.new("ShaderNodeTexNoise")
+        grit.inputs["Scale"].default_value = scale
+        grit.inputs["Roughness"].default_value = 0.72
+        nodes.links.new(coord.outputs["Object"], grit.inputs["Vector"])
+        bump = nodes.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = strength
+        bump.inputs["Distance"].default_value = distance
+        nodes.links.new(grit.outputs["Fac"], bump.inputs["Height"])
+        if shader.inputs["Normal"].is_linked:
+            nodes.links.new(shader.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
+        nodes.links.new(bump.outputs[0], shader.inputs["Normal"])
+    bed = PlantMesh([soil])
+    bed.grid([[(x, y, soil_relief(x, y)) for x in [-1.4 + col * 0.010 for col in range(281)]]
+              for y in [-1.1 + row * 0.011 for row in range(221)]], 0)
+    instance(bed.finish("Raised raked earth and irregular furrows"), (0, 0, 0))
+    shades = [kit.principled(f"Broken loam {i}", c, 0.72, noise=0.52, noise_scale=9,
+                            bump=0.58, bump_scale=72) for i, c in enumerate(
+                                ("#4E3629", "#654936", "#59412E", "#826343"))]
+    clods = []
+    for i in range(12):
+        template = kit.uv_sphere("Torn aggregate", 1, (0, 0, -5), shades[i % 4], 12, 9)
+        for v in template.data.vertices:
+            original = v.co.copy()
+            irregularity = noise_vector(original * 2.65 + Vector((i * 1.8, 0, 0)))
+            v.co = original * (1 + 0.42 * irregularity.x) + 0.32 * irregularity
+        clods.append(template.data)
+    for _ in range(5100):
+        x, y = rng.uniform(-1, 1), rng.uniform(-0.8, 0.82)
+        d = 0.001 + 0.027 * rng.random() ** 4.1
+        height = soil_relief(x, y)
+        ob = instance(rng.choice(clods), (x, y, height - d * 0.48), d, rng.uniform(0, TAU))
+        ob.scale = (d * rng.uniform(0.63, 1.37), d * rng.uniform(0.58, 1.15), d * rng.uniform(0.50, 0.97))
+    root = kit.principled("Frayed root fibers", "#977858", 0.81)
+    roots = PlantMesh([root])
+    for _ in range(180):
+        x, y = rng.uniform(-0.80, 0.80), rng.uniform(-0.59, 0.65)
         angle = rng.uniform(0, TAU)
-        d = rng.uniform(0.006, 0.062)
-        end = root + Vector((d * math.cos(angle), d * math.sin(angle), rng.uniform(0.001, 0.01)))
-        straw_mesh.tube([root, root.lerp(end, 0.54) + Vector((0, 0, 0.003)), end],
-                        [0.00065, 0.00095, 0.00025], 0, sides=4)
-    instance(straw_mesh.finish("Small broken straw across the seedbed"), (0, 0, 0))
+        d = rng.uniform(0.012, 0.076)
+        points = []
+        for i in range(7):
+            bx = x + math.cos(angle) * d * i / 6 + rng.uniform(-0.004, 0.004)
+            by = y + math.sin(angle) * d * i / 6
+            points.append(Vector((bx, by, soil_relief(bx, by) + max(0.0012, 0.007 * math.sin(i * 0.51)))))
+        roots.tube(points, [0.0010 * (1 - i / 7) for i in range(7)], 0, sides=4)
+        roots.tube([points[2], points[3] + Vector((0.007, 0.004, 0.004)),
+                    points[4] + Vector((0.009, 0.007, 0.002))], [0.00058, 0.00044, 0.00008], 0, sides=4)
+    instance(roots.finish("Fine exposed rootlets"), (0, 0, 0))
+
+
+def thread_lettering(camera, rng):
+    straw = [kit.principled(f"Straw thread {i}", c, 0.39, emit=c, emit_strength=e)
+             for i, (c, e) in enumerate((("#E1AB60", 0.31), ("#F1C97E", 0.52),
+                                         ("#C88E55", 0.17), ("#D5A090", 0.26)))]
+    for mat in straw:
+        mat.cycles.emission_sampling = "NONE"
+    text = stage_type(camera, "Consideration", "jost-latin-400-normal.ttf",
+                      -0.112, 0.172, 1.32, 0.46, straw[0], spacing=1.19)
+    evaluated = text.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    # Small twists bind two straw threads along the contours of each glyph.
+    edges = {}
+    for face in mesh.polygons:
+        for edge in face.edge_keys:
+            edges[edge] = edges.get(edge, 0) + 1
+    points = [text.matrix_world @ vertex.co for vertex in mesh.vertices]
+    evaluated.to_mesh_clear()
+    bpy.data.objects.remove(text, do_unlink=True)
+    basis = camera.rotation_euler.to_matrix()
+    fiber_mesh = PlantMesh(straw)
+    for (i, j), uses in edges.items():
+        a, b = points[i], points[j]
+        length = (b - a).length
+        if uses != 1 or length < 1e-6:
+            continue
+        axis = (b - a).normalized()
+        across = basis.col[2].cross(axis)
+        subdivisions = max(2, math.ceil(length / 0.0013))
+        for thread in range(2):
+            phase = thread * math.pi + rng.uniform(-0.35, 0.35)
+            path = []
+            for k in range(subdivisions + 1):
+                t = k / subdivisions
+                twist = phase + t * length * 1500
+                offset = 0.0007 * math.sin(math.pi * t) * (math.cos(twist) * across +
+                                                               math.sin(twist) * basis.col[2])
+                path.append(a.lerp(b, t) + offset)
+            fiber_mesh.tube(path, [0.00075 + 0.00015 * math.cos(k * 1.6 + phase) for k in range(len(path))],
+                            rng.choices((0, 1, 2, 3), (4, 4, 2, 1))[0], sides=6)
+    instance(fiber_mesh.finish("Consideration traced in twisted straw"), (0, 0, 0))
 
 
 def close_release(scene, rng, wheat_mats):
@@ -431,11 +537,11 @@ def warm_answer(scene, rng, wheat_mats, shoots):
     """From above the seedbed, the gap has become room for the new shoots."""
     camera = kit.camera((0.07, -1.36, 0.94), (0, 0.18, 0.115), lens=48, fstop=5.0, focus=1.65)
     dawn(scene, camera, -0.44, 0.20, 3.9, air=False)
-    earth_surface(rng, 6)
+    earth_surface(random.Random(731), 9, elevation=-0.079)
     seedbed_detail(random.Random(920))
     stock = nearby_field(rng, wheat_mats, 0.53, 0.99, 580, 0.78)
-    kit.area((-0.23, -0.13, 0.91), (0.02, 0.09, 0), "#FFDAA7", 30, 0.61, "Sun falling through the wheat")
-    kit.area((0.60, -0.95, 1.24), (0, 0, 0), "#C8C6FA", 13, 1.25, "Morning skylight")
+    kit.area((-0.23, -0.13, 0.91), (0.02, 0.09, 0), "#FFD49A", 35, 0.38, "Sun falling through the wheat")
+    kit.area((0.60, -0.95, 1.24), (0, 0, 0), "#C8C6FA", 8, 1.25, "Morning skylight")
     for i in range(63):
         side = -1 if i % 2 else 1
         x = side * rng.uniform(0.39, 0.88)
@@ -449,186 +555,186 @@ def warm_answer(scene, rng, wheat_mats, shoots):
     for i, (x, y, h) in enumerate(((0.06, -0.24, 0.16), (0.24, -0.03, 0.19),
                                    (0.11, 0.19, 0.21), (-0.09, 0.13, 0.13),
                                    (0.31, 0.28, 0.14), (-0.21, 0.39, 0.108))):
-        heroes.append(instance(seedling(shoots, rng.uniform(0, TAU), h), (x, y, -0.005)))
+        heroes.append(instance(seedling(shoots, rng.uniform(0, TAU), h), (x, y, soil_relief(x, y) - 0.003)))
         if i % 2 == 0:
-            instance(seedling(shoots, 1.4, h * 0.64), (x - 0.07, y - 0.028, -0.006))
+            instance(seedling(shoots, 1.4, h * 0.64), (x - 0.07, y - 0.028, soil_relief(x - 0.07, y - 0.028) - 0.004))
     dew_on(heroes[:3], camera, 4, 0.0015)
-    litter = seed_mesh([wheat_mats[1]], 0.017, 0.0042)
-    for _ in range(105):
-        ob = instance(litter, (rng.uniform(-0.61, 0.61), rng.uniform(-0.5, 0.54), -0.007),
-                      rng.uniform(0.41, 0.83), rng.uniform(-math.pi, math.pi))
-        ob.rotation_euler.x = math.pi / 2
-    # Horizontal cuts through the glyphs turn the word into short, overlapping straw fibers.
-    fibers = [kit.principled(f"Warm straw fibers {i}", color, 0.48, emit=color, emit_strength=emission)
-              for i, (color, emission) in enumerate((("#FFE4B5", 1.8), ("#E8B985", 1.3), ("#EDB5BE", 1.45)))]
-    for material in fibers:
-        material.cycles.emission_sampling = "NONE"
-    text = stage_type(camera, "Consideration", "jost-latin-600-normal.ttf",
-                      -0.091, 0.185, 1.33, 0.54, fibers[0], spacing=1.10)
-    basis = camera.rotation_euler.to_matrix()
-    right = basis.col[0]
-    up = basis.col[1]
-    face = basis.col[2]
-    woven = PlantMesh(fibers)
-    for point in sample_type(text, 0.0027, rng):
-        half = rng.uniform(0.0011, 0.0021)
-        tilt = up * rng.uniform(-0.00035, 0.00035)
-        woven.tube([point - right * half, point + face * 0.0009, point + right * half + tilt],
-                   [0.00063, 0.0014, 0.00040], rng.choices((0, 1, 2), (7, 3, 1))[0], sides=5)
-    instance(woven.finish("Broken straw woven into the word Consideration"), (0, 0, 0))
+    thread_lettering(camera, rng)
     chaff(camera, rng, (0.13, 0.37, 0.32), (0.85, 0.50, 0.28), 58, 0.008)
 
 
 def contour(x, y):
-    return (0.72 * math.sin(x * 0.127 + y * 0.10) + 0.42 * math.cos(y * 0.27 - x * 0.087)
-            + 0.24 * math.sin(x * 0.38 + y * 0.17))
+    land = (1.05 * math.sin(x * 0.115 + y * 0.072)
+            + 0.75 * math.cos(y * 0.19 - x * 0.11)
+            + 0.26 * math.sin(x * 0.41 + y * 0.17))
+    return land + 0.37 * fractal(Vector((x * 0.18, y * 0.18, 2.1)), 1.0, 2.05, 3)
 
 
 def crop_band(x, y):
-    return math.hypot(x + 13, (y - 10) * 1.36) + 0.79 * math.sin(y * 0.31 + x * 0.08)
+    return math.hypot(x + 9, (y - 6) * 0.86) + 0.84 * math.sin(y * 0.32 + x * 0.11)
 
 
-def new_growth(band, x, y):
-    """The first patch has taken root. Farther out, green breaks through along two crests."""
-    if band < 18 + math.sin(y * 0.37) * 0.62:
-        return True
-    for crest, width in ((22.4, 0.50), (27.3, 0.37)):
-        if abs(band - crest) < width * (1.05 + math.sin(x * 0.17 - y * 0.22)):
-            return True
-    return False
+def growth(band, x, y):
+    return band < 11.8 + 0.75 * math.sin(y * 0.4) or (
+        abs(band - 15.4 - math.sin(x * 0.26)) < 0.52 + 0.35 * math.sin(y * 0.37))
+
+
+def distant_hills():
+    """Smooth fractal hills with lit terrain normals and depth-dependent haze."""
+    for i, (depth, shade, mist) in enumerate(((128, "#49413F", "#9C7C80"),
+                                               (166, "#555065", "#BA929D"),
+                                               (207, "#777384", "#CFABB0"))):
+        material = kit.principled(f"Rock and grasses through haze {i}", shade, 0.91,
+                                  noise=0.65, noise_scale=0.26, bump=0.32, bump_scale=1.8,
+                                  emit=mist, emit_strength=(0.13, 0.23, 0.36)[i])
+        hill = PlantMesh([material])
+        rows = []
+        for row in range(77):
+            t = row / 76
+            y = depth - 37 + t * 79
+            section = math.sin(t * math.pi * 0.86) ** 1.54
+            points = []
+            for j in range(281):
+                x = -depth + j * depth / 140
+                ridge = (0.071 + 0.038 * math.sin(x * 0.046 + i * 2.0)
+                         + 0.022 * math.cos(x * 0.072 - i * 0.75))
+                detail = fractal(Vector((x * 0.073, y * 0.064, i * 1.3)), 0.90, 2.13, 5)
+                z = -2.6 + section * (depth * ridge + 3.5 * detail)
+                points.append((x, y, z))
+            rows.append(points)
+        hill.grid(rows, 0)
+        ob = instance(hill.finish("Eroded distant slopes"), (0, 0, 0))
+        subdiv = ob.modifiers.new("Smooth terrain sampling", "SUBSURF")
+        subdiv.render_levels = 1
+        subdiv.levels = 1
+    for y, depth, density in ((81, 41, 0.0075), (147, 79, 0.0045)):
+        fog = kit.mist_volume("Thin morning mist settling into the distant folds",
+                              (292, depth, 17), (0, y, 3.5), density,
+                              (0.88, 0.78, 0.86, 1))
+        fog.visible_diffuse = fog.visible_glossy = False
+
+
+def small_ears(materials, rng, lean):
+    """A lower-detail but fully modeled ear and stem for distant crop instances."""
+    plant = PlantMesh(materials)
+    end = Vector((lean, 0.075, 0.50))
+    plant.tube([Vector((0, 0, -0.025)), end * 0.53, end],
+               [0.007, 0.006, 0.004], 0, 4)
+    plant.leaf(end * 0.45, rng.uniform(0, TAU), 0.23, 0.022, 1.32, 0)
+    for i in range(7):
+        t = i / 6
+        for side in (-1, 1):
+            x = end.x + side * (0.011 + 0.017 * math.sin(t * math.pi))
+            point = Vector((x + lean * t * 0.35, end.y + 0.025 * t, end.z + 0.022 * i))
+            direction = Vector((lean + side * 0.26, 0.22, 1)).normalized()
+            # The two folded husk faces catch the low sun at different angles.
+            rim = Vector((0.016 * side * (1 - 0.3 * t), 0, 0))
+            tip = point + direction * (0.051 - 0.014 * t)
+            plant.grid([[point - rim * 0.45, point, point + rim * 0.3],
+                        [point - rim + direction * 0.022, point + Vector((0, -0.013, 0.021)),
+                         point + rim + direction * 0.022],
+                        [tip - rim * 0.04, tip, tip + rim * 0.04]], 1 + ((i + side) % 2))
+            plant.tube([tip, tip + direction * 0.056 + Vector((0.01 * side, 0, 0))],
+                       [0.0018, 0.0002], 3, 3)
+    return plant.finish("Modeled wheat ear with seven pairs of husks")
+
+
+def golden_canopy(rng):
+    colors = [
+        ("#AD883F", "#C39143", "#D6A34F", "#DFB76B"),
+        ("#A78443", "#C4A159", "#DEB96E", "#E2C285"),
+        ("#547335", "#8F9E46", "#A6AD54", "#B5BA62"),
+        ("#65753A", "#A39D53", "#C4AE65", "#C1B375"),
+    ]
+    palettes = [[plant_material(f"Wheat in dawn {i}-{j}", c, (0.35, 0.32, 0.38, 0.50)[j])
+                 for j, c in enumerate(palette)] for i, palette in enumerate(colors)]
+    # A dense foreground falls away into smaller real stalks as the rows approach the hills.
+    for y0, step, row_count, limit in ((-5.3, 0.225, 141, 31), (26.3, 0.55, 107, 65)):
+        stock = [[small_ears(palette, rng, lean) for lean in (0.055, 0.21, 0.40, 0.63)]
+                 for palette in palettes]
+        for row in range(row_count):
+            y = y0 + row * step
+            width = min(limit, 11.4 + (y + 5) * 0.63)
+            for col in range(math.ceil(width * 2 / step)):
+                x = col * step - width + rng.uniform(-0.47, 0.47) * step
+                cy = y + rng.uniform(-0.47, 0.47) * step
+                wave = math.sin(crop_band(x, cy) * 1.38 + 0.35 * math.sin(cy * 0.34))
+                if rng.random() > (0.82 + 0.13 * wave):
+                    continue
+                green = growth(crop_band(x, cy), x, cy)
+                sunbreak = math.exp(-((x + 2.0 - (cy - 5) * 0.14) / 4.9) ** 2)
+                color = 2 * int(green) + int(rng.random() < 0.12 + 0.75 * sunbreak)
+                lean = min(3, max(0, round(1.5 + 1.45 * wave + rng.uniform(-0.36, 0.36))))
+                size = rng.uniform(0.67, 1.24) * (1 - 0.18 * green)
+                instance(stock[color][lean], (x, cy, contour(x, cy) - 0.061), size,
+                         0.38 + 0.24 * wave + rng.uniform(-0.48, 0.48))
+
+
+def standing_ears(camera, rng):
+    """Individual bearded ears mark Respect along the newly warmed ground."""
+    mats = [plant_material(name, color, transmission) for name, color, transmission in (
+        ("Amber stems", "#AD8A42", 0.28),
+        ("Copper husks", "#E1AB55", 0.35),
+        ("Golden kernels", "#FFDE92", 0.38),
+        ("Pale awns", "#F8D491", 0.50),
+    )]
+    for material, color, power in zip(mats[1:], ("#E5AB55", "#FFE3A0", "#FFD281"), (0.30, 0.57, 0.38)):
+        shader = material.node_tree.nodes["Principled BSDF"]
+        shader.inputs["Emission Color"].default_value = kit.hex_rgb(color)
+        shader.inputs["Emission Strength"].default_value = power
+        material.cycles.emission_sampling = "NONE"
+    indigo = plant_material("Indigo reflected from the dawn", "#A5A2BE", 0.36)
+    shape = stage_type(camera, "Respect", "jost-latin-600-normal.ttf", 0.60, -1.68, 19.5, 9.2,
+                       mats[2], spacing=1.15)
+    samples = list(sample_type(shape, 0.140, rng))
+    heads = PlantMesh(mats + [indigo])
+    for point in samples:
+        ray = point - camera.location
+        distance = (0.85 - camera.location.z) / ray.z
+        for _ in range(6):
+            x, y, _ = camera.location + distance * ray
+            distance = (contour(x, y) + 1.12 - camera.location.z) / ray.z
+        tip = camera.location + ray * distance
+        root = Vector((tip.x - 0.12, tip.y + 0.09, contour(tip.x - 0.12, tip.y + 0.09)))
+        axis = Vector((0.40 + rng.uniform(-0.13, 0.13), -0.29, 0.88)).normalized()
+        throat = tip - axis * 0.155
+        heads.tube([root, root.lerp(throat, 0.65) - Vector((0.035, 0, 0)), throat],
+                   [0.006, 0.008, 0.004], 0, 5)
+        for row in range(6):
+            for side in (-1, 1):
+                radial = Vector((side * 0.032, 0.006 * (-1) ** row, 0))
+                base = throat + axis * (0.043 * row) + radial
+                aim = (axis + radial * 13).normalized()
+                length = rng.uniform(0.071, 0.094) * (1 - row * 0.065)
+                heads.kernel(base, aim, length, 0.033 - row * 0.0021,
+                             4 if rng.random() < 0.045 else rng.choice((1, 2, 2)))
+                awn = base + aim * length * 0.82
+                heads.tube([awn, awn + axis * 0.108 + radial * 1.1], [0.0022, 0.00019], 3, 4)
+    instance(heads.finish("Visible wheat heads forming Respect"), (0, 0, 0))
 
 
 def widespread(scene, rng):
-    """A high view of green growth spreading across the mature gold in wind waves."""
-    camera = kit.camera((1.5, -19, 13.4), (-0.5, 18.5, 3.4), lens=35, fstop=8, focus=38)
-    dawn(scene, camera, -0.27, 0.044, 4.0, air=False)
-    dome = bpy.data.objects["Distant dawn"]
-    dome.scale = (2.2,) * 3
-    nodes = dome.data.materials[0].node_tree
-    emission = nodes.nodes["Emission"]
-    source = emission.inputs["Color"].links[0].from_socket
-    direction = next(node for node in nodes.nodes if node.type == "VECT_MATH" and node.operation == "NORMALIZE")
-    stretch = nodes.nodes.new("ShaderNodeVectorMath")
-    stretch.operation = "MULTIPLY"
-    stretch.inputs[1].default_value = (2.5, 8.0, 41.0)
-    nodes.links.new(direction.outputs["Vector"], stretch.inputs[0])
-    cloud = nodes.nodes.new("ShaderNodeTexNoise")
-    cloud.inputs["Scale"].default_value = 3.1
-    cloud.inputs["Detail"].default_value = 3.0
-    nodes.links.new(stretch.outputs[0], cloud.inputs["Vector"])
-    color = nodes.nodes.new("ShaderNodeMixRGB")
-    color.blend_type = "MULTIPLY"
-    color.inputs[0].default_value = 0.36
-    nodes.links.new(source, color.inputs[1])
-    nodes.links.new(cloud.outputs["Fac"], color.inputs[2])
-    nodes.links.new(color.outputs[0], emission.inputs["Color"])
-    # Long overlapping slopes meet the canopy so the horizon has no flat gaps.
-    for depth, color, phase in ((127, "#625268", 0.3), (153, "#796376", 1.6), (190, "#987B83", 2.1)):
-        slope = PlantMesh([kit.emission("Distant hazy slope", color, 0.62)])
-        rows = []
-        for row in range(22):
-            v = row / 21
-            row_points = []
-            for col in range(151):
-                x = depth * 1.34 * (col / 75 - 1)
-                u = x / depth
-                profile = (0.048 + 0.015 * math.sin(5 * u + phase) + 0.014 * math.sin(12 * u - phase)
-                           + 0.005 * math.sin(31 * u + phase) + 0.002 * math.cos(71 * u))
-                row_points.append((x, depth - 35 + v * 58,
-                                   -1.8 + depth * profile * math.sin(math.pi * v * 0.65) ** 2))
-            rows.append(row_points)
-        slope.grid(rows, 0)
-        hill = instance(slope.finish("Overlapping ridges in dawn haze"), (0, 0, 0))
-        hill.visible_diffuse = hill.visible_shadow = False
-
-    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.34
-    bpy.data.objects["Low morning key"].rotation_euler = Vector((0.43, -1, -0.29)).to_track_quat("-Z", "Y").to_euler()
-    terrain_materials = [kit.principled(f"Canopy floor {i}", c, 0.90, noise=0.43, noise_scale=3.4,
-                                       bump=0.30, bump_scale=26) for i, c in enumerate(
-                                           ("#9A6B3F", "#B58B50", "#536B41", "#74864C"))]
-    terrain = PlantMesh(terrain_materials)
-    rows = []
-    for row in range(143):
-        y = -18 + row * 0.79
-        rows.append([(x, y, contour(x, y)) for x in [-65 + j * 0.87 for j in range(150)]])
-    terrain.grid(rows, 0)
-    for row in range(len(rows) - 1):
-        for col in range(len(rows[0]) - 1):
-            x, y, _ = rows[row][col]
-            band = crop_band(x, y)
-            terrain.indices[row * 149 + col] = (2 if new_growth(band, x, y) else 0) + int(math.cos(band * 1.62) > -0.07)
-    ground = instance(terrain.finish("Rolling soil under the wheat"), (0, 0, -0.09))
-    ground.visible_glossy = False
-    straw = [kit.principled(f"Sunlit crop {i}", c, 0.68, emit=c, emit_strength=0.10) for i, c in enumerate(
-        ("#C79447", "#D8A854", "#F6CB79", "#9CB866", "#B0B960", "#6F9147"))]
-    stems = PlantMesh(straw)
-    # Denser near terraces. Each stalk consists of a folded blade and a tapered head.
-    for row in range(224):
-        y0 = -12 + row * 0.41
-        width = max(19, min(60, (y0 + 20) * 0.57))
-        for col in range(int(width * 2 / 0.27)):
-            x = col * 0.27 - width + rng.uniform(-0.115, 0.115)
-            y = y0 + rng.uniform(-0.155, 0.155)
-            band = crop_band(x, y)
-            if math.cos(band * 1.62) < -0.74 and rng.random() < 0.84:
-                continue
-            idx = rng.choices((3, 4, 5) if new_growth(band, x, y) else (0, 1, 2), (4, 6, 2))[0]
-            z = contour(x, y)
-            height = rng.uniform(0.29, 0.63) * (1 + 0.20 * math.cos(band * 1.62))
-            bend = 0.11 + 0.083 * math.sin(band * 1.62)
-            stem_width = rng.uniform(0.018, 0.040)
-            stems.grid([[(x - stem_width, y, z), (x + stem_width, y, z)],
-                        [(x + bend * 0.27, y + 0.035, z + height * 0.46),
-                         (x + bend * 0.27 + stem_width, y - 0.006, z + height * 0.57)],
-                        [(x + bend, y + 0.09, z + height), (x + bend + 0.004, y + 0.08, z + height)]], idx)
-            stems.grid([[(x + bend * 0.55, y + 0.06, z + height * 0.71),
-                         (x + bend * 0.55 + stem_width * 1.5, y + 0.06, z + height * 0.75)],
-                        [(x + bend, y + 0.11, z + height * 1.17),
-                         (x + bend + stem_width * 0.4, y + 0.09, z + height * 1.16)]], idx)
-    instance(stems.finish("Thousands of individual windblown crop silhouettes"), (0, 0, 0))
-    # Near the camera, translucent leaves and individually modeled heads replace the distant silhouettes.
-    gold = [plant_material("Gold culm", "#9E7E3B", 0.35),
-            plant_material("Golden husk", "#B8853D", 0.38),
-            plant_material("Golden kernel", "#DFAB54", 0.38),
-            plant_material("Fine awns", "#F2C475", 0.50)]
-    green = [plant_material("Green culm", "#577638", 0.35),
-             plant_material("Green husk", "#839B4A", 0.40),
-             plant_material("Young kernel", "#A2AB54", 0.40),
-             plant_material("Fine green awns", "#ACB86B", 0.50)]
-    shapes = [[wheat(mats, rng, rng.uniform(0.03, 0.12), rng.uniform(0.34, 0.46))
-               for _ in range(4)] for mats in (gold, green)]
-    for _ in range(2600):
-        x, y = rng.uniform(-24, 24), rng.uniform(7.5, 23.0)
-        band = crop_band(x, y)
-        if math.cos(band * 1.62) < -0.64:
-            continue
-        color_index = int(new_growth(band, x, y))
-        instance(rng.choice(shapes[color_index]), (x, y, contour(x, y) - 0.02),
-                 rng.uniform(0.88, 1.45), rng.uniform(-0.4, 1.0))
-    # The cream crests of bent wheat spell the name in the field's perspective.
-    lit = kit.principled("Cream wheat heads in a sunbreak", "#FFF2CC", 0.42,
-                         emit="#FFEDC3", emit_strength=0.38)
-    blue = kit.principled("A little indigo in the lee of the heads", "#CBD2F1", 0.52,
-                          emit="#D1CAFF", emit_strength=0.30)
-    for material in (lit, blue):
-        material.cycles.emission_sampling = "NONE"
-    shape = stage_type(camera, "Respect", "jost-latin-600-normal.ttf", -1.2, -1.55, 32, 12,
-                       lit, spacing=1.19)
-    heads = PlantMesh([lit, blue])
-    for position in sample_type(shape, 0.054, rng):
-        ray = position - camera.location
-        distance = (0.45 - camera.location.z) / ray.z
-        for _ in range(8):
-            x, y, _ = camera.location + ray * distance
-            distance = (contour(x, y) + 0.52 - camera.location.z) / ray.z
-        x, y, z = camera.location + ray * distance
-        d = rng.uniform(0.027, 0.062)
-        heads.grid([[(x - d, y, z - 0.21), (x + d, y, z - 0.16)],
-                    [(x - d * 0.65, y + d * 1.0, z + 0.045),
-                     (x + d * 0.43, y + d * 0.89, z + 0.071)]], int(rng.random() < 0.12))
-    lettering = instance(heads.finish("Respect formed by illumination on grain crests"), (0, 0, 0))
-    lettering.visible_shadow = False
-    chaff(camera, rng, (-0.6, 2.2, 6.5), (13, 10, 2.0), 67, 0.050)
+    """Gold light crosses wind-bent rows and picks out the shared field's new growth."""
+    camera = kit.camera((1.7, -12.1, 7.5), (-0.4, 19.4, 1.9), lens=39, fstop=9, focus=24)
+    dawn(scene, camera, -0.32, 0.032, 3.2, air=False)
+    bpy.data.objects["Distant dawn"].scale = (2.6,) * 3
+    bpy.data.objects["Low sun"].location = camera.location + Vector((-0.395, 1, 0.061)) * 380
+    bpy.data.objects["Low sun"].scale = (15.9,) * 3
+    bpy.data.objects["Low morning key"].rotation_euler = Vector((0.40, -1, -0.21)).to_track_quat("-Z", "Y").to_euler()
+    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.32
+    earth = kit.principled("Earth under dense wheat", "#756143", 0.92, noise=0.49,
+                           noise_scale=2.8, bump=0.47, bump_scale=22)
+    terrain = PlantMesh([earth])
+    terrain.grid([[(x, y, contour(x, y) - 0.07) for x in [-84 + col * 0.49 for col in range(345)]]
+                  for y in [-12 + row * 0.53 for row in range(209)]], 0)
+    instance(terrain.finish("Uneven farmland beneath the wheat canopy"), (0, 0, 0))
+    distant_hills()
+    golden_canopy(rng)
+    # A patch of warm light picks out the ears that yield together in the foreground.
+    kit.area((-7.5, -0.5, 10.6), (0.0, 8.8, 0.7), "#FFD294", 2600, 5.3, "Sunbreak across the young wheat")
+    kit.area((-1.6, 0.6, 6.5), (0.4, 7.8, 0.88), "#FFDAA0", 830, 4.4, "Warm reflection on the nearer grain")
+    standing_ears(camera, random.Random(7638))
+    chaff(camera, rng, (0.1, 1.6, 4.4), (11, 8, 2), 82, 0.031)
 
 
 def build(scene, number):
