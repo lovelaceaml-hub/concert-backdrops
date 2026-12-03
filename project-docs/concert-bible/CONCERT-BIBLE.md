@@ -10,6 +10,45 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0d. The 30-second samples: real 3D, majestic, moved by the music (Anthony, 2026-12-03)
+
+Anthony: "Make sure that chatgpt is NOT just making images for these videos. Give all approval to upload to drive. Continue with making a 30 second sample. Make it beautiful with glorious and majestic effects. Make it beyond all expectations to completely leave us in awe. Deeply move us to feel the music through the visual effects. Include effects for the text so that it interprets well with the designs. You can theatrically explain them with the words nicely integrated cinematically through the video so that people can better understand the expressions. Bring us on a magnificent and peaceful adventure through the camera work. Make the effects and overall feel and movements match the main musical parts."
+
+A 30-second sample is a short test of the film, not a film. Only Song 3 may render a full film until Anthony approves each song's film. Sections 0c, 0b and 0a still apply to every frame.
+
+### 1. Real 3D animation, never pictures
+
+- Every frame is rendered from a moving 3D scene (Blender, Cycles with denoising, or the engine's own 3D renderer). The camera, light, water, particles and words really move in the scene.
+- Not allowed: still images with pans, zooms or crossfades; AI-generated images or video; flat 2D layers slid over each other; a slideshow of the three stills.
+- Write in the PR how it was made: the script, the scene, the frame count and the render time. Commit the script that makes the sample.
+
+### 2. Format
+
+- 1920x1080 at 60 fps, 30 seconds, H.264 MP4 with the song's own concert recording, from its biggest musical section (the build into the chorus or the climax). No 4K and no phone versions.
+- Name: `Song NN - <title> - 30-second sample vN.mp4`.
+
+### 3. Glorious, majestic, moved by the music
+
+- Leave people in awe: light that blooms and breaks through, depth that opens up, scale that grows, life in the air (light motes, mist, ripples, petals or stars that belong to this song's world).
+- Match the music, using the song's sync data (beats, downbeats, sections and hits from the Music sync job in Drive, Status/Sync): quiet verse, small slow motion; the lift, the light gathers; the downbeat of the chorus, the big reveal; soft accents on beats, never flashing. Hits land within one frame of the beat.
+- Tell the story from 0c inside the 30 seconds: apart, the word, warmth answers, peace spreads.
+
+### 4. A magnificent, peaceful camera journey
+
+- One continuous, graceful move or two or three long shots with motivated cuts on downbeats: glide low over the world, rise as the music lifts, reveal the wide view on the big moment.
+- Slow, smooth and eased. No shaking, whip pans or fast cuts. Nothing feels like a slideshow.
+
+### 5. Words that explain the expression, theatrically
+
+- Show the expression in sequence, one part at a time: the name, then the phrase (exact wording, `engine/p3d/words.py`), then the meaning in a few words, each readable for at least 4 seconds while it forms, rests and dissolves.
+- The words are made of the world and enter with an effect that fits it (starlight drawing the letters, ripples carrying the phrase, light through mist, petals settling). They appear on musical moments and leave before the next one. Fully inside the frame, never over the subject.
+
+### 6. Hand-in
+
+- Look at the whole sample yourself (frames at 0, 5, 10, 15, 20, 25 and 29 seconds) against 0c and this section before handing it in.
+- Upload it to Anthony's Drive, folder "Concert Backdrops - Songs" / Videos. Anthony approved uploading every sample (with its concert audio) there, including revised versions: no need to ask again.
+- Put the Drive link, the frames and the how-it-was-made note in the PR and in the song's .md section 7.
+
 ## 0c. Tell the story, vary the shots, make the words art (Anthony, 2026-12-03, overrides 0a, 0b and anything below that disagrees)
 
 Anthony, on the first stills after the quality bar: "The attached pictures look terrible. Why are they all putting that weird flower in there? And they all don't have to be the exact same close-up. I was just talking about the detail-wise, the level of quality. Remember it needs to really reflect and tell the story of the theme." And on the words: "the expressions dont need to list the whole thing. parts of it, the expression name, and/or meaning can be shared together or separately. really think how to artistically dispaly the typography." He pointed to https://heavenlymotherslove.org/en, /en/about, /en/checklist, /en/video and /en/special/anniversary2nd as the stories to learn from.
