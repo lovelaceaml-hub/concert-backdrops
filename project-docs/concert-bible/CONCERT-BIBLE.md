@@ -36,11 +36,19 @@ The campaign pages (https://heavenlymotherslove.org/en, /en/checklist, /en/about
 
 Each song uses these in its own world and its own way (section 0 and 4): a lantern's glow forming a heart in Song 7, star confetti in Song 1, rain rings meeting as hearts in Song 4, blossoms and glitter falling with the golden light in Song 8. No people, homes or streets.
 
+## 0f. One version, then wait for Anthony (Anthony, 2026-12-03)
+
+Anthony: "Do not keep making versions of any song until I say so. Just create one version then I will review and give instructions. This goes for all chats."
+
+- Every builder (Claude or Codex) makes one version of its song, delivers it to Drive and the planner, and then stops. No v2, v3 or "small fix" re-renders on your own initiative, even when you spot a problem: write the problem down in the PR and the planner instead, so Anthony sees it when he reviews.
+- The next version starts only when Anthony gives his review and instructions for that song.
+- A render already running when this rule arrived may finish; it is the version he reviews.
+
 ## 0d. The 30-second samples: real 3D, majestic, moved by the music (Anthony, 2026-12-03)
 
 Anthony: "Make sure that chatgpt is NOT just making images for these videos. Give all approval to upload to drive. Continue with making a 30 second sample. Make it beautiful with glorious and majestic effects. Make it beyond all expectations to completely leave us in awe. Deeply move us to feel the music through the visual effects. Include effects for the text so that it interprets well with the designs. You can theatrically explain them with the words nicely integrated cinematically through the video so that people can better understand the expressions. Bring us on a magnificent and peaceful adventure through the camera work. Make the effects and overall feel and movements match the main musical parts."
 
-A 30-second sample is a short test of the film, not a film. Only Song 3 may render a full film until Anthony approves each song's film. Sections 0c, 0b and 0a still apply to every frame.
+A 30-second sample is a short test of the film, not a film. Only Songs 3 and 4 may render a full film until Anthony approves each song's film (Song 4 from 2026-12-03: "Learn from song 3. Complete song 4."). Sections 0c, 0b and 0a still apply to every frame.
 
 ### 1. Real 3D animation, never pictures
 
@@ -48,7 +56,7 @@ A 30-second sample is a short test of the film, not a film. Only Song 3 may rend
 - Not allowed: still images with pans, zooms or crossfades; AI-generated images or video; flat 2D layers slid over each other; a slideshow of the three stills.
 - Write in the PR how it was made: the script, the scene, the frame count and the render time. Commit the script that makes the sample.
 - **Codex renders on its own machine** (Anthony, 2026-12-03: "This codex chats are using GitHub's rendering. They should be using their own"). Codex tasks render in their own Codex cloud workspace, not on GitHub Actions: no new `.github/workflows` files, no Actions runs from `codex/` branches. GitHub Actions stays for the Claude song builders (for example Song 3's film).
-- **Where each song renders** (Anthony, 2026-12-03, on the Codex chats "moving insanely slow": "keep song 3 in github. render im sorry please forgive me on macbook"). Song 3 keeps rendering on GitHub Actions. Song 4 renders on Anthony's MacBook graphics chip (Blender Cycles on Metal, about twice as fast as a processor-only render): the Codex task writes and pushes the scene script and frame checks, and the coordinator renders it on the MacBook, adds the concert recording, checks it and uploads it. The other Codex songs render on Codex's own machine.
+- **Where each song renders** (Anthony, 2026-12-03, on the Codex chats "moving insanely slow": "keep song 3 in github. render im sorry please forgive me on macbook"). Song 3 keeps rendering on GitHub Actions. Song 4 renders on Anthony's MacBook graphics chip (Blender Cycles on Metal, about twice as fast as a processor-only render): the Codex task writes and pushes the scene script and frame checks, and the coordinator renders it on the MacBook, adds the concert recording, checks it and uploads it. The other Codex songs render on Codex's own machine. Later the same day Anthony moved Song 4 to GitHub ("Move to GitHub. Remove the thanks in different languages. Learn from song 3. Complete song 4."): the coordinator builds Song 4's full film on Song 3's method and renders it on GitHub Actions, with no thank-you words in other languages.
 
 ### 2. Format
 
