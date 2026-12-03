@@ -71,7 +71,7 @@ def candle():
     return flame, kit.point((-1.64, .13, .204), "#FFC984", 9, .08, "Candle light")
 
 
-def build(samples):
+def build(samples, *, decorations=True):
     rng = random.Random(4402)
     scene = kit.reset()
     kit.render_setup(scene, samples=samples, bounces=4)
@@ -129,53 +129,52 @@ def build(samples):
         ob = kit.uv_sphere("Falling rain", rng.uniform(.004,.018), p,
                            rains[i % len(rains)] if i%5==0 else water, seg=8, rings=5)
         glitter.append((ob, p, rng.random(), rng.uniform(.69,1.62)))
-    hearts = [curve("Coral heart crest", heart_points(1.52,.052), "#FF9C9D", .009),
-              curve("Gold heart crest", heart_points(1.72,.042,-.035), "#FFD49D", .011)]
-    planet = []
-    for latitude in (-.7,-.35,0,.35,.7):
-        r = math.cos(latitude) * .24
-        z = .43 + .24 * math.sin(latitude)
-        planet.append(curve("Latitude of the globe in water light",
-                            [(r*math.cos(a), .69+r*math.sin(a), z) for a in np.linspace(0,math.tau,65)],
-                            "#B4DFFF", .0046))
-    for longitude in np.linspace(0, math.pi, 5, endpoint=False):
-        planet.append(curve("Meridian of the globe in water light",
-                            [(.24*math.cos(a)*math.cos(longitude), .69+.24*math.cos(a)*math.sin(longitude),
-                              .43+.24*math.sin(a)) for a in np.linspace(0,math.tau,65)], "#FCE0B7", .005))
-    apology = lake.WORDS["Apology"]
-    words = []
-    for label, font, size in (
-        (apology["label"], "jost-latin-600-normal.ttf", .24),
-        ("\n".join(apology["lines"]), "cormorant-garamond-latin-600-italic.ttf", .158),
-        ("Understand their feelings.\nReach out first.", "cormorant-garamond-latin-600-normal.ttf", .164),
-    ):
-        mat = kit.emission(label, "#FFE9CC", 3.4)
-        ob = kit.lit_text(label, (0,0,0), size, mat, font=font, extrude=.004, bevel=0, spacing=1.02)
-        nodes = mat.node_tree.nodes
-        link = mat.node_tree.links.new
-        flicker = nodes.new("ShaderNodeTexNoise")
-        flicker.inputs["Scale"].default_value = 9
-        flicker.inputs["Detail"].default_value = 2
-        crest = nodes.new("ShaderNodeMapRange")
-        crest.inputs["From Min"].default_value = .24
-        crest.inputs["From Max"].default_value = .65
-        crest.inputs["To Min"].default_value = .36
-        crest.inputs["To Max"].default_value = 1.0
-        link(flicker.outputs["Fac"], crest.inputs["Value"])
-        strength = nodes.new("ShaderNodeMath")
-        strength.operation = "MULTIPLY"
-        link(crest.outputs["Result"], strength.inputs[0])
-        link(strength.outputs[0], nodes.get("Emission").inputs["Strength"])
-        words.append((ob, strength.inputs[1]))
-    bubbles = []
-    for i, (label, color) in enumerate((("Merci", "#FFC396"), ("Gracias", "#E5AEFF"), ("Danke", "#A4EADE"))):
-        trace = [(0.31*math.cos(a), .125*math.sin(a), 0) for a in np.linspace(0,math.tau,70)]
-        trace[49:53] = [(-.08,-.115,0),(-.139,-.174,0),(.02,-.125,0)]
-        border = curve("A kind word traveling through the rain", trace, color, .006, cyclic=True)
-        label_ob = kit.lit_text(label, (0,0,0), .109,
-                               kit.emission(label,color,3.3), font="jost-latin-500-normal.ttf",
-                               extrude=.001, bevel=0)
-        bubbles.append((border, label_ob, i))
+    hearts, planet, words, bubbles = [], [], [], []
+    if decorations:
+        hearts = [curve("Coral heart crest", heart_points(1.52,.052), "#FF9C9D", .009),
+                  curve("Gold heart crest", heart_points(1.72,.042,-.035), "#FFD49D", .011)]
+        for latitude in (-.7,-.35,0,.35,.7):
+            r = math.cos(latitude) * .24
+            z = .43 + .24 * math.sin(latitude)
+            planet.append(curve("Latitude of the globe in water light",
+                                [(r*math.cos(a), .69+r*math.sin(a), z) for a in np.linspace(0,math.tau,65)],
+                                "#B4DFFF", .0046))
+        for longitude in np.linspace(0, math.pi, 5, endpoint=False):
+            planet.append(curve("Meridian of the globe in water light",
+                                [(.24*math.cos(a)*math.cos(longitude), .69+.24*math.cos(a)*math.sin(longitude),
+                                  .43+.24*math.sin(a)) for a in np.linspace(0,math.tau,65)], "#FCE0B7", .005))
+        apology = lake.WORDS["Apology"]
+        for label, font, size in (
+            (apology["label"], "jost-latin-600-normal.ttf", .24),
+            ("\n".join(apology["lines"]), "cormorant-garamond-latin-600-italic.ttf", .158),
+            ("Understand their feelings.\nReach out first.", "cormorant-garamond-latin-600-normal.ttf", .164),
+        ):
+            mat = kit.emission(label, "#FFE9CC", 3.4)
+            ob = kit.lit_text(label, (0,0,0), size, mat, font=font, extrude=.004, bevel=0, spacing=1.02)
+            nodes = mat.node_tree.nodes
+            link = mat.node_tree.links.new
+            flicker = nodes.new("ShaderNodeTexNoise")
+            flicker.inputs["Scale"].default_value = 9
+            flicker.inputs["Detail"].default_value = 2
+            crest = nodes.new("ShaderNodeMapRange")
+            crest.inputs["From Min"].default_value = .24
+            crest.inputs["From Max"].default_value = .65
+            crest.inputs["To Min"].default_value = .36
+            crest.inputs["To Max"].default_value = 1.0
+            link(flicker.outputs["Fac"], crest.inputs["Value"])
+            strength = nodes.new("ShaderNodeMath")
+            strength.operation = "MULTIPLY"
+            link(crest.outputs["Result"], strength.inputs[0])
+            link(strength.outputs[0], nodes.get("Emission").inputs["Strength"])
+            words.append((ob, strength.inputs[1]))
+        for i, (label, color) in enumerate((("Merci", "#FFC396"), ("Gracias", "#E5AEFF"), ("Danke", "#A4EADE"))):
+            trace = [(0.31*math.cos(a), .125*math.sin(a), 0) for a in np.linspace(0,math.tau,70)]
+            trace[49:53] = [(-.08,-.115,0),(-.139,-.174,0),(.02,-.125,0)]
+            border = curve("A kind word traveling through the rain", trace, color, .006, cyclic=True)
+            label_ob = kit.lit_text(label, (0,0,0), .109,
+                                   kit.emission(label,color,3.3), font="jost-latin-500-normal.ttf",
+                                   extrude=.001, bevel=0)
+            bubbles.append((border, label_ob, i))
     return (scene, camera, dawn, mist, surface, x, y, coords, pools, heart_distance, rain_pools, edge, crowns,
             flame, candle_light, glitter, hearts, planet, words, bubbles)
 
