@@ -364,9 +364,10 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--end", type=int, default=FRAME_COUNT)
-    parser.add_argument("--samples", type=int, default=12)
+    parser.add_argument("--samples", type=int, default=2)
     parser.add_argument("--scale", type=float, default=1)
     parser.add_argument("--frames", type=int, nargs="+")
+    parser.add_argument("--resume", action="store_true", help="Skip completed frames in this output directory")
     parser.add_argument("--korean-font", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     frames = args.frames if args.frames is not None else range(args.start, args.end)
@@ -384,6 +385,8 @@ def main():
     sc.cycles.adaptive_threshold = .10
     sc.cycles.adaptive_min_samples = min(8, args.samples)
     sc.cycles.volume_bounces = 0
+    sc.cycles.volume_biased = True
+    sc.cycles.volume_step_rate = 10
     sc.cycles.denoising_input_passes = "RGB_ALBEDO"
     sc.render.fps = FPS
     sc.render.image_settings.color_depth = "8"
@@ -401,15 +404,22 @@ def main():
     globe = globe_of_light()
     with tempfile.TemporaryDirectory(prefix="s05-sample-") as directory:
         banks = cloud_banks(Path(directory))
+        rendered = 0
         for frame in frames:
+            path = (args.out / f"frame-{frame:04d}.png").resolve()
+            if args.resume and path.is_file():
+                continue
             sc.frame_set(frame + 1)
             animate(frame/FPS, cam, banks, particles_, titles, bubbles, globe,
                     light, sun_disk, beams, gate, halo, beats, loudness)
-            sc.render.filepath = str((args.out / f"frame-{frame:04d}.png").resolve())
+            temporary_frame = path.with_suffix(".pending.png")
+            sc.render.filepath = str(temporary_frame)
             bpy.ops.render.render(write_still=True)
+            temporary_frame.replace(path)
+            rendered += 1
     elapsed = time.perf_counter() - started
-    (args.out / "timing.json").write_text(json.dumps({"frames": len(frames), "seconds": elapsed}) + "\n")
-    print(f"Rendered {len(frames)} distinct Cycles frames in {elapsed:.1f} seconds", flush=True)
+    (args.out / "timing.json").write_text(json.dumps({"frames": rendered, "seconds": elapsed}) + "\n")
+    print(f"Rendered {rendered} distinct Cycles frames in {elapsed:.1f} seconds", flush=True)
 
 
 if __name__ == "__main__":
