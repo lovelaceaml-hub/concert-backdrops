@@ -341,8 +341,12 @@ CAM_KEYS = [  # (time, position, target, lens, f-stop)
     (215.0, (0.3, -0.6, 0.3), (0.15, 0.1, 0.2), 45, 2.4),
     (232.0, (0.0, -0.95, 0.65), (0.0, 0.3, 0.1), 38, 2.8),
     (250.0, (-0.6, -0.75, 0.55), (0.15, 0.45, 0.35), 35, 3.2),
-    (270.0, (-0.85, 0.2, 0.6), (0.2, 0.45, 0.4), 35, 3.2),
-    (290.0, (-0.3, 1.0, 0.7), (0.3, 0.4, 0.45), 35, 3.2),
+    # from 250 s the camera glides out to the left, rises and pulls back to the wide view of the whole table
+    # with the pages in flight, then moves slowly in toward the heart for the climax (never behind the lamp)
+    (260.0, (-0.85, -0.55, 0.62), (0.05, 0.38, 0.36), 35, 3.2),
+    (270.0, (-0.95, -0.35, 0.72), (0.05, 0.38, 0.36), 35, 3.2),
+    (280.0, (-0.6, -1.05, 0.85), (0.05, 0.36, 0.36), 35, 3.2),
+    (290.0, (-0.15, -1.3, 0.92), (0.05, 0.35, 0.36), 35, 3.2),
     (305.0, (0.4, -0.4, 0.55), (0.1, 0.35, 0.35), 38, 3.0),
     (316.0, (0.12, -0.72, 0.26), (0.0, 0.3, 0.19), 50, 2.4),
     (331.9, (0.06, -0.56, 0.23), (0.0, 0.3, 0.2), 50, 2.4),
@@ -576,14 +580,16 @@ class Film:
     def clear_view(self, t):
         """While a written page is read, flying pages and birds near the camera step aside, so nothing crosses it."""
         w = max([pg.weight(t) for pg in self.wpages] + [0.0])
-        if w <= 0.0:
-            return
         cam = self.cam.location
         for ob in [pg["ob"] for pg in self.pages] + [b.ob for b in self.birds]:
             if ob.hide_render:
                 continue
-            near = 1 - ss(0.45, 0.7, (ob.location - cam).length)
-            k = 1 - w * near
+            d = (ob.location - cam).length
+            near = 1 - ss(0.45, 0.7, d)
+            lens_guard = 1 - ss(0.25, 0.5, d)      # at any time, nothing flies into the lens
+            k = (1 - w * near) * (1 - lens_guard)
+            if k >= 1.0:
+                continue
             ob.scale = tuple(c * k for c in ob.scale)
             ob.hide_render = k < 0.02
 
