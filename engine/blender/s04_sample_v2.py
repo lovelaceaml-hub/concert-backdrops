@@ -22,8 +22,8 @@ import kit
 FPS = 60
 FRAMES = 1800
 SONG_START = 140
-REVEAL = 155.34 - SONG_START
-CLIMAX = 163.04 - SONG_START
+REVEAL = round((155.34 - SONG_START) * FPS) / FPS
+CLIMAX = round((163.04 - SONG_START) * FPS) / FPS
 A, B = (-0.85, -0.15), (0.85, 0.25)
 GOLD = "#FFD8A2"
 
@@ -106,6 +106,10 @@ def build(samples):
     kit.mesh_obj("Water to the far shore", [(-75,11,0),(75,11,0),(75,60,0),(-75,60,0)],
                  [(0,1,2,3)], water_mat)
     pools = [np.hypot(x-cx, y-cy) for cx, cy in (A, B, (0,.65))]
+    heart_distance = np.full_like(x, np.inf)
+    for hx, hy, _ in heart_points(1.52, .052):
+        heart_distance = np.minimum(heart_distance, (x-hx)**2+(y-hy)**2)
+    heart_distance = np.sqrt(heart_distance)
     rain_pools = [(np.hypot(x-rng.uniform(-3.8,3.8), y-rng.uniform(-2,7)), rng.random(), rng.uniform(.12,.27))
                   for _ in range(32)]
     edge = np.clip((6-abs(x))*2, 0, 1) * np.clip((11-y)*2, 0, 1)
@@ -146,7 +150,22 @@ def build(samples):
     ):
         mat = kit.emission(label, "#FFE9CC", 3.4)
         ob = kit.lit_text(label, (0,0,0), size, mat, font=font, extrude=.004, bevel=0, spacing=1.02)
-        words.append((ob, mat.node_tree.nodes.get("Emission")))
+        nodes = mat.node_tree.nodes
+        link = mat.node_tree.links.new
+        flicker = nodes.new("ShaderNodeTexNoise")
+        flicker.inputs["Scale"].default_value = 9
+        flicker.inputs["Detail"].default_value = 2
+        crest = nodes.new("ShaderNodeMapRange")
+        crest.inputs["From Min"].default_value = .24
+        crest.inputs["From Max"].default_value = .65
+        crest.inputs["To Min"].default_value = .36
+        crest.inputs["To Max"].default_value = 1.0
+        link(flicker.outputs["Fac"], crest.inputs["Value"])
+        strength = nodes.new("ShaderNodeMath")
+        strength.operation = "MULTIPLY"
+        link(crest.outputs["Result"], strength.inputs[0])
+        link(strength.outputs[0], nodes.get("Emission").inputs["Strength"])
+        words.append((ob, strength.inputs[1]))
     bubbles = []
     for i, (label, color) in enumerate((("Merci", "#FFC396"), ("Gracias", "#E5AEFF"), ("Danke", "#A4EADE"))):
         trace = [(0.31*math.cos(a), .125*math.sin(a), 0) for a in np.linspace(0,math.tau,70)]
@@ -156,12 +175,12 @@ def build(samples):
                                kit.emission(label,color,3.3), font="jost-latin-500-normal.ttf",
                                extrude=.001, bevel=0)
         bubbles.append((border, label_ob, i))
-    return (scene, camera, dawn, mist, surface, x, y, coords, pools, rain_pools, edge, crowns,
+    return (scene, camera, dawn, mist, surface, x, y, coords, pools, heart_distance, rain_pools, edge, crowns,
             flame, candle_light, glitter, hearts, planet, words, bubbles)
 
 
 def move(data, t, song):
-    (scene, camera, dawn, mist, surface, x, y, coords, pools, rain_pools, edge, crowns,
+    (scene, camera, dawn, mist, surface, x, y, coords, pools, heart_distance, rain_pools, edge, crowns,
      flame, candle_light, glitter, hearts, planet, words, bubbles) = data
     reveal = ease(REVEAL-3, REVEAL+1, t)
     lift = ease(9., REVEAL+.7, t)
@@ -190,10 +209,12 @@ def move(data, t, song):
     for i, r in enumerate(pools):
         impact = (1.8, 8.9, REVEAL)[i]
         age = max(0,t-impact)
-        radius = .51 + age*(.095 if i < 2 else .43)
+        ring_speed = (math.dist(A,B)-.36)/(2*REVEAL-1.8-8.9)
+        radius = .18 + age*(ring_speed if i < 2 else .43)
         offset = r-radius
         fade = ease(impact,impact+.45,t)
         z += .020*fade*(1-.48*aftermath)*np.cos(offset*43)*np.exp(-(offset/.23)**2)
+    z += .021 * ease(REVEAL,REVEAL+1.4,t) * np.cos(heart_distance*31-t*2) * np.exp(-(heart_distance/.25)**2)
     coords[:, :, 2] = z * edge
     surface.data.vertices.foreach_set("co", coords.ravel())
     surface.data.update()
@@ -216,7 +237,7 @@ def move(data, t, song):
         ob.hide_render = not color_drop and i%4!=0 and aftermath>.73+phase*.25
 
     for i, obj in enumerate(hearts):
-        draw = ease(REVEAL-.18+i*.20,REVEAL+1.5+i*.18,t)
+        draw = ease(REVEAL-1/FPS+i*.20,REVEAL+1.5+i*.18,t)
         obj.hide_render = draw < .001
         obj.data.bevel_factor_end = max(.001,draw)
         obj.data.bevel_depth = (.008+i*.002)*(1+beat*.24)*(.45+.55*draw)
@@ -227,11 +248,11 @@ def move(data, t, song):
         obj.data.bevel_factor_end = max(.001,draw)
     rotation = camera.rotation_euler.to_quaternion()
     distance = camera.data.dof.focus_distance-.18
-    for (ob, emission), (start, finish), xoff in zip(words, ((2.2,8.5),(9.1,16.1),(17.3,23.6)),
+    for (ob, strength), (start, finish), xoff in zip(words, ((2.2,8.5),(9.1,16.1),(17.3,23.6)),
                                                       (-.43,-.12,.17)):
         amount = ease(start,start+.65,t)*(1-ease(finish-.67,finish,t))
         ob.hide_render = amount < .002
-        emission.inputs["Strength"].default_value = amount*3.6
+        strength.default_value = amount*4.4
         ob.location = loc + rotation @ Vector((xoff, distance*.155-.12*(1-amount), -distance))
         ob.rotation_euler = camera.rotation_euler
         ob.scale = (.91+.09*amount,)*3
