@@ -183,11 +183,21 @@ def motion_scene(scene):
     words = garden.WORDS["encouragement"]
     wording=(words[0].title(),"\n".join(words[1]),"Give someone hope.")
     words_mat=[kit.glow_glass("Cream moonlight in dew","#FFF0D9",2.7,1.4) for _ in wording]
+    opacity_inputs=[]
     texts=[]
     for i,body in enumerate(wording):
         obj=kit.lit_text(body,(0,0,-9),1,words_mat[i],
                          font="cormorant-garamond-latin-600-italic.ttf",
                          extrude=.013,bevel=0,spacing=1.04)
+        shader=words_mat[i].node_tree
+        output=next(node for node in shader.nodes if node.type=="OUTPUT_MATERIAL")
+        emission=output.inputs["Surface"].links[0].from_socket
+        transparent=shader.nodes.new("ShaderNodeBsdfTransparent")
+        blend=shader.nodes.new("ShaderNodeMixShader")
+        shader.links.new(transparent.outputs[0],blend.inputs[1])
+        shader.links.new(emission,blend.inputs[2])
+        shader.links.new(blend.outputs[0],output.inputs["Surface"])
+        opacity_inputs.append(blend.inputs[0])
         obj.data.resolution_u=16
         if i==1:
             obj.data.space_line=1.05
@@ -329,10 +339,7 @@ def motion_scene(scene):
             obj.rotation_euler=camera.rotation_euler
             size=(.091,.068,.084)[i]*width
             obj.scale=(size*(.94+.06*opacity),)*3
-            for node in words_mat[i].node_tree.nodes:
-                if node.type=="MAP_RANGE":
-                    node.inputs["To Min"].default_value=2.2*opacity
-                    node.inputs["To Max"].default_value=3.15*opacity
+            opacity_inputs[i].default_value=opacity
             # A line of dew gathers into and lifts away from the typography.
             if .003<opacity<.995:
                 for j,(ob,_,r,phase) in enumerate(motes[:54]):
@@ -362,7 +369,7 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--end", type=int, default=NATIVE_FRAMES)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--samples", type=int, default=8)
+    parser.add_argument("--samples", type=int, default=4)
     parser.add_argument("--scale", type=float, default=1)
     parser.add_argument("--step", type=int, default=1)
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -371,6 +378,8 @@ def main():
     scene=kit.reset()
     kit.render_setup(scene,int(1920*args.scale),int(1080*args.scale),args.samples,bounces=4)
     scene.cycles.diffuse_bounces=1
+    scene.cycles.denoising_prefilter="FAST"
+    scene.cycles.denoising_quality="BALANCED"
     scene.cycles.adaptive_threshold=.105
     scene.render.use_persistent_data=True
     scene.render.fps=FPS
@@ -378,13 +387,21 @@ def main():
     scene.render.image_settings.color_mode="RGB"
     scene.render.image_settings.compression=10
     pose=motion_scene(scene)
+    # Direct lights do the lighting. Tiny emissive decorations stay visible
+    # without thousands of moving emitters in the direct-light sampling tree.
+    for material in bpy.data.materials:
+        if material.node_tree and any(node.type=="EMISSION" for node in material.node_tree.nodes):
+            material.cycles.emission_sampling="NONE"
     args.out.mkdir(parents=True,exist_ok=True)
     start=time.monotonic()
     for i in range(args.start,args.end,args.step):
         scene.frame_set(i+1)
         pose(i)
-        scene.render.filepath=str((args.out/f"{i:04d}.png").resolve())
+        destination=(args.out/f"{i:04d}.png").resolve()
+        temporary=destination.with_suffix(".partial.png")
+        scene.render.filepath=str(temporary)
         bpy.ops.render.render(write_still=True)
+        temporary.replace(destination)
     print(f"Rendered {len(range(args.start,args.end,args.step))} native Cycles frames in {time.monotonic()-start:.2f} seconds")
 
 
