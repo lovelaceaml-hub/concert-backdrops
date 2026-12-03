@@ -8,17 +8,22 @@ The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZL
 
 | Song | Builder | Latest version | Status | PR |
 |---|---|---|---|---|
-| 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive, waiting for Anthony's review | #157 |
-| 2 The Rose | Codex | 30-second sample | In Drive, waiting for review | #163 |
+| 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive. Anthony's section 0g notes sent to its chat on December 3; making one new version with them | #157 |
+| 2 The Rose | Codex | 30-second sample | In Drive. Section 0g notes sent to its chat on December 3; making one new version with them | #163 |
 | 3 I Reminisce About Your Love | Claude | Full film v4, 6:10, 1080p60 | [In Drive](https://drive.google.com/file/d/1mLdG1xtvI7rO5R0kY5eWh4Pc2VoR9pXa/view), checks passed, waiting for review | #149 |
 | 4 I'm Sorry, Please Forgive Me | Claude | Full film, 3:54, 1080p60 | Finished on GitHub ([run 47161890079](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47161890079), success, December 3, 20:34 UTC), saved to Drive. Anthony watched it; his notes are bible section 0g | #170 |
 | 5 God Bless You! | Codex | 30-second sample v1 | In Drive, waiting for review | #164 |
 | 6 Heavenly Mother Tells Us to Be Grains | Codex | 30-second sample | In Drive, waiting for review | #162 |
-| 7 May No One Ever Feel Lonely | Codex | 30-second sample v3 | In Drive, waiting for review | #159 |
+| 7 May No One Ever Feel Lonely | Codex | 30-second sample v3 | In Drive. Section 0g notes sent to its chat on December 3; making one new version with them | #159 |
 | 8 Out of Heaven, Favor From God | Codex | 30-second sample v2 | In Drive, waiting for review | #160 |
 | 9 Let's Save the World | Codex | 1:30 sample | In Drive, waiting for review | #156 |
 
 **Direction as of December 3 afternoon** (bible section 0h): Songs 1 to 9 are about the campaign, Songs 10 and 11 are about the Church of God, no still images; six rules remain; no people or hands in Songs 1 to 9 except the nine expression symbols. Anthony favours Songs 3, 4, 7 and 11 and has given notes on the Song 3 and 4 films (section 0g). Song 10 has no film yet. The study and proposals for every song are in the [effects and campaign report](../research/EFFECTS-AND-CAMPAIGN-REPORT.md).
+
+**Also running (December 3 evening):**
+- Section 0g reached the Song 1, 2 and 7 Codex chats directly. Anthony paused the sending before Songs 4, 5, 6, 8 and 9 and chose to leave 1, 2 and 7 working; the other chats have the section 0h note on their PRs. Songs 3 and 4 wait for Anthony before their next version.
+- A Codex cloud session, "Render upgrades for the Healing Concert films" (GPT-6.2 Sol, its own machine), builds four upgrades now instead of after the concert (Anthony: "I need it now, not after the concert"): one combined picture of Blender and p3d with correct depth (removes the cause of the Song 3 ending seam), glow and star glints only on chosen lights, real motion blur, and thousands of instanced petals, glitter and hearts. Short 10-second tests on Songs 3 and 4 only; PR into `claude/s04-film` on branch `codex/render-upgrades`.
+- Antigravity cloud agents work (interactive `agy --remote-agent`, Carbon and Neon per Anthony) with GitHub already signed in, but each runs on a 2-processor Linux machine without Blender: useful for code and checks, too small to render.
 
 Each PR holds the newest Drive link, review frames and notes. Only Songs 3 and 4 render full films until Anthony approves each song's design; 4K60 comes only after he approves a film. Codex chats render on their own machines; Claude's full films render on GitHub Actions.
 
