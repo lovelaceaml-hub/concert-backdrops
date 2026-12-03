@@ -55,6 +55,10 @@ The builder pull requests stay open on purpose: the builders keep pushing stills
   - `sNN_findings/<id>`: `{text, section, state}`.
   - `sNN_requests/<id>`: `{text, section, created, state, reply}`; relay new ones to the builder, then write the reply.
   - `keep/now.ids`: asset ids the "Clear old files" button must keep. Add every new still and plan asset here (version 11 at handoff).
+- **Concert bible tab** (`#bible`, added 2026-12-03 at Anthony's request: "put the bible into the concert planner as something that is editable"). Anthony edits the bible there, section by section or all at once.
+  - `bible/now`: `{text, updated, by, repo_commit, repo_synced_at, repo_path}`. `text` is the whole of [CONCERT-BIBLE.md](CONCERT-BIBLE.md) as markdown.
+  - `bible_history/<id>`: `{text, saved, replaced, by}`, the text each save replaced (the tab's "Earlier versions" can bring one back).
+  - Keeping the two copies the same, at every check: if `bible/now.updated` is later than `repo_synced_at`, Anthony edited it in the planner. Copy `text` into CONCERT-BIBLE.md exactly, merge it to main, then set `repo_commit` and `repo_synced_at` (equal to `updated`). If CONCERT-BIBLE.md changes in Git instead, write the new text to `bible/now` (with `ifVersion`), with `by: "Claude, from the repo (main)"` and `updated` and `repo_synced_at` set to the commit time. Tell the builders on their PRs when the bible changes. His planner edits win over older repo text.
 - To load a builder's stills: `git show origin/claude/sNN-rich-v2:project-docs/concert-bible/songs/sNN/still-N.jpg`, upload the three images and the updated plan JSON as assets, set `songplanref/sNN` to the new JSON url, and add the ids to `keep/now`.
 
 ### Plan JSON asset ids at handoff
