@@ -107,9 +107,11 @@ def lantern_model():
 
 
 def place_lantern(model, x, y, scale, angle, power=0, warmth=1):
+    objects = []
     rotation = Matrix.Rotation(angle, 3, "Z")
     for part in model:
         obj = kit.link(part.copy())
+        objects.append(obj)
         obj.location = Vector((x, y, 0)) + rotation @ (part.location * scale)
         obj.rotation_euler.z = angle
         obj.scale *= scale
@@ -120,13 +122,15 @@ def place_lantern(model, x, y, scale, angle, power=0, warmth=1):
             strength = emission.links[0].from_socket
             dim = mat.node_tree.nodes.new("ShaderNodeMath")
             dim.operation = "MULTIPLY"
+            dim.name = "Lantern warmth"
             dim.inputs[1].default_value = warmth
             mat.node_tree.links.new(strength, dim.inputs[0])
             mat.node_tree.links.new(dim.outputs[0], emission)
             obj.material_slots[0].link = "OBJECT"
             obj.material_slots[0].material = mat
     if power:
-        kit.point((x, y, 0.29 * scale), "#FFD499", power, 0.075 * scale, "Candle light")
+        objects.append(kit.point((x, y, 0.29 * scale), "#FFD499", power, 0.075 * scale, "Candle light"))
+    return objects
 
 
 def lake(scene, still):
@@ -317,10 +321,15 @@ def heart_coordinates():
         yield point.x * .32, point.y * .44 + 5.2
 
 
-def build(scene, still):
+def build(scene, still, cast=None):
     rng = random.Random(707 + still)
     lake(scene, still)
     lantern = lantern_model()
+    def place(x, y, scale, angle, **options):
+        objects = place_lantern(lantern, x, y, scale, angle, **options)
+        if cast is not None:
+            cast.append((Vector((x, y, 0)), objects))
+
     sun_power = .13 if still == 1 else .39
     kit.sun((0.34, -0.76, -0.28), "#FFC78F", sun_power, angle=12, name="Late sun")
     kit.area((-3.5, -2, 5), (0, 0, 0), "#B9A2F6", 85, 8, "Violet sky fill")
@@ -331,7 +340,7 @@ def build(scene, still):
         kit.mist_volume("Mist over the far bank", (68, 22, 1.7), (0, 21, .82),
                         density=.058, color=kit.hex_rgb("#FFCFAB"))
         for x, y in heart_coordinates():
-            place_lantern(lantern, x, y, rng.uniform(.54, .78), rng.uniform(0, TAU))
+            place(x, y, rng.uniform(.54, .78), rng.uniform(0, TAU))
         # Pairs leave a channel for one another as two streams reach the heart.
         for side in (-1, 1):
             for i in range(7):
@@ -339,10 +348,10 @@ def build(scene, still):
                 x = side * (3.2 + 3.2 * math.sin(progress * math.pi * .83))
                 y = -4.0 + progress * 10.3
                 for offset in (0, .53):
-                    place_lantern(lantern, x + side * offset, y + offset * .55,
+                    place(x + side * offset, y + offset * .55,
                                   rng.uniform(.61, .82), rng.uniform(0, TAU))
         for _ in range(23):
-            place_lantern(lantern, rng.uniform(-23, 23), rng.uniform(13.8, 21),
+            place(rng.uniform(-23, 23), rng.uniform(13.8, 21),
                           rng.uniform(.36, .61), rng.uniform(0, TAU))
         concession_in_mist(camera)
         return
@@ -351,21 +360,21 @@ def build(scene, still):
                     density=.036, color=kit.hex_rgb("#FFD6AD"))
     if still == 1:
         kit.camera((0.10, -2.30, .51), (-.05, .20, .37), lens=49, fstop=2.0, focus=2.38)
-        place_lantern(lantern, -.38, .05, 1.04, .26, power=1.8, warmth=.47)
+        place(-.38, .05, 1.04, .26, power=1.8, warmth=.47)
         for x, y, scale in [(.7, 10.2, .51), (2.65, 13.8, .56), (5.8, 17.9, .52)]:
-            place_lantern(lantern, x, y, scale, rng.uniform(0, TAU), warmth=.32)
+            place(x, y, scale, rng.uniform(0, TAU), warmth=.32)
         motes(rng, -.4, .52, 21)
     else:
         kit.camera((.15, -4.2, 2.50), (0, .68, .12), lens=40, fstop=2.6, focus=4.9)
-        place_lantern(lantern, -.72, .10, 1.12, .16, power=3.2, warmth=.77)
-        place_lantern(lantern, .43, .59, 1.06, -.22, power=4.8)
+        place(-.72, .10, 1.12, .16, power=3.2, warmth=.77)
+        place(.43, .59, 1.06, -.22, power=4.8)
         greeting_on_water()
         for x, y, size in [(-1.90, 4, .70), (1.65, 5.7, .62), (2.39, 7.5, .55),
                            (-2.49, 8.9, .57), (1.72, 11.5, .55), (3.66, 14, .57)]:
-            place_lantern(lantern, x, y, size, rng.uniform(0, TAU), warmth=.72)
+            place(x, y, size, rng.uniform(0, TAU), warmth=.72)
         for _ in range(19):
             distance = rng.uniform(11, 22)
-            place_lantern(lantern, rng.uniform(-.62, .62) * distance, distance,
+            place(rng.uniform(-.62, .62) * distance, distance,
                           rng.uniform(.31, .59), rng.uniform(0, TAU))
         motes(rng, -.12, .83, 38)
 
