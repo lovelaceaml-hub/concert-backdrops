@@ -18,11 +18,11 @@ from mathutils import Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit
 
-VOXEL_SIZE = 0.065
+VOXEL_SIZE = 0.048
 
 # Wide aerial, breakthrough at cloud level, and a close passing crest.
 CAMERAS = (
-    ((0, -7.1, 4.5), (-0.5, 12, 2.55), 32, 11, 12.5),
+    ((0, -7.1, 4.5), (-0.5, 12, 2.55), 32, 9, 12.5),
     ((0.52, -5, 2.12), (0.15, 12, 2.46), 41, 8, 8.0),
     ((-0.74, -3.4, 2.08), (0.32, 5, 1.70), 48, 16, 4.8),
 )
@@ -40,7 +40,7 @@ def cloud_field(loc, size, rng):
     x, y, z = np.ix_(*axes)
     radial = np.sqrt(x**2 + y**2 + z**2)
     noise = np.zeros(radial.shape, dtype=np.float32)
-    for frequency, power in ((2, 0.63), (5, 0.57), (10, 0.31), (21, 0.18)):
+    for frequency, power in ((2, 0.63), (5, 0.57), (10, 0.31), (21, 0.23), (34, 0.105)):
         lattice = rng.random((2 * frequency + 3,) * 3, dtype=np.float32) - 0.5
         position = [(np.clip(axis, -1, 1) + 1) * frequency + 0.5 for axis in (x, y, z)]
         index = [np.floor(axis).astype(int) for axis in position]
@@ -55,8 +55,37 @@ def cloud_field(loc, size, rng):
                         (tx if i else 1 - tx) * (ty if j else 1 - ty) * (tz if k else 1 - tz))
     # Taper density smoothly at the sampled boundary even where turbulence is strong.
     boundary = np.clip((1.0 - radial) * 9, 0, 1)
-    density = 9.0 * np.maximum(0, 0.86 - radial + noise * 1.02) ** 1.08 * boundary
+    density = 10.0 * np.maximum(0, 0.86 - radial + noise * 1.19) ** 0.82 * boundary
     return first, density.astype(np.float32)
+
+
+def optical_fill(density, shot):
+    """Estimate diffuse light returned by nearby droplets from their optical depth.
+
+    The shallow east-facing pass gives the lit skin a broad warm glow. A vertical
+    pass gives exposed crowns a cool-white sky fill and leaves deep folds dark.
+    Direct shadows and scattering are still solved by Cycles.
+    """
+    vertical = (np.cumsum(density[:, :, ::-1], axis=2)[:, :, ::-1] - .5 * density)
+    vertical *= VOXEL_SIZE
+    result = density * (np.exp(-vertical * .90) * .41 + .027)
+    del vertical
+    depth = np.zeros((density.shape[0], density.shape[2]), dtype=np.float32)
+    dx, dz = (-.48, .38) if shot < 2 else (.88, .45)
+    for y in range(density.shape[1] - 1, -1, -1):
+        sx = round(y * dx) - round((y + 1) * dx)
+        sz = round(y * dz) - round((y + 1) * dz)
+        depth = np.roll(depth, (sx, sz), axis=(0, 1))
+        if sx > 0:
+            depth[:sx, :] = 0
+        elif sx < 0:
+            depth[sx:, :] = 0
+        if sz < 0:
+            depth[:, sz:] = 0
+        rho = density[:, y, :]
+        result[:, y, :] += rho * np.exp(-(depth + rho * VOXEL_SIZE * .5) * .85) * .78
+        depth += rho * VOXEL_SIZE
+    return result
 
 
 def clouds(banks, shot, path):
@@ -69,17 +98,30 @@ def clouds(banks, shot, path):
     for first, field in fields:
         window = tuple(slice(start, start + length)
                        for start, length in zip(first - origin, field.shape))
-        density[window] += field
+        if shot == 2:
+            np.maximum(density[window], field, out=density[window])
+        else:
+            density[window] += field
     grid = openvdb.FloatGrid()
     grid.name = "density"
     grid.transform = openvdb.createLinearTransform(voxelSize=VOXEL_SIZE)
     grid.copyFromArray(density, tuple(int(n) for n in origin), tolerance=0.004)
-    openvdb.write(str(path), grids=[grid])
+    fill = openvdb.FloatGrid()
+    fill.name = "cloud_fill"
+    fill.transform = grid.transform
+    fill.copyFromArray(optical_fill(density, shot), tuple(int(n) for n in origin), tolerance=.006)
+    openvdb.write(str(path), grids=[grid, fill])
 
     volume = bpy.data.volumes.new("Volumetric cloud banks")
     volume.filepath = str(path)
-    volume.render.step_size = 0.075
-    material = kit.volume("Cloud water droplets", 1, (1, .97, 1, 1), .32)
+    volume.render.step_size = 0.055
+    material = kit.volume("Cloud water droplets", 1, (1, .99, 1, 1), .48)
+    tree = material.node_tree
+    fill_attribute = tree.nodes.new("ShaderNodeAttribute")
+    fill_attribute.attribute_name = "cloud_fill"
+    scatter = tree.nodes.get("Principled Volume")
+    scatter.inputs["Emission Color"].default_value = (1, .92, .99, 1)
+    tree.links.new(fill_attribute.outputs["Fac"], scatter.inputs["Emission Strength"])
     volume.materials.append(material)
     kit.link(bpy.data.objects.new("Cloud banks", volume))
 
@@ -107,7 +149,8 @@ def dawn_sky(sc, origin, sun, shot):
     halo.color_ramp.elements[0].color = (3.0, .84, .16, 1)
     halo.color_ramp.elements[1].position = .38
     halo.color_ramp.elements[1].color = (0, 0, 0, 1)
-    halo.color_ramp.elements.new(.11).color = (.52, .14, .052, 1)
+    halo.color_ramp.elements.new(.040).color = (1.08, .32, .052, 1)
+    halo.color_ramp.elements.new(.11).color = (.45, .11, .024, 1)
     tree.links.new(distance.outputs["Value"], halo.inputs[0])
     mix = tree.nodes.new("ShaderNodeMixRGB")
     mix.blend_type = "ADD"
@@ -122,14 +165,14 @@ def billows(banks, shot):
     rng = random.Random(711 + shot)
     crowns = []
     for (x, y, z), (w, d, h) in banks:
-        if w > 12:
+        if w > 12 or h < .28:
             continue
-        count = max(5, int(w * d * 1.2))
+        count = max(7, min(30, int(w * d * 1.5)))
         for _ in range(count):
             angle = rng.uniform(0, math.tau)
             spread = rng.uniform(.10, .40)
             u, v = spread * math.cos(angle), spread * math.sin(angle)
-            radius = rng.uniform(.16, .43) * min(w, d, h * 1.4)
+            radius = rng.uniform(.12, .38) * min(w, d, h * 1.4)
             location = x + u * w, y + v * d, z + h * rng.uniform(.15, .38)
             crowns.append((location, (radius * 2, radius * rng.uniform(1.4, 2.5),
                                        radius * rng.uniform(1.4, 2.3))))
@@ -191,6 +234,26 @@ def atmosphere(sc, sun, shot, grid_path):
             ((1.45, 1.87, 1.12), (1.17, 1.50, 1.37)),
             ((1.81, 2.21, 1.02), (1.30, 1.45, 1.30)),
         ])
+    # Small adjacent crowns occupy the focal plane, with larger banks behind them.
+    focal_crowns = (
+        ((-2.7, 4.9, 2.63), (4.7, 3.4, 1.9)),
+        ((2.05, 3.0, 1.14), (2.8, 2.9, 1.48)),
+        ((1.08, 1.40, 1.19), (1.45, 1.8, .94)),
+    )
+    banks.append(focal_crowns[shot])
+    if shot == 2:
+        # Short striations curl off the lit shoulder of the near crest.
+        rng = random.Random(376)
+        for index in range(18):
+            offset = index / 17
+            banks.append(((.16 + offset * 1.37, 1.12 + offset * .82,
+                           1.40 + .34 * math.sin(offset * 2.6) + rng.uniform(-.08, .08)),
+                          (rng.uniform(.24, .62), rng.uniform(.22, .51), rng.uniform(.10, .25))))
+    if shot == 1:
+        # Keep the foreground lip below the existing lettering and open the shaft landing.
+        banks = [((x, y, z - .55), (w, d, h * .78)) if x > .6 and y < 17
+                 else ((x, y, z), (w, d, h))
+                 for (x, y, z), (w, d, h) in banks]
     for row in range(4):
         y = 29 + row * 6
         for col in range(-4, 5):
@@ -200,24 +263,27 @@ def atmosphere(sc, sun, shot, grid_path):
     clouds(banks + billows(banks, shot), shot, grid_path)
 
     haze = kit.mist_volume("Sunlight in the air", (46, 47, 14), (0, 13, 2),
-                           density=(.002, .014, .0025)[shot], color=(1, .96, .94, 1))
+                           density=(.0012, .003, .0017)[shot], color=(1, .96, .94, 1))
     haze.data.materials[0].node_tree.nodes.get("Principled Volume").inputs[
         "Anisotropy"].default_value = .40
 
-    disc = kit.emission("Gold solar photosphere", "#FF9E47", (8, 10, 10)[shot])
+    disc = kit.emission("Gold solar photosphere", (1, .41, .085, 1), (4.5, 5.7, 5.3)[shot])
     disc.cycles.emission_sampling = "NONE"
-    orb = kit.uv_sphere("Low gold sun", (.49, .49, .42)[shot], sun, disc, 48, 24)
+    orb = kit.uv_sphere("Low gold sun", (.68, .82, .58)[shot], sun, disc, 48, 24)
     orb.visible_shadow = False
     orb.visible_diffuse = False
     orb.visible_glossy = False
     kit.sun((.46, -.88, -.33) if shot < 2 else (-.70, -.66, -.36),
-            "#FFCA8D", (4.9, 5.8, 6.6)[shot], .8, "Grazing eastern sunlight")
-    kit.area((-.5, -3, 10), (0, 5, 0), "#A9A6FF",
+            "#FFE5C3", (4.7, 4.5, 5.2)[shot], .8, "Grazing eastern sunlight")
+    kit.area((-.5, -3, 10), (0, 5, 0), "#C1BCFF",
              (1400, 1200, 1650)[shot], 12, "Violet skylight")
     if shot == 1:
         cam = sc.camera
-        for aim, angle, energy in ((in_view(cam, 2.45, .04, 8), .157, 57000),
-                                   (in_view(cam, 1.45, -.36, 7), .063, 22000)):
+        rays = ((in_view(cam, 2.45, .10, 8), .095, 24000, .42),
+                (in_view(cam, 1.45, -.96, 7), .058, 11500, .39),
+                (in_view(cam, .82, -1.35, 7), .035, 7000, .32))
+        add_shaft_scattering(haze.data.materials[0], sun, rays)
+        for aim, angle, energy, _ in rays:
             beam = bpy.data.lights.new("Sunlight through the gap", "SPOT")
             beam.energy = energy
             beam.color = kit.hex_rgb("#FFBA76")[:3]
@@ -227,6 +293,61 @@ def atmosphere(sc, sun, shot, grid_path):
             shaft = kit.link(bpy.data.objects.new(beam.name, beam))
             shaft.location = sun
             shaft.rotation_euler = (Vector(aim) - Vector(sun)).to_track_quat("-Z", "Y").to_euler()
+
+
+def add_shaft_scattering(material, sun, rays):
+    """Integrate a single-scattering term in the air along each spotlight cone."""
+    tree = material.node_tree
+    position = tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    span = tree.nodes.new("ShaderNodeVectorMath")
+    span.operation = "SUBTRACT"
+    tree.links.new(position, span.inputs[0])
+    span.inputs[1].default_value = sun
+    bearing = tree.nodes.new("ShaderNodeVectorMath")
+    bearing.operation = "NORMALIZE"
+    tree.links.new(span.outputs["Vector"], bearing.inputs[0])
+    distance = tree.nodes.new("ShaderNodeVectorMath")
+    distance.operation = "LENGTH"
+    tree.links.new(span.outputs["Vector"], distance.inputs[0])
+
+    envelope = tree.nodes.new("ShaderNodeValToRGB")
+    envelope.color_ramp.interpolation = "EASE"
+    envelope.color_ramp.elements[0].color = (.30, .30, .30, 1)
+    envelope.color_ramp.elements.new(13 / 32).color = (1, 1, 1, 1)
+    envelope.color_ramp.elements[2].color = (0, 0, 0, 1)
+    normalized = tree.nodes.new("ShaderNodeMath")
+    normalized.operation = "DIVIDE"
+    tree.links.new(distance.outputs["Value"], normalized.inputs[0])
+    normalized.inputs[1].default_value = 32
+    tree.links.new(normalized.outputs[0], envelope.inputs[0])
+
+    total = None
+    for aim, angle, _, strength in rays:
+        alignment = tree.nodes.new("ShaderNodeVectorMath")
+        alignment.operation = "DOT_PRODUCT"
+        tree.links.new(bearing.outputs["Vector"], alignment.inputs[0])
+        alignment.inputs[1].default_value = (aim - Vector(sun)).normalized()
+        falloff = tree.nodes.new("ShaderNodeMapRange")
+        falloff.interpolation_type = "SMOOTHERSTEP"
+        falloff.inputs["From Min"].default_value = math.cos(angle * .56)
+        falloff.inputs["From Max"].default_value = math.cos(angle * .20)
+        falloff.inputs["To Max"].default_value = strength
+        tree.links.new(alignment.outputs["Value"], falloff.inputs["Value"])
+        if total is None:
+            total = falloff.outputs["Result"]
+        else:
+            add = tree.nodes.new("ShaderNodeMath")
+            add.operation = "ADD"
+            tree.links.new(total, add.inputs[0])
+            tree.links.new(falloff.outputs["Result"], add.inputs[1])
+            total = add.outputs[0]
+    attenuation = tree.nodes.new("ShaderNodeMath")
+    attenuation.operation = "MULTIPLY"
+    tree.links.new(total, attenuation.inputs[0])
+    tree.links.new(envelope.outputs["Color"], attenuation.inputs[1])
+    volume = tree.nodes.get("Principled Volume")
+    volume.inputs["Emission Color"].default_value = (1, .52, .15, 1)
+    tree.links.new(attenuation.outputs[0], volume.inputs["Emission Strength"])
 
 
 def in_view(cam, x, y, depth):
@@ -350,13 +471,18 @@ def main():
     kit.render_setup(sc, int(1920 * args.scale), int(1080 * args.scale), samples)
     sc.cycles.adaptive_threshold = (.085, .045, .05)[shot]
     sc.cycles.adaptive_min_samples = min((9, 9, 14)[shot], samples)
-    if shot == 2:
-        sc.cycles.denoising_input_passes = "RGB_ALBEDO"
+    sc.cycles.denoising_input_passes = "RGB_ALBEDO"
     sc.cycles.volume_bounces = 0
     cam = kit.camera(origin, target, lens=lens, fstop=aperture, focus=focus)
     bpy.context.view_layer.update()
     text = typography(sc, cam, shot)
     airborne(cam, text, shot)
+    if shot == 2:
+        # Set the lens after staging the lettering so the composition stays fixed.
+        focal_crest = Vector((1.08, 1.40, 1.19))
+        forward = cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))
+        cam.data.dof.focus_distance = (focal_crest - cam.location).dot(forward)
+        cam.data.dof.aperture_fstop = 22
     sc.render.filepath = str(args.out.resolve())
     with tempfile.TemporaryDirectory(prefix="s05-clouds-") as folder:
         atmosphere(sc, SUNS[shot], shot, Path(folder) / "clouds.vdb")
