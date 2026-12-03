@@ -347,6 +347,12 @@ class Shot:
             ("Gracias","#F2B25E",(-4.5,5.0,2.00),1.57),("Merci","#EE62A6",(4.1,8.4,2.75),1.53),
             ("Danke","#62B2FA",(-6.1,11.5,2.62),1.45),("Cheer Up","#9E6AF6",(5.9,13.4,3.64),1.90))]
         self.warm = kit.area((-5,0,7), (0,7,.3), "#FFD69D", 1300, 4.8, "Sun spill across wildflowers")
+        light = bpy.data.lights.new("Sunbreak traveling with the wheat", "SPOT")
+        light.color = kit.hex_rgb("#FFE2AB")[:3]
+        light.spot_size = math.radians(56)
+        light.spot_blend = .88
+        light.shadow_soft_size = 1.6
+        self.sunbreak = kit.link(bpy.data.objects.new(light.name, light))
 
     def pose(self, frame):
         t = frame / FPS
@@ -375,7 +381,7 @@ class Shot:
         basis = self.cam.rotation_euler.to_matrix()
         anchor = self.cam.location + basis @ Vector((-.098,.102,-.755))
         for ob,p,tilt,jitter in self.letters:
-            appear = ease(YIELD+jitter*.28,YIELD+.39+jitter*.28,t)
+            appear = ease(YIELD+jitter*.15,YIELD+.25+jitter*.15,t)
             ob.hide_render = appear < .02
             ob.location = anchor + basis @ (p + Vector(((1-appear)*.024*(jitter-.5),
                                                         -(1-appear)*.033, .009*jitter)))
@@ -411,6 +417,12 @@ class Shot:
             (-.48+.84*u,13.6+3.8*lift,1.9+.9*lift))
         self.cam.data.dof.focus_distance=22+5*lift
         orient_wheat(self.stalks,t,1.3)
+        front = ease(REFRAIN,REFRAIN+8.2,t)
+        x, y = -8.8 + front * 15.6, 1.5 + front * 22
+        self.sunbreak.location = (x-6.8,y-3.0,8.1)
+        ray = Vector((x, y, ground_z(x,y))) - self.sunbreak.location
+        self.sunbreak.rotation_euler = ray.to_track_quat("-Z","Y").to_euler()
+        self.sunbreak.data.energy = (1300+1900*dimmer(t))*(1.0-.62*ease(25.9,29.8,t))
         for ob,x,y,base,delay in self.flowers:
             wave = ease(REFRAIN-.20+y*.14+delay,REFRAIN+1.30+y*.15+delay,t)
             ob.hide_render = wave < .015
