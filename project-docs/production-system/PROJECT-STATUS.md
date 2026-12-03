@@ -1,8 +1,26 @@
 # Project status
 
-Updated November 24, 2026, America/Los_Angeles. Machine receipts use UTC.
+Updated December 3, 2026, America/Los_Angeles. Machine receipts use UTC.
 
-## Current film
+## Healing Concert, December 6, Songs 1 to 9 (current)
+
+The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). The rules every builder follows are in the [concert bible](../concert-bible/CONCERT-BIBLE.md). Anthony's rule since December 3 (section 0f, PR #169): make one version of a song, deliver it, then wait for his review; no new versions until he says so.
+
+| Song | Builder | Latest version | Status | PR |
+|---|---|---|---|---|
+| 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive, waiting for Anthony's review | #157 |
+| 2 The Rose | Codex | 30-second sample | In Drive, waiting for review | #163 |
+| 3 I Reminisce About Your Love | Claude | Full film v4, 6:10, 1080p60 | [In Drive](https://drive.google.com/file/d/1mLdG1xtvI7rO5R0kY5eWh4Pc2VoR9pXa/view), checks passed, waiting for review | #149 |
+| 4 I'm Sorry, Please Forgive Me | Claude | Full film, 3:54, 1080p60 | Rendering on GitHub ([run 47161890079](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47161890079)) | #170 |
+| 5 God Bless You! | Codex | 30-second sample v1 | In Drive, waiting for review | #164 |
+| 6 Heavenly Mother Tells Us to Be Grains | Codex | 30-second sample | In Drive, waiting for review | #162 |
+| 7 May No One Ever Feel Lonely | Codex | 30-second sample v3 | In Drive, waiting for review | #159 |
+| 8 Out of Heaven, Favor From God | Codex | 30-second sample v2 | In Drive, waiting for review | #160 |
+| 9 Let's Save the World | Codex | 1:30 sample | In Drive, waiting for review | #156 |
+
+Each PR holds the newest Drive link, review frames and notes. Only Songs 3 and 4 render full films until Anthony approves each song's design; 4K60 comes only after he approves a film. Codex chats render on their own machines; Claude's full films render on GitHub Actions.
+
+## Song 11 (earlier work)
 
 **Almighty God Who Knows the Future** is in a full-film creative interview. The 4:35 1080p60 comparison cut passed technical checks and is available in the private Drive project. The first opening choice is pending. The owner confirmed the promo-style Earth-to-emblem transformation starting at the final chord and the pastel closing card. No render is queued for the next cut. Full review approval precedes the 4K60 show master.
 
