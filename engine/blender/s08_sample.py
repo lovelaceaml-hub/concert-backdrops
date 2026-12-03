@@ -193,7 +193,7 @@ def build(scene, rng, downbeats, peak):
     for index, block in enumerate(lines):
         grp = parent("Words formed in the golden air")
         mat = kit.emission("Lit cream lettering " + str(index), "#FFF2DA", 3)
-        size = (0.048, 0.050, 0.046)[index]
+        size = (0.048, 0.044, 0.042)[index]
         for j, line in enumerate(block):
             txt = kit.lit_text(line, (0, -(j - (len(block)-1)/2)*0.040, 0), size, mat,
                                font="jost-latin-600-normal.ttf" if index == 0 else "cormorant-garamond-latin-600-italic.ttf",
@@ -292,14 +292,14 @@ def build(scene, rng, downbeats, peak):
                 child.hide_render = appear < 0.001
             depth = 12.0
             span = 36 * depth / cam.data.lens
-            grp.location = cam.location + rotation @ Vector((-span*0.238, span*(0.080+0.018*appear), -depth))
+            grp.location = cam.location + rotation @ Vector((-span*0.263, span*(0.080+0.018*appear), -depth))
             grp.rotation_euler = rotation.to_euler()
             grp.scale = (span * (0.985 + 0.015*appear),) * 3
             emission_strength(mat, appear * 3.4)
         for i, (grp, mat) in enumerate(bubbles):
             dt = t - peak - 1.05 - i * 1.35
             opacity = envelope(dt, 0, 10, 1.1)
-            grp.scale = (0.52 * opacity,) * 3
+            grp.scale = (0.66 * opacity,) * 3
             grp.location = (1.45 + i * 1.42 + 0.24*max(dt,0), 0.85 + 0.52*max(dt,0),
                             2.65 + i * 0.45 + 0.11 * max(dt,0) + 0.13*math.sin(dt*0.6+i))
             grp.rotation_euler = rotation.to_euler()

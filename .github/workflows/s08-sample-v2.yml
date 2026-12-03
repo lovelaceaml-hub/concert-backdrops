@@ -106,6 +106,7 @@ jobs:
           with ThreadPoolExecutor(max_workers=6) as workers:
               list(workers.map(fetch, range(45)))
           PY
+          # Join on the 40-frame part boundaries.
           for f in parts/part-*.mp4; do printf "file '%s'\n" "$f"; done > concat.txt
           python tools/drive_sync.py get-id 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn --as concert.mp3
           echo '7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c  concert.mp3' | sha256sum -c -
