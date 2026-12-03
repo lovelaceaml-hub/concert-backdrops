@@ -86,3 +86,55 @@ jobs:
           path: work/sample/delivery/
           compression-level: 0
           retention-days: 3
+
+  deliver:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s05-sample-*
+          path: work/sample/shards
+      - name: Verify the concert recording and assemble the private sample
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          python tools/drive_sync.py get-id 1sc19zSxMPDEI5bxaaoiCVx7rndRY-F_D --as work/sample/concert.m4a
+          python tools/s05_3d/assemble_sample.py work/sample/shards work/sample/concert.m4a \
+            "work/sample/Song 05 - God Bless You! - 30-second sample v1.mp4" | tee work/sample/verification.txt
+      - name: Upload the verified sample to the approved Videos folder
+        id: drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          id=$(python tools/drive_sync.py put "work/sample/Song 05 - God Bless You! - 30-second sample v1.mp4" --path Videos)
+          [[ "$id" =~ ^[A-Za-z0-9_-]+$ ]]
+          link="https://drive.google.com/file/d/$id/view"
+          echo "url=$link" >> "$GITHUB_OUTPUT"
+          printf '[Song 5, 30-second sample v1](%s)\n\n' "$link" >> "$GITHUB_STEP_SUMMARY"
+          cat work/sample/verification.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach the delivery to the Song 5 pull request
+        if: github.ref_name == 'codex/s05-song3-stills'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRIVE_URL: ${{ steps.drive.outputs.url }}
+        run: |
+          set -euo pipefail
+          {
+            printf 'The verified [Song 5 30-second sample v1](%s) is in Concert Backdrops - Songs / Videos.\n\n' "$DRIVE_URL"
+            cat work/sample/verification.txt
+            printf '\n\n[Full-size review frames and render jobs](%s/%s/actions/runs/%s). The review JPEGs are in the shards for 0, 5, 10, 15, 20, 25, and 29 seconds.\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+          } > work/sample/pr-delivery.md
+          gh pr comment 164 --repo "$GITHUB_REPOSITORY" --body-file work/sample/pr-delivery.md
