@@ -283,7 +283,7 @@ class Film:
         serif="cormorant-garamond-latin-600-italic.ttf"
         self.words=[(traced_words("Greeting",(0,-.40,1.53),.78,f),2.1,8.48),
                     (traced_words("How are you?",(0,-.42,1.62),.67,serif),8.65,15.35),
-                    (traced_words("A first step to peace",(0,-.78,-2.13),.49,serif),20.55,29.55)]
+                    (traced_words("The first phrase to peace",(0,-.78,-2.13),.46,serif),20.55,29.55)]
         self.bubbles=[]
         for phrase,loc,start in (("Hello",(-3.43,.25,1.46),16.45),
                                  ("Hola",(3.36,.43,.72),17.15),
@@ -325,6 +325,10 @@ class Film:
             orbit[:,2]+=.30*np.sin(t*.31+phase)
             pos=orbit*(1-gather)+gather*(shape+jitter*(.062+.024*np.sin(t*.54+phase))[:,None])
             radius=r*(.46+.54*build)*(.66+.36*np.sin(phase+t*2.2)**2+.15*beat)
+            # Leave the phrase's clear sky between the star flow and the top of frame.
+            phrase = envelope(8.65, 15.35, t)
+            clear = smooth(.91, 1.35, pos[:, 2]) * (1-smooth(2.11, 2.73, np.abs(pos[:, 0])))
+            radius *= 1-.95*phrase*clear
             update(batch,pos,radius)
         batch,phase,jitter,rad=self.stream
         progress=smooth(4.0,9.61,t)
@@ -347,7 +351,7 @@ class Film:
             pos=np.column_stack((r*np.cos(a),.91*np.sin(a*2)+.79*age*.32,r*.66*np.sin(a)))+velocity*(.14+.18*np.minimum(age,5))[:,None]+TARGET
             radius=rad*smooth(0,.34,age)*(1-.62*smooth(3,12,age))*(.71+.35*np.sin(a*3+t*2)**2+.13*beat)
             update(batch,pos,radius)
-        growth=smooth(self.lift+.78,self.crest,t)
+        growth=smooth(self.crest-.80,self.crest,t)
         self.globe.hide_render=bool(growth<.008)
         self.globe.scale=(max(.001,growth),)*3
         self.globe.rotation_euler=(.15,.06,t*.115+.46)
