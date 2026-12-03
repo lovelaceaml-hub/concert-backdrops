@@ -10,6 +10,34 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0a. The Song 3 look for every song (Anthony, 2026-12-02 evening)
+
+Anthony: "I want the other songs to be similar to the style of song three so that they can be prettier looking." Song 3, "The Keepsake Table" (`claude/s03-rich-v2`, stills in `project-docs/concert-bible/songs/s03/`), is the reference. Every song keeps its own world (section 0, nine different worlds), but builds it the Song 3 way:
+
+1. **Close and intimate.** Show the world through a few beautifully made hero objects seen up close (35 to 50 mm lens, macro moments), not a wide empty landscape. Wide shots are rare and earn their place.
+2. **One warm light in the dark.** A dark surround (deep violet `#141228` to `#2A2236`, or the song's own night or dawn) with one or two warm, motivated light sources (a lamp, a lantern, a low sun, the moon) making a cream pool of light (`#FFE2B0` to `#FFF4E4`). Strong but soft contrast; never flat, even, grey or beige light.
+3. **Shallow focus.** Real camera depth of field (f/2 to f/2.8) on the hero; the background melts into large soft bokeh orbs.
+4. **Glowing air.** Warm motes and dust drifting in a light haze (`kit.mist_volume`), catching the light.
+5. **Crafted, real objects.** Modelled with care and texture, like Song 3's paper with faint lines, layered paper carnations, paper cranes and the lathed brass lamp. No plain boxes, cones, flat discs, sticks or primitive placeholders, and no stray planes or slabs showing.
+6. **Lit words like Song 3.** The expression name in bold glowing sans (Jost or Outfit) with the quote below in italic Cormorant Garamond, cream glow with a soft bloom, standing in the scene. Always fully inside the frame, never covered or cut off.
+7. **Colour.** Warm cream and amber light, deep violet shadow, carnation coral and rose accents; the nine expression colours on accents only (for example the nine paper birds).
+8. **Same tools.** Reuse Song 3's Blender kit: copy `engine/blender/kit.py` and `engine/blender/post.py` from `claude/s03-rich-v2` (Cycles, AgX Medium High Contrast, denoised, then the `post.py` bloom).
+
+The Song 3 way for each world:
+
+| Song | World | Built the Song 3 way |
+| --- | --- | --- |
+| 1 | Deep space; stars gather into a carnation | Close on a few crafted star crystals in soft violet dark; the stars beyond melt into bokeh; one warm core of light where the carnation forms. |
+| 2 | Moonlit rose garden | Close on a few roses with dew and real petals; cool moonlight plus one warm lantern glow; the garden beyond as bokeh. |
+| 4 | Rain on a still lake before dawn | Macro on the water surface: raindrops, rings and reflections; a low warm dawn glow on the horizon and one floating candle or lantern; mist on the water. |
+| 5 | Above the clouds at sunrise | Close on sunlit cloud tops and a few glowing petals in the foreground with shallow focus; low gold sun, lilac shadows, real light shafts. |
+| 6 | Golden grain field in the morning | Macro among the grain heads at golden hour; awns glowing against a low sun; grains sprouting into real ruffled carnations in focus. |
+| 7 | Lanterns on a golden lake at dusk | Close on real paper lanterns (Song 3's paper material, frame and flame) on dark water with long reflections; the far lanterns as bokeh; mist. |
+| 8 | Mountain-top blossom tree at sunset | Close on blossom branches with real petals backlit by the sunset; the summit and sky as bokeh; petals drifting in the light. |
+| 9 | The whole Earth from orbit | Close, slow orbit with the Earth's limb glowing; kind words as lit ribbons in sharp focus, stars as soft bokeh. |
+
+Stills first (three per song, real 3D, 1920x1080). Full films only after Anthony approves each song (see his 2026-12-02 direction above).
+
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
 After seeing Song 9's boats: "what the hell does boats of light have anything to do with mother words of love that bring peace????" Then: "you might be taking 'mothers words of love' too literal. What I mean is it should designed to reflect the campaign: https://heavenlymotherslove.org/en". Every first design took a picture from its song's lyrics (stars, a rose, fireflies, willows, lotus, desert, birds, pools, boats) that has nothing to do with the campaign. Each film must instead feel like the campaign itself.
