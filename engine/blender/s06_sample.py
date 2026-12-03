@@ -142,8 +142,6 @@ def grain_word(rng):
 def multicolor(rng, count):
     mats = [emission(f"Glitter {i}", c, 4.2) for i, c in enumerate((*COLORS, GOLD))]
     stock = [kit.uv_sphere("Pollen jewel", 1, (0, 0, -600), m, 6, 4).data for m in mats]
-    samples = list(field.sample_type(guide, 0.0021, rng))
-    xmax = max(abs(p.x) for p in samples)
     return [(field.instance(stock[i % len(stock)], (0, 0, -610)), rng.random(), rng.random(),
              rng.random(), rng.random()) for i in range(count)]
 
