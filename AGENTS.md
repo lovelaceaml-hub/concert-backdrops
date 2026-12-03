@@ -4,7 +4,11 @@
 
 Treat user-configured procedures below as defaults. Anthony's direct request or simple approval covers the action and its normal steps, including any clear exception. Carry it across turns and handoffs without asking again or requiring a particular phrase or approval page. Prefer focused tests. A direct request or simple approval for a full suite covers that run. Use the actual approval scope and report any tool or access limit that remains.
 
-## Current Song 11 assignment, November 24, 2026
+## Healing Concert, Songs 1 to 9 (current, December 3, 2026)
+
+Concert is December 6. Status per song: [PROJECT-STATUS.md](project-docs/production-system/PROJECT-STATUS.md) and the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). Rules: [concert bible](project-docs/concert-bible/CONCERT-BIBLE.md); section 0f (Anthony, 2026-12-03): "Do not keep making versions of any song until I say so. Just create one version then I will review and give instructions. This goes for all chats."
+
+## Song 11 assignment, November 24, 2026
 
 Continue the scene-by-scene interview for **Almighty God Who Knows the Future** using clickable questions. Start at the unanswered opening question. Record each answer. Complete the interview and confirm the edit before modifying scenes or launching new renders. The confirmed ending begins on the final chord, turns Earth into the globe of the official emblem, and settles into the promo’s pastel card for the schedule-free 15-second hold. [Song 11 plan and interview](project-docs/production-system/S11-NEXT-CUT.md) · [New-chat prompt](project-docs/production-system/S11-START-PROMPT.txt)
 
