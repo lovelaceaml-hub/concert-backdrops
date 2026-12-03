@@ -1,0 +1,164 @@
+name: Song 4 sample v2
+
+on:
+  push:
+    branches: [codex/s04-song3-stills]
+    paths:
+      - engine/blender/s04_sample_v2.py
+      - .github/workflows/s04-sample-v2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SAMPLE_FOLDER: "Videos/04 I'm Sorry, Please Forgive Me"
+  SAMPLE_NAME: "Song 04 - I'm Sorry, Please Forgive Me - 30-second sample v2.mp4"
+  PARTS_PATH: "Videos/04 I'm Sorry, Please Forgive Me/work/sample-v2-${{ github.run_id }}"
+  AUDIO_ID: 1zdEjaTvRAA-Xvx5TxAKZRd-cxgCId-Fr
+  AUDIO_SHA: a1fa529d6f6dd5f477a429f7c8587c017ed94efebabe669fa8e05e1dd32e7220
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.parts.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: parts
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          printf '%s\n' "$SAMPLE_NAME" > run.txt
+          python tools/drive_sync.py put run.txt --path "$PARTS_PATH"
+          python -c 'import json; print("shards="+json.dumps(list(range(60))))' >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 30
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Install pinned Blender and fonts
+        run: |
+          for attempt in 1 2 3; do
+            if python scripts/install-blender.py; then break; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep 20
+          done
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 >/dev/null
+          pip install -q fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p /tmp/s04-fonts
+          cd /tmp/s04-fonts
+          npm pack -q @fontsource/cormorant-garamond @fontsource/jost
+          for archive in *.tgz; do mkdir "${archive%.tgz}"; tar xzf "$archive" -C "${archive%.tgz}"; done
+          cd "$GITHUB_WORKSPACE"
+          python tools/setup_fonts.py /tmp/s04-fonts fonts
+      - name: Render 30 native frames
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          start=$((SHARD * 30))
+          end=$((start + 30))
+          part=$(printf '%02d' "$SHARD")
+          blender=$(python scripts/install-blender.py --check)
+          mkdir -p parts
+          "$blender" -b -t "$(nproc)" --python-exit-code 1 --python engine/blender/s04_sample_v2.py -- \
+            --start "$start" --stop "$end" --out frames | tee "parts/time-$part.txt"
+          test "$(find frames -name '*.png' | wc -l)" -eq 30
+          ffmpeg -v error -framerate 60 -start_number "$start" -i frames/frame-%04d.png \
+            -frames:v 30 -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p "parts/part-$part.mp4"
+          for frame in 0 300 600 900 1200 1500 1740; do
+            if (( frame >= start && frame < end )); then
+              ffmpeg -v error -i "$(printf 'frames/frame-%04d.png' "$frame")" -frames:v 1 -q:v 3 \
+                "$(printf 'parts/check-%02d.jpg' "$((frame / 60))")"
+            fi
+          done
+      - name: Stage the silent shard in Anthony's Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for file in parts/*; do
+            for attempt in 1 2 3; do
+              if python tools/drive_sync.py put "$file" --path "$PARTS_PATH"; then break; fi
+              if [[ "$attempt" == 3 ]]; then exit 1; fi
+              sleep 10
+            done
+          done
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the source and assemble with concert audio
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python - <<'PYTHON'
+          import os, sys
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          target = Path("parts")
+          target.mkdir(exist_ok=True)
+          path = os.environ["PARTS_PATH"]
+          drive = ds.service()
+          names = [entry["name"] for entry in ds.children(drive, ds.folder(drive, path)) if entry["name"] != "run.txt"]
+          assert len(names) == 127, names
+          def fetch(name):
+              ds.get(ds.service(), name, path, target)
+          with ThreadPoolExecutor(max_workers=6) as pool:
+              list(pool.map(fetch, names))
+          PYTHON
+          python tools/drive_sync.py get-id "$AUDIO_ID" --as song.mp3
+          echo "$AUDIO_SHA  song.mp3" | sha256sum -c -
+          find parts -name 'part-*.mp4' | sort | sed "s|^|file '$PWD/|;s|$|'|" > concat.txt
+          test "$(wc -l < concat.txt)" -eq 60
+          ffmpeg -v error -f concat -safe 0 -i concat.txt -ss 140 -i song.mp3 \
+            -map 0:v -map 1:a -t 30 -c:v copy -c:a aac -b:a 320k -ar 48000 \
+            -af 'afade=t=in:d=0.25,afade=t=out:st=29.5:d=0.5' -movflags +faststart "$SAMPLE_NAME"
+          ffprobe -v error -show_streams -show_format -of json "$SAMPLE_NAME" > media.json
+          python - <<'PY'
+          import json
+          d = json.load(open("media.json"))
+          v = next(s for s in d["streams"] if s["codec_type"] == "video")
+          a = next(s for s in d["streams"] if s["codec_type"] == "audio")
+          assert (v["width"],v["height"],v["r_frame_rate"],v["nb_frames"],v["codec_name"]) == (1920,1080,"60/1","1800","h264"), v
+          assert (a["channels"],a["sample_rate"]) == (2,"48000"), a
+          assert abs(float(d["format"]["duration"])-30) < 0.01, d
+          PY
+          ffmpeg -v error -xerror -i "$SAMPLE_NAME" -f null -
+          mkdir review
+          cp parts/check-*.jpg media.json review/
+          grep -h '^Rendered 30 ' parts/time-* > review/render-times.txt
+          test "$(wc -l < review/render-times.txt)" -eq 60
+      - name: Save the sample with concert audio to Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/drive_sync.py put "$SAMPLE_NAME" --path "$SAMPLE_FOLDER" | tee review/drive.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s04-v2-review
+          path: review
+          retention-days: 14
