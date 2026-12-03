@@ -1,7 +1,7 @@
 uniform vec2 res;
 uniform vec3 eye, forward, right, up;
 uniform vec2 shift;
-uniform float lens, seconds, energy, attack, shot;
+uniform float lens, seconds, energy, attack, shot, heart_peak, sample_length;
 const float PI=3.14159265359;
 float ramp(float a,float b,float v) { return smoothstep(a,b,v); }
 vec2 sphere(vec3 o,vec3 d,float r) {
@@ -26,7 +26,7 @@ float noise(vec3 p){
     float d=mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x);
     return mix(mix(a,b,f.y),mix(c,d,f.y),f.z);
 }
-float embrace(float t) { return ramp(20.10,24.16,t); }
+float embrace(float t) { return ramp(heart_peak-4.06,heart_peak,t); }
 vec3 heart(float u,float lane){
     float a=2.0*PI*u, w=sin(a);
     float x=1.63*w*w*w;

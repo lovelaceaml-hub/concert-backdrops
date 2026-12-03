@@ -12,7 +12,7 @@ void main(){
     at=normalize(vec3(x,-1,z))*(1.0+h);
     float arrival=embrace(t);
     vec3 hpos=heart(u,hue*8.0);
-    hpos*=1.0+(life-.45)*(.22+.35*exp(-pow((t-24.16)/1.13,2.0)));
+    hpos*=1.0+(life-.45)*(.22+.35*exp(-pow((t-heart_peak)/1.13,2.0)));
     hpos+=normalize(eye)*(.12*sin(hue*49.0+i*131.0));
     at=mix(at,hpos,arrival*(.66+.34*step(.25,hue)));
     vec3 v=at-eye;

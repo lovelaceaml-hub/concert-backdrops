@@ -21,6 +21,13 @@ void main(){
     float curveFade=ramp(0.0,.17,u)*(1.0-ramp(.83,1.0,u));
     vec3 core=band>=3.0?vec3(.70,.42,.10):mix(vec3(.024,.70,.43),vec3(.60,.96,.29),hem*.80);
     vec3 top=mix(vec3(.13,.24,.90),vec3(.49,.055,.62),.42+.19*sin(band));
+    if(sample_length>30.0){
+        float noon=ramp(33.0,54.0,t)*(1.0-ramp(68.0,78.0,t));
+        core=mix(core,vec3(.22,.68,.98)+vec3(.41,.25,.03)*hem,noon*.80);
+        top=mix(top,vec3(.71,.24,.50),noon*.83);
+        entrance*=1.0-ramp(65.05,67.06,t)*.72;
+        entrance*=1.0+ramp(68.60,71.04,t)*1.94;
+    }
     vec3 color=mix(core,top,ramp(.13,.77,v));
     color+=vec3(.18,.11,.02)*sweep*hem;
     float score=.78+.56*energy+.34*attack*sweep;

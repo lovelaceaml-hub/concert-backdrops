@@ -12,6 +12,7 @@ void main(){
     float thread=exp(-pow((v-center)/.046,2.0));
     float streak=.59+.41*sin(u*109.0+lane*2.7-seconds*3.6);
     vec3 shade=lane<.5?vec3(1.43,.40,.094):lane<1.5?vec3(1.21,.18,.36):vec3(1.28,.66,.26);
-    float impact=exp(-pow((seconds-24.16)/.74,2.0));
-    rgba=vec4(shade*grow*(silk*.74+thread*.78)*(.51+.33*streak+.26*energy+.21*attack+.21*impact),1.0);
+    float impact=exp(-pow((seconds-heart_peak)/.74,2.0));
+    float proximity=shot>2.5?.63:1.0;
+    rgba=vec4(shade*grow*proximity*(silk*.74+thread*.78)*(.51+.33*streak+.26*energy+.21*attack+.21*impact),1.0);
 }

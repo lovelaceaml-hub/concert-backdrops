@@ -25,6 +25,13 @@ void main() {
     vec3 rd=viewRay(uv);
     float t=seconds;
     vec3 sun=normalize(mix(vec3(-0.86,-0.09,0.42),vec3(-0.67,-0.51,0.58),ramp(8.0,22.0,t)));
+    // Follow the daylit side in the extended orbit. The sun turns gradually
+    // with the camera through the middle passage and steadies for the climax.
+    if(sample_length>30.0){
+        vec3 lightFrom=normalize(eye);
+        vec3 morning=normalize(lightFrom*.78-right*.51+up*.44);
+        sun=normalize(mix(sun,morning,ramp(28.4,43.5,t)*(1.0-ramp(70.0,79.2,t))*.86));
+    }
     float facing=dot(rd,sun);
     float dust=noise(rd*9.5)*0.67+noise(rd*24.0)*0.33;
     float nebula=exp(-pow(dot(rd,normalize(vec3(0.52,0.16,0.83)))*2.7,2.0))*dust;

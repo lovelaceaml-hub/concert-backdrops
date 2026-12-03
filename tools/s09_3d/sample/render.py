@@ -1,4 +1,4 @@
-"""Render Song 9's 30-second orbital sample with the approved piano recording.
+"""Render Song 9’s orbital review samples with the approved piano recording.
 
 Dependencies are ModernGL with EGL, NumPy, SciPy, Pillow and FFmpeg.
 Use the Song 9 Music Sync JSON and Piano analysis NPZ from Status/Sync.
@@ -20,12 +20,26 @@ from scipy.ndimage import gaussian_filter1d
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 START = 162.66
-DURATION = 30
+DEFAULT_DURATION = 30
 FPS = 60
 TURN = 172.66 - START
 WIDE = 182.36 - START
 CLIMAX = 186.82 - START
-NAME = "Song 09 - Let's Save the World - 30-second sample v4.mp4"
+CROSSING = 193.50 - START
+DAYLIGHT = 206.22 - START
+CHORUS = 220.28 - START
+CONCESSION = 231.26 - START
+REVEAL = 241.58 - START
+FINAL_PEAK = 242.84 - START
+SHORT_CHECKS = (0, 5, 10, 15, 20, 25, 29)
+LONG_CHECKS = (0, 5, 10, 15, 20, 25, 29, 34, 42, 49, 56, 62, 70, 77, 81, 89)
+
+
+def sample_name(duration):
+    version = 4 if duration == DEFAULT_DURATION else 5
+    return f"Song 09 - Let's Save the World - {duration}-second sample v{version}.mp4"
+
+
 QUAD = """#version 330
 out vec2 uv;
 void main(){
@@ -40,6 +54,9 @@ def arguments():
     parser.add_argument("--audio", required=True, type=Path)
     parser.add_argument("--sync", required=True, type=Path)
     parser.add_argument("--react", required=True, type=Path)
+    parser.add_argument(
+        "--seconds", type=int, choices=(30, 90), default=DEFAULT_DURATION
+    )
     parser.add_argument(
         "--output",
         required=True,
@@ -58,10 +75,13 @@ def music(args):
     sync = json.loads(args.sync.read_text())
     if hashlib.sha256(args.audio.read_bytes()).hexdigest() != sync["source"]["sha256"]:
         raise ValueError("The recording does not match the Music Sync source")
-    for cue in (TURN, WIDE, CLIMAX):
+    cuts = (TURN, WIDE, CLIMAX)
+    if args.seconds > DEFAULT_DURATION:
+        cuts = (TURN, WIDE, CROSSING, DAYLIGHT, CHORUS, CONCESSION, REVEAL, FINAL_PEAK)
+    for cue in cuts:
         if min(abs(START + cue - beat) for beat in sync["downbeats"]) > 1 / FPS:
             raise ValueError(f"Scene cue {cue:.3f} is not on a Music Sync downbeat")
-    frames = np.arange(DURATION * FPS) / FPS + START
+    frames = np.arange(args.seconds * FPS) / FPS + START
     with np.load(args.react) as react:
         rate = float(react["rate"])
 
@@ -78,7 +98,7 @@ def music(args):
         accent = np.zeros(len(frames))
         times = react["hit_t_piano"]
         strength = react["hit_s_piano"]
-        eligible = (START <= times) & (times < START + DURATION)
+        eligible = (START <= times) & (times < START + args.seconds)
         maximum = np.percentile(strength[eligible], 90)
         for instant, weight in zip(times[eligible], strength[eligible]):
             index = round((instant - START) * FPS)
@@ -100,7 +120,18 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
-def camera(t):
+def orbital_position(azimuth, radius, height):
+    return np.array([math.sin(azimuth) * radius, -math.cos(azimuth) * radius, height])
+
+
+def tangent_heading(eye, angle):
+    inward = unit(-eye)
+    east = unit(np.cross(inward, [0, 0, 1]))
+    north = unit(np.cross(east, inward))
+    return inward * math.cos(angle) + north * math.sin(angle)
+
+
+def camera(t, duration):
     if t < TURN:
         a = ease(t / TURN)
         eye = np.array([-0.42 + 0.18 * a, -1.85 + 0.47 * a, 0.47 - 0.19 * a])
@@ -117,16 +148,54 @@ def camera(t):
         lens = 0.99
         roll = -0.17 + 0.22 * a
         shot = 1
-    else:
-        a = ease((t - WIDE) / (DURATION - WIDE))
-        azimuth = -0.35 + 0.60 * a
-        eye = np.array(
-            [math.sin(azimuth) * 4.77, -math.cos(azimuth) * 4.77, 1.43 - 0.39 * a]
-        )
+    elif duration == DEFAULT_DURATION or t < CROSSING:
+        end = duration if duration == DEFAULT_DURATION else CROSSING
+        a = ease((t - WIDE) / (end - WIDE))
+        eye = orbital_position(-0.35 + 0.60 * a, 4.77, 1.43 - 0.39 * a)
         direction = -eye
         shift = (0.607, 0.456)
         lens = 0.81 + 0.05 * a
         roll = -0.11 + 0.15 * a
+        shot = 2
+    elif t < DAYLIGHT:
+        a = ease((t - CROSSING) / (DAYLIGHT - CROSSING))
+        eye = orbital_position(-0.29 + 0.43 * a, 1.97 - 0.26 * a, 0.16 + 0.16 * a)
+        direction = tangent_heading(eye, 0.57 + 0.055 * a)
+        shift = (0.505, 0.50)
+        lens = 0.88
+        roll = 0.23 - 0.32 * a
+        shot = 3
+    elif t < CHORUS:
+        a = ease((t - DAYLIGHT) / (CHORUS - DAYLIGHT))
+        eye = orbital_position(0.26 + 0.61 * a, 2.41 + 0.11 * a, 0.94 - 0.27 * a)
+        direction = tangent_heading(eye, 0.12 - 0.24 * a)
+        shift = (0.41 + 0.13 * a, 0.47)
+        lens = 0.82 + 0.08 * a
+        roll = -0.20 + 0.26 * a
+        shot = 3
+    elif t < CONCESSION:
+        a = ease((t - CHORUS) / (CONCESSION - CHORUS))
+        eye = orbital_position(0.94 + 0.38 * a, 4.24 + 0.41 * a, 0.77 - 0.29 * a)
+        direction = -eye
+        shift = (0.51 + 0.075 * a, 0.495)
+        lens = 0.74 + 0.10 * a
+        roll = 0.13 - 0.15 * a
+        shot = 2
+    elif t < REVEAL:
+        a = ease((t - CONCESSION) / (REVEAL - CONCESSION))
+        eye = orbital_position(0.16 - 0.43 * a, 3.79 + 0.67 * a, 0.92 + 0.16 * a)
+        direction = -eye
+        shift = (0.659 - 0.040 * a, 0.47)
+        lens = 0.73 + 0.06 * a
+        roll = -0.19 + 0.17 * a
+        shot = 2
+    else:
+        a = ease((t - REVEAL) / (duration - REVEAL))
+        eye = orbital_position(-0.25 + 0.53 * a, 4.75 + 0.34 * a, 1.13 - 0.29 * a)
+        direction = -eye
+        shift = (0.607, 0.456)
+        lens = 0.81 + 0.03 * a
+        roll = -0.05 + 0.09 * a
         shot = 2
     forward = unit(direction)
     right = unit(np.cross(forward, [0, 0, 1]))
@@ -176,7 +245,9 @@ def strips(bands, steps, across):
 
 
 class Renderer:
-    def __init__(self, width, height):
+    def __init__(self, width, height, duration):
+        self.duration = duration
+        self.heart_peak = CLIMAX if duration == DEFAULT_DURATION else FINAL_PEAK
         self.width, self.height = width, height
         self.ctx = moderngl.create_standalone_context(backend="egl")
         self.common = "#version 330\n" + (HERE / "camera.glsl").read_text() + "\n"
@@ -235,6 +306,30 @@ class Renderer:
                 )
             ),
         ]
+        if duration > DEFAULT_DURATION:
+            self.type_cues.extend(
+                [
+                    ((0.235, 0.565, 0.43, 0.254), CONCESSION, 74.59),
+                    ((0.218, 0.526, 0.43, 0.285), 74.65, 82.02),
+                    ((0.197, 0.490, 0.38, 0.265), 82.08, 90.08),
+                ]
+            )
+            self.title_maps.extend(
+                [
+                    self.texture(text_image(["Concession"], jost, 115, (1024, 360))),
+                    self.texture(
+                        text_image(["Please, after you."], italic, 112, (1024, 400))
+                    ),
+                    self.texture(
+                        text_image(
+                            ["Take a breath.", "Let someone go first."],
+                            jost,
+                            66,
+                            (1024, 408),
+                        )
+                    ),
+                ]
+            )
         cjk = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
         self.bubble_maps = [
             self.texture(text_image([word], face, 33, (300, 100), 42))
@@ -282,7 +377,9 @@ class Renderer:
 
     def render(self, t, energy, attack):
         params = dict(
-            camera(t),
+            camera(t, self.duration),
+            heart_peak=self.heart_peak,
+            sample_length=float(self.duration),
             res=(self.width, self.height),
             seconds=t,
             energy=float(energy),
@@ -299,7 +396,8 @@ class Renderer:
             prog, vao = self.curtain
             self.bind(prog, params, {})
             vao.render()
-        if t > 18.1:
+        show_ribbons = params["shot"] >= 2 or self.duration == DEFAULT_DURATION
+        if t > 18.1 and show_ribbons:
             prog, vao = self.heart
             self.bind(prog, params, {})
             vao.render()
@@ -349,8 +447,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     envelope = music(args)
     width, height = (800, 450) if args.preview else (1920, 1080)
-    renderer = Renderer(width, height)
-    checks = {0, 5, 10, 15, 20, 25, 29}
+    renderer = Renderer(width, height, args.seconds)
+    checks = SHORT_CHECKS if args.seconds == DEFAULT_DURATION else LONG_CHECKS
     start = time.monotonic()
     encoder = None
     if not args.preview:
@@ -375,11 +473,11 @@ def main():
                 "-i",
                 str(args.audio),
                 "-t",
-                str(DURATION),
+                str(args.seconds),
                 "-vf",
                 "vflip",
                 "-af",
-                "afade=t=in:d=0.24,afade=t=out:st=29.27:d=0.73",
+                f"afade=t=in:d=0.24,afade=t=out:st={args.seconds - 0.73:.2f}:d=0.73",
                 "-c:v",
                 "libx264",
                 "-threads",
@@ -396,25 +494,11 @@ def main():
                 "192k",
                 "-movflags",
                 "+faststart",
-                str(args.output / NAME),
+                str(args.output / sample_name(args.seconds)),
             ],
             stdin=subprocess.PIPE,
         )
-    frames = (
-        [
-            0,
-            5 * FPS,
-            10 * FPS,
-            12 * FPS,
-            15 * FPS,
-            18 * FPS,
-            20 * FPS,
-            25 * FPS,
-            29 * FPS,
-        ]
-        if args.preview
-        else range(DURATION * FPS)
-    )
+    frames = [t * FPS for t in checks] if args.preview else range(args.seconds * FPS)
     try:
         for frame in frames:
             t = frame / FPS
