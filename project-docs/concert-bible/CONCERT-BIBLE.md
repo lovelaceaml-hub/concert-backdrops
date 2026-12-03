@@ -10,37 +10,102 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
-## 0a. The Song 3 look for every song (Anthony, 2026-12-02 evening)
+## 0c. Tell the story, vary the shots, make the words art (Anthony, 2026-12-03, overrides 0a, 0b and anything below that disagrees)
+
+Anthony, on the first stills after the quality bar: "The attached pictures look terrible. Why are they all putting that weird flower in there? And they all don't have to be the exact same close-up. I was just talking about the detail-wise, the level of quality. Remember it needs to really reflect and tell the story of the theme." And on the words: "the expressions dont need to list the whole thing. parts of it, the expression name, and/or meaning can be shared together or separately. really think how to artistically dispaly the typography." He pointed to https://heavenlymotherslove.org/en, /en/about, /en/checklist, /en/video and /en/special/anniversary2nd as the stories to learn from.
+
+What he rejected (do not hand in anything like these):
+
+![Rejected: the spiky flower beside a globe and heart, every song reusing the same flower](references/2026-12-03-rejected/earth-heart-and-spiky-flowers.jpg)
+![Rejected: a rose and lantern close-up with the name and full phrase stacked as a caption](references/2026-12-03-rejected/respect-rose-and-lantern.jpg)
+![Rejected: the lone spiky flower floating in petals, a picture with no story](references/2026-12-03-rejected/lone-spiky-flower.jpg)
+![Rejected: the same rose and lantern close-up again, the same caption layout again](references/2026-12-03-rejected/inclusiveness-roses-and-lantern.jpg)
+
+### 1. The quality bar is about finish, not one layout
+
+Section 0b's five stills show the **level of detail and finish** every frame needs: crafted surfaces, layered depth, warm motivated light, life in the air. They are not a composition, a prop list or a lens to copy. Never copy their candle, lanterns, flower or close-up framing into another song.
+
+- **No shared flower.** The spiky kit carnation is out of Songs 1, 2 and 4 to 9 (Song 3's paper carnations belong to its approved film). No song places a flower just to decorate. A flower appears only if this song's own story needs one, and then it is a real, beautiful, believable flower made for this song.
+- **No shared props.** `kit.py` and `post.py` are for materials, light, atmosphere and post. Do not reuse Song 3's or another song's objects (carnation, candle, lantern, paper bird, lamp) as your hero.
+- **Vary the shots.** Each song's three stills are three different kinds of picture, for example one wide or aerial view of the world, one medium shot where the story turns, one close detail. Different camera heights, angles and framings. Not the same close-up three times, and not one object repeated in every still. Every shot, wide or close, must be as full and finished as the 0b references.
+
+### 2. Tell the campaign's story
+
+Every film is a small story of the campaign told in this song's own world (section 0), without people, homes or streets. The campaign's own stories all share one shape, and each film should have it:
+
+1. **Apart, silent or hurting.** The campaign's films open on a cold, quiet moment: a family at a meal with nothing said, a crowded elevator where nobody speaks, an office that freezes. Its real stories include a couple in conflict.
+2. **One word of mother's love.** A greeting, a thank you, an "I'm sorry", an "It's okay" is spoken first, by one, humbly.
+3. **Warmth answers.** The silence breaks, the other side warms and answers, distance closes.
+4. **Peace settles, then spreads.** "Where a mother's love reaches, peace settles." One kind word warms two hearts, then ripples out: in its first year the campaign reached 131 countries and millions of people practising the words, with "Hello" and "Thank you" the most used. The closing hope: may Mother's love bring peace to the world. A mother plants seeds of hope in her children's hearts every day, and the stories bloom.
+
+Show each step through the world itself: in Song 4, for example, separate ripples in the rain that finally meet and calm the lake; in Song 7, a lone lantern adrift until one comes alongside, then many. Every element must answer "which step of the story is this?" If it is only pretty, it does not belong.
+
+The nine expressions and what each one means (from the campaign's checklist; use the meaning in the picture, not only the word):
+
+| Expression | What it means | The phrase (exact wording: `engine/p3d/words.py`) |
+| --- | --- | --- |
+| Greeting | the first phrase to peace: a warm hello to the people you pass every day | How are you? |
+| Gratitude | thanking people for small efforts and kindness | Thank you. It's all thanks to you. You've worked hard. |
+| Apology | understanding the other's feelings first, and reaching out first, humbly | I'm sorry. It must have been hard on you. |
+| Inclusiveness | embracing others' faults; anyone can make a mistake | It's okay. I understand. |
+| Concession | taking a breath and yielding when you are in a hurry | Please, after you. |
+| Respect | pausing to listen when opinions differ | I'd love to hear more about your thoughts. |
+| Encouragement | sincere support for someone going through a hard time | I'll pray (or root) for you. Everything will go well. |
+| Consideration | noticing the people around you and offering help | Can I give you a hand with anything? |
+| Compliment | warm praise for effort and growth that warms two hearts | You're amazing. You're doing great! |
+
+### 3. Make the words art
+
+The words are part of the picture, designed with as much care as the scene. Not a caption block.
+
+- **Show part of it, not all of it.** At any moment show one piece: the expression name alone, the phrase alone, a part of the phrase ("It's okay."), or the meaning in a few words. Name and phrase may appear together, or at different times and places. Never the same name-over-phrase stack in every still or every expression. Keep the campaign's exact wording for whatever part you show; never reword it.
+- **Made of the world.** Let the world write the words in its own material and motion: starlight drawing a name, rain rings carrying a phrase across the water, light through cloud gaps, grain or petals settling into letters, ribbons of light orbiting the Earth, a word reflected in water or cast as light on mist. The words should look like they could only exist in this song.
+- **Composed, not placed.** Treat each word as a design element: big scale contrast (one large word against a small, quiet phrase), letters that follow a curve or the horizon or a ripple, generous letter spacing for names, the phrase in a lighter italic. Place it in open space in balance with the scene, never on top of the subject.
+- **Typefaces.** The concert's pair stays (Cormorant Garamond and Jost or Outfit), so all nine songs feel like one event, but use their range: weight, italic, small capitals, spacing and size. Glow in cream with the expression's own colour as the accent (`engine/p3d/words.py`).
+- **Every word readable.** Fully inside the frame with safe margins, never cut off or covered, and in films readable for at least 4 s while it forms, rests and dissolves. Other languages may echo a word (for example 고마워요, Gracias, Merci) as quiet accents.
+- **Different treatments.** Each expression in a song gets its own treatment, and no two songs use the same one.
+
+### 4. Check before handing in
+
+For each still, answer yes to all of these, or redo it:
+
+1. Can you say which step of the story (apart, the word, warmth, peace spreading) this picture shows, and how it shows it without people, homes or streets?
+2. Is it as detailed and finished as the 0b references, edge to edge?
+3. Is it a different kind of shot from the song's other two stills, with a different hero or view?
+4. Is there no spiky carnation, no decorative flower, and no prop from another song?
+5. Are the words designed for this moment (a part, not the whole stack), made of the world, beautiful, and fully readable?
+
+## 0a. The Song 3 finish for every song (Anthony, 2026-12-02 evening; corrected by 0c)
 
 Anthony: "I want the other songs to be similar to the style of song three so that they can be prettier looking." Song 3, "The Keepsake Table" (`claude/s03-rich-v2`, stills in `project-docs/concert-bible/songs/s03/`), is the reference. Every song keeps its own world (section 0, nine different worlds), but builds it the Song 3 way:
 
-1. **Close and intimate.** Show the world through a few beautifully made hero objects seen up close (35 to 50 mm lens, macro moments), not a wide empty landscape. Wide shots are rare and earn their place.
+1. **Varied, finished shots** (corrected 2026-12-03, see 0c). Wide, aerial, medium, close and macro shots are all welcome. What carries over from Song 3 is its care and finish, not its close-up framing.
 2. **One warm light in the dark.** A dark surround (deep violet `#141228` to `#2A2236`, or the song's own night or dawn) with one or two warm, motivated light sources (a lamp, a lantern, a low sun, the moon) making a cream pool of light (`#FFE2B0` to `#FFF4E4`). Strong but soft contrast; never flat, even, grey or beige light.
 3. **Shallow focus.** Real camera depth of field (f/2 to f/2.8) on the hero; the background melts into large soft bokeh orbs.
 4. **Glowing air.** Warm motes and dust drifting in a light haze (`kit.mist_volume`), catching the light.
-5. **Crafted, real objects.** Modelled with care and texture, like Song 3's paper with faint lines, layered paper carnations, paper cranes and the lathed brass lamp. No plain boxes, cones, flat discs, sticks or primitive placeholders, and no stray planes or slabs showing.
-6. **Lit words like Song 3.** The expression name in bold glowing sans (Jost or Outfit) with the quote below in italic Cormorant Garamond, cream glow with a soft bloom, standing in the scene. Always fully inside the frame, never covered or cut off.
-7. **Colour.** Warm cream and amber light, deep violet shadow, carnation coral and rose accents; the nine expression colours on accents only (for example the nine paper birds).
+5. **Crafted, real objects.** Modelled with care and texture, with the care of Song 3's paper and lathed brass lamp (its objects themselves stay in Song 3). No plain boxes, cones, flat discs, sticks or primitive placeholders, and no stray planes or slabs showing.
+6. **Lit words.** Crisp and glowing, standing in the scene, always fully inside the frame, never covered or cut off. How they are designed is in 0c section 3: not the same name-over-phrase caption every time.
+7. **Colour.** Warm cream and amber light, deep violet shadow, coral and rose accents; the nine expression colours on accents only (for example the nine paper birds).
 8. **Same tools.** Reuse Song 3's Blender kit: copy `engine/blender/kit.py` and `engine/blender/post.py` from `claude/s03-rich-v2` (Cycles, AgX Medium High Contrast, denoised, then the `post.py` bloom).
 
 The Song 3 way for each world:
 
 | Song | World | Built the Song 3 way |
 | --- | --- | --- |
-| 1 | Deep space; stars gather into a carnation | Close on a few crafted star crystals in soft violet dark; the stars beyond melt into bokeh; one warm core of light where the carnation forms. |
+| 1 | Deep space; stars gather into the story's shapes | Crafted star crystals and nebulae in soft violet dark, from vast views to close details; stars gathering where a kind word reaches. |
 | 2 | Moonlit rose garden | Close on a few roses with dew and real petals; cool moonlight plus one warm lantern glow; the garden beyond as bokeh. |
 | 4 | Rain on a still lake before dawn | Macro on the water surface: raindrops, rings and reflections; a low warm dawn glow on the horizon and one floating candle or lantern; mist on the water. |
 | 5 | Above the clouds at sunrise | Close on sunlit cloud tops and a few glowing petals in the foreground with shallow focus; low gold sun, lilac shadows, real light shafts. |
-| 6 | Golden grain field in the morning | Macro among the grain heads at golden hour; awns glowing against a low sun; grains sprouting into real ruffled carnations in focus. |
+| 6 | Golden grain field in the morning | Macro among the grain heads at golden hour; awns glowing against a low sun; grains falling, sprouting and growing, from wide wind waves to macro grain heads. |
 | 7 | Lanterns on a golden lake at dusk | Close on real paper lanterns (Song 3's paper material, frame and flame) on dark water with long reflections; the far lanterns as bokeh; mist. |
 | 8 | Mountain-top blossom tree at sunset | Close on blossom branches with real petals backlit by the sunset; the summit and sky as bokeh; petals drifting in the light. |
 | 9 | The whole Earth from orbit | Close, slow orbit with the Earth's limb glowing; kind words as lit ribbons in sharp focus, stars as soft bokeh. |
 
-Stills first (three per song, real 3D, 1920x1080). Full films only after Anthony approves each song (see his 2026-12-02 direction above).
+These are starting points for the finish; per 0c, each song's three stills mix wide, medium and close shots. Stills first (three per song, real 3D, 1920x1080). Full films only after Anthony approves each song (see his 2026-12-02 direction above).
 
-## 0b. The quality bar: very high and detailed (Anthony, 2026-12-03)
+## 0b. The quality bar: very high and detailed (Anthony, 2026-12-03; the level of finish, see 0c)
 
-Anthony, looking at the first stills in the Song 3 look: "the design quality needs to be very high and detailed like these attached. some of the songs look cheap and plain and low effort." These five stills are the bar. Every still, and every frame of every film, must look at least this rich and detailed:
+Anthony, looking at the first stills in the Song 3 look: "the design quality needs to be very high and detailed like these attached. some of the songs look cheap and plain and low effort." These five stills are the bar. Every still, and every frame of every film, must look at least this rich and detailed. They show the level of detail, not a layout, prop or close-up to copy (0c):
 
 ![Song 4, Apology: a frozen rain crown, rings and a floating candle at dusk](references/2026-12-03-quality/s04-apology-candle-and-rain.jpg)
 ![Song 7, Greeting: two ribbed paper lanterns, lily pads and a pink flower at dusk](references/2026-12-03-quality/s07-greeting-lanterns-dusk.jpg)
@@ -50,16 +115,16 @@ Anthony, looking at the first stills in the Song 3 look: "the design quality nee
 
 What makes them good (check every still against this list before it goes on the planner):
 
-1. **A detailed hero up close.** One or two crafted objects fill the foreground with fine detail: the frozen crown splash and its flying droplets; the candle glowing through its wax in a clay bowl; lanterns with ribs, scalloped paper rims and a warm inner glow; a lily pad with a pink flower.
+1. **Detail where the eye lands.** Whatever the shot, its subject is crafted in fine detail, as here: the frozen crown splash and its flying droplets; the candle glowing through its wax in a clay bowl; lanterns with ribs, scalloped paper rims and a warm inner glow; a lily pad with a pink flower.
 2. **Depth in layers.** A foreground hero, a middle ground (more lanterns, spreading rings), a far shore of misty hills, then a soft sky. No part of the frame is an empty flat area.
 3. **Light that does the work.** A dusk or dawn sky gradient (rose, apricot, violet) plus warm practical lights (a flame, a lantern) that spill onto the scene and make long reflections and sparkling highlights on the water.
 4. **Surface and texture.** Rippled water with real reflections, translucent paper, wax, glazed clay. No plain untextured surfaces.
 5. **Life in the air.** Raindrops, motes and bokeh orbs at several depths.
-6. **Words that belong.** A large, crisp, glowing name and quote set in open sky or water, fully inside the frame, never covered.
+6. **Words that belong.** Crisp, glowing and designed for the moment (0c section 3), set in open space, fully inside the frame, never covered.
 7. **Rich but calm.** Many details, one clear subject, one harmonious palette. Never busy, never plain.
-8. **Wide shots only when they are this full.** The lantern heart works because it is made of many detailed lanterns under layered mountains and a warm sky.
+8. **Wide shots as full as close ones.** The lantern heart works because it is made of many detailed lanterns under layered mountains and a warm sky.
 
-What reads as cheap (never hand these in): plain primitive shapes (boxes, cones, discs, sticks); flat, even or grey light; a muddy palette; large empty areas of flat ground, water or sky; a hero that is small or far away; floating flat cards or planes; words that are small, flat, cut off or covered.
+What reads as cheap (never hand these in): plain primitive shapes (boxes, cones, discs, sticks); flat, even or grey light; a muddy palette; large empty areas of flat ground, water or sky; a subject lost in empty space; floating flat cards or planes; words that are small, flat, cut off or covered.
 
 ## 0. Reflect the campaign (Anthony, 2026-12-02, overrides anything below that disagrees)
 
@@ -73,12 +138,12 @@ After seeing Song 9's boats: "what the hell does boats of light have anything to
 
 | Song | Its own world (real 3D, Blender) | Signature motion |
 | --- | --- | --- |
-| 1 All You Stars of Zion | Deep space and a vast night sky: nebulae in the nine colours, stars that gather into a carnation constellation; the kind words are written in starlight. | stars streaming together into shapes |
+| 1 All You Stars of Zion | Deep space and a vast night sky: nebulae in the nine colours, stars that gather into shapes of the story; the kind words are written in starlight. | stars streaming together into shapes |
 | 2 The Rose | A moonlit rose garden (Anthony's choice in the Song 2 chat). | one rose opening, petals lifting in moonlight |
 | 3 I Reminisce About Your Love | Close and intimate: a lamp-lit table of keepsakes, letters and pressed flowers seen up close; letters unfold and fold into paper carnations and birds; memories glow in the lamplight. | paper folding and unfolding |
 | 4 I'm Sorry, Please Forgive Me | Water and rain before dawn: rain on a still lake, every drop a ripple; the rain eases, mist lifts, the drops catch the first light as the nine colours. | ripples spreading and meeting |
 | 5 God Bless You! | Above the clouds at sunrise: a sea of clouds, rays breaking through, blessings falling as glowing petals. | light rays sweeping through clouds |
-| 6 Heavenly Mother Tells Us to Be Grains | A golden grain field in the morning, seen big and close: grains falling to the soil, sprouting, growing into carnations. | wind waves rolling across the field |
+| 6 Heavenly Mother Tells Us to Be Grains | A golden grain field in the morning, seen big and close: grains falling to the soil, sprouting and growing into new life. | wind waves rolling across the field |
 | 7 May No One Ever Feel Lonely | A golden lake at dusk: single floating lanterns drift alone, find each other and gather until they form a great heart. | lanterns drifting together |
 | 8 Out of Heaven, Favor From God | A mountain top at sunset: light pours down from the sky like a slow golden waterfall onto one great blossom tree that flowers branch by branch. | light falling and blossoms bursting |
 | 9 Let's Save the World | The whole Earth in bright daylight, seen from orbit and travelling around it: kind words in many languages circle it as ribbons of light and the continents bloom. | orbiting the globe |
@@ -87,7 +152,7 @@ If a world above clashes with the song's music or meaning, keep its spirit and t
 
 **The campaign's look** (the shared feel; each song still has its own world and time of light):
 - warm cream and soft light as the base, never cold or gloomy for long;
-- the carnation (the campaign's flower), soft blossoms, petals and green leaves drifting;
+- soft blossoms, petals and green leaves where a song's world calls for them (no shared flower, see 0c);
 - the heart that holds the globe (the emblem): love embracing the world;
 - kind words passing between places, like the site's speech bubbles, also in other languages (for example 고마워요, Gracias, ごめんなさい, Cheer Up);
 - warm coral, rose pink, golden yellow, leaf green and soft lavender blue around the nine campaign colours.
@@ -131,7 +196,7 @@ Start from the campaign (section 0): how does a mother's love reach this song's 
 
 1. **The nine colours.** The expression colours from `engine/p3d/words.py` are the concert's light. Every song uses them as its accents, exactly.
 2. **The expression words.** Your song's 3 to 4 expressions from section 0, where the story naturally calls for them, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
-3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards.
+3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards; the expression words are designed per 0c section 3.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
 5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
 6. **Motion language**: the camera always moves (slow drift or push-in at rest, bigger moves on builds, moves that start and land on the music). Effects follow the music as a whole, not every little sound (Anthony, 2026-12-02: "There doesn't need to be an effect for every single little sound, but it just needs to be cohesive and have effects based on the music."). Let the beat and phrasing carry the motion, let the main instruments and loudness shape the picture, change the scene with the sections, and save the big effects for the real musical moments (builds, climaxes, key sung lines). Fewer, well chosen effects that feel like one piece beat many small reactions.
