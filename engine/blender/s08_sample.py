@@ -324,9 +324,11 @@ def main():
     peak = min(beats, key=lambda t: abs(t + OFFSET - plan["big_moments"][-1]["t"]))
     scene = kit.reset()
     kit.render_setup(scene, round(1920*args.scale), round(1080*args.scale), args.samples, bounces=3)
+    scene.render.use_persistent_data = True
     scene.cycles.adaptive_threshold = 0.075
     scene.cycles.use_light_tree = False
     scene.render.image_settings.color_depth = "8"
+    scene.render.image_settings.compression = 2
     scene.render.fps = FPS
     scene.render.use_file_extension = True
     args.out.mkdir(parents=True, exist_ok=True)
