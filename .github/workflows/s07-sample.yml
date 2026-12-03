@@ -2,7 +2,7 @@ name: Song 7 sample (Cycles CPU)
 
 on:
   push:
-    branches: [codex/s07-song3-stills]
+    branches: [codex/s07-sample-bubble-fix]
     paths: [.github/workflows/s07-sample.yml, engine/blender/s07_sample.py]
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ jobs:
       shards: ${{ steps.shards.outputs.list }}
     steps:
       - id: shards
-        run: python3 -c 'import json; print("list=" + json.dumps(list(range(60))))' >> "$GITHUB_OUTPUT"
+        run: python3 -c 'import json; print("list=" + json.dumps(list(range(30, 40))))' >> "$GITHUB_OUTPUT"
 
   blender:
     runs-on: ubuntu-24.04
