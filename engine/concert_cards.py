@@ -183,7 +183,7 @@ class PastelHearts:
         self.y = rng.random(len(self.x))
         self.depth = rng.uniform(13.0, 25.0, len(self.x))
         self.phase = rng.uniform(0, 2 * np.pi, len(self.x))
-        self.size = rng.uniform(0.065, 0.155, len(self.x))
+        self.size = rng.uniform(0.30, 0.70, len(self.x))      # about 20 to 45 px tall at 1080p, as in the promo
         self.colors = np.array([lin(color) for color in NINE])[np.arange(len(self.x)) % 9]
 
     def sample(self, t, cam=None):

@@ -23,6 +23,25 @@ def join_weight(seconds, join):
     return float(u * u * (3.0 - 2.0 * u))
 
 
+def fit_plate(rgb, depth, w, h, sharpen=0.35):
+    """Scale a reduced-size Cycles plate (the films render at 75 percent) to the finishing size.
+
+    Colour is resized in scene-linear light with a Lanczos filter and given the same light unsharp mask the
+    earlier PNG path used; depth takes the nearest sample so no edge invents a depth between two surfaces."""
+    if rgb.shape[:2] == (h, w):
+        return rgb, depth
+    from scipy.ndimage import gaussian_filter
+
+    size = (w, h)
+    out = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(rgb[..., c]), mode="F")
+                               .resize(size, Image.Resampling.LANCZOS)) for c in range(3)], axis=-1)
+    out = np.maximum(out, 0.0)
+    if sharpen:
+        out = np.maximum(out + sharpen * (out - gaussian_filter(out, (1.0, 1.0, 0))), 0.0)
+    near = np.asarray(Image.fromarray(np.ascontiguousarray(depth), mode="F").resize(size, Image.Resampling.NEAREST))
+    return out.astype("f4"), near.astype("f4")
+
+
 def baseline(path, overlay):
     """Apply the existing PNG bloom and screen blend for comparison."""
     if not path.is_file():
@@ -93,6 +112,7 @@ def main():
         if needs_plate:
             rgb, depth, sources = read_passes(args.exr / f"{name}.exr", require_depth=True)
             rgb = selective_glow(rgb, sources)
+            rgb, depth = fit_plate(rgb, depth, w, h)
         else:
             rgb, depth = black, no_depth
         upgraded.set_film_plate(rgb, depth, mix, song.FILM_DEPTH_SCALE, sky_look=song.FILM_SKY_LOOK)

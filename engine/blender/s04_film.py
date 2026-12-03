@@ -399,8 +399,9 @@ class Film:
         for e, n, d in zip(self.ramp.elements, self.night, self.dawn):
             e.color = tuple(n[k] + (d[k] - n[k]) * dawn for k in range(4))
         chorus = ss(75.0, 85.0, t) * (1 - ss(92.0, 108.0, t))
+        second = ss(150.0, 158.0, t) * (1 - ss(166.0, 172.0, t))
         final = ss(169.0, 180.5, t) * (1 - ss(202.0, 210.1, t))
-        surge = 0.20 * chorus + 0.44 * final
+        surge = 0.20 * chorus + 0.28 * second + 0.44 * final
         self.sky_bg.default_value = 0.85 + 0.25 * dawn + 0.05 * L + 0.40 * surge
         moon_set = ss(100, 135, t)
         self.moon.location = (-13.5, 58, 8.5 - 9.5 * moon_set)
