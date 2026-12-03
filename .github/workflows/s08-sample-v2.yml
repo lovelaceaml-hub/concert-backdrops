@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: song8-sample-v2
+  group: song8-sample-v2-${{ github.ref }}
   cancel-in-progress: false
 env:
   PARTS_PATH: Videos/08 Out of Heaven, Favor From God/work/sample-v2-parts-${{ github.run_id }}

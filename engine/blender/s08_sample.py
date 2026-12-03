@@ -14,6 +14,20 @@ import s08_stills as stills
 
 kit = stills.kit
 FPS, FRAMES, OFFSET = 60, 1800, 177.35
+# Measured beat and drum-hit times from the Song 8 Music Sync file in Drive.
+# The sample comes from section 6, the build through the final chord.
+BEAT_TIMES = (
+    177.36, 177.86, 178.32, 178.84, 179.32, 179.8, 180.28, 180.78,
+    181.26, 181.74, 182.22, 182.7, 183.2, 183.66, 184.14, 184.62,
+    185.1, 185.6, 186.1, 186.6, 187.08, 187.56, 187.98, 188.44,
+    188.98, 189.48, 189.98, 190.48, 191.02, 191.52, 192.0, 192.52,
+    193.34, 193.84, 194.32, 194.76, 195.2, 195.6, 196.08, 196.64,
+    197.26, 199.36, 200.82, 202.22,
+)
+DRUM_HITS = (
+    (177.354, 0.8096), (188.4764, 0.4252), (190.4733, 1.0), (191.5414, 0.981),
+    (192.5863, 0.4779), (199.413, 1.0), (202.2458, 0.9849),
+)
 PALETTE = ("#EA5A5E", "#F2B25E", "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6",
            "#9E6AF6", "#EE62A6", "#8C9FEA", "#FFD285")
 
@@ -233,10 +247,13 @@ def build(scene, rng, downbeats, peak):
         rotation = (target - cam.location).to_track_quat("-Z", "Y")
         cam.rotation_euler = rotation.to_euler()
         cam.data.lens = 39 - 2.5 * reveal
-        beat = max(math.exp(-((t - b) / 0.26)**2) for b in downbeats)
+        audio_time = t + OFFSET
+        beat = max(math.exp(-((audio_time - b) / 0.18)**2) for b in BEAT_TIMES)
+        drum = max((amp * math.exp(-((audio_time - b) / 0.16)**2) for b, amp in DRUM_HITS),
+                   default=0.0)
         crest = math.exp(-((t - peak - 0.34) / 1.45)**2)
         warmed = smooth((t - downbeats[1]) / 3.4)
-        key.data.energy = 480 + warmed * 950 + 290 * beat + 1750 * crest
+        key.data.energy = 480 + warmed * 950 + 140 * beat + 165 * drum + 1750 * crest
 
         for obj, cue, initial in flowers:
             scale = initial + (1 - initial) * smooth((t - cue) / 1.32)
@@ -258,7 +275,7 @@ def build(scene, rng, downbeats, peak):
             obj.scale = (scale * amount,) * 3
             obj.rotation_euler = (angle + t*0.55, angle - t*0.34, angle + t*0.41)
         center = Vector((3.31 + 0.20 * max(0,t-peak), 1.13 + 0.24*max(0,t-peak), 7.17))
-        heart = envelope(t, peak - 0.08, 30.65, 1.44)
+        heart = envelope(t, peak - 1.12, 30.65, 1.12)
         for obj, dest, size, phase in heart_dots:
             swirl = (1 - heart) * 2.0
             obj.location = center + dest + Vector((math.sin(t + phase*20)*swirl, 0,
