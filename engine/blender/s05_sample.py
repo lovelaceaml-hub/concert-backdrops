@@ -30,6 +30,21 @@ PLAN = kit.ROOT / "project-docs/concert-bible/songs/s05-plan.json"
 PALETTE = ("#EA5A5E", "#EE62A6", "#9E6AF6", "#364E96", "#F2B25E",
            "#F6CE46", "#5ABA5A", "#62B2FA", "#667AF6", "#FFD399")
 
+# Frame indices from the concert recording’s Status/Sync export, rounded to 60 fps.
+BEAT_FRAMES = (
+    0, 37, 74, 112, 149, 185, 224, 262, 299, 336, 374, 412, 449, 486, 524, 562, 599, 636,
+    674, 712, 750, 787, 826, 862, 899, 936, 973, 1012, 1049, 1086, 1123, 1162, 1199, 1236,
+    1274, 1312, 1350, 1386, 1423, 1460, 1499, 1536, 1574, 1612, 1650, 1687, 1724, 1762,
+)
+
+DRUM_HIT_FRAMES = (
+    ,
+)
+
+VOCAL_HIT_FRAMES = (
+    58, 243, 377, 751, 1144, 1277, 1500, 1667, 1745,
+)
+
 
 def ease(a, b, t):
     u = max(0.0, min(1.0, (t - a) / (b - a)))
@@ -197,10 +212,10 @@ def globe_of_light():
 
 def expressions():
     titles = [
-        ("Consideration", "jost-latin-500-normal.ttf", .175, 2.0, 3.6, 8.4, 9.72),
+        ("Consideration", "jost-latin-500-normal.ttf", .234, 2.0, 3.6, 8.4, 9.72),
         ("Can I give you a hand with anything?", "cormorant-garamond-latin-600-italic.ttf",
-         .109, REVEAL, 11.65, 17.1, 18.4),
-        ("Notice who might need help", "jost-latin-400-normal.ttf", .112, 18.8, 20.2, 25.4, 27.3),
+         .142, REVEAL, 11.65, 17.1, 18.4),
+        ("Notice who might need help", "jost-latin-400-normal.ttf", .149, 18.8, 20.2, 25.4, 27.3),
     ]
     result = []
     for body, font, size, start, ready, leave, gone in titles:
@@ -275,7 +290,10 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
     drift = ease(0, REVEAL, t) - .65 * spread
     beat = max((math.exp(-4.7 * (t-b)) for b in beats if b <= t < b+.9), default=0)
     level = np.interp(t + SOURCE_START, loudness[:, 0], loudness[:, 1])
-    glow_amount = .11 * beat + .12 * level
+    grid = max((math.exp(-9*(t-f/FPS)) for f in BEAT_FRAMES if 0 <= t-f/FPS < .32), default=0)
+    drums = max((math.exp(-8*(t-f/FPS)) for f in DRUM_HIT_FRAMES if 0 <= t-f/FPS < .3), default=0)
+    vocal = max((math.exp(-5*(t-f/FPS)) for f in VOCAL_HIT_FRAMES if 0 <= t-f/FPS < .45), default=0)
+    glow_amount = .09 * beat + .12 * level + .033 * grid + .033 * drums
     for i, (bank, energy, tint) in enumerate(banks):
         bank.location.x = (i * 2 - 1) * .57 * drift if i < 2 else 0
         bank.location.y = .085 * t * (1 if i == 2 else -.5)
@@ -298,7 +316,7 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
         beam.rotation_euler = (aim - beam.location).to_track_quat("-Z", "Y").to_euler()
         beam.data.energy = 2150 * reveal * (1 + glow_amount) / (1 + i*.22)
 
-    center = Vector((.65, 10.9, 3.25))
+    center = Vector((1.65, 12.1, 2.62))
     form = ease(15.5, 20.5, t)
     release = ease(24.0, 30.0, t)
     for i, (obj, original, phase, size, is_petal) in enumerate(particles_):
@@ -312,7 +330,7 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
             flow = flow.lerp(outline, form * (1 - .82*release))
         obj.location = flow
         obj.rotation_euler = (.60 * t + phase, .34 * t + phase, .31 * t + phase)
-        pulse = .67 + .27*math.sin(2.6*t + phase) ** 2 + .53*beat
+        pulse = .67 + .27*math.sin(2.6*t + phase) ** 2 + .43*beat + .15*vocal
         visible = (.02 + .98*reveal) if is_petal else (.36 + .64 * reveal)
         obj.scale = (max(.0001, size * pulse * visible),) * 3
 
@@ -323,7 +341,7 @@ def animate(t, cam, banks, particles_, titles, bubbles, globe, light, sun_disk, 
     for obj, strength, start, ready, leave, gone in titles:
         amount = ease(start, ready, t) * (1 - ease(leave, gone, t))
         obj.hide_render = not amount
-        obj.location = stills.in_view(cam, .04, .68 + .10*(1-amount), 4.65)
+        obj.location = stills.in_view(cam, .02, .83 + .10*(1-amount), 4.65)
         obj.rotation_euler = orientation.to_euler()
         obj.scale = (.9 + .1 * amount,) * 3
         strength.default_value = amount
