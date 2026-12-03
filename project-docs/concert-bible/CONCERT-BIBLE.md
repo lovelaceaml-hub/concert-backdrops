@@ -47,6 +47,7 @@ A 30-second sample is a short test of the film, not a film. Only Song 3 may rend
 - Every frame is rendered from a moving 3D scene (Blender, Cycles with denoising, or the engine's own 3D renderer). The camera, light, water, particles and words really move in the scene.
 - Not allowed: still images with pans, zooms or crossfades; AI-generated images or video; flat 2D layers slid over each other; a slideshow of the three stills.
 - Write in the PR how it was made: the script, the scene, the frame count and the render time. Commit the script that makes the sample.
+- **Codex renders on its own machine** (Anthony, 2026-12-03: "This codex chats are using GitHub's rendering. They should be using their own"). Codex tasks render in their own Codex cloud workspace, not on GitHub Actions: no new `.github/workflows` files, no Actions runs from `codex/` branches. GitHub Actions stays for the Claude song builders (for example Song 3's film).
 
 ### 2. Format
 
