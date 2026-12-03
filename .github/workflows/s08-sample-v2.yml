@@ -1,0 +1,130 @@
+name: Song 8 sample v2 (Cycles)
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/s08-song3-stills]
+    paths: [.github/workflows/s08-sample-v2.yml]
+permissions:
+  contents: read
+concurrency:
+  group: song8-sample-v2
+  cancel-in-progress: false
+env:
+  PARTS_PATH: Videos/08 Out of Heaven, Favor From God/work/sample-v2-parts-${{ github.run_id }}
+  NAME: Song 08 - Out of Heaven, Favor From God - 30-second sample v2.mp4
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.parts.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - run: for n in 1 2 3; do python3 scripts/install-blender.py && exit 0; sleep 15; done; exit 1
+      - id: parts
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          printf '%s\n' "Song 8 sample v2, this run's temporary silent parts" > run.txt
+          python tools/drive_sync.py put run.txt --path "$PARTS_PATH"
+          python -c 'import json; print("shards="+json.dumps(list(range(45))))' >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 >/dev/null
+          python3 scripts/install-blender.py
+          mkdir -p /tmp/s08-fonts
+          cd /tmp/s08-fonts
+          npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null
+          for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done
+          cd "$GITHUB_WORKSPACE"
+          pip install -q fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0
+          python tools/setup_fonts.py /tmp/s08-fonts fonts
+      - name: Render forty original 1080p Cycles frames
+        env:
+          PART: ${{ matrix.shard }}
+        run: |
+          a=$(( PART * 40 ))
+          b=$(( a + 40 ))
+          B=$(python3 scripts/install-blender.py --check)
+          "$B" -b -t "$(nproc)" --python-exit-code 1 -P engine/blender/s08_sample.py -- --start "$a" --stop "$b" --out frames
+          find frames -name 'frame-*.png' | wc -l | grep -qx 40
+          mkdir -p parts
+          name=$(printf 'parts/part-%02d.mp4' "$PART")
+          ffmpeg -v error -framerate 60 -start_number "$(( a + 1 ))" -i frames/frame-%04d.png -frames:v 40 -c:v libx264 -preset fast -crf 15 -pix_fmt yuv420p "$name"
+          ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$name" | grep -qx 40
+      - name: Stage silent part privately
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for n in 1 2 3 4; do
+            python tools/drive_sync.py put parts/part-*.mp4 --path "$PARTS_PATH" && exit 0
+            sleep $(( n * 8 ))
+          done
+          exit 1
+
+  finish:
+    needs: [prepare, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Assemble and verify sample, then save to Anthony's Videos folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p parts review
+          python - <<'PY'
+          import os, sys
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as drive
+          def fetch(index):
+              drive.get(drive.service(), f"part-{index:02}.mp4", os.environ["PARTS_PATH"], Path("parts"))
+          with ThreadPoolExecutor(max_workers=6) as workers:
+              list(workers.map(fetch, range(45)))
+          PY
+          for f in parts/part-*.mp4; do printf "file '%s'\n" "$f"; done > concat.txt
+          python tools/drive_sync.py get-id 11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn --as concert.mp3
+          echo '7ae86d29fcda41c42f89f960fde0fe8f4573f7b73b2249e327bdbf174db7c81c  concert.mp3' | sha256sum -c -
+          ffmpeg -v error -f concat -safe 0 -i concat.txt -ss 177.35 -i concert.mp3 -map 0:v:0 -map 1:a:0 \
+            -c:v copy -af 'afade=t=in:d=0.12,afade=t=out:st=29.55:d=0.45' -c:a aac -b:a 320k -t 30 -movflags +faststart "$NAME"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of json "$NAME" > streams.json
+          python - <<'PY'
+          import json
+          s, = json.load(open("streams.json"))["streams"]
+          assert s == dict(codec_name="h264", width=1920, height=1080, r_frame_rate="60/1", nb_frames="1800"), s
+          PY
+          ffmpeg -v error -i "$NAME" -f null -
+          for second in 0 5 10 15 20 25 29; do
+            ffmpeg -v error -ss "$second" -i "$NAME" -frames:v 1 -vf scale=960:540 -q:v 3 "review/$(printf %02d "$second").jpg"
+          done
+          file_id=$(python tools/drive_sync.py put "$NAME" --path Videos)
+          printf 'https://drive.google.com/file/d/%s/view\n' "$file_id" | tee -a "$GITHUB_STEP_SUMMARY" > review/drive-link.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s08-v2-review
+          path: review/
+          retention-days: 7
