@@ -9,12 +9,19 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 recording=$(realpath "$1")
 output=$(realpath -m "$2")
 samples=${3:-1}
+version=${S07_VERSION:-3}
+case "$version" in
+    3) scene=s07_sample.py ;;
+    4) scene=s07_bookends.py ;;
+    *) echo "Unsupported sample version: $version" >&2; exit 2 ;;
+esac
+export S07_VERSION="$version"
 cd "$repo"
 blender=$(python3 scripts/install-blender.py --check)
 mkdir -p "$output"
 printf '2fea173b63d4086703927a0e6048b5026d0440d151c99c90f3129c37fea6266a  %s\n' "$recording" | sha256sum -c -
 profile="$output/render-profile"
-settings="$(git rev-parse HEAD:engine/blender/s07_sample.py) 1920x1080 60fps ${samples}spp"
+settings="$(git rev-parse "HEAD:engine/blender/$scene") 1920x1080 60fps ${samples}spp"
 if [ -f "$profile" ] && [ "$(cat "$profile")" != "$settings" ]; then
     echo "The output directory uses different render settings. Use a fresh directory." >&2
     exit 1
@@ -31,9 +38,13 @@ for shard in $(seq 0 59); do
     fi
     start_time=$SECONDS
     "$blender" -b -t "${S07_THREADS:-4}" --python-exit-code 1 \
-        --python engine/blender/s07_sample.py -- --start "$first" --end "$((first+30))" \
+        --python "engine/blender/$scene" -- --start "$first" --end "$((first+30))" \
         --samples "$samples" --output "$directory/raw" > "$directory/render.log" 2>&1
-    python3 engine/blender/post.py --dir "$directory/raw" "$directory/toned"
+    if [ "$version" -eq 4 ]; then
+        python3 tools/s07_sample/bookend_titles.py "$directory/raw" "$directory/toned"
+    else
+        python3 engine/blender/post.py --dir "$directory/raw" "$directory/toned"
+    fi
     ffmpeg -hide_banner -loglevel error -y -framerate 60 -start_number "$first" \
         -i "$directory/toned/%04d.png" -frames:v 30 -c:v libx264 -preset fast -crf 17 \
         -pix_fmt yuv420p -g 30 -video_track_timescale 60000 "$directory/$name.tmp.mp4"

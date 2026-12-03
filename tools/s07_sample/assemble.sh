@@ -8,7 +8,7 @@ parts=$1
 recording=$2
 scratch=$3
 mkdir -p "$scratch"
-video="$scratch/Song-07-30-second-sample-v3.mp4"
+video="$scratch/Song-07-30-second-sample-v${S07_VERSION:-3}.mp4"
 files=("$parts"/s07-part-*/part-*.mp4)
 test "${#files[@]}" -eq 60
 for shard in $(seq 0 59); do
