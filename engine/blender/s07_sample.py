@@ -286,6 +286,12 @@ def render_shot(shot, frames, args, downbeats):
                 stage = t - 5.3 - .58 * index
                 fade = ease(stage / .66) * (1 - ease((stage - 2.4) / 1.0))
                 position = origin + Vector((.17 * stage, .07 * stage, .085 * stage))
+                # Leave air above the whole outline while the camera tilts toward the water.
+                basis = camera.rotation_euler.to_matrix()
+                local = basis.transposed() @ (position - camera.location)
+                visible_half_height = -local.z * camera.data.sensor_width * 9 / (32 * camera.data.lens)
+                margin = (.79 if index == 2 else .71) * visible_half_height
+                position -= basis @ Vector((0, max(0, local.y - margin), 0))
                 rotation = (camera.location - position).to_track_quat("Z", "Y").to_euler()
                 for obj in (label, border):
                     obj.hide_render = fade <= .001
