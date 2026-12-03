@@ -129,6 +129,7 @@ jobs:
           key: ${{ env.BLENDER_KEY }}
           fail-on-cache-miss: true
       - name: Blender, packages, fonts
+        timeout-minutes: 20       # a hung download fails fast; rerun the failed parts (gh run rerun --failed)
         run: |
           (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 >/dev/null) &
           (pip install -q numpy scipy librosa moderngl pillow fonttools brotli soundfile "OpenEXR>=3.3" opencolorio google-api-python-client==2.187.0 google-auth==2.43.0) &
