@@ -10,6 +10,41 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0g. Match Song 11 and the promo; colours all the way through; brighter at the climaxes (Anthony, 2026-12-03, overrides section 3 and anything else that disagrees)
+
+Anthony, after watching the Song 3 and Song 4 films:
+
+1. "the videos intro and the logo+song title in the corner dont match song 11. They need to match that song. The Logo and song title are too small. The final ending card needs to be the brighter color card"
+2. "the ending and final card dont match the promo. they need to match the promo. Whatever the videos are, the ending needs to somehow transition by transforming into the final logo (example: video 4 the heart and world can line up and transform into the final logo card; video 3 the colored birds and heart can transform into the logo somehow)"
+3. "the nine expressions colors need to be shown somehow throughout the video (example: video 3 paper birds can be colored throughout the whole video isntead of at the end)"
+4. "the videos should grow brighter towards the climatical parts of the songs"
+
+These apply to every song (Songs 1 to 9). What they mean in practice, measured from Song 11 (`Almighty God Who Knows the Future`, 1080p60 review cut) and the promo (references 5 and 6 in `project-docs/references/2026-12-02-cards/`):
+
+### 1. The opening, as Song 11 opens
+
+- **Concert title card first**, as Song 11 at 0:00 to about 0:06: the emblem (about 10% of the picture's width) over "HEALING CONCERT" in spaced gold capitals, "The Words of Mother's Love" in large Cormorant Garamond, italic "That Bring Peace", a short thin gold rule and "LAS VEGAS" in small spaced capitals, over a deep starry sky with a purple horizon, mountains and a mirror lake of coloured lights. No date or time (the films play at the concert itself).
+- **Then the song title card**, as Song 11 at about 0:06 to 0:14: the song title large and centred (capital letters about 7% of the picture's height; two lines when the title is long, the second line in italic), a short thin gold rule beneath, shooting stars in the nine colours crossing the sky. The letters gather from sparkles and leave as sparkles into the song's own world.
+- Both cards sit over the same night sky and mirror lake as Song 11, so every film opens the same way; the song's own world appears as the title card dissolves.
+
+### 2. The corner logo and song title, at Song 11's size
+
+- Bottom left, as Song 11: the official emblem about 9% of the picture's width (about 170 pixels wide at 1920 by 1080), its left edge about 5% in from the left and its bottom about 9% up from the bottom; beside it the song title in white Cormorant Garamond (capitals about 2.6% of the picture's height) and the italic "The Words of Mother's Love That Bring Peace" beneath it, slightly smaller. That is about three times the size used in Songs 3 and 4 so far.
+- Shown periodically, never over the main subject or the words.
+
+### 3. The ending: the song's own things become the logo, then the promo's bright card
+
+- The ending grows out of the song itself: the song's central things line up and transform into the emblem (the two hearts, gold and pink, holding the globe with its ring, grid and olive branches), as the promo's Earth becomes the globe inside the hearts (reference 5). Examples from Anthony: Song 4, the heart and the world line up and become the emblem; Song 3, the coloured paper birds and the paper heart become the emblem. Each song finds its own way; a separate Earth pasted over a black screen is not enough.
+- Then the light blooms into **the promo's bright pastel end card** (reference 6): a light pastel sky (sky blue at the top, warm peach and gold at the horizon, soft lilac below), pastel mountains and mirror water, small floating hearts in the nine colours, the emblem at the top, then "HEALING CONCERT" in small spaced coral capitals, "The Words of" in navy, "Mother's Love" large in coral red and "That Bring Peace" large in royal blue, in the promo's bold rounded lettering. No date, time, address or ribbon (section 3 still holds). It settles before the 15 s calm hold and stays bright: no dark night end card.
+
+### 4. The nine colours all the way through
+
+- The nine expression colours (`engine/p3d/words.py`) appear throughout the film, not only at the end: carried by the song's own things from the first minute (Song 3: the paper birds folded in the nine colours all film long; Song 4: the rings, motes and candles in the nine colours), always harmonious.
+
+### 5. Brighter toward the climaxes
+
+- Each film's light follows the song's shape: quieter and darker in the verses, growing brighter through each build, brightest at the climaxes (the last chorus most of all), and settling toward the ending. Make it with the scene's own light (sky, lamps, glow, sparkle, colour), not only a brightness change on the finished picture, and never white out.
+
 ## 0e. Beyond professional: detailed, colourful, sparkling with love (Anthony, 2026-12-03, adds to 0d and 0c)
 
 Anthony: "Make sure that the designs are extremely high quality detailed top level beyond professional. Do not just have simple, plain, rendering. It needs to be highly detailed and expressive. We must feel and understand mother's words of love that bring peace. Beautiful sparkles glitter and expressions of love. Use more color and pieces that reflect the actual campaign websites."
@@ -278,10 +313,12 @@ Start from the campaign (section 0): how does a mother's love reach this song's 
 
 ## 3. Bookends (identical behaviour in every song)
 
-- **Opening**: title card like references 1, 2 and 7: the song title letters gather from sparkles, the gold and pink particle heart above, shooting stars in the nine colours, then the card dissolves into the song's own world.
-- **Corner logo** (references 3 and 4): emblem, song title, "The Words of Mother's Love That Bring Peace", shown periodically, never over the main subject or the words.
-- **Ending** (reference 5): the song's world gathers into the Earth, the expression lights circle it in their colours, the Earth becomes the globe inside the emblem (`engine/p3d/brand_world.py`, `tools/nine_colours_minor/finale.py`), and the card settles before the 15 s calm hold. End card per references 6 or 7, without date, time or address.
-- Song 1's builder owns a small shared module for these three pieces (`engine/concert_bookends.py` on `claude/s01-rich-v2`) once the designs are approved; the others import it so all nine are identical. Until then, describe in your design how your world hands over to and from them.
+Section 0g (Anthony, 2026-12-03) sets the opening, corner logo, ending and end card: match Song 11 and the promo. Summary:
+
+- **Opening**: Song 11's concert title card, then the song title card at Song 11's size (gathers from sparkles, italic second line, thin gold rule, shooting stars in the nine colours) over Song 11's night sky and mirror lake, then a dissolve into the song's own world.
+- **Corner logo** (references 3 and 4, Song 11's size): emblem about 9% of the picture's width, song title and "The Words of Mother's Love That Bring Peace" beside it, shown periodically, never over the main subject or the words.
+- **Ending** (reference 5): the song's own central things line up and transform into the emblem; then the bloom into the promo's bright pastel end card (reference 6), settled before the 15 s calm hold. No date, time or address.
+- Shared code: `engine/concert_bookends.py` (on the Claude song branches) carries the shared pieces; each song builds its own transformation into the emblem.
 
 ## 4. What must differ (no two songs alike)
 
