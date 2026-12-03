@@ -18,7 +18,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit
 
 
-CREAM = "#FFF0D4"
 TAU = math.tau
 
 
@@ -107,18 +106,30 @@ def lantern_model():
     return parts
 
 
-def place_lantern(model, x, y, scale, angle, power=0):
+def place_lantern(model, x, y, scale, angle, power=0, warmth=1):
     rotation = Matrix.Rotation(angle, 3, "Z")
     for part in model:
         obj = kit.link(part.copy())
         obj.location = Vector((x, y, 0)) + rotation @ (part.location * scale)
         obj.rotation_euler.z = angle
         obj.scale *= scale
+        if warmth < 1 and part.name == "Hand-shaped mulberry paper":
+            mat = obj.data.materials[0].copy()
+            shader = next(node for node in mat.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+            emission = shader.inputs["Emission Strength"]
+            strength = emission.links[0].from_socket
+            dim = mat.node_tree.nodes.new("ShaderNodeMath")
+            dim.operation = "MULTIPLY"
+            dim.inputs[1].default_value = warmth
+            mat.node_tree.links.new(strength, dim.inputs[0])
+            mat.node_tree.links.new(dim.outputs[0], emission)
+            obj.material_slots[0].link = "OBJECT"
+            obj.material_slots[0].material = mat
     if power:
         kit.point((x, y, 0.29 * scale), "#FFD499", power, 0.075 * scale, "Candle light")
 
 
-def lake(scene):
+def lake(scene, still):
     water = kit.principled("Dark violet lake", "#281E37", rough=0.19)
     tree = water.node_tree
     bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -138,8 +149,37 @@ def lake(scene):
     bump.inputs["Strength"].default_value = 0.31
     bump.inputs["Distance"].default_value = 0.046
     tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    # The wakes are part of the water normal, so they catch the sky and candlelight.
+    normal = bump.outputs["Normal"]
+    origins = [(-0.38, 0.05)] if still == 1 else [(-0.72, 0.10), (0.43, 0.59)] if still == 2 else []
+    for x, y in origins:
+        wave = tree.nodes.new("ShaderNodeTexWave")
+        wave.wave_type = "RINGS"
+        wave.rings_direction = "Z"
+        wave.inputs["Scale"].default_value = 3.0
+        centered = tree.nodes.new("ShaderNodeVectorMath")
+        centered.operation = "SUBTRACT"
+        centered.inputs[1].default_value = (x, y, 0)
+        tree.links.new(tex.outputs["Object"], centered.inputs[0])
+        tree.links.new(centered.outputs[0], wave.inputs["Vector"])
+        distance = tree.nodes.new("ShaderNodeVectorMath")
+        distance.operation = "LENGTH"
+        tree.links.new(centered.outputs[0], distance.inputs[0])
+        falloff = tree.nodes.new("ShaderNodeMapRange")
+        falloff.interpolation_type = "SMOOTHERSTEP"
+        falloff.inputs["From Min"].default_value = 0.28
+        falloff.inputs["From Max"].default_value = 1.05
+        falloff.inputs["To Min"].default_value = 0.24
+        falloff.inputs["To Max"].default_value = 0
+        tree.links.new(distance.outputs["Value"], falloff.inputs[0])
+        wake = tree.nodes.new("ShaderNodeBump")
+        wake.inputs["Distance"].default_value = 0.028
+        tree.links.new(falloff.outputs[0], wake.inputs["Strength"])
+        tree.links.new(wave.outputs["Fac"], wake.inputs["Height"])
+        tree.links.new(normal, wake.inputs["Normal"])
+        normal = wake.outputs["Normal"]
     for name in ("Normal", "Coat Normal"):
-        tree.links.new(bump.outputs["Normal"], bsdf.inputs[name])
+        tree.links.new(normal, bsdf.inputs[name])
     mesh("Lake surface", [(-180, -140, 0), (180, -140, 0), (180, 190, 0), (-180, 190, 0)],
          [(0, 1, 2, 3)], water)
 
@@ -155,9 +195,10 @@ def lake(scene):
     tree.links.new(xyz.outputs["Z"], height.inputs[0])
     sky = tree.nodes.new("ShaderNodeValToRGB")
     ramp = sky.color_ramp
-    ramp.elements[0].color = (1.65, 0.51, 0.12, 1)
+    ramp.elements[0].color = (1.65, 0.51, 0.12, 1) if still != 1 else (0.46, 0.18, 0.14, 1)
     ramp.elements[1].color = kit.hex_rgb("#302443")
-    for position, color in [(0.055, "#F1AA60"), (0.20, "#986367"), (0.42, "#624257")]:
+    horizon = "#D69A89" if still == 1 else "#F1AA60"
+    for position, color in [(0.055, horizon), (0.20, "#986367"), (0.42, "#624257")]:
         ramp.elements.new(position).color = kit.hex_rgb(color)
     tree.links.new(height.outputs[0], sky.inputs[0])
     # A broad break in the dusk clouds warms the water where it catches the sky.
@@ -217,31 +258,36 @@ def shore(rng, near_y):
             crown.scale = (1.1, 0.9, rng.uniform(1.25, 2.15))
 
 
-def lily_pad(x, y, radius, angle, leaf, vein):
-    def surface(r, a):
-        return (x + r * radius * math.cos(a), y + r * radius * math.sin(a),
-                0.014 + radius * (0.034 * r ** 2 + 0.03 * r ** 3 * math.sin(6 * a)))
-    angles = [angle + 0.16 + i * (TAU - 0.32) / 40 for i in range(41)]
-    verts = [surface(0.025, angle)] + [surface(r, a) for r in (0.33, 0.66, 1) for a in angles]
-    faces = [(0, i + 1, i + 2) for i in range(40)]
-    faces += [(i, i + 41, i + 42, i + 1) for i in range(1, 82) if i % 41]
-    obj = mesh("Notched, cupped lily leaf", verts, faces, leaf)
-    obj.modifiers.new("Leaf thickness", "SOLIDIFY").thickness = 0.002
-    for a in angles[3::5]:
-        cord("Fine radiating leaf vein", [Vector(surface(i / 10, a)) + Vector((0, 0, .0015))
-                                        for i in range(1, 10)], radius * .0035, vein)
+def greeting_on_water():
+    """The first word runs ahead of the second float on the water's surface."""
+    light = kit.emission("Cream light with a coral edge", "#FFD7BE", 2.5)
+    text = kit.lit_text("How are you?", (0.50, -0.73, .023), .38, light,
+                        font="cormorant-garamond-latin-600-italic.ttf",
+                        extrude=.002, bevel=.002, name="Greeting on the lake")
+    text.scale.y = 1.45
+    text.rotation_euler.z = .06
 
 
-def words(camera, label, quote, location, size):
-    for body, offset, scale, font, glow in [
-        (label, 0, 1, "jost-latin-700-normal.ttf", 4.8),
-        (quote, -0.83, 0.47, "cormorant-garamond-latin-500-italic.ttf", 4.0),
-    ]:
-        pos = Vector(location) + camera.rotation_euler.to_matrix() @ Vector((0, offset * size, 0))
-        mat = kit.glow_glass(body, CREAM, glow, 1.7)
-        obj = kit.lit_text(body, pos, size * scale, mat, font=font,
-                           extrude=size * scale * .035, bevel=size * scale * .008)
-        kit.face_camera(obj, camera.location)
+def concession_in_mist(camera):
+    """A spaced word catches the same amber light as the approaching flotillas."""
+    material = kit.glow_glass("Candle glow in the mist", "#FFE0BE", 2.35, 1.3)
+    tree = material.node_tree
+    grain = tree.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 28
+    texture = tree.nodes.new("ShaderNodeTexCoord")
+    tree.links.new(texture.outputs["Object"], grain.inputs["Vector"])
+    color = tree.nodes.new("ShaderNodeValToRGB")
+    color.color_ramp.elements[0].color = kit.hex_rgb("#FFE0BE")
+    color.color_ramp.elements[1].color = kit.hex_rgb("#C7DEF8")
+    color.color_ramp.elements[0].position = .66
+    color.color_ramp.elements[1].position = .86
+    tree.links.new(grain.outputs["Fac"], color.inputs[0])
+    emission = next(node for node in tree.nodes if node.type == "EMISSION")
+    tree.links.new(color.outputs[0], emission.inputs["Color"])
+    text = kit.lit_text("Concession", (0.35, 12.8, 1.68), 1.16, material,
+                        font="jost-latin-500-normal.ttf", spacing=1.48,
+                        extrude=.009, bevel=.004, name="Concession in mist")
+    kit.face_camera(text, camera.location)
 
 
 def motes(rng, x, y, count):
@@ -273,62 +319,55 @@ def heart_coordinates():
 
 def build(scene, still):
     rng = random.Random(707 + still)
-    lake(scene)
+    lake(scene, still)
     lantern = lantern_model()
-    kit.sun((0.34, -0.76, -0.28), "#FFC78F", 0.46, angle=12, name="Late sun")
-    kit.area((-3.5, -2, 5), (0, 0, 0), "#B9A2F6", 105, 8, "Violet sky fill")
+    sun_power = .13 if still == 1 else .39
+    kit.sun((0.34, -0.76, -0.28), "#FFC78F", sun_power, angle=12, name="Late sun")
+    kit.area((-3.5, -2, 5), (0, 0, 0), "#B9A2F6", 85, 8, "Violet sky fill")
+    shore(rng, 22 if still == 3 else 24)
 
     if still == 3:
-        kit.camera((0, -15.2, 7.1), (0, 4.0, 0.20), lens=40, fstop=2.8, focus=20)
-        shore(rng, 22)
-        kit.mist_volume("Mist over the far bank", (68, 24, 1.6), (0, 20, .76),
-                        density=.072, color=kit.hex_rgb("#FFCFAB"))
+        camera = kit.camera((-.75, -16.1, 8.25), (0, 4.7, .38), lens=38, fstop=2.8, focus=21)
+        kit.mist_volume("Mist over the far bank", (68, 22, 1.7), (0, 21, .82),
+                        density=.058, color=kit.hex_rgb("#FFCFAB"))
         for x, y in heart_coordinates():
-            place_lantern(lantern, x, y, rng.uniform(.55, .81), rng.uniform(0, TAU))
-        for x, y, size in [(-6.1, -.8, 1.05), (-6.8, 1.8, .82), (5.7, 1.0, .83),
-                           (6.2, 4.7, .78), (-6.2, 7.9, .8), (5.2, 10.7, .75)]:
-            place_lantern(lantern, x, y, size, rng.uniform(0, TAU))
-        for _ in range(35):
-            place_lantern(lantern, rng.uniform(-24, 24), rng.uniform(13, 20),
-                          rng.uniform(.37, .7), rng.uniform(0, TAU))
+            place_lantern(lantern, x, y, rng.uniform(.54, .78), rng.uniform(0, TAU))
+        # Pairs leave a channel for one another as two streams reach the heart.
+        for side in (-1, 1):
+            for i in range(7):
+                progress = i / 6
+                x = side * (3.2 + 3.2 * math.sin(progress * math.pi * .83))
+                y = -4.0 + progress * 10.3
+                for offset in (0, .53):
+                    place_lantern(lantern, x + side * offset, y + offset * .55,
+                                  rng.uniform(.61, .82), rng.uniform(0, TAU))
+        for _ in range(23):
+            place_lantern(lantern, rng.uniform(-23, 23), rng.uniform(13.8, 21),
+                          rng.uniform(.36, .61), rng.uniform(0, TAU))
+        concession_in_mist(camera)
         return
 
-    shore(rng, 24)
-    kit.mist_volume("Low lake mist", (45, 23, .8), (0, 13, .39),
-                    density=.047, color=kit.hex_rgb("#FFD6AD"))
-    kit.mist_volume("Candle haze", (5.5, 4.0, 1.35), (0, .9, .68),
-                    density=.025, color=kit.hex_rgb("#FFCF9C"))
-    leaf = kit.principled("Lily leaf", "#536248", rough=.33, bump=.24, noise_scale=35)
-    vein = kit.principled("Leaf veins", "#858055", rough=.44)
-    petals = [kit.principled("Water lily petal " + c, c, rough=.51, sss=.16)
-              for c in ("#B86583", "#DC91A4", "#F4C3C5", "#FBE0C7")]
+    kit.mist_volume("Low lake mist", (42, 15, .67), (0, 16, .34),
+                    density=.036, color=kit.hex_rgb("#FFD6AD"))
     if still == 1:
-        camera = kit.camera((0, -3.28, .86), (0, .37, .40), lens=46, fstop=2.0, focus=3.65)
-        for x, y, size, angle in [(-.48, -.02, 1, .2), (.33, .65, .88, -.18)]:
-            place_lantern(lantern, x, y, size, angle, power=3.5)
-        words(camera, "Greeting", "“How are you?”", (.31, .35, .97), .252)
-        for x, y, radius, angle in [(-.66, -.57, .21, .7), (-.91, -.21, .26, 2.7),
-                                    (-.71, .47, .19, .6), (.85, .34, .19, 2.1)]:
-            lily_pad(x, y, radius, angle, leaf, vein)
-        kit.carnation((-.76, -.31, .037), .23, petals, rng, open_=.92)
+        kit.camera((0.10, -2.30, .51), (-.05, .20, .37), lens=49, fstop=2.0, focus=2.38)
+        place_lantern(lantern, -.38, .05, 1.04, .26, power=1.8, warmth=.47)
+        for x, y, scale in [(.7, 10.2, .51), (2.65, 13.8, .56), (5.8, 17.9, .52)]:
+            place_lantern(lantern, x, y, scale, rng.uniform(0, TAU), warmth=.32)
+        motes(rng, -.4, .52, 21)
     else:
-        camera = kit.camera((-.10, -4.35, 1.53), (0, .95, .59), lens=41, fstop=2.2, focus=4.55)
-        for x, y, size, angle in [(.68, -.28, 1.23, .35), (-.47, .72, .98, .09),
-                                  (1.16, 1.74, .99, .43), (-.98, 2.82, .86, .41),
-                                  (.95, 3.46, .84, -.19), (-.52, 4.56, .82, .44),
-                                  (.53, 5.6, .78, .11), (.19, 6.7, .76, -.13)]:
-            place_lantern(lantern, x, y, size, angle, power=3.5 if y < 2 else 0)
-        words(camera, "Concession", "“Please, after you.”", (-.67, .30, 1.26), .31)
-        for x, y, radius, angle in [(-1.13, -.66, .30, -.7), (-1.47, -.11, .22, -.3),
-                                    (.01, .04, .21, 1.6)]:
-            lily_pad(x, y, radius, angle, leaf, vein)
-        kit.carnation((-1.15, -.51, .048), .24, petals, rng, open_=.84)
-    for _ in range(36):
-        distance = rng.uniform(9.5, 22)
-        place_lantern(lantern, rng.uniform(-.60, .60) * distance, distance,
-                      rng.uniform(.34, .68), rng.uniform(0, TAU))
-    motes(rng, 0, .34, 47)
-
+        kit.camera((.15, -4.2, 2.50), (0, .68, .12), lens=40, fstop=2.6, focus=4.9)
+        place_lantern(lantern, -.72, .10, 1.12, .16, power=3.2, warmth=.77)
+        place_lantern(lantern, .43, .59, 1.06, -.22, power=4.8)
+        greeting_on_water()
+        for x, y, size in [(-1.90, 4, .70), (1.65, 5.7, .62), (2.39, 7.5, .55),
+                           (-2.49, 8.9, .57), (1.72, 11.5, .55), (3.66, 14, .57)]:
+            place_lantern(lantern, x, y, size, rng.uniform(0, TAU), warmth=.72)
+        for _ in range(19):
+            distance = rng.uniform(11, 22)
+            place_lantern(lantern, rng.uniform(-.62, .62) * distance, distance,
+                          rng.uniform(.31, .59), rng.uniform(0, TAU))
+        motes(rng, -.12, .83, 38)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -340,6 +379,8 @@ def main():
     scene = kit.reset()
     kit.render_setup(scene, samples=args.samples, bounces=5)
     scene.cycles.blur_glossy = 0.3
+    scene.cycles.adaptive_threshold = 0.04
+    scene.cycles.volume_bounces = 0
     scene.render.resolution_percentage = args.scale
     build(scene, args.still)
     scene.render.filepath = str(args.out.resolve())
