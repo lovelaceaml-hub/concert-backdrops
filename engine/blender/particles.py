@@ -45,12 +45,14 @@ class Field:
 
         tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
         tree.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-        intensity = tree.interface.new_socket(name="Amount", in_out="INPUT", socket_type="NodeSocketFloat")
-        intensity.default_value = 1.0
         tree.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
         modifier = obj.modifiers.new(name, "NODES")
         modifier.node_group = tree
-        self.modifier, self.amount = modifier, intensity.identifier
+        # the amount lives on a Value node inside the tree: Blender 5 no longer takes modifier[identifier] = value
+        amount_node = tree.nodes.new("ShaderNodeValue")
+        amount_node.name = amount_node.label = "Amount"
+        amount_node.outputs[0].default_value = 1.0
+        self.modifier, self.amount = modifier, amount_node.outputs[0]
         self.object = obj
 
         def plug(socket, value):
@@ -97,7 +99,7 @@ class Field:
         edge = math_node("MINIMUM", phase, math_node("SUBTRACT", 1.0, phase))
         fade = math_node("MINIMUM", 1.0, math_node("MULTIPLY", edge, 30.0))
         size = attribute("size", rng.uniform(*sizes, count), "FLOAT")
-        scale = math_node("MULTIPLY", math_node("MULTIPLY", size, fade), inputs["Amount"])
+        scale = math_node("MULTIPLY", math_node("MULTIPLY", size, fade), self.amount)
         spin = tree.nodes.new("ShaderNodeCombineXYZ")
         plug(spin.inputs["X"], math_node("MULTIPLY_ADD", time, 1.8, px))
         plug(spin.inputs["Y"], math_node("MULTIPLY", bend, 0.85))
@@ -118,6 +120,6 @@ class Field:
         plug(outputs["Geometry"], instances.outputs[0])
 
     def set_amount(self, amount):
-        self.modifier[self.amount] = float(amount)
+        self.amount.default_value = float(amount)
         self.object.hide_render = amount < 0.001
         self.object.update_tag()

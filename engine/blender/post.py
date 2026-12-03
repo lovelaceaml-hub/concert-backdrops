@@ -67,7 +67,10 @@ def read_passes(path, *, require_depth=False):
     import OpenEXR
 
     with OpenEXR.File(str(path), separate_channels=True) as exr:
-        channels = exr.channels()
+        # Blender 5 writes each pass as its own part of a multipart EXR; Blender 4 wrote one part
+        channels = {}
+        for part in exr.parts:
+            channels.update(part.channels)
         layer, = (name.removesuffix(".Combined.R") for name in channels if name.endswith(".Combined.R"))
 
         def rgb(name):

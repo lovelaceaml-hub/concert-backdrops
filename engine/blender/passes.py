@@ -2,7 +2,12 @@
 
 def setup(scene, *, glow=False, depth=False):
     """Write a multilayer EXR with half-float colour and Cycles' native Z."""
-    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    settings = scene.render.image_settings
+    if hasattr(settings, "media_type"):          # Blender 5: multilayer EXR is a media type, not a file format
+        settings.media_type = "MULTI_LAYER_IMAGE"
+        settings.file_format = "OPEN_EXR_MULTILAYER"
+    else:
+        settings.file_format = "OPEN_EXR_MULTILAYER"
     scene.render.image_settings.color_depth = "16"
     scene.render.image_settings.exr_codec = "ZIP"
     layer = scene.view_layers[0]
