@@ -685,7 +685,10 @@ class Film:
         """The nine coloured birds fly in from the left, one after another, and come to rest in an arc round the
         heart, hovering (no circling)."""
         a = math.pi * (0.08 + 0.84 * k / 8)
-        rest = Vector((math.cos(a) * 0.36, 0.3 + 0.03 * math.sin(a * 3), 0.2 + math.sin(a) * 0.24))
+        # as the closing words are written above the heart, the arc lowers and widens so no bird crosses them
+        c = ss(T["pause"] - 2.6, T["pause"] - 0.6, t)
+        rest = Vector((math.cos(a) * 0.36 * (1 + 0.15 * c), 0.3 + 0.03 * math.sin(a * 3),
+                       0.2 + math.sin(a) * 0.24 * (1 - 0.42 * c)))
         t0 = T["climax"] + 1.2 + 0.28 * k
         arrive = ss(t0, t0 + 3.2, t)
         start = rest + Vector((-0.95, 0.05, 0.12))

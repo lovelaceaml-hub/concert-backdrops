@@ -367,6 +367,7 @@ class Climax(F.Film):
         self._petals(t)
         self._trails(t)
         self.clear_view(t)
+        self._clear_closing(t)
         # the lamp and the heart swell with the music; a soft pulse on every downbeat of the climax
         pulse = 0.0
         for d in F.downs(T["climax"], T["pause"]):
@@ -435,6 +436,26 @@ class Climax(F.Film):
             ob.rotation_euler = (age * 1.7 + ph, age * 1.1, ph + age * 0.6)
             g = min(1.0, age * 4.0)
             ob.scale = (sz * g * 6, sz * g * 6, sz * g * 6)
+
+    def _clear_closing(self, t):
+        """While the closing line is written, background lights and petals behind or across it fade away,
+        so the words read cleanly."""
+        if not hasattr(self, "_bokeh_base"):
+            self._bokeh_base = {b.name: tuple(b.scale) for b in self.bokeh}
+        c = ss(T["pause"] - 2.0, T["pause"] - 0.4, t)
+        sc = self.sc
+        a = world_to_camera_view(sc, self.cam, HERE_HEART_TOP + Vector((0, 0, 0.02)))
+        for ob in self.bokeh + [p[0] for p in self.petals]:
+            base = self._bokeh_base.get(ob.name)
+            if base is not None:
+                ob.scale = base
+            if c <= 0.0 or ob.hide_render:
+                continue
+            v = world_to_camera_view(sc, self.cam, ob.location)
+            inside = (1 - ss(0.13, 0.17, abs(v.x - a.x))) * (1 - ss(0.07, 0.10, abs(v.y - (a.y - 0.03))))
+            k = 1 - c * inside
+            ob.scale = tuple(s * k for s in ob.scale)
+            ob.hide_render = k < 0.02
 
     def _trails(self, t):
         for k, dots in enumerate(self.trails):
