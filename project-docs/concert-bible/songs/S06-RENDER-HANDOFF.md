@@ -39,8 +39,12 @@ ask Anthony with two clickable options (A recommended) before launching the rend
 Total from the build session's start to the film in Drive: about 7 hours if the 36 sessions run at the same time. If
 the account cannot run 36 at once, run them in waves; each wave adds about 2.8 hours.
 
-Section 0f of the concert bible: this is one version. Anthony reviews it, then gives instructions; no second version
-without his word.
+**Approval gate (concert bible 0i).** No full-song render starts until Anthony says so for Song 6. The build
+session (phase A) only makes short test stretches and stills, which 0i allows. Before phase B, the coordinator shows
+Anthony the build session's stills and asks one clickable question: "Start the full Song 6 render now?" (options:
+"Yes, render it (Recommended)" and "Not yet"). Only a yes from Anthony for Song 6, in his own words, starts the 36
+render sessions; record it with its date in the coordinator's report. Section 0f also holds: this is one version;
+Anthony reviews it, then gives instructions; no second version without his word.
 
 ---
 
@@ -306,9 +310,9 @@ All inside `tools/s06_claude_part.sh` (as Song 7):
 You are the render coordinator for Song 6 of the Healing Concert, "Heavenly Mother Tells Us to Be Grains".
 Repository lovelaceaml-hub/concert-backdrops. Read, in this order:
 project-docs/concert-bible/songs/S06-RENDER-HANDOFF.md (your instructions), S06-FILM-PLAN.md (the film) and
-s06-plan.json (all numbers), on the branch of the pull request "Song 6 film plan". The plan is approved for one version
-(concert bible 0f: one version, then Anthony reviews). Do not change the design; if something in the plan cannot be
-built as written, choose the closest thing that keeps its meaning and write down what you changed.
+s06-plan.json (all numbers), on the branch of the pull request "Song 6 film plan". Do not change the design; if
+something in the plan cannot be built as written, choose the closest thing that keeps its meaning and write down what
+you changed. Concert bible 0i: no full-song render until Anthony says so for Song 6, so step 3 waits for his yes.
 
 1. Check the Drive route (hand-off section 0). Start one Claude cloud session in the "Church media" environment and
    check whether GOOGLE_DRIVE_OAUTH is set (names only, never print values). If it is not, ask Anthony with two
@@ -316,7 +320,9 @@ built as written, choose the closest thing that keeps its meaning and write down
 2. Build session: start one Claude cloud session with the build brief (hand-off section 8, "Build session brief").
    Wait for its stills, camera and word checks and timing test. If the timing test is above 50 s a frame, split every
    slice in two before launching.
-3. Render sessions: start one Claude cloud session per slice (36), each with the render brief (hand-off section 8)
+3. Approval: show Anthony the build session's stills and ask "Start the full Song 6 render now?" with the options
+   "Yes, render it (Recommended)" and "Not yet". Stop here unless he says yes for Song 6.
+   Render sessions: after his yes, start one Claude cloud session per slice (36), each with the render brief (hand-off section 8)
    and its slice number. Track progress lines; restart any session that stops (the script resumes).
 4. Finish: Route A, start one finish session with the finish brief; Route B, push "stage": "finish" in
    style_tests/blender/s06_film.json on claude/s06-film so the GitHub job runs, then delete the part branches after it
