@@ -57,6 +57,36 @@ kit_ready() {   # quick test that setup.sh has finished on this machine
 
 need_kit() { kit_ready || bash "$KIT_DIR/setup.sh" >&2; }
 
+# The film check (concert bible, section 9: tools/film_check/filmcheck.py check) for a Blender film.
+#   film_check KEY FILM OUT [cached]     returns 0 PASS, 2 FAIL (report in OUT/CHECK.md), 1 when it could not finish
+# A pass is remembered in work/kit/sKEY/film-check-passed under a fingerprint of the code that makes the film (engine/,
+# the film's folder, tools/film_check and its cue files); with "cached" an unchanged film that passed is not checked
+# again on this machine. Any change to that code means the film is checked again before it renders.
+film_check() {
+  local key=$1 film=$2 out=$3 cached=${4:-} fp fc=0 stamp=$ROOT/work/kit/s$1/film-check-passed
+  if [ ! -f "$ROOT/tools/film_check/filmcheck.py" ]; then
+    echo "tools/film_check is not here: lay the kit over the branch (git archive origin/main tools/kit tools/film_check | tar -x)" >&2
+    return 1
+  fi
+  fp=$(cd "$ROOT" && python3 - "$film" <<'PYFC'
+import hashlib, pathlib, sys
+files = set(pathlib.Path("engine").rglob("*.py")) | set(pathlib.Path(sys.argv[1]).parent.rglob("*.py"))
+files |= {f for f in pathlib.Path("tools/film_check").rglob("*") if f.suffix in (".py", ".json")}
+h = hashlib.sha256()
+for f in sorted(files):
+    h.update(str(f).encode() + b"\0" + f.read_bytes() + b"\0")
+print(h.hexdigest())
+PYFC
+)
+  if [ "$cached" = cached ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$fp" ]; then return 0; fi
+  rm -f "$stamp"; mkdir -p "$out" "$(dirname "$stamp")"
+  BLENDER=$BLENDER "$KIT_PY" "$ROOT/tools/film_check/filmcheck.py" check --film "$film" --out "$out" --force \
+    > "$out.log" 2>&1 || fc=$?
+  if [ "$fc" = 0 ]; then echo "$fp" > "$stamp"; return 0; fi
+  [ "$fc" = 2 ] && [ -f "$out/CHECK.md" ] && return 2      # a finished check that found faults
+  return 1
+}
+
 # The song's recording, from Drive (when the sign-in is here) or a file given in KIT_AUDIO. Prints its path.
 # The download is kept under the Drive file ID, so a request that names a new recording fetches it afresh.
 song_audio() {

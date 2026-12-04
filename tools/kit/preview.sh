@@ -11,17 +11,18 @@
 # and runs the automatic checks:
 #   - no people or hands in Songs 1 to 9 (the film's source; a person detector on the stills asks for a look)
 #   - no long dashes in on-screen text (the film's source, its titles, words and cards)
-#   - words readable: tools/film_check (Blender films), how long each piece of lettering can really be read
+#   - the film check (concert bible, section 9; Blender films): drama (camera at least 3x and light at least 2x from
+#     the quietest music to the loudest), all lettering fx.Line, reading time, cuts, stops, key moments and colours
 #   - no frozen frames or single-frame flashes in the clips
-# Everything goes to work/kit/sNN/preview, with PREVIEW.md. With a Drive sign-in the sheet, clips and report are also
+# What a film should be: project-docs/concert-bible/CONCERT-BIBLE.md. Everything goes to work/kit/sNN/preview, with PREVIEW.md. With a Drive sign-in the sheet, clips and report are also
 # saved to Drive "Status/Preview/SNN". It never renders a full song.
 #
 # Settings: KIT_SAMPLES (2), KIT_SCALE (0.5), KIT_CLIP_SECONDS (10), KIT_CLIP_STEP (4: every 4th frame, Blender),
 # KIT_CLIMAXES (2), KIT_PREVIEW_RANGE="A B" (one test stretch at every frame instead of the climax clips),
-# KIT_STILLS=0 (no stills), KIT_FILMCHECK=0 (skip the 5-minute word check), KIT_UPLOAD=0 (keep it here).
+# KIT_STILLS=0 (no stills), KIT_FILMCHECK=0 (skip the 5-minute film check here; render_part.sh still runs it), KIT_UPLOAD=0 (keep it here).
 #
 # Ends with PREVIEW DONE (exit 0), or PREVIEW FAIL (exit 2, after writing the sheet and report) when the source scan,
-# a clip's frozen-frame or flash check, or the word and camera check fails, or that check cannot finish: then no
+# a clip's frozen-frame or flash check, or the film check fails, or that check cannot finish: then no
 # part of the film may be rendered.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
@@ -222,19 +223,18 @@ R=$P/PREVIEW.md
   done
   echo '```'
 } > "$R" 2>&1
-if [ "$ENGINE" = blender ] && [ "${KIT_FILMCHECK:-1}" != 0 ] && [ -f "$ROOT/tools/film_check/filmcheck.py" ]; then
-  log "word and camera check (tools/film_check, about 5 minutes)"
-  fc=0
-  BLENDER=$BLENDER "$KIT_PY" "$ROOT/tools/film_check/filmcheck.py" check --film "$FILM" --out "$P/film_check" --force \
-    > "$P/film_check.log" 2>&1 || fc=$?
-  if [ "$fc" = 0 ] || { [ "$fc" = 2 ] && [ -f "$P/film_check/CHECK.md" ]; }; then
+if [ "$ENGINE" = blender ] && [ "${KIT_FILMCHECK:-1}" != 0 ]; then
+  log "film check (tools/film_check, concert bible section 9, about 5 minutes)"
+  fc=0; film_check "$KEY" "$FILM" "$P/film_check" || fc=$?
+  if [ "$fc" = 0 ] || [ "$fc" = 2 ]; then
     # exit 2 is a finished check that found faults: keep its report, and fail the preview below
-    { echo; echo "## Words and camera (tools/film_check $([ "$fc" = 0 ] && echo PASS || echo FAIL), full report in film_check/CHECK.md)"; echo
+    { echo; echo "## Film check (tools/film_check $([ "$fc" = 0 ] && echo PASS || echo FAIL), full report in film_check/CHECK.md)"; echo
       sed -n '1,40p' "$P/film_check/CHECK.md" 2>/dev/null; } >> "$R"
-    [ "$fc" = 0 ] || GATE+=("the word and camera check failed (film_check/CHECK.md)")
+    [ "$fc" = 0 ] || GATE+=("the film check failed (film_check/CHECK.md): drama, lettering or words")
   else
-    { echo; echo "## Words and camera"; echo; echo "tools/film_check did not finish:"; echo '```'; tail -8 "$P/film_check.log"; echo '```'; } >> "$R"
-    GATE+=("the word and camera check did not finish (film_check.log)")
+    { echo; echo "## Film check"; echo; echo "tools/film_check did not finish:"; echo '```'
+      tail -8 "$P/film_check.log" 2>/dev/null || echo "tools/film_check is not in this checkout"; echo '```'; } >> "$R"
+    GATE+=("the film check did not finish (film_check.log)")
   fi
 elif [ "$ENGINE" != blender ]; then
   { echo; echo "## Words"; echo; echo "The automatic word check reads Blender films only. Judge the lettering on the sheet: every word whole, in frame and still for 4 seconds."; } >> "$R"

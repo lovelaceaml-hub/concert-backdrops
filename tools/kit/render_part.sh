@@ -18,6 +18,10 @@
 #
 # Settings: KIT_CHUNK (frames per chunk), KIT_WORKERS, KIT_RANGE="A B" (a test stretch instead of the part),
 # KIT_BLENDER_EXTRA (more Blender options, for example "--samples 2 --scale 0.5"), KIT_NOPUSH=1 (keep it here).
+#
+# What a film should be: project-docs/concert-bible/CONCERT-BIBLE.md. A Blender film must pass the film check
+# (bible section 9, tools/film_check/filmcheck.py check) before any part renders: one that fails ends with FILM CHECK
+# FAIL (exit 4) and nothing renders.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 SONGARG=${1:?usage: render_part.sh SONG PART}
@@ -40,6 +44,29 @@ else
 fi
 need_kit
 log "kit ready"
+
+# ------------------------------------------------------------------ the film check before any full render
+# Concert bible, section 9: a film renders only after it passes tools/film_check (drama: from the quietest 8 seconds
+# of the music to the loudest the camera moves at least 3 times as much and the light is at least 2 times as strong;
+# all lettering fx.Line). A film that fails is refused here (exit 4). Test stretches (KIT_RANGE) are not full renders
+# and skip it. The check reads Blender films only.
+if [ "$ENGINE" = blender ] && [ -z "${KIT_RANGE:-}" ]; then
+  FC_OUT=$ROOT/work/kit/s$KEY/film_check
+  log "film check (concert bible, section 9): about 5 minutes, once per film on this machine"
+  fc=0; film_check "$KEY" "$FILM" "$FC_OUT" cached || fc=$?
+  if [ "$fc" = 2 ]; then
+    grep -E "Drama|Lettering library|RESULT" "$FC_OUT/CHECK.md" | head -4 | sed 's/^/  /' | tee -a "$LOG" >&2 || true
+    log "FILM CHECK FAIL: Song $KEY is not rendered. Fix the film (report: $FC_OUT/CHECK.md) and run the preview again."
+    exit 4
+  elif [ "$fc" != 0 ]; then
+    tail -5 "$FC_OUT.log" 2>/dev/null | sed 's/^/  /' | tee -a "$LOG" >&2 || true
+    log "FILM CHECK DID NOT FINISH: Song $KEY is not rendered (log: $FC_OUT.log)."
+    exit 4
+  fi
+  log "film check PASS"
+elif [ "$ENGINE" != blender ]; then
+  log "note: the film check reads Blender films only; this $ENGINE film renders without it"
+fi
 
 # ------------------------------------------------------------------ a fresh start when the film has changed
 # The pictures already made for this part are reused only if everything that draws them is unchanged: the Python

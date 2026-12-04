@@ -4,7 +4,8 @@ One way to set up and render every concert film, on any machine: a Claude cloud 
 GitHub Actions runner, an Antigravity agent, or any Linux computer. Built December 4, 2026, so that no chat has to
 build its own setup again. It reuses what already worked: Song 4's timed-retry setup, Song 7's resumable part runner
 and temporary-branch hand-over, Song 9's ModernGL range renderer, `tools/drive_sync.py`,
-`engine/blender/composite_film.py` and `tools/film_check`.
+`engine/blender/composite_film.py` and `tools/film_check`. What a film should be is in the
+[concert bible](../concert-bible/CONCERT-BIBLE.md); the kit enforces its section 9 film check before any full render.
 
 ## The four commands
 
@@ -13,8 +14,8 @@ Run them from a checkout of the song's branch, with the kit laid over it (see "G
 | Command | What it does | Time |
 | --- | --- | --- |
 | `bash tools/kit/setup.sh` | Installs Blender 5.2.4 (pinned, checksum-checked), ffmpeg, headless OpenGL, the Python packages and the fonts. Every download has a time limit and is retried. Ends with `KIT READY` or a list of what is missing. | first run: see the test below; second run: seconds |
-| `bash tools/kit/preview.sh 6` | The look-and-check loop before any full render (ends PREVIEW FAIL, exit 2, when a check fails: then nothing renders): nine stills at the plan's key moments, a 10-second clip around each climax, a contact sheet, and the automatic checks (no people or hands in Songs 1 to 9, no long dashes on screen, every word readable, no frozen frames or flashes). | minutes, not hours |
-| `bash tools/kit/render_part.sh 6 12` | Renders part 12 of Song 6. Resumable: run it again after any stop. Saves the part to Drive `Status/Render/S06 parts`. Without the Drive sign-in it keeps the part on the machine and says PART NOT SAVED: video never goes into Git (the repository is public). | hours (one part) |
+| `bash tools/kit/preview.sh 6` | The look-and-check loop before any full render (ends PREVIEW FAIL, exit 2, when a check fails: then nothing renders): nine stills at the plan's key moments, a 10-second clip around each climax, a contact sheet, and the automatic checks (no people or hands in Songs 1 to 9, no long dashes on screen, the film check of bible section 9: camera at least 3 times and light at least 2 times from the quietest music to the loudest, all lettering `fx.Line`, every word readable; no frozen frames or flashes). | minutes, not hours |
+| `bash tools/kit/render_part.sh 6 12` | Runs the film check first (`python3 tools/film_check/filmcheck.py check`, about 5 minutes, once per unchanged film on each machine) and refuses a Blender film that fails it: FILM CHECK FAIL, exit 4, nothing renders. Then renders part 12 of Song 6. Resumable: run it again after any stop. Saves the part to Drive `Status/Render/S06 parts`. Without the Drive sign-in it keeps the part on the machine and says PART NOT SAVED: video never goes into Git (the repository is public). | hours (one part) |
 | `bash tools/kit/finish.sh 6` | Joins the parts, adds the concert recording, runs the seam, frozen-frame, audio and length checks, makes the contact sheet and saves the film to the top of the Drive folder. | 20 to 40 minutes |
 
 `bash tools/kit/render_part.sh 6 list` shows the parts and their frames. The finish runs on GitHub, in the job
@@ -76,13 +77,15 @@ as it is while its film is unfinished; when that film is done, its setup steps c
 
 All optional, set in front of a command: `KIT_CHUNK` frames per chunk, `KIT_WORKERS` processes, `KIT_RANGE="A B"`
 a test stretch, `KIT_NOPUSH=1` keep the part here, `KIT_AUDIO=/path` the recording when there is no Drive sign-in,
-`KIT_SAMPLES` and `KIT_SCALE` for previews, `KIT_FILMCHECK=0` skip the 5-minute word check, `KIT_CACHE` where
+`KIT_SAMPLES` and `KIT_SCALE` for previews, `KIT_FILMCHECK=0` skip the 5-minute film check in the preview (`render_part.sh` always runs it), `KIT_CACHE` where
 downloads live (default `~/.cache/concert-kit`).
 
 ## Rules the kit keeps
 
 Versions and when a full film renders follow the concert bible, section 9. A film must pass its preview and film
-check before any part renders (section 9); `preview.sh` never renders a full song. 1080p60 until a film is approved. No lyric text and no video in
+check before any part renders (section 9): `render_part.sh` runs the check itself and will not render a film that
+fails (test stretches with `KIT_RANGE` skip it; ModernGL films cannot be read by the check). `preview.sh` never
+renders a full song. 1080p60 until a film is approved. No lyric text and no video in
 Git: parts go to Drive (temporary part branches only with `KIT_PARTS_TO_GIT=1`). Commits as `lovelaceaml-hub
 <281993171+lovelaceaml-hub@users.noreply.github.com>`. Secrets are never printed or committed.
 

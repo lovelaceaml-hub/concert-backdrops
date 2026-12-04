@@ -11,7 +11,8 @@
 #
 # Saves the film to the top of the Drive folder "Concert Backdrops - Songs" and its check report and contact sheet
 # to the song's folder. A film that fails a check is not saved (its report and sheet are). Without a Drive sign-in
-# everything stays in work/kit/sNN/final.
+# everything stays in work/kit/sNN/final. What a film should be: project-docs/concert-bible/CONCERT-BIBLE.md; its
+# parts have already passed the film check in render_part.sh (bible section 9).
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 eval "$(python3 "$KIT_DIR/kit.py" vars "${1:?usage: finish.sh SONG}")"
