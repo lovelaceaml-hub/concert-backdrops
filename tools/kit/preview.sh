@@ -28,6 +28,8 @@ source "$(dirname "$0")/lib.sh"
 eval "$(python3 "$KIT_DIR/kit.py" vars "${1:?usage: preview.sh SONG}")"
 W_OUT=$W H_OUT=$H
 P=$ROOT/work/kit/s$KEY/preview
+# a fresh start every time: nothing from an earlier preview (other moments, another test stretch) is checked or saved
+rm -rf "$P/stills" "$P/clips" "$P/tmp" "$P/film_check" "$P/film_check.log" "$P/sheet.jpg" "$P/PREVIEW.md"
 mkdir -p "$P/stills" "$P/clips" "$P/tmp"
 LOG=$P/progress.txt
 : > "$LOG"

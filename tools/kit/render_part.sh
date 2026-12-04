@@ -132,10 +132,12 @@ p3d_part() {
       i=$((i + 1))
     done
   }
-  local pids=() j
+  local pids=() j s
   for ((j = 0; j < WORKERS; j++)); do worker "$j" & pids+=($!); done
   for j in "${pids[@]}"; do wait "$j" || { log "a worker failed"; exit 1; }; done
-  ls "$W"/chunks/*.mp4 | sort | sed "s|^|file '|; s|$|'|" > "$W/chunks.txt"
+  # join only this run's chunks (a chunk left from an earlier run with another KIT_CHUNK is not part of this one)
+  : > "$W/chunks.txt"
+  for ((s = A; s < B; s += CHUNK)); do echo "file '$W/chunks/$(printf %06d "$s").mp4'" >> "$W/chunks.txt"; done
   ffmpeg -v error -y -f concat -safe 0 -i "$W/chunks.txt" -c copy "$W/part.mp4"
 }
 
