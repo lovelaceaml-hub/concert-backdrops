@@ -124,7 +124,15 @@ jobs:
               n = int(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
                       "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", out], text=True).strip())
               print(f"slice {k:02d} frames {a} to {b}: {n} frames, sha256 {'ok' if got == want else 'MISMATCH'}")
-              assert got == want and n == b - a, "slice " + str(k)
+              assert got == want and n >= b - a, "slice " + str(k)
+              if n > b - a:      # a machine that rendered past its (later shortened) slice: keep its first frames
+                  subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-frames:v", str(b - a), "-c", "copy",
+                                  out + ".cut.mp4"], check=True)
+                  os.replace(out + ".cut.mp4", out)
+                  n = int(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                          "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", out], text=True).strip())
+                  print(f"  trimmed to {n} frames")
+                  assert n == b - a, "slice " + str(k)
               lines.append(f"file '{os.getcwd()}/{out}'\n")
           open("film.txt", "w").write("".join(lines))
           open("joins.txt", "w").write(",".join(str(a) for a, b in sorted(v["slices"])[1:]))
