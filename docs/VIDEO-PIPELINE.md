@@ -1,5 +1,7 @@
 # Repeatable video production
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This checkout adds a reusable production workflow around the existing Python renderer, Blender, Three.js, Remotion, and Video Shotcraft. It preserves the approved films and their source scenes. The sample projects are engineering demonstrations, not new versions of the concert films.
 
 Cloud GPU provisioning is intentionally absent. The default workers use the CPU. No GPU account, API key, billing configuration, automatic publishing, or Mac render is required or started by setup. Render quality still depends on the models, animation, lighting, and shot design supplied to these tools.
@@ -184,7 +186,7 @@ already be available.
 
 The doctor checks dependencies; it does not create an EGL context or prove that
 a frame can render. After restoring the private audio input, run one selected
-frame through the commands in [PIPELINE-INTEGRATION.md](PIPELINE-INTEGRATION.md)
+frame through the commands in [PIPELINE-INTEGRATION.md](../project-docs/archive/docs/PIPELINE-INTEGRATION.md)
 and inspect the result. Do not rerun font setup during a frozen render round.
 
 The manual GitHub workflow `Video pipeline checks (manual CPU only)` validates the core workflow. Its optional render test uses runner minutes and must be started deliberately. It was not dispatched during setup. It does not run on pushes and it does not replace the existing concert Render workflow.

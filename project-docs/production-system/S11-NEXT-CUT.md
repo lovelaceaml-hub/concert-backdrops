@@ -1,5 +1,7 @@
 # Song 11 next cut
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 **Almighty God Who Knows the Future** is in a scene-by-scene planning interview. The completed 4:35 review is the cut to compare against. The owner said some passages still look too much like the previous film and asked to review the whole video using clickable questions. The interview paused at the first opening question. The opening choice is pending.
 
 ## Ending decision
@@ -9,7 +11,7 @@
 - Use the promo’s pastel finish. Preserve the official artwork, omit dates and times, and let the complete card settle by 4:20 for the existing silent hold through 4:35.
 - Keep the song’s original blue-and-gold particle world and score. The promo reference supplies the ending transformation and pastel finish. Song 11 still excludes nine-light motifs, decorative string effects and any human portrayal of Heavenly Mother.
 
-The current review fades a completed dark card in over Earth. That output remains a reference for the interview. The approved promo shows the constructive transition around 0:57–0:59. Its source aligns the emblem’s globe center and disc radius with the animated Earth. [Approved promo record](../promo/APPROVED-NINE-COLOURS-R3.md) · [World-to-logo animation](../../engine/p3d/brand_world.py#L744) · [Approved promo adapter](../../tools/nine_colours_minor/finale.py)
+The current review fades a completed dark card in over Earth. That output remains a reference for the interview. The approved promo shows the constructive transition around 0:57–0:59. Its source aligns the emblem’s globe center and disc radius with the animated Earth. [Approved promo record](../archive/promo/APPROVED-NINE-COLOURS-R3.md) · [World-to-logo animation](../../engine/p3d/brand_world.py#L744) · [Approved promo adapter](../../tools/nine_colours_minor/finale.py)
 
 ## Resume the interview
 

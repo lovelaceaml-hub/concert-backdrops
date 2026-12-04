@@ -1,5 +1,7 @@
 # Consideration action revision
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This isolated study revises two specific defects in the original eighteen-second Consideration working film: the people overlap in projection during the rise and release, and the recipient's returning hand makes an abrupt excursion beside the face. The comparison covers original scene time 3 to 18 seconds as 900 genuinely evaluated frames at native 1920x1080 and 60 fps, with two shutter samples. See `VERIFICATION.md` for the media that has actually completed and the remaining limitations.
 
 ## Boundaries

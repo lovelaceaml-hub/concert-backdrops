@@ -792,8 +792,8 @@
         "parallel_render": 7,
         "existing_cache": 11
       },
-      "handoff": "project-docs/production-system/NATURAL-PERFORMANCE.md",
-      "research": "project-docs/production-system/NATURAL-PERFORMANCE-RESEARCH.md",
+      "handoff": "project-docs/archive/production-system/NATURAL-PERFORMANCE.md",
+      "research": "project-docs/archive/production-system/NATURAL-PERFORMANCE-RESEARCH.md",
       "delivery_status_authority": "project-docs/production-system/catalogs/deliveries.json",
       "license_record": "assets/p3d/README.md",
       "configured_4k_project_id": "concert-dance-study-4k",
@@ -810,7 +810,7 @@
       "project_id": "concert-fan-trio",
       "delivery_id": "fan-silk-trio-20s",
       "creative_approval": "not_recorded",
-      "handoff": "project-docs/production-system/FAN-SILK-PERFORMANCE.md",
+      "handoff": "project-docs/archive/production-system/FAN-SILK-PERFORMANCE.md",
       "technical_evidence": "project-docs/production-system/evidence/fan-trio-independent-qa.json",
       "motion_evidence": "project-docs/production-system/evidence/fan-trio-motion-qa.json",
       "visual_evidence": "project-docs/production-system/evidence/fan-trio-visual-review.json",
@@ -857,7 +857,7 @@
       "project_id": "concert-fan-trio",
       "delivery_id": "fan-silk-trio-20s",
       "creative_approval": "not_recorded",
-      "handoff": "project-docs/production-system/FAN-SILK-PERFORMANCE.md",
+      "handoff": "project-docs/archive/production-system/FAN-SILK-PERFORMANCE.md",
       "technical_evidence": "project-docs/production-system/evidence/fan-trio-independent-qa.json",
       "motion_evidence": "project-docs/production-system/evidence/fan-trio-motion-qa.json",
       "visual_evidence": "project-docs/production-system/evidence/fan-trio-visual-review.json",
@@ -910,7 +910,7 @@
         "advanced-dance-solo",
         "advanced-dance-ensemble"
       ],
-      "handoff": "project-docs/production-system/ADVANCED-DANCE.md",
+      "handoff": "project-docs/archive/production-system/ADVANCED-DANCE.md",
       "coordinates": {
         "units": "metres",
         "up_axis": "+Y"
@@ -932,7 +932,7 @@
         "advanced-dance-solo",
         "advanced-dance-ensemble"
       ],
-      "handoff": "project-docs/production-system/ADVANCED-DANCE.md",
+      "handoff": "project-docs/archive/production-system/ADVANCED-DANCE.md",
       "coordinates": {
         "units": "metres",
         "up_axis": "+Y"
@@ -955,7 +955,7 @@
         "advanced-dance-solo",
         "advanced-dance-ensemble"
       ],
-      "handoff": "project-docs/production-system/ADVANCED-DANCE.md",
+      "handoff": "project-docs/archive/production-system/ADVANCED-DANCE.md",
       "coordinates": {
         "units": "metres",
         "up_axis": "+Y"

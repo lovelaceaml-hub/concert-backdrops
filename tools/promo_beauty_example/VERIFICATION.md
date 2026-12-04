@@ -1,5 +1,7 @@
 # Beauty study verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 20 November 2026. **The thirty-second native 1080p60 master is complete and its final technical verification passed with no errors or review warnings.** The movie and native 4K still have been delivered for owner review.
 
 ## Final file
