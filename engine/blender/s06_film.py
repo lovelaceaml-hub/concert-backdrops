@@ -1448,7 +1448,7 @@ class Film:
             if len(units) == 1:
                 homes.append(centre)
             else:                              # set the pieces side by side, row under row, centred like the whole
-                gap = (0.16 if j == 0 else 0.30) * size
+                gap = (0.34 if j == 0 else 0.30) * size
                 for r in range(len(rows)):
                     ks = [k for k, (_, rr) in enumerate(units) if rr == r]
                     widths = [lines[k].ob.dimensions.x for k in ks]
@@ -1495,11 +1495,11 @@ class Film:
                 ("Dew sparkle over the furrow", (-1.6, -3.2, 0.08), (1.6, 3.0, 1.5), 40, 260, 1.0, 61, (14.0, 60.0)),
                 ("Dew sparkle round the clearing", (2.2, 10.6, 0.1), (6.0, 16.6, 2.0), 40, 260, 1.0, 62,
                  (84.0, 106.0)),
-                ("Morning sparkle over the valley", (-14.0, 4.0, 1.0), (14.0, 46.0, 15.0), 90, 700, 7.0, 63,
+                ("Morning sparkle over the valley", (-14.0, 4.0, 1.0), (14.0, 46.0, 15.0), 90, 700, 4.0, 63,
                  (55.0, TCL + 3.0))):
             lights, update = fx.sparkle_tiers(name, lo, hi, pal, far=far, fine=fine, seed=seed, strength=5.0)
-            if grow != 1.0:
-                lights.place(sizes=lights.s * grow)
+            if grow != 1.0:                    # far lights a little larger, the fine ones larger still
+                lights.place(sizes=lights.s * np.r_[np.full(far, 1.6), np.full(fine, grow)])
             self.sparkle.append((lights, update, span))
 
         # L1, Song 6's own: a comet that follows the falling grain (32.9 to 33.68) and a glint where it lands
@@ -1587,11 +1587,11 @@ class Film:
 
         # S3/S5 and C5: at the last climax a heart of light gathers from the field up (glitter, 118.16 to 121.8),
         # shines through the peak and gives its light to the emblem's two hearts as the currents gather (124.8 on)
-        shape = fx.paper_heart("Heart of light (shape)", size=4.1, fold=0.08)
-        shape.location = (0.0, 36.0, 8.4)
+        shape = fx.paper_heart("Heart of light (shape)", size=5.6, fold=0.08)
+        shape.location = (0.0, 33.0, 9.0)
         bpy.context.view_layer.update()
-        self.heart_fig = fx.LightFigure("Heart of light", shape, "glitter", cam, count=2600, seed=12, size=0.03,
-                                        strength=7.0)
+        self.heart_fig = fx.LightFigure("Heart of light", shape, "glitter", cam, count=4200, seed=12, size=0.034,
+                                        strength=11.0)
         self.heart_power = []
         for ob in (self.heart_fig.lights.ob, self.heart_fig.anchors.ob):
             s = ob.data.materials[0].node_tree.nodes["Emission"].inputs["Strength"]
