@@ -27,7 +27,7 @@ from .api import MASK_SKIES, CameraState, Mask, lin
 
 TAU = 2.0 * np.pi
 
-# The nine expressions: exact campaign wording (project-docs/DESIGN-SYSTEM.md section 5), line breaks and
+# The nine expressions: exact campaign wording (project-docs/archive/DESIGN-SYSTEM.md section 5), line breaks and
 # typographic quotes as in the PHRASES of engine/songs/epic_concert.py. Colours: the campaign website's (Anthony,
 # UPDATE 9 in PHASEB.md). The two dark ones, Compliment's navy and Respect's indigo, have a lighter glow so their
 # light still reads on a night sky (their paint and pill keep the colour itself).

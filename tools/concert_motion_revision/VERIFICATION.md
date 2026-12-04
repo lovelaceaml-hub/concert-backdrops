@@ -1,5 +1,7 @@
 # Consideration revision: recorded verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The registered fifteen-second movie has completed from frozen source and passed the independent technical audit. This record includes numerical checks, native probes, and sampled review of the actual encoded action, cuts and ending. These checks do not establish owner approval.
 
 ## Exact scope and identity

@@ -1,0 +1,7 @@
+{
+  "_about": "Where each Blender film lives, for the scene studio on the Mac. When tools/kit/songs.json (the concert kit's list) is present it is read too and wins.",
+  "03": {"title": "I Reminisce About Your Love", "branch": "claude/s03-rich-0g-review", "film": "engine/blender/s03_film.py"},
+  "04": {"title": "I'm Sorry, Please Forgive Me", "branch": "claude/s04-film-v2", "film": "engine/blender/s04_film.py"},
+  "06": {"title": "Heavenly Mother Tells Us to Be Grains", "branch": "claude/s06-film", "film": "engine/blender/s06_film.py"},
+  "07": {"title": "May No One Ever Feel Lonely", "branch": "claude/s07-preview", "film": "engine/blender/s07_film.py"}
+}
