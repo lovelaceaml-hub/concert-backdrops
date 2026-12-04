@@ -19,6 +19,8 @@ BUDGET=${S06_BUDGET:-6300}
 K=$((10#$1))   # accepts 7 or 07 (a leading zero is not octal here)
 NN=$(printf %02d "$K")
 REQ=${S06_REQ:-style_tests/blender/s06_film.json}
+# the new version (December 4 bible) keeps its parts apart from the stopped first render's
+PARTS=${S06_PARTS:-Status/Render/S06 v2 parts}
 read -r A B BR < <(python3 -c "import json; v=json.load(open('$REQ')); a,b=v['slices'][$K]; print(a, b, v['branch_prefix'] + '%02d' % $K)")
 W=$ROOT/work/s06-slice$NN
 mkdir -p "$W/exr" "$W/frames"
@@ -104,11 +106,11 @@ if [ -n "${GOOGLE_DRIVE_OAUTH:-}" ]; then          # Route A: straight to Drive
   cp "$W/part.mp4" "$W/s06-part-$NN.mp4"; (cd "$W" && sha256sum "s06-part-$NN.mp4" > "s06-part-$NN.sha256")
   for f in "s06-part-$NN.mp4" "s06-part-$NN.sha256"; do
     for attempt in 1 2 3 4; do
-      .venv-s06/bin/python tools/drive_sync.py put "$W/$f" --path "Status/Render/S06 parts" && break
+      .venv-s06/bin/python tools/drive_sync.py put "$W/$f" --path "$PARTS" && break
       [ $attempt = 4 ] && { log "Drive save failed"; exit 1; }; sleep $((attempt * 20))
     done
   done
-  log "SLICE $NN DONE: saved to Drive Status/Render/S06 parts"
+  log "SLICE $NN DONE: saved to Drive $PARTS"
 else                                              # Route B: Song 7's temporary branch (unchanged code)
   rm -rf "$W/push" && mkdir -p "$W/push"
   split -b 45m -d -a 3 "$W/part.mp4" "$W/push/part.mp4."

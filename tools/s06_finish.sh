@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Song 6 finish, Route A (S06-RENDER-HANDOFF.md, section 2.6): the same steps as .github/workflows/s06-film.yml
 # "Fetch every slice" and "Join, add the music, check, save", except that the parts come from Drive,
-# "Status/Render/S06 parts" (saved there by tools/s06_claude_part.sh when GOOGLE_DRIVE_OAUTH is set).
+# "Status/Render/S06 v2 parts" ($S06_PARTS) (saved there by tools/s06_claude_part.sh when GOOGLE_DRIVE_OAUTH is set).
 # The parts are deleted from Drive only after the film's checksum is confirmed in Drive.
 #
 #   GOOGLE_DRIVE_OAUTH=... tools/s06_finish.sh            (KEEP_PARTS=1 keeps the parts in Drive)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export S06_REQ=${S06_REQ:-style_tests/blender/s06_film.json}
+export S06_PARTS=${S06_PARTS:-Status/Render/S06 v2 parts}
 PY=${PY:-python3}
 [ -x .venv-s06/bin/python ] && PY=$PWD/.venv-s06/bin/python
 [ -n "${GOOGLE_DRIVE_OAUTH:-}" ] || { echo "GOOGLE_DRIVE_OAUTH is not set: use Route B (the GitHub job)"; exit 1; }
@@ -27,7 +28,7 @@ for k, (a, b) in sorted(enumerate(v["slices"]), key=lambda e: e[1][0]):
     for name in (f"s06-part-{k:02d}.mp4", f"s06-part-{k:02d}.sha256"):
         for attempt in range(4):
             if subprocess.run([sys.executable, f"{root}/tools/drive_sync.py", "get", name,
-                               "--path", "Status/Render/S06 parts", "--to", "parts"]).returncode == 0:
+                               "--path", os.environ["S06_PARTS"], "--to", "parts"]).returncode == 0:
                 break
         else:
             sys.exit(f"part {k:02d} is not in Drive: {name}")
@@ -106,7 +107,7 @@ if not ok:
     sys.exit("the parts are kept: the film in Drive does not match this copy")
 if os.environ.get("KEEP_PARTS") == "1":
     sys.exit(0)
-parts = ds.folder(drive, "Status/Render/S06 parts")
+parts = ds.folder(drive, os.environ["S06_PARTS"])
 for f in ds.children(drive, parts):
     if f["name"].startswith("s06-part-"):
         drive.files().delete(fileId=f["id"]).execute()
