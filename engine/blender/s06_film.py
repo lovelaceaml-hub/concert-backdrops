@@ -1463,7 +1463,7 @@ class Film:
                 ln.ob.location = h
             n = len(lines)
             gap_t = min(0.16, max(0.05, (dur - 0.6) / max(1, n - 1)))
-            starts = fx.stagger(n, t_in, gap_t) if n > 1 else [t_in]
+            starts = [float(x) for x in fx.stagger(n, t_in, gap_t)] if n > 1 else [float(t_in)]
             halos = []
             if halo:                           # the dark halo behind the pale letters (look fixes, 2026-12-04)
                 for ln in lines:
@@ -1555,7 +1555,8 @@ class Film:
             near = [side[i] for i in fx.nearest([rest[i] for i in side], rest[src], k=4) if side[i] != src][:3]
             arcs = [fx.arc("Call and answer %d.%d" % (k, i), rest[src], rest[i], 0.22, "#97A5FA", width=0.0024,
                            strength=5.0) for i in near]
-            starts = fx.stagger(3, tc + 0.3, 0.24)
+            tc = float(tc)
+            starts = [float(x) for x in fx.stagger(3, tc + 0.3, 0.24)]
             self.calls.append(dict(t=tc, heads=[src] + near, arcs=arcs, starts=starts,
                                    power=[a[0].data.materials[0].node_tree.nodes["Emission"].inputs["Strength"]
                                           for a in arcs]))
@@ -2234,7 +2235,7 @@ class Film:
             arrived = []
             for (ob, grow), i, st, power in zip(c["arcs"], c["heads"][1:], c["starts"], c["power"]):
                 fade = 1 - ss(st + 1.7, st + 2.7, t)
-                amount = ss(st, st + 0.7, t) * (fade > 0.002)
+                amount = float(ss(st, st + 0.7, t) * (fade > 0.002))
                 if amount > 0.001:
                     end = live[i]
                     for k, q in enumerate(ob.data.splines[0].points):
