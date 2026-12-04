@@ -1,15 +1,15 @@
 # Project status
 
-Updated December 4, 2026, 13:21 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
+Updated December 4, 2026, 13:26 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
 
-**What changed today:** Anthony found the newest films "really boring". The bible now asks every film for an emotional arc, the effects from his playlist study and the lettering library, and the film check fails a film without real drama. No film in progress meets it yet (Song 4 v3 was tested: camera 1.9 times, light 1.7 times, no library lettering), so each song's next version is built to the new bible. Anthony stopped the Song 4 v3 and Song 6 renders ("You can stop them") so those songs start their new versions now.
+**What changed today:** Anthony found the newest films "really boring". The bible now asks every film for an emotional arc, the effects from his playlist study and the lettering library, and the film check fails a film without real drama. No film in progress meets it yet (Song 4 v3 was tested: camera 1.9 times, light 1.7 times, no library lettering), so each song's next version is built to the new bible. Anthony stopped the Song 6 render ("You can stop them"); Song 4 v3, at 79 of 81 parts, is being finished on his word.
 
 | Song | Builder and machines | Newest film in Drive | Now | PR |
 | --- | --- | --- | --- | --- |
 | 1 All You Stars of Zion | Codex, its own machine | Amber Across the Clouds, full enhanced | waiting for review | #157 |
 | 2 The Rose | Codex, its own machine | 30-second sample | waiting for review | #163 |
 | 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | The Keepsake Table v4 | full film rendering on Codex Cloud | #176 |
-| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 render stopped on Anthony's word (79 of 81 parts, run 47302673391); next version built to the new bible | #188 |
+| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the finish job rerun in run 47302673391 at 13:26 UTC; next version built to the new bible after it | #188 |
 | 5 God Bless You! | Codex, its own machine | 30-second sample | waiting for review | #164 |
 | 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | 30-second sample | full render stopped on Anthony's word, finished parts kept in Drive; next version built to the new bible | #182 |
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
