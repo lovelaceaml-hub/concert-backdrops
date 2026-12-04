@@ -4,6 +4,8 @@ Updated December 3, 2026, America/Los_Angeles. Machine receipts use UTC.
 
 ## Healing Concert, December 6, Songs 1 to 9 (current)
 
+**Anthony, December 3 evening (bible 0i):** no full-song renders until he says so; every video for him goes in the top of the Drive folder Concert Backdrops - Songs. The newest version of each song is there now.
+
 The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). The rules every builder follows are in the [concert bible](../concert-bible/CONCERT-BIBLE.md). Anthony's rule since December 3 (section 0f, PR #169): make one version of a song, deliver it, then wait for his review; no new versions until he says so.
 
 | Song | Builder | Latest version | Status | PR |
