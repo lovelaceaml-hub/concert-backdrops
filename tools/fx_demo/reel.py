@@ -872,13 +872,13 @@ def earth(o):
              for k, (a, b, col, t0, secs) in enumerate(trips)]
     links = [(globe.thread(f"link {a} {b}", PLACES[a], PLACES[b], lift=0.045), t0 + secs * 0.15, secs)
              for a, b, _, t0, secs in trips[:4]]
-    posts = [globe.pillar(f"pillar {name}", *PLACES[name], height=h)
+    posts = [globe.pillar(f"pillar {name}", *PLACES[name], height=h, colour="#FFDFA8", strength=4.5)
              for name, h in (("seoul", 0.16), ("sydney", 0.12), ("manila", 0.11), ("tokyo", 0.12), ("delhi", 0.11),
                              ("singapore", 0.1), ("beijing", 0.09), ("perth", 0.09), ("bangkok", 0.08), ("guam", 0.09),
                              ("jakarta", 0.08), ("mumbai", 0.09))]
     rises = fx.stagger(len(posts), 2.6, 0.22)
     heads = fx.Stars("heads", np.zeros((len(ships), 3)), 0.035, [fx.rgb(c) for _, _, c, _, _ in trips], cam, strength=10)
-    tips = fx.Stars("pillar tips", np.zeros((len(posts), 3)), 0.03, fx.rgb("#FFF4E4"), cam, strength=9)
+    tips = fx.Stars("pillar tips", np.zeros((len(posts), 3)), 0.022, fx.rgb("#FFE9C4"), cam, strength=7)
     bpy.context.view_layer.update()
     beams = fx.Rays("over the rim", (0, 0, 0), (0, -3, 0), length=1.9, count=20, inner=38, outer=86, width=(1.5, 11.0),
                     colour="#FFDCA8", strength=0.55, blockers=[globe.globe], size=0.05, seed=4)
@@ -891,7 +891,7 @@ def earth(o):
         look(cam, eye, (0.25 * pull, 0, 0.72 - 0.66 * pull), 40)
         peek = 0.92 * fx.ss(2.3, 4.4, t)
         facing = 80 + 3.5 * t                                           # the view follows the lights east, from Asia toward the sea
-        globe.frame(t, cam, sun_at=58 - 14 * pull, peek=peek, turn=math.radians(-90 - facing))
+        globe.frame(t, cam, sun_at=58 - 14 * pull, peek=peek, turn=math.radians(-90 - facing), night=0.3)
         bpy.context.view_layer.update()
         where = [ship.frame(t, t0, secs) for ship, t0, secs in ships]
         heads.face(cam, where)
@@ -1219,7 +1219,7 @@ def climax(o):
         # the words
         name.rise(t, 0.9, seconds=1.2, lift=0.4)
         name.leave(t, beat - 1.9, seconds=0.8)
-        flecks.frame(t, fx.ss(beat - 2.5, beat - 0.45, t) + fx.ss(beat - 0.05, beat + 1.25, t), cam, adrift=0.5,
+        flecks.frame(t, fx.ss(beat - 2.5, beat - 0.45, t) + fx.ss(beat - 0.05, beat + 1.25, t), cam, adrift=0.2,
                      gain=(0.12 + 0.88 * fx.ss(beat - 2.7, beat - 1.2, t)) * (1.0 - 0.6 * fx.ss(beat + 1.8, beat + 3.4, t)))
         phrase.drop(t, beat + 0.18, seconds=0.7, lift=0.5)             # the burst first, then the word
         phrase.leave(t, beat + 4.6, seconds=0.9)
