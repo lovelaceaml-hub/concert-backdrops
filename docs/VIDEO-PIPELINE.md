@@ -1,5 +1,7 @@
 # Repeatable video production
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This checkout adds a reusable production workflow around the existing Python renderer, Blender, Three.js, Remotion, and Video Shotcraft. It preserves the approved films and their source scenes. The sample projects are engineering demonstrations, not new versions of the concert films.
 
 Cloud GPU provisioning is intentionally absent. The default workers use the CPU. No GPU account, API key, billing configuration, automatic publishing, or Mac render is required or started by setup. Render quality still depends on the models, animation, lighting, and shot design supplied to these tools.

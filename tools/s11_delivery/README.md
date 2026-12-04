@@ -1,5 +1,7 @@
 # Song 11 delivery and reviewed host assembly
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 These tools assemble and check the complete **Almighty God Knows the Future** recreation. Assembly and automated checks do not constitute visual or owner creative approval.
 
 ## Recover the finished film first

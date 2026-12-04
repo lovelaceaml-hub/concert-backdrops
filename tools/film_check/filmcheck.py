@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-READ_SECONDS = 4.0                # Anthony, 2026-12-03: "Every word readable, in frame, for 4 seconds"
+READ_SECONDS = 4.0                # a reading-time guide, reported only (the 4-second rule left the bible on 2026-12-04)
 EDGE = 0.03                       # lettering should stay this far inside the picture (3 % of its width and height)
 # Anthony, 2026-12-04: "It needs emotion. It needs to be dramatic. There needs to be climax and low moments." (concert bible, sections 3 and 5)
 DRAMA_WINDOW = 8.0                # seconds of the quietest and the loudest music that are compared

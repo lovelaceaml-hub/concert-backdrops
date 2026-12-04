@@ -1,5 +1,7 @@
 # Design review: clarity, movement and beauty
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 20 November 2026. This review explains why the previous 30-second example did not meet the creative standard, and documents the completed replacement study and the next acting improvements. [VERIFICATION.md](VERIFICATION.md) records the actual export checks and review scope. Creative approval remains the owner's decision.
 
 ## Evidence and scope

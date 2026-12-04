@@ -1,5 +1,7 @@
 # Natural dance performance study
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This isolated eighteen-second duet develops the approved promo's luminous
 people and sweeping motion. Its complete captured dance supplies the torso,
 arms, legs, turn and travel. The new performance layer conditions preparation,

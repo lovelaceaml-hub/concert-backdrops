@@ -1,5 +1,7 @@
 # Song 11 recreation: current creative direction
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The earlier recreation below documents its own source and delivery. For the current 4:35 comparison cut and the owner’s new ending and interview, use [Song 11 next cut](S11-NEXT-CUT.md).
 
 User-facing date: November 22, 2026, America/Los_Angeles.

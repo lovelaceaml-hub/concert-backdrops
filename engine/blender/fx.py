@@ -8,8 +8,8 @@ materials in the scene), is placed from the song clock so every render machine a
     comet = fx.Comet(path, "#FFD27A")      # then, every frame:  comet.frame(t)
 
 Proofs of every part: tools/fx_demo (a short clip of each). Where each belongs in the songs: engine/blender/FX.md.
-fx.LightFigure turns any mesh into a figure of light. In Songs 1 to 9 use it for hearts, the emblem and the
-expression symbols (Anthony, 2026-12-03: no people or hands there); fx.robed_figure is for Songs 10 and 11.
+fx.LightFigure turns any mesh into a figure of light. In Songs 1 to 9 use it for hearts and the emblem (no people
+or hands there: concert bible, section 2); fx.robed_figure is for Songs 10 and 11.
 """
 import math
 import random

@@ -1,5 +1,7 @@
 # Final source checkpoint
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 ## Final snapshot and verified baseline
 
 **Use the final snapshot for the complete handoff source.** The verified recovery baseline C contains **877 tracked entries** at `252e14145d535d8c8472c72144d85587967f3b2f`. It includes PR #116, but predates the owner updates in PRs #117–119. Preserve it as provenance; it is not the latest code.
