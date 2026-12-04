@@ -35,12 +35,18 @@ void main(){
                        grain(p*vec2(1.8,3.7)+grain(p*1.2))*.52;
         vec3 reflected=chamber(reflect(ray,vec3(0.,1.,0.)));
         float edge=pow(1.-abs(ray.y),4.);
-        light=vec3(.011,.014,.025)*(1.+shimmer*.67)*(.37+.63*fall)
+        vec3 stone=vec3(.009,.014,.024)*(1.+shimmer*.67)*(.37+.63*fall)
               + vec3(.21,.091,.034)*pool*(.74+warmth)
               + reflected*(.43+edge*.57);
+        float veins=pow(.5+.5*cos(p.x*8.+p.y*4.+shimmer*8.),16.);
+        stone+=vec3(.024,.016,.012)*veins*fall;
+        light=mix(light,stone,1.-smoothstep(17.,75.,distance));
         float thin=exp(-abs(length(p)-2.54)*970.);
         float thin2=exp(-abs(length(p)-2.60)*940.);
-        float etched=(thin+thin2*.6)*fall;
+        float outer=exp(-abs(length(p)-2.68)*690.);
+        float theta=atan(p.x,p.y);
+        float tick=pow(.5+.5*cos(theta*126.),14.)*step(2.60,length(p))*step(length(p),2.68);
+        float etched=(thin+thin2*.6+outer*.32+tick*.65)*fall;
         light+=vec3(.27,.15,.075)*etched*(.32+.30*pool);
     }
     outColor=vec4(light,1.);

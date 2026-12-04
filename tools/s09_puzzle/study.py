@@ -11,11 +11,11 @@ from PIL import Image
 
 from render import (
     AUDIO_HASH, FPS, HERE, ROOT, Renderer, design, ease, encode, image_texture,
-    profile, puzzle_mesh, song_energy, unit,
+    profile, puzzle_mesh, ribbon_mesh, song_energy, unit,
 )
 
-DURATION = 20
-CHECKS = (0, 3, 6, 9, 11.58, 14.5, 17.5, 19.8)
+DURATION = 30
+CHECKS = (0, 4, 8.5, 11.58, 14.5, 17.5, 20, 23.9, 26.2, 29.5)
 FLOOR = -1.51
 HERO = {(1, 1): (6.4, 11.58, 22, 0.), (1, 2): (0., 1., 20, 0.)}
 POSES = np.array([
@@ -23,10 +23,12 @@ POSES = np.array([
     [.65, .64, 2.27,   .14, .33, .85],
     [.31, .63, 2.61,   .45, .34, .65],
     [-.34, .82, 3.00,   .12, .14, .63],
-    [-1.25, 1.09, 4.07,  -.04, -.42, .04],
-    [-1.61, 1.30, 4.67,  -.06, -.44, -.02],
+    [-1.25, 1.13, 4.37,  -.04, -.22, .04],
+    [-1.58, 1.32, 4.88,  -.06, -.16, -.02],
+    [-1.43, 1.31, 4.90,  -.06, -.21, -.04],
+    [-1.06, 1.25, 4.94,  -.04, -.18, -.055],
 ])
-TIMES = (0., 4.8, 9.4, 13.0, 19.5, 23.4)
+TIMES = (0., 4.8, 9.4, 13.0, 19.5, 22.5, 26., 30.)
 
 
 def glide(t):
@@ -70,6 +72,29 @@ def instrument():
     a, b = np.array(rows[:-1]), np.array(rows[1:])
     return np.stack((a[:,:-1], b[:,:-1], a[:,1:], a[:,1:], b[:,:-1], b[:,1:]),
                     axis=2).reshape(-1, 7).astype("f4")
+
+
+def armillary():
+    """Two low bronze arcs fitted behind the globe, with machined beads."""
+    mesh = []
+    for ring in (0, 1):
+        radius = 1.29+ring*.085
+        angle = np.linspace(.12+ring*.34, math.pi-.11-ring*.22, 257)
+        section = np.linspace(0., math.tau, 15)
+        phi, theta = np.meshgrid(angle, section, indexing="ij")
+        roll = .22+ring*.16
+        axis_a = np.array([math.cos(roll), math.sin(roll), 0.])
+        axis_b = np.array([-.55*math.sin(roll), .55*math.cos(roll), -.835])
+        inward = np.cross(axis_a, axis_b)
+        radial = np.cos(phi)[...,None]*axis_a+np.sin(phi)[...,None]*axis_b
+        normal = np.cos(theta)[...,None]*radial+np.sin(theta)[...,None]*inward
+        cross = np.cos(theta)[...,None]*radial*.035+np.sin(theta)[...,None]*inward*.049
+        origin = np.array([0., -.12-ring*.086, -.115])
+        position = origin+radius*radial+cross
+        surface = np.concatenate((position, normal, np.full((*phi.shape, 1), 2.)), axis=-1)
+        a, b, c, d = surface[:-1,:-1], surface[1:,:-1], surface[:-1,1:], surface[1:,1:]
+        mesh.append(np.stack((a,b,c,c,b,d), axis=2).reshape(-1,7))
+    return np.concatenate(mesh).astype("f4")
 
 
 def seam_paths():
@@ -117,10 +142,16 @@ class Study(Renderer):
         tiles, indices = puzzle_mesh(HERO)
         self.tile = self.program("study_tile.frag", "study_tile.vert", tiles, "3f 3f 3f 4f 2f",
                                  "position", "normal", "moveAxis", "movement", "detail", index=indices)
-        self.base = self.program("study_brass.frag", "study_brass.vert", instrument(), "3f 3f 1f",
+        self.base = self.program("study_brass.frag", "study_brass.vert", np.concatenate((instrument(), armillary())), "3f 3f 1f",
                                  "position", "normal", "surfaceType")
         motes = np.random.default_rng(925).random((1100, 6)).astype("f4")
         self.motes = self.program("motes.frag", "motes.vert", motes, "4f 2f", "seed", "extra")
+        grains = np.random.default_rng(942).random((4700, 4)).astype("f4")
+        common = self.common
+        self.common += (HERE / "study_heart.glsl").read_text() + "\n"
+        self.current = self.program("study_current.frag", "study_current.vert", grains, "4f", "grain")
+        self.filament = self.program("study_filament.frag", "study_filament.vert", ribbon_mesh(), "3f", "strip")
+        self.common = common
         self.seams = self.program("study_seam.frag", "study_seam.vert", seam_paths(), "3f 3f",
                                   "position", "progress")
         corners = np.array([(x, y) for x in np.linspace(-.5, .5, 19) for y in (-.5, .5)], dtype="f4")
@@ -141,13 +172,14 @@ class Study(Renderer):
         right = unit(np.cross(forward, [0, 1, 0]))
         up = unit(np.cross(right, forward))
         contact = math.exp(-((t - 11.58) / .94)**2)
-        warmth = .21+.55*ease(6.4, 15.6, t)+.41*contact
+        swell = math.exp(-((t-24.)/1.25)**2)
+        warmth = .21+.55*ease(6.4, 15.6, t)+.41*contact+.45*swell
         center = (0., -.07, 0.)
         focusAt = np.array([-.15, .27, 1.13])*(1-ease(11.5, 18.4, t))
         focus = float(np.dot(focusAt-eye, forward))
         params = dict(resolution=(self.width, self.height), eye=tuple(eye), forward=tuple(forward),
                       right=tuple(right), up=tuple(up), center=center, time=t, radius=1.,
-                      finale=0., peak=.13+.37*contact+.27*ease(11., 17., t),
+                      finale=0., peak=.13+.37*contact+.27*ease(11., 17., t)+.22*swell,
                       piano=float(piano), floorLevel=FLOOR, warmth=warmth)
         self.scene[0].use()
         self.scene[0].clear(depth=1.)
@@ -155,15 +187,26 @@ class Study(Renderer):
         self.draw(self.sky, params, vertices=3)
         ctx.enable(gl.DEPTH_TEST | gl.BLEND)
         ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
+        self.draw(self.base, dict(params, mirror=True))
         self.draw(self.tile, dict(params, mirror=True), {"landmap": self.land})
+        if t > 12:
+            ctx.enable(gl.PROGRAM_POINT_SIZE)
+            ctx.blend_func = gl.ONE, gl.ONE
+            self.draw(self.current, dict(params, mirror=True), mode=gl.POINTS)
+            if t > 17.3:
+                self.draw(self.filament, dict(params, mirror=True))
         ctx.disable(gl.BLEND)
-        self.draw(self.base, params)
+        self.draw(self.base, dict(params, mirror=False))
         self.draw(self.tile, dict(params, mirror=False), {"landmap": self.land})
         ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         ctx.blend_func = gl.ONE, gl.ONE
         self.draw(self.motes, params, mode=gl.POINTS)
         if t > 10.8:
             self.draw(self.seams, params, mode=gl.POINTS)
+        if t > 12:
+            self.draw(self.current, dict(params, mirror=False), mode=gl.POINTS)
+            if t > 17.3:
+                self.draw(self.filament, dict(params, mirror=False))
         ctx.disable(gl.DEPTH_TEST | gl.BLEND)
         self.halo_x[0].use()
         self.draw(self.bloom, {"stepSize": (4./self.width, 0.), "threshold": True},

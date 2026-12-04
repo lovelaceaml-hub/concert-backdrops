@@ -41,11 +41,14 @@ Git. There are no workflow changes.
 
 ## Revised Concession scene
 
-The 20-second scene gives the action to two pieces. One rises and moves
+The 30-second scene gives the action to two pieces. One rises and moves
 aside while the blue piece turns into the gap. As it seats on the piano
-accent, warm light follows the actual puzzle seams. The moving camera
-starts at the bevel and pulls back to reveal the globe on its turned brass
-pedestal. The original concert piano excerpt begins at 3:51.26.
+accent, warm light follows the actual puzzle seams. Two streams spill
+from the join, orbit the globe, and gather into rose and gold hearts on
+the lift at 4:15.26. Their light falls on the globe and reflects in the
+stage. The moving camera starts at the bevel and pulls back to reveal
+the globe on its engraved brass instrument. The original concert piano
+excerpt begins at 3:51.26.
 
 The glaze uses the Natural Earth land mask, marbled roughness, etched
 longitude and latitude, and warm metal bevels. The stage uses a cool

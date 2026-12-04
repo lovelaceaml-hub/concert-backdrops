@@ -56,6 +56,14 @@ void main() {
     metal+=tint*(.072+.26*arc*warmth);
     c=mix(c,metal,material.x*.95);
     c=mix(c,c*.46+vec3(.052,.025,.017),1.-material.y);
+    // The two streams light the same surface they have just joined.
+    float arrived=smoothstep(18.6,23.4,time);
+    float lift=exp(-pow((time-24.)/1.22,2.));
+    vec3 gold=normalize(center-right*1.34+up*.58-location);
+    vec3 rose=normalize(center+right*1.40+up*.54-location);
+    vec3 rimColor=vec3(.36,.171,.063)*max(dot(n,gold),0.)
+                 +vec3(.29,.065,.124)*max(dot(n,rose),0.);
+    c+=rimColor*arrived*(.20+.21*grazing+.21*lift);
     if(mirror) {
         float fade=exp(-max(location.y+1.50,0.)*1.19);
         outColor=vec4(c*.74,fade*.62);
