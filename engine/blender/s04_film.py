@@ -6,8 +6,9 @@ mountains, the rain, the candle, the water hearts and the Earth) and on what Son
 
 - the words are written into the world (here, in light standing on the water), one stroke after another, and the
   camera comes in close so each one can be read fully for several seconds;
-- everything that drifts moves one way (the rain falls straight down; the motes, glints and spray all drift to
-  the right), only its speed follows the music;
+- everything that drifts moves smoothly and naturally (Anthony, 2026-12-03: his earlier "one direction" note was
+  about smoothness, not direction): the rain falls straight down, each mote and glint of spray keeps its own gentle
+  heading with a slow sway, and only the pace follows the music;
 - the camera always moves, never passes through anything, and nothing comes near the lens or crosses the words;
 - the story: a lone candle in the night rain (apart), a golden drop (Apology) whose ring spreads and waits, a green
   drop that answers (Inclusiveness) until the rings meet and the water lights, the rain stopping and the sky
@@ -312,14 +313,15 @@ class Film:
                                glitter[i % len(glitter)] if coloured else splash_mat, seg=8, rings=5)
             self.rain.append((ob, p, rng.random(), rng.uniform(1.4, 2.2), coloured))
 
-        # motes of light in the air: they all drift to the right, faster when the music swells
+        # motes of light in the air: each drifts slowly on its own heading, faster when the music swells
         self.motes = []
         warm = [kit.emission("Mote " + c, c, 5) for c in NINE]
         self.mote_power = [mat.node_tree.nodes["Emission"].inputs["Strength"] for mat in warm]
         for i in range(90):
             p = (rng.uniform(-6, 6), rng.uniform(-3.5, 8), rng.uniform(0.15, 2.8))
             ob = kit.uv_sphere("Drifting mote of light", rng.uniform(0.006, 0.014), p, warm[i % len(warm)], seg=8, rings=5)
-            self.motes.append((ob, p, rng.random()))
+            heading = rng.uniform(0, math.tau)
+            self.motes.append((ob, p, rng.random(), (math.cos(heading), math.sin(heading))))
 
         # glints of coloured light riding the rings
         self.glints = []
@@ -375,7 +377,7 @@ class Film:
 
         return Field("Lake spray in first light", count=2700,
                      bounds=((-3.5, 0.05, 0.08), (3.5, 5.5, 1.7)),
-                     sizes=(0.0016, 0.008), speed=(0.15, 0.65),
+                     sizes=(0.0016, 0.008), speed=(0.08, 0.35),
                      kinds=("glitter", "heart"), seed=44, emission=1.6)
 
     def update_particles(self, t, field):
@@ -502,7 +504,7 @@ class Film:
             ob.location = (px, py, h)
             ob.scale = (1, 1, 3.2 if not coloured else 1.6)
 
-        # motes drift to the right, faster with the music
+        # motes drift smoothly, each on its own heading, faster with the music
         i = int(np.clip(np.searchsorted(DRIFT_TIMES, t) - 1, 0, len(DRIFT_TIMES) - 2))
         span = DRIFT_TIMES[i + 1] - DRIFT_TIMES[i]
         dt = np.clip(t - DRIFT_TIMES[i], 0.0, span)
@@ -510,9 +512,11 @@ class Film:
         drift = DRIFT[i] + dt * (DRIFT_SPEED[i] + 0.5 * acceleration * dt)
         motes_on = 0.35 + 0.65 * ss(60, 90, t)
         mote_size = 1.0 + 0.8 * ss(98, 106, t) * (1 - ss(126, 134, t))
-        for ob, (px, py, pz), ph in self.motes:
-            xx = (px + 6 + drift * (0.8 + 0.4 * ph)) % 12 - 6
-            ob.location = (xx, py, pz + 0.05 * math.sin(t * 0.7 + ph * 9))
+        for ob, (px, py, pz), ph, (hx, hy) in self.motes:
+            go = drift * (0.8 + 0.4 * ph)
+            xx = (px + 6 + go * hx + 0.06 * math.sin(t * 0.31 + ph * 7)) % 12 - 6
+            yy = (py + 3.5 + go * hy + 0.06 * math.sin(t * 0.27 + ph * 11)) % 11.5 - 3.5
+            ob.location = (xx, yy, pz + 0.05 * math.sin(t * 0.45 + ph * 9))
             ob.scale = (mote_size,) * 3
             ob.hide_render = ph > motes_on
 
@@ -530,7 +534,7 @@ class Film:
             ob.scale = (sp * 1.1, sp * 0.6, sp * 0.8)
             ob.hide_render = sp < 0.05
 
-        # spray bursts drift right as they rise and fall
+        # spray bursts open outward from where the light fell, rise and settle
         live = [b for b in self.bursts if -0.1 < t - b[2] < 7.5]
         for ob, ang, speed, ph, tilt in self.spray:
             if not live:
@@ -544,7 +548,7 @@ class Film:
                 continue
             travel = speed * (1 - math.exp(-age * 0.65))
             alt = 0.07 + (0.9 + ph * 0.8) * math.sin(min(age / 6.9, 1) * math.pi) ** 0.85
-            ob.location = (bx + travel * 0.45 * math.cos(ang) + 0.35 * age, by + travel * 0.6 * math.sin(ang), alt)
+            ob.location = (bx + travel * 0.45 * math.cos(ang), by + travel * 0.6 * math.sin(ang), alt)
             ob.rotation_euler = (age * (2 + tilt), ang + age * tilt, age * 1.3)
             ob.scale = (amt * (0.85 + ph),) * 3
 
