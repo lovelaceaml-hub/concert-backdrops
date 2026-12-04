@@ -921,8 +921,10 @@ class Film:
             passes.emitter(material)
         for material in self.spark_materials.values():
             passes.emitter(material)
-        for ob in [c[0].lights.ob for c in self.comets] + [b.lights.ob for b in self.bursts_fx] + [self.chosen.ob, self.answer.ob, self.light_heart.lights.ob]:
+        for ob in [c[0].lights.ob for c in self.comets] + [b.lights.ob for b in self.bursts_fx] + [self.chosen.ob, self.answer.ob]:
             passes.emitter(ob.data.materials[0])
+        # the heart's strength is animated in effects(): keep the socket that now drives it
+        self.light_heart_power = passes.emitter(self.light_heart.lights.ob.data.materials[0])
 
     def frame(self, t):
         L = loud(t)
