@@ -1,0 +1,179 @@
+{
+ "about": "The Hall of Lamps. Every number here can be changed and the shot re-rendered with: bash tools/mgl/shot.sh hall",
+ "output": {
+  "size": [
+   1920,
+   1080
+  ],
+  "fps": 60,
+  "seconds": 8.4,
+  "subframes": 3,
+  "shutter": 0.5,
+  "samples": 4
+ },
+ "hall": {
+  "bays": 15,
+  "seed": 11,
+  "cue": 3.4,
+  "wave_delay": 0.22,
+  "wave_seconds": 3.3,
+  "wave_curve": 0.75,
+  "hero": {
+   "at": [
+    -0.35,
+    1.25,
+    -3.2
+   ],
+   "size": 1.5,
+   "ember": 0.22,
+   "full": 1.0,
+   "swell": 0.9
+  },
+  "near_bays": 4,
+  "lamp_colour": [
+   1.0,
+   0.6,
+   0.27
+  ],
+  "lamp_power": 1.0,
+  "moon_colour": [
+   0.5,
+   0.66,
+   1.0
+  ],
+  "moon_travels": [
+   0.7,
+   -0.42,
+   -0.22
+  ],
+  "motes": 5000,
+  "halo": 0.3,
+  "shafts": 0.02,
+  "fog": 0.009,
+  "fill": 0.022,
+  "fog_glow": 0.07
+ },
+ "grade": {
+  "glow": 0.07,
+  "glow_from": 1.2,
+  "glow_spread": 0.85,
+  "vignette": 0.28,
+  "grain": 0.006,
+  "contrast": 0.22,
+  "saturation": 1.08,
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "peak": [
+   1.0,
+   0.95,
+   0.86
+  ]
+ },
+ "camera": [
+  {
+   "t": 0.0,
+   "pos": [
+    0.55,
+    0.92,
+    -1.05
+   ],
+   "look": [
+    -0.32,
+    1.62,
+    -9.0
+   ],
+   "fov": 27,
+   "focus": 2.3,
+   "blur": 3.0,
+   "exposure": 1.25
+  },
+  {
+   "t": 1.7,
+   "pos": [
+    0.27,
+    0.96,
+    -1.24
+   ],
+   "look": [
+    -0.2,
+    1.66,
+    -9.0
+   ],
+   "fov": 27,
+   "focus": 2.05,
+   "blur": 3.0,
+   "exposure": 1.25
+  },
+  {
+   "t": 3.4,
+   "pos": [
+    -0.02,
+    1.03,
+    -1.45
+   ],
+   "look": [
+    0.0,
+    1.72,
+    -9.0
+   ],
+   "fov": 27.5,
+   "focus": 1.8,
+   "blur": 2.8,
+   "exposure": 1.2
+  },
+  {
+   "t": 4.6,
+   "pos": [
+    0.22,
+    1.55,
+    -2.4
+   ],
+   "look": [
+    0.0,
+    2.4,
+    -14.0
+   ],
+   "fov": 32,
+   "focus": 6.0,
+   "blur": 1.2,
+   "exposure": 1.1
+  },
+  {
+   "t": 6.2,
+   "pos": [
+    0.45,
+    2.7,
+    -6.5
+   ],
+   "look": [
+    0.0,
+    3.6,
+    -30.0
+   ],
+   "fov": 40,
+   "focus": 16.0,
+   "blur": 0.3,
+   "exposure": 1.0
+  },
+  {
+   "t": 8.4,
+   "pos": [
+    0.3,
+    3.5,
+    -11.5
+   ],
+   "look": [
+    0.0,
+    4.3,
+    -60.0
+   ],
+   "fov": 46,
+   "focus": 30.0,
+   "blur": 0.14,
+   "exposure": 0.95
+  }
+ ]
+}

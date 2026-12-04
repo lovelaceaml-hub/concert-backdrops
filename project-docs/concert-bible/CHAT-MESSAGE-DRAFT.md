@@ -77,3 +77,13 @@ What that means for your film:
 6. **Bright still goes warm gold and cream, never white.**
 
 Pull main for the parts and their proofs; `engine/blender/FX.md` (the second set) says which video each came from, where to use it and what the heavier ones cost to render. The proof reel is at the top of the Drive folder: `Learned effects - second set - proof reel 2026-12-04.mp4`.
+
+---
+
+# Third message: the faster ModernGL route (December 4)
+
+Draft, waiting for Anthony's review of the two test shots before it is sent. Same chats as above.
+
+Anthony, December 4: "unfortunately i dont have the time for full blender models. i need to get through these videos faster."
+
+A faster way to make a shot is on trial in `tools/mgl` (bible section 9, item 5): one Python file per scene, drawn with ModernGL on cloud CPU, `bash tools/mgl/shot.sh NAME` for a 1920 x 1080, 60 frames a second clip. Two test shots are with Anthony. Nothing changes for your song yet: keep your film on its current route until he approves the new one for it.

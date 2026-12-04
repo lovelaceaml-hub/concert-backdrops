@@ -1,0 +1,66 @@
+# The ModernGL shot kit
+
+A faster way to make a shot than a full Blender scene: one Python file per scene, drawn with ModernGL on cloud CPU (no graphics card, no paid service) and sent frame by frame to FFmpeg. Made on December 4 after Anthony's word: "unfortunately i dont have the time for full blender models. i need to get through these videos faster."
+
+Everything is real moving 3D: built geometry, lights, a moving camera and a lens. No AI images, no stills, no flat layers.
+
+## One command for a shot
+
+```bash
+bash tools/mgl/shot.sh hall
+```
+
+```bash
+bash tools/mgl/shot.sh cranes
+```
+
+Each writes `work/moderngl/<shot>-1080p60.mp4` at 1920 x 1080, 60 frames a second, silent, exactly as its preset says. The first run makes its own Python setup in `.tools/mgl-venv` from `requirements.txt`. The same seed and preset give the same film every time.
+
+Looking before rendering (extra words are passed on to the scene):
+
+```bash
+bash tools/mgl/shot.sh hall --sheet 0.5,3.4,5,8 --size 960x540
+```
+
+```bash
+bash tools/mgl/shot.sh cranes --size 640x360 --fps 30 --subframes 1
+```
+
+`--still T` writes one frame, `--sheet a,b,c` a row of frames, `--start` and `--seconds` a part of the shot, `--preset FILE` another preset. Set `MGL_OUT` to choose where the file goes.
+
+## The two test shots
+
+| Shot | What it is | The cue | Camera |
+| --- | --- | --- | --- |
+| `hall.py`, The Hall of Lamps, 8.4 s | a moonlit stone hall of 112 hanging glass lamps, one of them a glowing ember close to the lens | at 3.4 s the ember lamp swells to full flame and the light catches from lamp to lamp down the whole hall | a slow drift past the ember lamp, then a crane up and forward under the gilded, starry vault |
+| `cranes.py`, First Light, 8.0 s | 520 folded paper cranes flying up a canyon in the clouds before dawn | at about 4.3 s the flock climbs out of the cloud and the sun rises behind the leader; the blue world turns gold | rides beside the leader, then swings wide and banks to show the whole flock over the cloud sea |
+
+Both are free test subjects, tied to no song. They are there to prove depth, materials and camera with this kit.
+
+## What is in the kit
+
+| File | What it holds |
+| --- | --- |
+| `kit.py` | the shared part: camera tracks from a preset, mesh builders (lathe, sweep, tube, sheet, box), the stage (smooth edges, floor mirror, motion blur from shutter samples, lens blur by distance, glow, film grade with peaks held to warm cream, grain) and the encoder |
+| `hall.py`, `cranes.py` | the two scenes: geometry, shaders and the effect at the cue |
+| `presets/*.json` | every number worth changing: size, length, the cue time, colours, the flock or the lamps, and the camera keys (time, position, look-at, lens, focus, blur, exposure) |
+| `shot.sh` | the one command |
+| `requirements.txt` | moderngl 5.13.0, glcontext 3.2.0, numpy 2.5.5, Pillow 11.3.0 |
+
+To change a shot, edit its preset: move `cue` and the effect moves with it; edit the `camera` keys to re-block the move. A new scene is a new file with a class that has `draw(stage, lens, t, mirror)` and, if wanted, `lens`, `air` and `grade`, ending in `kit.render("name", Scene)`.
+
+## What it needs
+
+Python 3.12, FFmpeg with libx264, and Mesa with EGL and llvmpipe (software OpenGL 4.5). The Claude cloud environment has all three already. No graphics card is used.
+
+## Render times
+
+Measured on the Claude cloud machine (4 CPU cores, software OpenGL), full size, 1920 x 1080 at 60 frames a second:
+
+| Shot | Frames | Time |
+| --- | --- | --- |
+| Song 4 kit control shot (`currents.py`, 8 s) | 480 | 84 s |
+| The Hall of Lamps | 504 | HALL_TIME |
+| First Light | 480 | CRANES_TIME |
+
+The two new shots take longer than the control shot because each frame is drawn several times for motion blur, with 4x smooth edges, per-pixel lamp light or a marched cloud volume, and a lens blur.
