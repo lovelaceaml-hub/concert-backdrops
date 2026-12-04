@@ -582,8 +582,9 @@ class Film:
         order = sorted(range(5), key=lambda k: self.ramp.elements[k].position)
         dusk = {0.0: (1.65, 0.62, 0.20, 1), 0.055: kit.hex_rgb("#FFC18B"), 0.20: kit.hex_rgb("#D491AC"),
                 0.42: kit.hex_rgb("#8063A6"), 1.0: kit.hex_rgb("#3C5684")}
-        pastel = {0.0: (3.6, 2.75, 2.0, 1), 0.055: (3.3, 2.5, 2.0, 1), 0.20: (2.9, 2.2, 2.2, 1),
-                  0.42: (1.85, 2.15, 2.75, 1), 1.0: (1.05, 1.62, 2.55, 1)}   # bright, never slate blue
+        # rich, never white (Anthony, bible 0g "never white out"): gold at the sun, peach, rose, lilac, sky blue
+        pastel = {0.0: (1.55, 1.0, 0.62, 1), 0.055: (1.38, 0.9, 0.72, 1), 0.20: (1.12, 0.72, 0.9, 1),
+                  0.42: (0.78, 0.72, 1.12, 1), 1.0: (0.46, 0.68, 1.1, 1)}     # bright, never slate blue
         self.sky_keys = []
         for k in order:
             e = self.ramp.elements[k]
@@ -770,12 +771,12 @@ class Film:
         for e, dusk, day in self.sky_keys:
             lit = tuple(dusk[k] * (0.72 + 0.6 * bright + 0.25 * peak) for k in range(3)) + (1,)
             e.color = tuple(lit[k] + (day[k] - lit[k]) * pastel for k in range(4))
-        self.sky_bg.default_value = 0.75 + 0.35 * bright + 0.05 * L + 0.45 * peak + 1.0 * pastel
-        self.sun.data.energy = 0.3 + 0.35 * bright + 0.25 * peak + 1.4 * pastel
+        self.sky_bg.default_value = 0.75 + 0.35 * bright + 0.05 * L + 0.45 * peak + 0.3 * pastel
+        self.sun.data.energy = 0.3 + 0.35 * bright + 0.25 * peak + 0.7 * pastel
         self.sun_power.default_value = 3.0 + 2.5 * bright + 2 * peak
         self.sun_disk.location.z = 3.6 + 1.5 * ss(200, 232, t) + 6 * pastel
-        self.fill.data.energy = 85 + 60 * bright + 280 * pastel
-        self.warm.data.energy = 120 * bright + 320 * peak + 220 * pastel
+        self.fill.data.energy = 85 + 60 * bright + 150 * pastel
+        self.warm.data.energy = 120 * bright + 320 * peak + 140 * pastel
         self.water_bsdf.inputs["Base Color"].default_value = mix_rgb(rgb("#281E37"), rgb("#B7A3D6"), pastel) + (1,)
         self.water_bsdf.inputs["Roughness"].default_value = 0.19 + 0.05 * pastel
         for m, c in zip(self.banks, self.bank_colors):
