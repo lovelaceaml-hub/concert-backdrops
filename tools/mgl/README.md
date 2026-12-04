@@ -45,9 +45,20 @@ Both are free test subjects, tied to no song. They are there to prove depth, mat
 | `hall.py`, `cranes.py` | the two scenes: geometry, shaders and the effect at the cue |
 | `presets/*.json` | every number worth changing: size, length, the cue time, colours, the flock or the lamps, and the camera keys (time, position, look-at, lens, focus, blur, exposure) |
 | `shot.sh` | the one command |
+| `flashscan.py` | the one-frame fault scan for a finished clip |
 | `requirements.txt` | moderngl 5.13.0, glcontext 3.2.0, numpy 2.5.5, Pillow 11.3.0 |
 
 To change a shot, edit its preset: move `cue` and the effect moves with it; edit the `camera` keys to re-block the move. A new scene is a new file with a class that has `draw(stage, lens, t, mirror)` and, if wanted, `lens`, `air` and `grade`, ending in `kit.render("name", Scene)`.
+
+## Check a finished clip for one-frame faults
+
+```bash
+.tools/mgl-venv/bin/python tools/mgl/flashscan.py work/moderngl/hall-1080p60.mp4
+```
+
+It looks for specks that are there for a single frame (a broken pixel spread by the lens blur) and ends with PASS or FAIL and the frame numbers. The first full hall render had ten such frames; the kit now leaves broken pixels out, and every clip is scanned before it is sent.
+
+A full render takes longer than 30 minutes for some shots, so start it as a background job with a long time limit, or it is cut off before the file is closed.
 
 ## What it needs
 
@@ -61,6 +72,6 @@ Measured on the Claude cloud machine (4 CPU cores, software OpenGL), full size, 
 | --- | --- | --- |
 | Song 4 kit control shot (`currents.py`, 8 s) | 480 | 84 s |
 | The Hall of Lamps | 504 | HALL_TIME |
-| First Light | 480 | CRANES_TIME |
+| First Light | 480 | 16 min 46 s (2.1 s a frame) |
 
 The two new shots take longer than the control shot because each frame is drawn several times for motion blur, with 4x smooth edges, per-pixel lamp light or a marched cloud volume, and a lens blur.
