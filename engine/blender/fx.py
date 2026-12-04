@@ -3047,6 +3047,7 @@ class Letters:
         world = Matrix.Translation(Vector(loc)) @ Euler(rot).to_matrix().to_4x4()
         self.root = link(bpy.data.objects.new(name, None))
         self.items, self.height = [], float(v[:, 1].max() - v[:, 1].min())
+        self.mids, self.up = [], Euler(rot).to_matrix() @ Vector((0.0, 1.0, 0.0))
         normals = [p.normal.z for p in mesh.polygons]
         for lo, hi, members in glyphs:
             mine = np.isin(piece, members)
@@ -3066,18 +3067,28 @@ class Letters:
             ob.rotation_euler = rot
             ob.color = (1, 1, 1, 1)
             self.items.append((ob, world @ base))
+            self.mids.append(float((v[mine, 1].min() + v[mine, 1].max()) / 2 - base.y))   # its own middle, above its foot
         bpy.data.meshes.remove(mesh)
         self.frame(0.0, 1e9)
 
-    def frame(self, t, t0, leave=None, seconds=0.9, each=0.05, gain=1.0, away=0.8):
-        """Arrives from t0, letter after letter (each: the gap between them); sinks away from `leave`."""
+    def frame(self, t, t0, leave=None, seconds=0.9, each=0.05, gain=1.0, away=0.8, in_place=False):
+        """Arrives from t0, letter after letter (each: the gap between them); sinks away from `leave`.
+        in_place=True: each letter opens out from its own middle where it stands, and closes again, instead of
+        rising and sinking (for letters under glitter: a rising or sinking letter would show as a second word
+        below the first)."""
         lift = self.height * 1.15
         for i, (ob, home) in enumerate(self.items):
             u = (t - t0 - i * each) / seconds
             v = 0.0 if leave is None else min(max((t - leave - i * each * 0.5) / away, 0.0), 1.0)
             ob.hide_render = u <= 0.0 or v >= 1.0
-            up = settle(u, 0.9) - v * v
-            ob.location = home + Vector((0, 0, -lift * (1 - up)))
+            if in_place:
+                size = max(settle(u, 0.9) * (1.0 - ss(0.0, 1.0, v)), 1e-3)
+                ob.scale = (1.0 - 0.12 * (1.0 - size), size, size)      # its own up is the second axis; it thins too
+                ob.location = home + self.up * (self.mids[i] * (1.0 - size))
+            else:
+                up = settle(u, 0.9) - v * v
+                ob.scale = (1.0, 1.0, 1.0)
+                ob.location = home + Vector((0, 0, -lift * (1 - up)))
             g = gain * ss(0.0, 0.45, u) * (1 - ss(0.3, 1.0, v))
             ob.color = (g, g, g, 1)
 

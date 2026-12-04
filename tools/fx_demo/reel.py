@@ -1026,7 +1026,8 @@ def gather(o):
         hung(t)
         stage_ = fx.ss(0.3, 2.3, t) + fx.ss(4.3, 6.2, t)
         flecks.frame(t, stage_, cam, adrift=0.5)
-        solid.frame(t, 1.7, leave=3.9, each=0.06, seconds=0.8, away=0.6)      # the letters come up under the gold
+        solid.frame(t, 1.7, leave=4.32, each=0.01, seconds=0.8, away=0.2, in_place=True)   # the letters open under the gold
+        # where they stand, and close again in the instant it lets go
         inner.data.energy = 26 * fx.ss(5.2, 6.4, t)
         motes.frame(t, cam, 0.5, drift=(0.02, 0.0, 0.01), clear=[(0, 0, 0.82), (-0.5, 0, 0.82), (0.5, 0, 0.82)], radius=0.22)
         twinkle(t, 0.7)
