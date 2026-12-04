@@ -18,7 +18,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: s03-film-${{ github.ref }}
+  group: s03-film-v2-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -183,8 +183,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+      - name: Prepare film finishing tools
+        timeout-minutes: 20
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          fi
           pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Join the parts, add the music, check, save
         run: |

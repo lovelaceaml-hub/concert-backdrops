@@ -7,38 +7,12 @@
   "mode": "video",
   "fps": 60,
   "res": "1080p",
-  "name": "03 I Reminisce About Your Love - Song 3 v2 film - 0g motion check",
+  "name": "03 I Reminisce About Your Love - Song 3 v2 film - 1080p60",
   "folder": "Videos/03 I Reminisce About Your Love/Full song",
   "rev": 6,
   "film_window": [
     721,
     20190
   ],
-  "part_seconds": 1100,
-  "ranges": [
-    [
-      90,
-      300
-    ],
-    [
-      690,
-      900
-    ],
-    [
-      3480,
-      3720
-    ],
-    [
-      18800,
-      19040
-    ],
-    [
-      19740,
-      20220
-    ],
-    [
-      21240,
-      21480
-    ]
-  ]
+  "part_seconds": 3900
 }
