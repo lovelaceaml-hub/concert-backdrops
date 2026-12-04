@@ -16,6 +16,8 @@ __pycache__/
 !assets/**/*.png
 !assets/**/*.jpg
 !assets/p3d/*.npz
+assets/plates/
+assets/song_figures/
 
 # Repeatable video pipeline tooling and generated media
 .venv/

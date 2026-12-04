@@ -1,6 +1,6 @@
-# Draft: the message to every song chat (new concert bible, December 4)
+# The message to every song chat (new concert bible, December 4)
 
-Not sent yet. Anthony reviews it first.
+Approved by Anthony and sent on December 4.
 
 **Who gets it:** each chat building a film for Songs 1 to 9:
 
@@ -12,8 +12,6 @@ Not sent yet. Anthony reviews it first.
 - the Concert kit chat
 
 The render-slice sessions only render what they are given, so they get nothing.
-
-**The one line still to choose:** what happens to the renders running now (Song 4 v3 on GitHub, Song 6 in Claude cloud). The message below has both versions; one will be kept.
 
 ---
 
@@ -27,7 +25,7 @@ What went wrong: the old bible kept asking for calm, the effects study of his "E
 
 What to do now:
 
-1. **Pull main and read the bible.** `python3 tools/studio/studio.py rules` prints sections 1 to 3.
+1. **Bring main into your branch, then read the bible there.** Run `git fetch origin && git merge origin/main`. The Claude song branches already have it; Codex branches need the merge. Delete any old bible text you copied into your own plan. `python3 tools/studio/studio.py rules` prints sections 1 to 3.
 2. **Write your song's emotional arc before you change the film** (section 3). List every section of the music (sync data in Drive, Status/Sync) with its time, its energy from 0 to 1, and what the light, camera, effects and words do there. At least two low moments and two climaxes, the last climax the biggest.
    - **Low moments:** dim and cool, few effects, the camera nearly still, the lettering small and quiet.
    - **Builds:** the light gathers, colours warm, sparkle thickens, the camera starts to travel and rise.
@@ -50,9 +48,6 @@ What to do now:
 8. **Before the full render,** put a sheet (`studio.py sheet NN`) and one clip of the biggest climax (`studio.py clip NN --from <climax time>`) in the PR, and look at them yourself against the bible.
 9. **Render on your song's own route** (sections 8 and 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The nine colours stay, and there are still no people or hands.
 
-**About the render running now (one of these will be kept):**
-
-- (A) Stop your current full render now and start the new version as soon as its check passes.
-- (B) Let your current full render finish as the safety copy, and start the new version right after.
+**About the render running now:** Anthony's decision (December 4): "You can stop them". Stop any full render you have running now, keep the parts already finished, delete nothing, and start the new version as soon as its film check passes. The Song 4 v3 render (GitHub run 47302673391, 79 of 81 parts) and the Song 6 render were stopped on his word.
 
 Reply on your PR with your arc table, the list of effects with their times, the check's Drama section and the time you expect the film.
