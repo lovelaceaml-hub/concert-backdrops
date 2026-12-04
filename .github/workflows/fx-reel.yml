@@ -1,0 +1,170 @@
+name: Effects proof reel (cloud CPU)
+
+# Renders the proofs of the learned effects (tools/fx_demo) in parts on many cloud machines at once, joins
+# them into one labelled reel, and saves the reel and its sheet of stills to the private Drive folder.
+# Starts when tools/fx_demo/cloud-reel.json changes on a claude/ branch, or by hand. That file says which
+# proofs, how large, how clean and in how many parts.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "claude/**"
+    paths:
+      - "tools/fx_demo/cloud-reel.json"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: fx-reel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      scale: ${{ steps.plan.outputs.scale }}
+      quality: ${{ steps.plan.outputs.quality }}
+      size: ${{ steps.plan.outputs.size }}
+      reel_name: ${{ steps.plan.outputs.reel_name }}
+      sheet_name: ${{ steps.plan.outputs.sheet_name }}
+      drive: ${{ steps.plan.outputs.drive }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Plan the parts
+        id: plan
+        run: python tools/fx_demo/cloud_plan.py | tee -a "$GITHUB_OUTPUT"
+      - name: Fonts (the pinned Fontsource files, converted once for every part)
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          python -m pip install --quiet "fonttools>=4.55,<5" brotli
+          python tools/setup_fonts.py node_modules/@fontsource fonts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fonts
+          path: fonts
+          retention-days: 3
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Fetch the pinned Blender once, so the parts find it saved
+        run: |
+          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.jobs) }}
+    env:
+      PROOF: ${{ matrix.proof }}
+      PART: ${{ matrix.part }}
+      SLOT: ${{ matrix.slot }}
+      SCALE: ${{ needs.plan.outputs.scale }}
+      QUALITY: ${{ needs.plan.outputs.quality }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host libraries for Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6
+      - name: Keep the pinned Blender download between runs
+        uses: actions/cache@v4
+        with:
+          path: .tools/blender-download
+          key: blender-${{ hashFiles('infra/toolchain.lock.json') }}
+      - name: Blender
+        run: |
+          for attempt in 1 2 3; do python scripts/install-blender.py && exit 0; sleep 45; done; exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: fonts
+          path: fonts
+      - name: Render this part
+        run: |
+          mkdir -p work/fx_reel
+          SECONDS=0
+          python tools/fx_demo/make_reel.py --cpu --force --frames-only --only "$PROOF" --part "$PART" \
+            --scale "$SCALE" --quality "$QUALITY" --out work/fx_reel 2>&1 | tee "work/fx_reel/$PROOF-$SLOT.log"
+          frames=$(find "work/fx_reel/frames/$PROOF" -name '*.png' | wc -l)
+          echo "$PROOF part $PART: $frames frames in $SECONDS seconds on $(nproc) cores" | tee -a "work/fx_reel/$PROOF-$SLOT.log"
+          test "$frames" -gt 0
+      # The repository is public, so its artifacts are too: logs and stills only. These are frames of the
+      # effects proofs (no music, no lyric text); the joined video goes to the private Drive folder only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.proof }}-${{ matrix.slot }}
+          path: |
+            work/fx_reel/frames
+            work/fx_reel/*.log
+          compression-level: 1
+          retention-days: 3
+
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SIZE: ${{ needs.plan.outputs.size }}
+      REEL_NAME: ${{ needs.plan.outputs.reel_name }}
+      SHEET_NAME: ${{ needs.plan.outputs.sheet_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --quiet pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: fonts
+          path: fonts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: work/fx_reel
+      - name: Join the parts into the labelled reel and its sheet
+        run: |
+          python tools/fx_demo/make_reel.py --keep --strict --out work/fx_reel --size "$SIZE"
+          cat work/fx_reel/*.log | grep " frames in " | sort | tee work/fx_reel/render-times.txt
+          mkdir -p work/fx_out
+          mv work/fx_reel/effects-proof-reel.mp4 "work/fx_out/$REEL_NAME.mp4"
+          mv work/fx_reel/sheet.jpg "work/fx_out/$SHEET_NAME.jpg"
+      - name: Save the reel and the sheet to the Drive folder
+        if: needs.plan.outputs.drive == 'true'
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py put "work/fx_out/$REEL_NAME.mp4"
+          python tools/drive_sync.py put "work/fx_out/$SHEET_NAME.jpg" --path Status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheet-and-times
+          path: |
+            work/fx_out/*.jpg
+            work/fx_reel/render-times.txt
+          retention-days: 14

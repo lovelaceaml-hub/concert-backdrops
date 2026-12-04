@@ -61,6 +61,23 @@ Anthony's 26-video "Effects" playlist and the church's films were studied in [EF
 | W1 to W5 | Lettering: colour trails the writing, words rise in turn, the big line leaves first, solid letters under glitter, a dark patch behind small type | `Line` (`write`, `rise`, `drop`, `leave`) | every word |
 | G2, G5, D1 | Paler with distance, warmer (not whiter) when brighter, near, subject and far layers | materials, lights | every shot |
 | C5 | One shape kept through a change (same place and size) | camera and object keys | the ending into the emblem |
+| M1 | The song's lows, builds, climaxes and releases as one curve that light, camera, sparkle and word size follow | `Arc`, `swell` | every film (section 3); the `climax` proof is the worked example |
+| S5 | A burst of glitter on the downbeat with fine dust and rays in it, then a sweep across the foreground | `Burst` (`dust`, `spokes`) | chorus downbeats |
+| Wave | A wave of glow rolls out from where a word lands and leaves the place warmer | `add_wave` with `add_sweep` | a climax; after a key word |
+| Confetti | Paper confetti in the nine colours with gold leaf among it, thrown or falling | `Confetti` (`release`, `fall`) | climaxes of the bright songs; a quiet fall in a low |
+| L8 | Light breaks through: soft shafts cut by the subject | `Rays` | behind the hero object at a climax; over the Earth's rim |
+| L8 | Real light in real air: shafts cut into bands by trees or any object, a sun you can see, violet shadows, a light that warms from mauve to gold | `haze` | a wood, a field at sunrise, any dawn (the `rays` proof) |
+| S3 | Tens of thousands of gold grains gather over real letters, let go and gather into a shape | `Gather` (`grain`), `text_points`, `shape_points`, `Letters` | titles, phrases, the halo of a build |
+| Silk | A ribbon of glitter: strands, a bright core, a loose veil of dust, knots, flashes on the bends | `Silk` | gold round a title; a ribbon that carries a word |
+| Letters | Lettering as an object: real depth, a lit face, gold-leaf sides, mirrored in water | `Letters` | a phrase that stands in the world |
+| Hero | A round paper heart lantern lit from inside: dye, cane hoops, gold wires and fittings, a silk tassel, a flame seen through the paper | `lantern_heart` | the heart of Songs 1 to 9 |
+| Sky | A night sky that is never plain black: a band of cloud in deep colours, stars in three sizes | `galaxy` | every night scene; space behind the Earth |
+| Streamers | Ribbons thrown with the confetti | `Streamers` | climaxes of the bright songs |
+| S6 | Large soft flakes near the lens | `Flakes` | depth in any shot |
+| Flourish | A flourish under a word, curling gold lines, dotted lines bending to a star | `flourish_path`, `curl_path`, `Filament`, `Dotted` | titles and key phrases |
+| L6 | The real Earth, lit: true continents, city lights on the night side, a blue rim of air, the sun over its edge, sparkle where people live, lights crossing the sea | `Earth` (`voyage`, `thread`, `pillar`) with the maps in `assets/earth` | Songs 9, 10 and 11 |
+| L9 | Still dark water that draws each light into a broken path | `water` | lakes, lanterns, reflections |
+| D2 | Paper that lets light through; gold leaf | `paper(through, fibre)`, `gold` | lanterns, backlit hearts, gilded rims, foil |
 
 Also available: L4 light across a fold, L6 a glowing rim on the Earth, L7 star glints on one to three chosen lights, L9 a broken warm reflection on water, S4 sparkle on surfaces and moving lines, S6 a soft flake near the lens, C6 the subject seen through an opening, D3 staggered arrivals, M2 a contact landing on a chosen hit, M3 overlapping actions. Leave out dashboards, interface panels, pixel grids, colour-cycling gradients and dotted networks.
 
@@ -75,7 +92,7 @@ The study was written before December 4 and leans calm; where it does, section 3
 
 ## 6. The look
 
-Aim for what Anthony called "extremely high quality detailed top level beyond professional":
+Aim for what Anthony called "extremely high quality detailed top level beyond professional". On December 4, about the learned effects and everything built from them: "make sure they are high quality high fidelity highly dynamic, high depth, luxurious, maximum effort and design and details and features. i dont want cheap designs". The same day, on seeing the paper lanterns afloat on dark water (the `lamps` proof): "that quality is SO good" and "Make ALL the models and effectrs to that quality and fidelity". That shot is the bar: a real object built part by part from real materials (paper that lets its flame through, wood, gold leaf), lit by its own light, mirrored in a real surface, seen through a lens that focuses. Later that day, shown the first climax, flourish, gather and confetti proofs: "these are what i mean by cheap. effects and design looks so basic and lazy." What those frames had in common, and what to avoid: flat cut-out shapes, flat glowing type pasted on, dots all of one size, thin glowing lines on black, a bare floor. Then: "I need you to go over the research and videos and learn the effects in great detail. then make them to the highest possible fidelity. do not hold back but make them to the highest professional 3d animated level." And, sending frames of the playlist's own videos (Holy Is Today, To Where Father Is, Between Light and Darkness, the star figures): "Here are refernces that you should make beyond incredible with 3d rendering. do not hold back. render it in a quality that is immanulate. create great depth. make it comprehensively dynamic. breathtakingly cinnematic". What the references have that the cheap frames lacked: fineness and number (tens of thousands of fine grains, not a few hundred dots), a real Earth and a real sky, light with a source you can see, and three depths in every frame. The study of each video (frames and a written analysis) is in the Drive folder under Research, Effects playlist research.
 
 - detail where the eye lands; near, subject, far and sky layers; warm motivated light against a cool world, spilling onto real textures (paper fibre, wax, water, grain); life in the air at several depths;
 - the campaign's colours (warm cream, coral and rose, orange and gold, sunny yellow, leaf green, lavender, sky blue) with the nine expression colours carried by the song's own things;

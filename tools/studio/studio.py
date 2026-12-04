@@ -337,6 +337,8 @@ def cmd_fx(a):
         cmd += ["--only", a.only]
     if a.force:
         cmd.append("--force")
+    if a.cpu:
+        cmd.append("--cpu")
     sys.exit(subprocess.run(cmd, cwd=str(ROOT)).returncode)
 
 
@@ -392,6 +394,7 @@ def main():
     q.add_argument("--still", action="store_true")
     q.add_argument("--only", default="")
     q.add_argument("--force", action="store_true")
+    q.add_argument("--cpu", action="store_true", help="on a machine with no graphics chip (a cloud session)")
     q.set_defaults(fn=cmd_fx)
     a = p.parse_args()
     a.fn(a)
