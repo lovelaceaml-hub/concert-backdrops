@@ -1080,7 +1080,7 @@ def climax(o):
     # the lanterns: unlit paper on the water until their turn comes. One burns through the low; those behind the
     # heart kindle one by one in the build; the downbeat sends a ring of kindling out across the whole lake
     kits = [lantern_kit(c, glow=0.0) for c in ("#FFA94D", "#FFBE6A", "#FF9A5A")]
-    spots = [(-0.85, 2.7)]
+    spots = [(-1.75, 2.9)]                                            # the one that burns through the low, left of the name
     while len(spots) < 13:                                            # behind the heart, where the close view can see them
         x, y = rng.uniform(-2.6, 2.6), rng.uniform(2.2, 6.0)
         if min(math.hypot(x - a, y - b) for a, b in spots) > 0.55:
@@ -1183,7 +1183,7 @@ def climax(o):
         beams.frame(t, max(leak, fx.ss(beat - 0.05, beat + 0.35, t) * (0.35 + 0.65 * e)), toward=eye)
         sky(t, 0.35 + 0.65 * e)
         hung(t)
-        near.frame(t, cam, 0.22 + 0.3 * e - 0.15 * warm, clear=[word_at, at], radius=0.24)
+        near.frame(t, cam, 0.08 + 0.42 * e - 0.15 * warm, clear=[word_at, at], radius=0.24)
         # the lake: calm, shaken by the downbeat, calm again; the ring of kindling runs out over it
         since = max(0.0, t - beat)
         reach = 3.2 * since + 1.6 * since * since if t > beat else -10.0
