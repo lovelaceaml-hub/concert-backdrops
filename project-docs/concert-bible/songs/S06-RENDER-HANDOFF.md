@@ -355,6 +355,10 @@ lyric text in Git. No em or en dashes in anything Anthony reads. Do not render t
 
 ### Render session brief (one per slice; replace NN)
 
+NN is the slice number. Write it without a leading zero (8, not 08): the Song 7 script this one is copied from reads
+`printf %02d 08` as a bad octal number and stops. The Song 6 script accepts both forms since commit 6712858 on
+`claude/s06-film`.
+
 ```text
 Render slice NN of the Song 6 film. Repository lovelaceaml-hub/concert-backdrops, branch claude/s06-film.
   git fetch origin claude/s06-film && git checkout claude/s06-film
