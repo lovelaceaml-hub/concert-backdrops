@@ -62,8 +62,13 @@ def command_version(command: list[str]) -> str:
 def blender_binary(root: Path) -> str:
     if os.getenv("BLENDER_BIN"):
         return os.environ["BLENDER_BIN"]
-    bundled = root / ".tools/blender-5.2.4-linux-x64/blender"
-    return str(bundled) if bundled.is_file() else (shutil.which("blender") or "blender")
+    lock = root / "infra/toolchain.lock.json"
+    if lock.is_file():
+        spec = json.loads(lock.read_text())["blender"]
+        bundled = root / ".tools" / spec["archive"].removesuffix(".tar.xz") / "blender"
+        if bundled.is_file():
+            return str(bundled)
+    return shutil.which("blender") or "blender"
 
 
 def browser_binary(root: Path) -> tuple[str | None, str | None]:

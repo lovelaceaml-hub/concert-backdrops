@@ -163,7 +163,9 @@ def cmd_doctor(a):
     try:
         exe = filmcheck.find_blender()
         ver = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.splitlines()[0]
-        row("Blender", ver.startswith("Blender 5.2"), f"{ver} at {exe} (render machines use 5.2.4)")
+        pin = json.loads((ROOT / "infra/toolchain.lock.json").read_text())["blender"]["version"]
+        series = ".".join(pin.split(".")[:2])
+        row("Blender", ver.startswith(f"Blender {series}."), f"{ver} at {exe} (render machines use {pin})")
     except SystemExit:
         row("Blender", False, "install Blender 5.2 from blender.org, or set BLENDER")
     row("ffmpeg", bool(shutil.which("ffmpeg")), shutil.which("ffmpeg") or "brew install ffmpeg")
