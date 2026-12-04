@@ -1,0 +1,132 @@
+name: Concert kit test (setup twice, a 120-frame preview on each engine)
+
+# Proves tools/kit on clean machines: setup.sh twice (the second run must be fast), then a short preview of the one
+# Blender song GitHub renders (Song 4, from its own branch with the kit laid over it, exactly as a chat would use it)
+# and of a stand-in ModernGL scene (tools/kit/test/p3d_fixture.py, test number 98). The ModernGL songs render only on
+# their own machines (Song 9 on Codex Cloud), so no ModernGL song is rendered here. No full song is rendered. Song 4's
+# pictures go to the private Drive folder "Status/Preview" only; the repository is public, so only the text reports
+# are kept here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/concert-kit*"]
+    paths: ["tools/kit/**", ".github/workflows/kit-test.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: kit-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup-twice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: First run, clean machine
+        run: |
+          t=$(date +%s); bash tools/kit/setup.sh | tee first.txt; echo "first run $(( $(date +%s) - t )) s" | tee -a times.txt
+      - name: Second run, same machine
+        run: |
+          t=$(date +%s); bash tools/kit/setup.sh | tee second.txt; echo "second run $(( $(date +%s) - t )) s" | tee -a times.txt
+      - name: Finishing machine (no Blender)
+        run: |
+          KIT_CACHE=$HOME/.cache/kit-light KIT_VENV=$HOME/.cache/kit-light/venv bash tools/kit/setup.sh --no-blender | tail -2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kit-setup, path: "*.txt", retention-days: 14 }
+
+  finish:
+    # finish.sh end to end on three generated test parts (a moving test pattern and a tone, no song, nothing saved):
+    # fetch and checksum, join in frame order, seam, frozen, flash, length and audio checks, contact sheet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: bash tools/kit/setup.sh --no-blender | tail -1
+      - name: Three test parts out of frame order, as Song 7's slices are
+        run: |
+          mkdir -p style_tests/blender test-parts
+          echo '{"song": "test", "seconds": 6, "fps": 60, "fade": false, "name": "99 kit finish test",
+                 "slices": [[240, 360], [0, 120], [120, 240]]}' > style_tests/blender/s99_film.json
+          python3 - <<'PY'
+          import json, subprocess
+          for k, (a, b) in enumerate(json.load(open("style_tests/blender/s99_film.json"))["slices"]):
+              f = f"test-parts/s99-part-{k:02d}.mp4"
+              subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=60",
+                              "-vf", f"trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS", "-frames:v", str(b - a),
+                              "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", f], check=True)
+              subprocess.run(f"cd test-parts && sha256sum s99-part-{k:02d}.mp4 > s99-part-{k:02d}.sha256", shell=True, check=True)
+          PY
+          ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=5" -af "volume=0.3" test-parts/tone.wav
+      - name: Finish (kept here, no Drive)
+        run: |
+          KIT_PARTS_DIR=$PWD/test-parts KIT_AUDIO=$PWD/test-parts/tone.wav bash tools/kit/finish.sh 99
+          cat work/kit/s99/finish/report.txt
+          ls -la "work/kit/s99/finish/final"
+
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { song: "4", branch: "claude/s04-film-v2", range: "5400 5520" }
+          - { song: "98", branch: "", range: "1800 1920" }   # the stand-in ModernGL scene, from this branch
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kit, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: song, ref: "${{ matrix.branch }}", persist-credentials: false }
+      - name: Lay the kit over the song's branch
+        run: rm -rf song/tools/kit song/tools/film_check && cp -r kit/tools/kit kit/tools/film_check song/tools/
+      - name: The stand-in ModernGL scene's request (60 s, no music, kept here)
+        if: matrix.song == '98'
+        run: |
+          mkdir -p song/style_tests/blender
+          echo '{"song": "test", "seconds": 60, "fps": 60, "fade": false, "name": "98 kit ModernGL test",
+                 "kit": {"engine": "p3d", "music_seconds": 45,
+                         "render": "{py} tools/kit/test/p3d_fixture.py --range {start} {end} --output {out}"}}' \
+            > song/style_tests/blender/s98_film.json
+          echo "KIT_UPLOAD=0" >> "$GITHUB_ENV"
+      - name: Setup
+        run: cd song && bash tools/kit/setup.sh
+      - name: Preview (nine stills, one 120-frame stretch, sheet, checks)
+        run: |
+          cd song
+          rc=0; KIT_PREVIEW_RANGE="${{ matrix.range }}" bash tools/kit/preview.sh "${{ matrix.song }}" || rc=$?
+          cat work/kit/s*/preview/PREVIEW.md
+          # exit 2 is PREVIEW FAIL: the film's own checks found faults (Song 4's word check does) and the preview
+          # reports them and refuses, as it must. Anything else is a fault in the kit.
+          [ "$rc" = 0 ] || { [ "$rc" = 2 ] && grep -q "PREVIEW FAIL" work/kit/s*/preview/PREVIEW.md; }
+      - name: Part runner on the same 120 frames at 2 samples (a test of the runner, not a render of the film; kept here)
+        run: |
+          cd song
+          KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
+            bash tools/kit/render_part.sh "${{ matrix.song }}" 0
+          # run it again: every chunk is already done, so it must only re-check and re-encode
+          t=$(date +%s); KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
+            bash tools/kit/render_part.sh "${{ matrix.song }}" 0; echo "resume run $(( $(date +%s) - t )) s"
+          cat work/kit/s*/part-*/progress.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-preview-s${{ matrix.song }}
+          path: |
+            song/work/kit/*/preview/PREVIEW.md
+            song/work/kit/*/preview/progress.txt
+            song/work/kit/*/preview/film_check/CHECK.md
+            song/work/kit/*/part-*/progress.txt
+          retention-days: 14

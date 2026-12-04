@@ -1,0 +1,45 @@
+name: Concert kit finish (join a song's parts, add the music, check, save to Drive)
+
+# For songs whose parts render on other machines (Claude cloud, Codex Cloud): each part is in Drive
+# "Status/Render/SNN parts" (or, only where KIT_PARTS_TO_GIT=1 was chosen, on a temporary branch). This light job
+# (no rendering, no Blender)
+# runs tools/kit/finish.sh with the kit from main and the song's own branch, and saves the film to the top of the
+# Drive folder. Start it from the Actions tab or: gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film
+
+on:
+  workflow_dispatch:
+    inputs:
+      song: { description: "Song number, for example 6", required: true }
+      branch: { description: "The song's branch (its request JSON and bookends)", required: true }
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: kit-finish-${{ inputs.song }}
+  cancel-in-progress: false
+
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kit, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: song, ref: "${{ inputs.branch }}", persist-credentials: false }
+      - run: rm -rf song/tools/kit && cp -r kit/tools/kit song/tools/
+      - run: cd song && bash tools/kit/setup.sh --no-blender
+      - run: cd song && bash tools/kit/finish.sh "${{ inputs.song }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-finish-s${{ inputs.song }}
+          path: song/work/kit/*/finish/report.txt
+          retention-days: 30
