@@ -112,11 +112,12 @@ def main():
     shutil.rmtree(labelled, ignore_errors=True)
     labelled.mkdir()
     count = 0
+    chosen = {n for n in a.only.split(",") if n}                       # with --only, the other folders may be old
     for name in names:
         about, seconds = (frames / name / "about.txt").read_text().splitlines()[:2]
         files = sorted((frames / name).glob("*.png"))
         short = int(float(seconds) * a.fps) - len(files)
-        if short > 0 and not a.still and not a.only:                   # a proof with no frames at all counts too
+        if short > 0 and not a.still and (not chosen or name in chosen):   # a proof with no frames at all counts too
             print(f"  {name} is missing {short} of its frames")
             if a.strict:
                 sys.exit(1)
