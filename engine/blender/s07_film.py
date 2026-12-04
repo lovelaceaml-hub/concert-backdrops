@@ -641,9 +641,16 @@ class Film:
         field.set_amount(amount * (1 - 0.85 * reading))
 
     def select_emitters(self):
+        """Mark the glowing materials for the glow pass. passes.emitter() links a Value node into each emission
+        strength and returns its socket: the per-frame strengths of the rings and glitter are set there from now on."""
         passes.emitter(self.flame_mat)
+        moved = {}
         for material in self.glint_mats:
-            passes.emitter(material)
+            strength = material.node_tree.nodes["Emission"].inputs["Strength"]
+            moved[strength.as_pointer()] = passes.emitter(material)
+        for ring in self.rings:
+            ring["power"] = moved.get(ring["power"].as_pointer(), ring["power"])
+        self.mote_power = [moved.get(p.as_pointer(), p) for p in self.mote_power]
 
     def stream_pos(self, side, k, t):
         """Where lantern k of a stream is at time t, and how far it has arrived (0..1)."""
