@@ -131,7 +131,7 @@ Functions and classes (names are suggestions; behaviour is the requirement):
 | `kernel_mesh`, `sprout`, `seedling`, `clods`, `dew` | Plan 4.2 items 3 to 7 | new |
 | `flowers()` | Nine cornfield flowers, instanced; each opens over 1.2 s when its grain lands (bridge) | `kit.petal_mesh`, `kit.lathe` |
 | `ridges()`, `sky()`, `sun` | Plan 4.4; sky gradient by view height with the sun halo; PASTEL_SKY ramp at the end | look-dev, `s04_film.py` PASTEL_SKY |
-| `inscription(...)` | Use `v3.inscription` as `s04_film.py` does (name, phrase, meaning parts with delays, trace reveal); timings from the plan's word table | `s04_film.py` lines 345 to 370 |
+| `words(...)` | Build every word line with `fx.Line` from `engine/blender/fx.py` (bible section 5): name with `rise`, phrase with `write`, meaning with `write`, all three `leave` at the plan's leave time; colours and fonts from the plan's word table. Do not use `v3.inscription` | `engine/blender/FX.md` (lettering) |
 | `class Film.__init__` | Builds everything once | |
 | `Film.frame(t)` | Sets everything as a pure function of t: camera, sky and sun, haze, wind (gust fronts from the downbeat list), ripeness of the furrow shoots, hero ear bow, the grain's fall and landing, soil ring, sprout and shoots growth, Respect row bow wave (one wave per bar 69.26 to 82.62, all rise at 82.38), rim stalks lean (89.28 to 102.64), seedling growth, pink-gold grains, currents (104.88 to 127), flowers, globe forming, hearts forming, PASTEL brightening, word reveals | `s07_film.py frame` |
 | `Film.motion_blur()` | `Shutter(self.sc, FPS, movers)` with the grain, kernels, currents, hero ear, rim stalks, Respect row | `s07_film.py` |
@@ -238,7 +238,14 @@ after the film's sha256 is confirmed in Drive (`drive_sync.py list`).
    If it is above 50 s, split each slice in section 5 into two and use 72 sessions; if below 30 s, keep 36.
 5. **Seam test**: render frames 235 to 245 twice as two separate chunks (235 to 240, 240 to 245) and confirm frame 240
    matches the single-run result (no particle or wind jump at a slice boundary: everything must be a function of t).
-6. Commit and push `claude/s06-film`. Do not merge it.
+6. **Film check** (bible section 9): `python3 tools/film_check/filmcheck.py all --film engine/blender/s06_film.py`
+   must pass. From the quietest 8 s of the music to the loudest, the camera must move at least 3 times as much and the
+   light must be at least 2 times as strong, and every word must be built with `fx.Line`. If it fails, fix the film
+   (camera keys, light gates) and run it again; no render session starts until it passes.
+7. Commit and push `claude/s06-film`. Do not merge it. Post the **S06 BUILD REPORT** on the film PR with the film
+   check's Drama section pasted in, its `sheet.jpg`, a Drive link to a clip of the biggest climax (the final chorus,
+   about 118 to 128 s; the repository is public, so no video on GitHub), the stills from check 1 and the seconds per
+   frame from check 4.
 
 ---
 
@@ -346,9 +353,12 @@ project-docs/concert-bible/songs/S06-FILM-PLAN.md, s06-plan.json and S06-RENDER-
 branch of the pull request "Song 6 film plan". Create branch claude/s06-film from origin/claude/s07-preview and write
 the files in hand-off section 2 (timing data, s06_grain_bk.py, s06_film.py, tools/s06_claude_part.sh, the request
 JSON, and the finish script or workflow). Start s06_film.py from s07_film.py and s04_film.py and from the look-dev
-scene described in the plan. Then run every check in hand-off section 3, render the nine stills, run the 120-frame
-timing test, and push claude/s06-film (do not merge). Report: the stills (as small JPEGs attached to a comment on the
-plan pull request, never video), seconds per frame, the check results, and anything you changed from the plan and why.
+scene described in the plan. Build every word line with fx.Line (bible section 5), not v3.inscription. Then run every
+check in hand-off section 3, render the nine stills, run the 120-frame timing test, and run
+python3 tools/film_check/filmcheck.py all --film engine/blender/s06_film.py until it passes. Push claude/s06-film (do
+not merge). Report: the stills and the film check's sheet.jpg (as small JPEGs attached to a comment on the plan pull
+request), the film check's Drama section pasted in, a Drive link to the climax clip (118 to 128 s; never video on
+GitHub), seconds per frame, the check results, and anything you changed from the plan and why.
 Commit as lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>. Never print or commit secrets. No
 lyric text in Git. No em or en dashes in anything Anthony reads. Do not render the full film.
 ```

@@ -249,11 +249,11 @@ The glitter level follows the song (effect S2): 0.3 in verses, 0.6 in choruses, 
 ## 5. The words
 
 Exact campaign wording from `engine/p3d/words.py` (the phrase lines below are the campaign's own words, not the song's
-lyrics). Built like Song 4 with `v3.inscription(body, font, size, hues)` (trace reveal, emission power; the hues pair is the letter colour and its bright core, as Song 4): name in Jost 500 spaced 1.25, phrase
+lyrics). Built with `fx.Line` from `engine/blender/fx.py`, as bible section 5 requires (name `rise`, phrase and meaning `write`, all `leave` together; the hues pair is the letter colour and its bright core): name in Jost 500 spaced 1.25, phrase
 in Cormorant Garamond 600 italic, meaning in Cormorant Garamond 500. Each word is lit in its own colour; the crisp lit
 lettering is always the readable layer, and the grains are decoration that settles into it.
 
-| Word | Phrase (campaign) | Meaning line (this film's own) | Colour, glow (words.py); inscription hues | Placed | Name in | Phrase writes | Meaning writes | Leaves | Readable |
+| Word | Phrase (campaign) | Meaning line (this film's own) | Colour, glow (words.py); letter hues | Placed | Name in | Phrase writes | Meaning writes | Leaves | Readable |
 | --- | --- | --- | --- | --- | ---: | --- | --- | --- | --- |
 | CONCESSION | "Please, after you." | Give way first, so others may rise. | #62B2FA, #62B2FA; (#3D8FD8, #E2F2FF) | Standing over the furrow at (0.20, 1.55), z 0.95 / 0.70 / 0.40 | 35.92 | 37.50 to 39.90 | 40.90 to 42.90 | 48.18 to 49.28 | phrase 8.3 s, meaning 5.3 s |
 | RESPECT | "I'd love to hear more / about your thoughts." | The fuller the grain, the lower it bows to listen. | #667AF6, #97A5FA; (#5C6FE8, #E6E9FF) | Resting above the bowing row at (-3.6, 24.0), z 1.79 / 1.46 / 1.07 | 69.26 | 70.66 to 73.26 | 73.46 to 75.46 | 81.50 to 82.60 | phrase 8.2 s, meaning 6.0 s |
