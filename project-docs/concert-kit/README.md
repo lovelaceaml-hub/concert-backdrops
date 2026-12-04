@@ -13,13 +13,19 @@ Run them from a checkout of the song's branch, with the kit laid over it (see "G
 | Command | What it does | Time |
 | --- | --- | --- |
 | `bash tools/kit/setup.sh` | Installs Blender 5.2.4 (pinned, checksum-checked), ffmpeg, headless OpenGL, the Python packages and the fonts. Every download has a time limit and is retried. Ends with `KIT READY` or a list of what is missing. | first run: see the test below; second run: seconds |
-| `bash tools/kit/preview.sh 6` | The look-and-check loop before any full render: nine stills at the plan's key moments, a 10-second clip around each climax, a contact sheet, and the automatic checks (no people or hands in Songs 1 to 9, no long dashes on screen, every word readable, no frozen frames or flashes). | minutes, not hours |
-| `bash tools/kit/render_part.sh 6 12` | Renders part 12 of Song 6. Resumable: run it again after any stop. Saves the part to Drive `Status/Render/S06 parts` when the Drive sign-in is on the machine, otherwise to its own temporary branch. | hours (one part) |
+| `bash tools/kit/preview.sh 6` | The look-and-check loop before any full render (ends PREVIEW FAIL, exit 2, when a check fails: then nothing renders): nine stills at the plan's key moments, a 10-second clip around each climax, a contact sheet, and the automatic checks (no people or hands in Songs 1 to 9, no long dashes on screen, every word readable, no frozen frames or flashes). | minutes, not hours |
+| `bash tools/kit/render_part.sh 6 12` | Renders part 12 of Song 6. Resumable: run it again after any stop. Saves the part to Drive `Status/Render/S06 parts`. Without the Drive sign-in it keeps the part on the machine and says PART NOT SAVED: video never goes into Git (the repository is public). | hours (one part) |
 | `bash tools/kit/finish.sh 6` | Joins the parts, adds the concert recording, runs the seam, frozen-frame, audio and length checks, makes the contact sheet and saves the film to the top of the Drive folder. | 20 to 40 minutes |
 
-`bash tools/kit/render_part.sh 6 list` shows the parts and their frames. Machines without a Drive sign-in (Claude and
-Codex cloud) cannot finish; the GitHub job **Concert kit finish** does it for them (Actions tab, or
-`gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film`).
+`bash tools/kit/render_part.sh 6 list` shows the parts and their frames. The finish runs on GitHub, in the job
+**Concert kit finish** (Actions tab, or `gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film`), which
+has the Drive sign-in and reads the parts from Drive.
+
+**Parts reach Drive only from a machine with the Drive sign-in** (`GOOGLE_DRIVE_OAUTH`, the same value as the GitHub
+secret of that name). GitHub runners have it. A Claude cloud or Codex Cloud machine needs it set as a secret in its
+environment; until then a part renders and is checked there but cannot be handed over. The older hand-over, parts
+pushed in pieces to temporary branches (Songs 3, 7 and 9 used it), puts video on the public repository, so the kit
+does it only when `KIT_PARTS_TO_GIT=1` is set on purpose.
 
 ## Where each song renders
 
@@ -77,7 +83,7 @@ downloads live (default `~/.cache/concert-kit`).
 
 One version per song, then wait for Anthony's review (concert bible 0f). No full-song render without his yes for
 that song (0i); `preview.sh` never renders a full song. 1080p60 until a film is approved. No lyric text and no video in
-Git: parts on temporary branches are working files, deleted after the finish. Commits as `lovelaceaml-hub
+Git: parts go to Drive (temporary part branches only with `KIT_PARTS_TO_GIT=1`). Commits as `lovelaceaml-hub
 <281993171+lovelaceaml-hub@users.noreply.github.com>`. Secrets are never printed or committed.
 
 Copy-paste briefs for each kind of chat: [BRIEFS.md](BRIEFS.md).
@@ -93,9 +99,9 @@ Copy-paste briefs for each kind of chat: [BRIEFS.md](BRIEFS.md).
 | Song 4 part runner, same 120 frames, finished at 1920 x 1080 | 5.3 s a finished frame; frame count PASS; running it again took 5 s (nothing re-rendered) |
 | Song 9 preview (ModernGL, `codex/s09-puzzle-earth`): nine stills and frames 1800 to 1920 at 1920 x 1080 | 0.3 s a picture (wall clock, one process per processor); 52 s in all |
 | Song 9 part runner, same 120 frames | 0.1 s a finished frame (three workers); frame count PASS; running it again took 1 s |
+| Note | These two Song 9 runs were on GitHub, where Song 9 should not render (it is a Codex Cloud song). The test now uses a stand-in ModernGL scene with no song, `tools/kit/test/p3d_fixture.py` (test number 98), instead. |
 | `finish.sh` on three generated test parts, out of frame order | checksums, join, SEAMS, FROZEN, FLASH, LENGTH and AUDIO all PASS; contact sheet made |
 | Checks on real films | Song 4: no people modules and no long dashes; the word check found 2 of 12 pieces of lettering short of 4 seconds and two named moments out of the picture ("the green ring reaches the gold ring" at 1:04.6, "the blue drop far out" at 2:21.4). Song 9: the person detector asked for a look at one still (a puzzle piece) |
 
-Not yet run for real: a part's hand-over to a temporary branch or to Drive from `render_part.sh` (the code is Song
-7's proven route), `finish.sh` reading parts from Drive or branches, and the kit inside a Claude cloud or Codex Cloud
+Not yet run for real: a part's hand-over to Drive from `render_part.sh`, `finish.sh` reading parts from Drive or branches, and the kit inside a Claude cloud or Codex Cloud
 session. The two contact sheets are in Drive, `Status/Preview/S04` and `Status/Preview/S09`.

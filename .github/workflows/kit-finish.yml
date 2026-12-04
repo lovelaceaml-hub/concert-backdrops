@@ -1,7 +1,8 @@
 name: Concert kit finish (join a song's parts, add the music, check, save to Drive)
 
-# For songs whose parts render on machines without a Drive sign-in (Claude cloud, Codex Cloud): each part is on its
-# own temporary branch or already in Drive "Status/Render/SNN parts". This light job (no rendering, no Blender)
+# For songs whose parts render on other machines (Claude cloud, Codex Cloud): each part is in Drive
+# "Status/Render/SNN parts" (or, only where KIT_PARTS_TO_GIT=1 was chosen, on a temporary branch). This light job
+# (no rendering, no Blender)
 # runs tools/kit/finish.sh with the kit from main and the song's own branch, and saves the film to the top of the
 # Drive folder. Start it from the Actions tab or: gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film
 

@@ -55,10 +55,9 @@ Commit as lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>. 
 3. Write engine/blender/sNN_film.py (the Song 7 film is the model: FPS, TOTAL, build(), film.frame(seconds), the
    --start/--end/--outdir/--times/--samples/--scale/--depth/--glow/--motion-blur/--instances options), the bookends
    module engine/songs/sNN_*_bk.py, engine/songs/sNN_film_data/features.npz (numbers only) and the request
-   style_tests/blender/sNN_film.json (song, audio_id, start, seconds, fade, fps, res, name, folder, slices,
-   branch_prefix). Add the song to tools/kit/songs.json if it is not there.
-4. Check before anything long: bash tools/kit/preview.sh SONG  (nine stills, climax clips, sheet, checks). Fix every
-   FAIL. Then python3 tools/film_check/filmcheck.py all --film engine/blender/sNN_film.py.
+   style_tests/blender/sNN_film.json (song, audio_id, start, seconds, fade, fps, res, name, folder, slices). Add the song to tools/kit/songs.json if it is not there.
+4. Check before anything long: bash tools/kit/preview.sh SONG  (nine stills, climax clips, sheet, checks). It must
+   end PREVIEW DONE; PREVIEW FAIL means fix the film first. Then python3 tools/film_check/filmcheck.py all --film engine/blender/sNN_film.py.
 5. Measure: KIT_RANGE="A B" KIT_NOPUSH=1 bash tools/kit/render_part.sh SONG 0 on the heaviest 120 frames; the
    progress file gives seconds a frame. Size the slices so a part is about 2.5 hours.
 6. Commit, push, open a pull request (do not merge). Report the preview sheet, the checks and the seconds a frame, and
@@ -103,8 +102,9 @@ Rules: render only a song Anthony has said yes to; 1080p60; no lyric text in Git
    It renders in chunks and can be run again after any stop: it carries on from the finished chunks. Progress:
    work/kit/sNN/part-PP/progress.txt. If the session is about to end, report the last progress line; a new session
    with the same brief carries on.
-4. Done when the last line says PART PP DONE (saved to Drive, or pushed to its temporary branch). Report that line,
-   the frame count line (PART CHECK PASS) and the seconds a frame. Do nothing else.
+4. Done when the last line says PART PP DONE (saved to Drive). Report that line, the frame count line (PART CHECK
+   PASS) and the seconds a frame. Do nothing else. If it says PART PP NOT SAVED, this machine has no Drive sign-in
+   (GOOGLE_DRIVE_OAUTH): report that and stop. Never push the part to Git yourself.
 ```
 
 ## 5. Finisher
@@ -124,8 +124,8 @@ Anywhere else (Claude or Codex cloud), start the GitHub job instead, which has t
   (or in the Actions tab: "Concert kit finish", Run workflow)
 
 Report the check lines (SEAMS, FROZEN, FLASH, LENGTH, AUDIO), the film's name in the top of the Drive folder
-"Concert Backdrops - Songs", and the contact sheet. After the film is confirmed in Drive, delete the song's temporary
-part branches (git push origin --delete <branch_prefix>NN for each part).
+"Concert Backdrops - Songs", and the contact sheet. If any parts were pushed to temporary branches (only with
+KIT_PARTS_TO_GIT=1), delete those branches once the film is confirmed in Drive.
 ```
 
 ## 6. Coordinator

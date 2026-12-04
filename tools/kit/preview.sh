@@ -19,6 +19,9 @@
 # Settings: KIT_SAMPLES (2), KIT_SCALE (0.5), KIT_CLIP_SECONDS (10), KIT_CLIP_STEP (4: every 4th frame, Blender),
 # KIT_CLIMAXES (2), KIT_PREVIEW_RANGE="A B" (one test stretch at every frame instead of the climax clips),
 # KIT_STILLS=0 (no stills), KIT_FILMCHECK=0 (skip the 5-minute word check), KIT_UPLOAD=0 (keep it here).
+#
+# Ends with PREVIEW DONE (exit 0), or PREVIEW FAIL (exit 2, after writing the sheet and report) when the source scan
+# or the word and camera check fails or the check cannot finish: then no part of the film may be rendered.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 eval "$(python3 "$KIT_DIR/kit.py" vars "${1:?usage: preview.sh SONG}")"
@@ -48,6 +51,7 @@ else
   done
 fi
 SECS_RENDER=0 FRAMES_RENDER=0 SECS_FINISH=0
+GATE=()           # reasons the preview fails (it then exits 2, after writing its sheet and report)
 timed() { local t; t=$(date +%s); "$@"; echo $(( $(date +%s) - t )); }
 
 # ------------------------------------------------------------------ Blender: render a list of frames, then finish
@@ -199,7 +203,7 @@ R=$P/PREVIEW.md
   echo "## Checks"
   echo
   echo '```'
-  "$KIT_PY" "$KIT_DIR/kit.py" scan "$KEY" || true
+  "$KIT_PY" "$KIT_DIR/kit.py" scan "$KEY" || echo "$KEY" > "$P/tmp/scan-failed"
   "$KIT_PY" "$KIT_DIR/kit.py" people "$P/stills" || true
   for c in "$P"/clips/*.mp4; do
     echo "--- $(basename "$c")"
@@ -210,15 +214,24 @@ R=$P/PREVIEW.md
 } > "$R" 2>&1
 if [ "$ENGINE" = blender ] && [ "${KIT_FILMCHECK:-1}" != 0 ] && [ -f "$ROOT/tools/film_check/filmcheck.py" ]; then
   log "word and camera check (tools/film_check, about 5 minutes)"
-  if BLENDER=$BLENDER "$KIT_PY" "$ROOT/tools/film_check/filmcheck.py" check --film "$FILM" --out "$P/film_check" --force \
-      > "$P/film_check.log" 2>&1; then
-    { echo; echo "## Words and camera (tools/film_check, full report in film_check/CHECK.md)"; echo
+  fc=0
+  BLENDER=$BLENDER "$KIT_PY" "$ROOT/tools/film_check/filmcheck.py" check --film "$FILM" --out "$P/film_check" --force \
+    > "$P/film_check.log" 2>&1 || fc=$?
+  if [ "$fc" = 0 ] || { [ "$fc" = 2 ] && [ -f "$P/film_check/CHECK.md" ]; }; then
+    # exit 2 is a finished check that found faults: keep its report, and fail the preview below
+    { echo; echo "## Words and camera (tools/film_check $([ "$fc" = 0 ] && echo PASS || echo FAIL), full report in film_check/CHECK.md)"; echo
       sed -n '1,40p' "$P/film_check/CHECK.md" 2>/dev/null; } >> "$R"
+    [ "$fc" = 0 ] || GATE+=("the word and camera check failed (film_check/CHECK.md)")
   else
     { echo; echo "## Words and camera"; echo; echo "tools/film_check did not finish:"; echo '```'; tail -8 "$P/film_check.log"; echo '```'; } >> "$R"
+    GATE+=("the word and camera check did not finish (film_check.log)")
   fi
 elif [ "$ENGINE" != blender ]; then
   { echo; echo "## Words"; echo; echo "The automatic word check reads Blender films only. Judge the lettering on the sheet: every word whole, in frame and still for 4 seconds."; } >> "$R"
+fi
+[ -f "$P/tmp/scan-failed" ] && GATE+=("the source scan failed (people modules or long dashes, see Checks)")
+if [ ${#GATE[@]} -gt 0 ]; then
+  { echo; echo "## PREVIEW FAIL: do not start a render"; echo; printf -- '- %s\n' "${GATE[@]}"; } >> "$R"
 fi
 echo >> "$R"; echo "Total time $(( $(date +%s) - T0 )) s." >> "$R"
 rm -rf "$P/tmp"
@@ -231,4 +244,8 @@ if has_drive && [ "${KIT_UPLOAD:-1}" != 0 ]; then
   log "saved to Drive Status/Preview/S$KEY"
 fi
 grep -E "SCAN|PEOPLE|SEAMS|s a picture" "$R" | sed 's/^/  /'
+if [ ${#GATE[@]} -gt 0 ]; then
+  log "PREVIEW FAIL: $(IFS=';'; echo "${GATE[*]}"). Fix the film before any render. Sheet and report: $P"
+  exit 2
+fi
 log "PREVIEW DONE: $P/sheet.jpg and $P/PREVIEW.md ($(( $(date +%s) - T0 )) s)"

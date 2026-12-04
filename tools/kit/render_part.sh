@@ -9,8 +9,11 @@
 # render in chunks of 300 frames with one worker per processor. Resumable: run it again and it carries on from the
 # finished chunks. Progress: work/kit/sNN/part-NNN/progress.txt.
 #
-# When it is done the part goes to Drive "Status/Render/SNN parts" if GOOGLE_DRIVE_OAUTH is set on this machine,
-# otherwise to its own temporary branch (BRANCH_PREFIX + part number) for the finish job.
+# When it is done the part goes to Drive "Status/Render/SNN parts", which needs GOOGLE_DRIVE_OAUTH on this machine.
+# Video never goes into Git by default (the repository is public): without the Drive sign-in the part is kept here,
+# in work/kit/sNN/part-NN, and the script ends with PART NN NOT SAVED (exit 3). The older route of pushing parts to
+# temporary branches (BRANCH_PREFIX + part number) runs only when KIT_PARTS_TO_GIT=1 is set on purpose, and that
+# publishes the part's pictures on the public repository until the branch is deleted.
 #
 # Settings: KIT_CHUNK (frames per chunk), KIT_WORKERS, KIT_RANGE="A B" (a test stretch instead of the part),
 # KIT_BLENDER_EXTRA (more Blender options, for example "--samples 2 --scale 0.5"), KIT_NOPUSH=1 (keep it here).
@@ -153,7 +156,14 @@ if has_drive; then
   log "PART $NN DONE: saved to Drive $PARTS_FOLDER"
   exit 0
 fi
-# no Drive sign-in here: the part goes, in pieces under GitHub's file limit, to its own temporary branch
+if [ "${KIT_PARTS_TO_GIT:-0}" != 1 ]; then
+  log "PART $NN NOT SAVED: rendered and checked, kept at $W/$NAME_PART (with its .sha256). No Drive sign-in on this"
+  log "machine (GOOGLE_DRIVE_OAUTH), and video does not go into Git. Set the sign-in and run this command again: it"
+  log "renders nothing again and only saves the part."
+  exit 3
+fi
+# KIT_PARTS_TO_GIT=1, chosen on purpose: the part goes, in pieces under GitHub's file limit, to its own temporary
+# branch. The repository is public, so these pictures are published until the branch is deleted.
 BR=$BRANCH_PREFIX$NN
 rm -rf "$W/push" && mkdir -p "$W/push"
 split -b 45m -d -a 3 "$W/part.mp4" "$W/push/part.mp4."

@@ -3,8 +3,8 @@
 #
 #   bash tools/kit/finish.sh SONG          for example: bash tools/kit/finish.sh 7
 #
-# Parts come from Drive "Status/Render/SNN parts" (when GOOGLE_DRIVE_OAUTH is set), else from their temporary
-# branches, else from KIT_PARTS_DIR. Each part's checksum and frame count are checked. Then: join in frame order
+# Parts come from KIT_PARTS_DIR, else Drive "Status/Render/SNN parts" (when GOOGLE_DRIVE_OAUTH is set), else, only
+# for parts saved with KIT_PARTS_TO_GIT=1, from their temporary branches. Each part's checksum and frame count are checked. Then: join in frame order
 # without re-encoding, the seam, frozen-frame and flash checks at every join, the recording (padded to the film's
 # length), the length check (size, 60 fps, frame count, one audio stream, duration) and the audio check (not silent,
 # not clipped, as long as the film), and a 6 x 8 contact sheet.
@@ -42,7 +42,7 @@ while read -r K A B; do
     [ -f "$W/dl/s$KEY-part-$NN.sha256" ] && want=$(cut -d' ' -f1 "$W/dl/s$KEY-part-$NN.sha256")
   else
     retry 3 600 git fetch -q --depth 1 origin "$BRANCH_PREFIX$NN" \
-      || { log "part $NN is missing: not in Drive $PARTS_FOLDER and no branch $BRANCH_PREFIX$NN"; exit 1; }
+      || { log "part $NN is missing: not in Drive $PARTS_FOLDER (and no branch $BRANCH_PREFIX$NN)"; exit 1; }
     rm -rf "$W/b" && mkdir -p "$W/b" && git archive FETCH_HEAD | tar -x -C "$W/b"
     cat $(ls "$W"/b/part.mp4.* | sort) > "$f"
     want=$(cut -d' ' -f1 "$W/b/sha256.txt")
