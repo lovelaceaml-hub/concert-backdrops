@@ -362,6 +362,7 @@ def field():
         taper = 1.0 + 0.13 * math.sin(y * 3.7 + x * 1.6) + 0.08 * math.cos(x * 4 - y)
         weight = min(1.0, max(0.0, (taper - abs(x - arc(y))) / 0.95))
         snow.data[idx].value = 0.57 * weight * weight * (3 - 2 * weight)
+    return ground
 
 
 def quick_bushes(rng, positions, colors, foliage):

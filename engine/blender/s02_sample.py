@@ -120,14 +120,14 @@ def plant(root, size, tilt, z_rotation, tint, leaf, stem, rng, hero=False):
     return p, whorls
 
 
-def motion_scene(scene):
+def motion_scene(scene, performance=None):
     rng = random.Random(9432)
     camera = garden.look((-.3,-1.98,1.12),(0,.18,.88),47,3.8,2.1)
     garden.skyline(scene, camera, ("#17183F","#B47791","#454D80"), landscape=True)
-    garden.field()
+    ground = garden.field()
     garden.garden_floor(rng)
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = .48
-    kit.sun((-.43,.47,-.75),"#9AB9FF",.90,13,"Moonlit outline")
+    moon = kit.sun((-.43,.47,-.75),"#9AB9FF",.90,13,"Moonlit outline")
     kit.area((1.9,-1.1,2.6),(0,0,.64),"#A6ADFF",75,2.0,"Cool garden fill")
     kit.area((-2.6,1.25,2.8),(0,.5,.71),"#B7A3FC",105,2.2,"Violet frost rim")
     warm = kit.area((-.54,-.65,2.0),(0,.12,.74),"#FFD09A",9,1.12,"Warmth finding the first rose")
@@ -139,6 +139,7 @@ def motion_scene(scene):
     hero, keys = plant((-.21, .20, .88), .273, .57, 1.22, hero_tint, leaf, stem, rng, True)
     p2, k2 = plant((.54,.57,.74),.212,.31,-.7,petals[3],leaf,stem,rng,True)
     blooms = [(keys, CHORUS), (k2, CHORUS+2.3)]
+    plants = [hero, p2]
     for side in (-1, 1):
         for row in range(13):
             for j in range(2):
@@ -148,6 +149,7 @@ def motion_scene(scene):
                 p, k = plant((x,y,rng.uniform(.46,.80)),size,rng.uniform(.15,.67),rng.uniform(-math.pi,math.pi),
                              rng.choice(petals),leaf,stem,rng)
                 blooms.append((k, CHORUS+1.15+y*.68+rng.uniform(0,1.1)))
+                plants.append(p)
 
     glass = kit.principled("Dew", "#EEF7FF",.10,transmission=.83)
     glass.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value=1.333
@@ -258,6 +260,10 @@ def motion_scene(scene):
     tree.links.new(glow.outputs["Image"],output.inputs["Image"])
 
     beats=json.loads((kit.ROOT/"project-docs/concert-bible/songs/s02-plan.json").read_text())["downbeats"]
+
+    if performance is not None:
+        return performance(scene, camera, ground, moon, warm, spill, plants, blooms, drops, motes,
+                           petals_air, halo, heart_nodes, globe, bubbles, texts, beats)
 
     def pose(frame_index):
         t=frame_index/FPS
