@@ -1,5 +1,7 @@
 # 4K and animation setup verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Verified on November 20, 2026 (America/Los_Angeles), in a Linux x64 cloud CPU
 workspace. This extends `setup/repeatable-video-pipeline` and draft PR #97. The
 starting commit was `7d3dbdb373a4b504e34e2c2e53a00518efadda8f`.

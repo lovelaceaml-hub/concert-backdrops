@@ -1,5 +1,7 @@
 # Video pipeline setup verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 ## Current verification: GitHub cloud runners, November 22, 2026
 
 The supported tool demonstrations now run on a GitHub Actions cloud runner

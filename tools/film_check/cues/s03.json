@@ -1,0 +1,6 @@
+{
+  "about": "Moments in Song 3 (The Keepsake Table) that the audience must be able to see. Points are metres on the table, from engine/blender/s03_film.py.",
+  "moments": [
+    {"name": "the paper heart has risen", "t": 320.77, "point": [0.0, 0.3, 0.2], "hold": 6.0, "note": "T['emblem'], the heart's place"}
+  ]
+}

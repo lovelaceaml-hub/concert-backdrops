@@ -1,5 +1,7 @@
 # Song 11 beauty study
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 A thirty-second native render of the actual Song 11 world, with isolated lens and delivery improvements. This replaces the previous example's sparse presentation stage with the original production's conductor, orchestra, responsive light, Zion, reflections and cinematic cameras.
 
 Read [DESIGN-REVIEW.md](DESIGN-REVIEW.md) for the artistic diagnosis. Read [VERIFICATION.md](VERIFICATION.md) for the delivered artifact, measured results and the precise scope of the visual review.
