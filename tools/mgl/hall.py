@@ -479,7 +479,7 @@ void main(){
   vec3 deep=vec3(1.,.34,.05), amber=vec3(1.,.54,.15), gold=vec3(1.,.78,.40);
   vec3 em=deep*.15*(.35+.65*rib)+amber*wide*.70*(.55+.45*rib)+gold*mid*1.25+vec3(1.,.86,.6)*core*8.;
   em*=(.78+.44*seeds); em+=gold*bubble*.22*wide;
-  em*=mix(.4,1.,pow(facing,.6));
+  em*=mix(.4,1.,pow(max(facing,1e-4),.6));
   em*=k;
   float fr=.045+.955*pow(1.-facing,5.);
   vec3 r=reflect(d,n);
@@ -495,6 +495,7 @@ void main(){
  float lit=litAt(wp.z*.5+eye.z*.5);
  vec3 fog=mix(vec3(.010,.018,.040),lampCol*fogGlow,lit);
  c=mix(fog,c,exp(-dist*fogDensity));
+ if(any(isnan(c))||any(isinf(c))) c=fog;    // a point where the light sums break (the tip of a turned shape) takes the air's colour
  color=vec4(c,dist);
 }
 """

@@ -269,8 +269,14 @@ _HALF = """#version 330
 // Half-size copy that keeps the distance, for the blur.
 in vec2 uv; out vec4 o; uniform sampler2D src; uniform vec2 px;
 void main(){
- vec4 a=texture(src,uv+px*vec2(-.5,-.5)),b=texture(src,uv+px*vec2(.5,-.5)),c=texture(src,uv+px*vec2(-.5,.5)),d=texture(src,uv+px*vec2(.5,.5));
- o=vec4((a.rgb+b.rgb+c.rgb+d.rgb)*.25,min(min(a.a,b.a),min(c.a,d.a)));
+ // a pixel whose sums went wrong (not a number, or endless) is left out, so it cannot spread through the blur
+ vec4 acc=vec4(0.); float far=1e4;
+ for(int i=0;i<4;i++){
+  vec4 s=texture(src,uv+px*(vec2(float(i&1),float(i>>1))-.5));
+  if(any(isnan(s))||any(isinf(s))) continue;
+  acc+=vec4(min(s.rgb,vec3(64.)),1.); far=min(far,s.a);
+ }
+ o=vec4(acc.rgb/max(acc.a,1.),far);
 }"""
 
 _BLUR = """#version 330
@@ -299,6 +305,8 @@ _MIX = """#version 330
 in vec2 uv; out vec4 o; uniform sampler2D sharp,soft; uniform float focus,blur,maxr,share;
 void main(){
  vec4 a=texture(sharp,uv); vec4 b=texture(soft,uv);
+ if(any(isnan(a))||any(isinf(a))) a=vec4(b.rgb,1e4);   // a broken pixel takes its neighbours' colour
+ a.rgb=min(a.rgb,vec3(64.));
  float r=min(abs(a.a-focus)/max(a.a,.05)*blur,maxr);
  r=max(r,b.a*.9);
  o=vec4(mix(a.rgb,b.rgb,smoothstep(.6,2.2,r))*share,share);
