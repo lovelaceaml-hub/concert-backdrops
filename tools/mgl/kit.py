@@ -508,15 +508,19 @@ def render(name, make_scene):
     def picture(t, i=0):
         return Image.frombytes("RGB", (W, H), stage.frame(scene, track, t, i)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     a.output.parent.mkdir(parents=True, exist_ok=True)
+    if a.still is not None or a.sheet:
+        # a film name (shot.sh always gives one) becomes a picture name beside it
+        if Path(a.output).suffix.lower() not in (".png", ".jpg", ".jpeg"):
+            a.output = Path(a.output).with_suffix(".png" if a.still is not None else ".jpg")
     if a.still is not None:
-        picture(a.still).save(a.output); return
+        picture(a.still).save(a.output); print("still:", a.output); return
     if a.sheet:
         times = [float(v) for v in a.sheet.split(",")]
         cols = min(4, len(times)); rows = -(-len(times) // cols)
         big = Image.new("RGB", (W * cols, H * rows))
         for i, t in enumerate(times):
             big.paste(picture(t, i), ((i % cols) * W, (i // cols) * H))
-        big.save(a.output, quality=92); print(f"sheet in {time.monotonic() - t0:.1f}s"); return
+        big.save(a.output, quality=92); print(f"sheet in {time.monotonic() - t0:.1f}s: {a.output}"); return
     seconds = a.seconds if a.seconds is not None else cfg["output"]["seconds"] - a.start
     count = round(seconds * stage.fps)
     ff = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
