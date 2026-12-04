@@ -133,11 +133,16 @@ jobs:
         run: |
           # About one machine in 30 hung here for over 20 minutes (a stalled mirror). Each piece now gives up after
           # a few minutes and tries again, so one slow mirror no longer costs a whole part.
-          retry() { for i in 1 2 3 4; do timeout 300 "$@" && return 0; echo "retry $i: $1 $2"; sleep $((i * 5)); done; return 1; }
-          (retry sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq && retry sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y -qq --no-install-recommends ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 >/dev/null) & a=$!
+          retry() { for i in 1 2 3 4; do timeout 600 "$@" && return 0; echo "retry $i: $1 $2"; sleep $((i * 5)); done; return 1; }
+          APT="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=300"
+          (retry sudo apt-get $APT update -qq && retry sudo apt-get $APT install -y -qq --no-install-recommends ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 >/dev/null) & a=$!
           (retry pip install -q --timeout 30 --retries 3 numpy scipy librosa moderngl pillow fonttools brotli soundfile "OpenEXR>=3.3" opencolorio google-api-python-client==2.187.0 google-auth==2.43.0) & b=$!
           (mkdir -p /tmp/fs && cd /tmp/fs && retry npm pack -q --fetch-timeout=30000 --fetch-retries=3 @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) & c=$!
-          wait $a && wait $b && wait $c
+          # each wait on its own line, so any failed install stops this step (an && list would let it carry on)
+          wait $a
+          wait $b
+          wait $c
+          command -v ffmpeg >/dev/null || { echo "ffmpeg missing after install"; exit 1; }
           (cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done)
           python tools/setup_fonts.py /tmp/fs fonts
           python scripts/install-blender.py
