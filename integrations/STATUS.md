@@ -1,5 +1,7 @@
 # Integration verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The latest owner priorities ([PR #114](https://github.com/lovelaceaml-hub/concert-backdrops/pull/114)) authorize: make the retained tools work and be reusable for every song; integrate proven quality gains into the existing engine; then simplify status, stale PRs and distributed rendering. Try permitted cloud routes first for browser/Remotion/live-Blender sandbox limits. Use the owner's Mac only if no cloud route works and explain why; retain the separate GPU/load/priority conditions. The current deliverable is the complete Claude handoff; these priorities guide continuation.
 
 ## Current cloud verification, November 23, 2026 UTC

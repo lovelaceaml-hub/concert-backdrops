@@ -70,8 +70,8 @@ A working film that uses several parts together: `tools/studio/starter_film.py` 
 ## Rules these parts keep
 
 - **Real 3D only.** Every part is geometry, light or material in the scene. Nothing is a flat layer or a picture.
-- **No people or hands in Songs 1 to 9.** `fx.LightFigure` takes any mesh. Give it hearts, the emblem and the nine
-  expression symbols there. `fx.robed_figure` is for Songs 10 and 11.
+- **No people or hands in Songs 1 to 9** (concert bible, section 2). `fx.LightFigure` takes any mesh: give it hearts and
+  the emblem there. `fx.robed_figure` is for Songs 10 and 11.
 - **The figures are built in 3D, not from drawings.** `fx.LightFigure` needs no picture: it reads the outline from
   the mesh and from where the camera is. (The older line-art figure pictures in `assets/figures`, used by some earlier
   scenes, were made with an image generator in November. Anthony's rule is now "No AI images or video", so new work

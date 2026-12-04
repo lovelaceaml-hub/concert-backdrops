@@ -1,5 +1,7 @@
 # Song 11 next cut
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 **Almighty God Who Knows the Future** is in a scene-by-scene planning interview. The completed 4:35 review is the cut to compare against. The owner said some passages still look too much like the previous film and asked to review the whole video using clickable questions. The interview paused at the first opening question. The opening choice is pending.
 
 ## Ending decision

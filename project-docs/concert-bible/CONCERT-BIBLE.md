@@ -11,10 +11,9 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
 ## 2. Core rules
 
 1. **Real 3D.** Every frame comes from a moving 3D scene: no AI images or video, flat layers, panned stills or stock clips.
-2. **No people or hands in Songs 1 to 9.** The campaign's nine expression symbols are the only figures, as small raised tokens in their colour beside their word.
+2. **No people or hands in Songs 1 to 9.**
 3. **The camera keeps moving:** nearly still in the low moments, big eased moves at the builds and climaxes, no jitter. Cuts land on strong downbeats and shots last at least 4 seconds (Songs 10 and 11 can cut faster).
-4. **Words read for at least 4 seconds**, whole, uncovered and inside the picture.
-5. **Nine expressions in their own colours**, carried through the whole film (`engine/p3d/words.py` holds the engine's copies):
+4. **Nine expressions in their own colours**, carried through the whole film (`engine/p3d/words.py` holds the engine's copies):
 
    | Expression | Colour | Phrase (exact wording) | Meaning |
    | --- | --- | --- | --- |
@@ -28,9 +27,9 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
    | Consideration | #FF56AA | Can I give you a hand with anything? | noticing others and offering help |
    | Compliment | #304D9B | You're amazing. You're doing great! | praise that warms two hearts |
 
-6. **Bright but comfortable.** Peaks go warm gold and cream, with no white-out and no strobing (at most three flashes a second): the films play behind performers in a dark hall.
-7. **The song's concert recording is the only sound.** Lyric text and video stay out of Git.
-8. **1920 x 1080 at 60 frames a second** while a film is in progress; 3840 x 2160 at 60 once Anthony approves it. No phone versions.
+5. **Bright but comfortable.** Peaks go warm gold and cream, with no white-out and no strobing (at most three flashes a second): the films play behind performers in a dark hall.
+6. **Music only.** No added sound effects.
+7. **1920 x 1080 at 60 frames a second** while a film is in progress; 3840 x 2160 at 60 once Anthony approves it.
 
 ## 3. The emotional arc
 

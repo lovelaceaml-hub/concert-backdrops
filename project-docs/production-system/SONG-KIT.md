@@ -1,5 +1,7 @@
 # Song kit: full-length songs built from Almighty God Knows the Future
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Owner direction (Anthony, 2026-11-23): "Forget all of those previous plans. Starting new based on since almighty
 God knows the future." Build a reusable kit from the Song 11 recreation, "but expect to add more to the kit that
 represents mothers words of love closer". Then make Song 7, "May No One Ever Feel Lonely", on it, and check in.

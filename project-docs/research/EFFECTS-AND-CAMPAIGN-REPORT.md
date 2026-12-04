@@ -1,5 +1,7 @@
 # The "Effects" playlist and the Healing Concert films
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 A study of Anthony's 26-video playlist and how its style and effects can go into the concert films, building on Songs 3, 4 and 11.
 
 A study of the campaign website, https://heavenlymotherslove.org/en, is added in this second edition (section 5).

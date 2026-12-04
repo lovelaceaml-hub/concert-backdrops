@@ -1,5 +1,7 @@
 # Song kit
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Full-length songs made the way **Almighty God Knows the Future** (Song 11) was made. Design and plan:
 [SONG-KIT.md](../../project-docs/production-system/SONG-KIT.md). Song 11's delivered source is not changed; the
 kit is a generalized copy of its shared parts plus the new Words of Mother's Love section.

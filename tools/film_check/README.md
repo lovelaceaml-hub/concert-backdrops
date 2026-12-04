@@ -21,7 +21,7 @@ Results go to `work/film_check/<song>/` unless `--out` says otherwise. Nothing i
 
 | Question | Rule it serves | How it is answered |
 | --- | --- | --- |
-| How long can each piece of lettering really be read? | "Every word readable, in frame, for 4 seconds" | The longest stretch in which every letter is formed, the whole text is at least 3% inside the picture, it faces the camera and nothing stands in front of it. |
+| How long can each piece of lettering really be read? | readable words (bible section 5) | The longest stretch in which every letter is formed, the whole text is at least 3% inside the picture, it faces the camera and nothing stands in front of it. |
 | Does any lettering leave the picture while it is lit? | the same | Its outline is followed through the camera at every step. |
 | Does the camera ever stop? | "The camera never stops" | Any second in which it neither moves nor turns. |
 | Are there cuts, and how short is the shortest shot? | shots of at least 4 seconds (bible section 2) | Sudden jumps of the camera. |
