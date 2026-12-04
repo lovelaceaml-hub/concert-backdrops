@@ -179,7 +179,8 @@ def cmd_doctor(a):
     row("Blender connection for Claude (live scene)", None if not listening else True,
         "connected" if listening else "open Blender and start the connection in its side panel to use it; not needed for the studio")
     load = os.getloadavg()[0]
-    row("This computer's load", load <= 50, f"{load:.0f} (the studio waits above 50)")
+    row("This computer's load", True if load <= 50 else None,
+        f"{load:.0f}" + (" (fine)" if load <= 50 else " (busy: the studio waits above 50; try later or add --force)"))
     for sid, info in sorted(songs().items()):
         have = subprocess.run(["git", "cat-file", "-e", f"origin/{info['branch']}:{info['film']}"], cwd=str(ROOT)).returncode == 0
         row(f"Song {int(sid)} film script", have, f"{info['branch']}:{info['film']}" if have else f"not found on {info['branch']} (git fetch first?)")
