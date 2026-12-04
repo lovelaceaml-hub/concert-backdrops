@@ -191,11 +191,11 @@ PARTS = [
          at=(0.66, 4.58, 0.3), t=(150.6, 152.6, 157.6, 158.8), style="write", arrive="settle", leave="sink"),
     # Concession, above the water hearts: the name settles from the bright air; the phrase and its meaning stand on
     # either side of the Earth as it rises between them.
-    dict(key="Concession", text="CONCESSION", font=NAME_FONT, size=0.13, spacing=1.5, at=(0.0, 2.3, 1.12),
+    dict(key="Concession", text="CONCESSION", font=NAME_FONT, size=0.17, spacing=1.5, at=(0.0, 2.3, 1.14),
          t=(184.6, 186.4, 191.4, 192.6), style="rain", arrive="settle", leave="lift"),
-    dict(key="Concession", text=_phrase("Concession"), font=PHRASE_FONT, size=0.13, at=(0.98, 1.95, 0.74),
+    dict(key="Concession", text=_phrase("Concession"), font=PHRASE_FONT, size=0.165, at=(1.3, 1.95, 0.76),
          t=(189.0, 190.8, 196.4, 197.6), style="write", arrive="float", leave="lift"),
-    dict(key="Concession", text="Take a breath\nand give way.", font=MEANING_FONT, size=0.112, at=(-0.95, 1.85, 0.66),
+    dict(key="Concession", text="Take a breath\nand give way.", font=MEANING_FONT, size=0.145, at=(-1.3, 1.85, 0.68),
          t=(194.2, 196.0, 201.2, 202.4), style="mist", arrive="settle", leave="lift"),
 ]
 
@@ -248,8 +248,8 @@ CAM_KEYS = [
     # the last chorus: the water hearts, Concession above them, the Earth rising between its words
     (180.5, (0.0, -3.4, 1.9), (0.0, 0.75, 0.15), 27, 3.8, 0.0),
     (185.6, (0.14, -2.5, 1.26), (0.0, 1.5, 0.66), 30, 3.6, 0.5),
-    (191.0, (0.22, -2.2, 1.06), (0.22, 1.3, 0.6), 32, 3.6, 0.3),
-    (196.6, (-0.16, -2.0, 1.0), (-0.16, 1.25, 0.6), 32, 3.6, -0.4),
+    (191.0, (0.34, -2.2, 1.06), (0.36, 1.3, 0.6), 31, 3.6, 0.3),
+    (196.6, (-0.3, -2.0, 1.0), (-0.32, 1.25, 0.6), 31, 3.6, -0.4),
     (201.0, (0.08, -2.6, 1.5), (0.0, 1.0, 0.45), 31, 3.8, 0.0),
     # "one": rings of every colour cross the lake, then the pastel day and the card (as version 2)
     (204.0, (0.0, -3.3, 2.4), (0.0, 1.0, 0.35), 30, 4.0, 0.0),
@@ -265,8 +265,8 @@ FOCUS_KEYS = [
     (71.6, (-0.34, 1.02, 0.27)), (77.0, (-0.34, 1.02, 0.27)), (79.0, None),
     (144.6, None), (146.4, (1.38, 5.08, 0.5)), (150.0, (1.38, 5.08, 0.5)), (151.6, (0.66, 4.58, 0.3)),
     (157.0, (0.66, 4.58, 0.3)), (159.0, None),
-    (184.0, None), (185.4, (0.0, 2.3, 1.12)), (188.6, (0.0, 2.3, 1.12)), (190.0, (0.98, 1.95, 0.74)),
-    (193.8, (0.98, 1.95, 0.74)), (195.4, (-0.95, 1.85, 0.66)), (201.4, (-0.95, 1.85, 0.66)), (203.0, None),
+    (184.0, None), (185.4, (0.0, 2.3, 1.14)), (188.6, (0.0, 2.3, 1.14)), (190.0, (1.3, 1.95, 0.76)),
+    (193.8, (1.3, 1.95, 0.76)), (195.4, (-1.3, 1.85, 0.68)), (201.4, (-1.3, 1.85, 0.68)), (203.0, None),
     (TOTAL, None),
 ]
 
@@ -430,7 +430,7 @@ def ray_mask(nt, sep):
     u, v = sep.outputs["X"], sep.outputs["Y"]
     along = _math(nt, "POWER", _math(nt, "SUBTRACT", 1.0, v), 2.2)
     across = _math(nt, "POWER", _math(nt, "SUBTRACT", 1.0, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT",
-                                                                                   _math(nt, "MULTIPLY", u, 2.0), 1.0))), 2.0)
+                                                                                   _math(nt, "MULTIPLY", u, 2.0), 1.0))), 3.0)
     return _math(nt, "MULTIPLY", along, across)
 
 
@@ -502,6 +502,8 @@ class Film:
         # a golden bloom of light over the water on the loudest moment of chorus 1 and on the climaxes
         self.bloom_light = kit.point((MID[0], MID[1], 0.7), "#FFCF86", 0, 0.6, "Golden bloom light")
         self.meet_light = kit.point((0.0, 0.05, 0.25), "#E9F7B0", 0, 0.12, "Light where the rings meet")
+        for light in (self.bloom_light, self.meet_light):
+            light.visible_glossy = False
         # deeper mist over the far water, so the dawn and the coloured light hang in the air
         self.mist = kit.mist_volume("Dawn mist", (22, 15, 1.3), (0, 11.5, 0.5), density=0.054,
                                     color=kit.hex_rgb("#D6BDD1"))
@@ -584,7 +586,7 @@ class Film:
 
         # rain: falls straight down; each drop catches a little light (cool by night, warm in first light)
         lit_rain = kit.principled("Rain catching the light", "#D4E6FF", rough=0.06, transmission=0.8,
-                                  emit="#CFE0FF", emit_strength=0.5)
+                                  emit="#CFE0FF", emit_strength=0.16)
         self.rain_glow = lit_rain.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
         self.rain_tint = lit_rain.node_tree.nodes["Principled BSDF"].inputs["Emission Color"]
         colors = [w.get("glow", w["color"]) for w in lake.EXPRESSIONS] + ["#FFD388"]
@@ -595,7 +597,7 @@ class Film:
             coloured = i % 4 == 0
             ob = kit.uv_sphere("Falling rain", rng.uniform(0.004, 0.015), p,
                                glitter[i % len(glitter)] if coloured else lit_rain, seg=8, rings=5)
-            self.rain.append((ob, p, rng.random(), rng.uniform(1.4, 2.2), coloured))
+            self.rain.append((ob, p, rng.random(), rng.uniform(2.4, 3.6), coloured))
 
         # rain sparkle: a brief glint where a drop strikes the water, scattered across the lake in view
         sparkle = kit.emission("Rain striking the water", "#E3EDFF", 7.0)
@@ -649,8 +651,8 @@ class Film:
         # ribbons of first light in the nine colours across the dawn sky, mirrored in the lake
         self.ribbons = []
         nine_order = [NINE[i] for i in (0, 1, 2, 3, 4, 5, 6, 7)] + [NINE[0]]
-        for k, (depth, base, height, phase) in enumerate(((36.0, 6.2, 4.6, 0.0), (43.0, 8.0, 5.6, 2.1),
-                                                          (51.0, 10.0, 6.4, 4.0))):
+        for k, (depth, base, height, phase) in enumerate(((36.0, 4.6, 4.0, 0.0), (43.0, 6.2, 4.6, 2.1),
+                                                          (51.0, 8.0, 5.2, 4.0))):
             mat, power = veil_material(f"Ribbon of first light {k}", nine_order[k:] + nine_order[:k], ribbon_mask)
             n = 140
             xs = np.linspace(-42, 42, n)
@@ -768,7 +770,7 @@ class Film:
         for e, n, d in zip(self.ramp.elements, self.night, self.dawn):
             e.color = tuple(n[k] + (d[k] - n[k]) * dawn for k in range(4))
         chorus, second, final = surge_amount(t)
-        surge = 0.26 * chorus + 0.34 * second + 0.5 * final
+        surge = 0.4 * chorus + 0.36 * second + 0.5 * final
         self.sky_bg.default_value = 0.85 + 0.25 * dawn + 0.05 * L + 0.42 * surge
         # the ending: the whole sky turns to the promo's pastel day (cream, peach and sky blue), clouds thin
         pastel = ss(*PASTEL, t) if self.depth_composite else 0.0
@@ -796,7 +798,7 @@ class Film:
         self.flame.scale.x = 1 + 0.05 * math.sin(t * 8)
         for power in self.mote_power:
             power.default_value = 4 + 2.4 * L + 4.5 * surge
-        self.rain_glow.default_value = 0.45 + 0.9 * ss(150, 158, t)
+        self.rain_glow.default_value = 0.16 + 0.5 * ss(150, 158, t)
         warm = ss(150, 160, t)
         self.rain_tint.default_value = (0.81 + 0.19 * warm, 0.88 - 0.04 * warm, 1.0 - 0.3 * warm, 1)
 
@@ -824,7 +826,7 @@ class Film:
         rib = ribbons_amount(t)
         for r in self.ribbons:
             r["ob"].hide_render = rib < 0.003
-            r["power"].default_value = 2.6 * rib * (1 + 0.25 * L + 0.2 * bt)
+            r["power"].default_value = 2.1 * rib * (1 + 0.25 * L + 0.2 * bt)
             if r["ob"].hide_render:
                 continue
             xs, n, ph = r["xs"], r["n"], r["phase"]
@@ -841,7 +843,7 @@ class Film:
         # rays of the dawn: a fan behind the ridge, turned toward the camera
         ray = rays_amount(t)
         self.rays.hide_render = ray < 0.003
-        self.ray_power.default_value = 1.7 * ray * (1 + 0.2 * L)
+        self.ray_power.default_value = 1.25 * ray * (1 + 0.2 * L)
         if not self.rays.hide_render:
             o = self.ray_origin
             view = (pos - o).normalized()
@@ -853,7 +855,7 @@ class Film:
                 d = up * math.cos(a) + side * math.sin(a)
                 w = view.cross(d).normalized()
                 L_k = 34.0 * length
-                w0, w1 = 0.6 * width, 7.5 * width
+                w0, w1 = 1.0 * width, 10.0 * width
                 co[k, 0] = o - w * w0
                 co[k, 1] = o + w * w0
                 co[k, 2] = o + d * L_k + w * w1
@@ -925,7 +927,7 @@ class Film:
                 continue
             h = (pz - t * speed) % 3.6
             ob.location = (px, py, h)
-            ob.scale = (1, 1, 3.2 if not coloured else 1.6)
+            ob.scale = (0.45, 0.45, 5.0) if not coloured else (0.8, 0.8, 1.8)
 
         # rain sparkle on the water, in front of the camera: each glint flashes once and moves on
         fwd = Vector((tgt.x - pos.x, tgt.y - pos.y, 0))
@@ -1056,7 +1058,7 @@ class Film:
                 k += 1
                 f = min(1.0, max(0.0, trace - 0.06))
                 if p["style"] == "write":
-                    u = f + 0.02 * math.sin(t * 5 + j)
+                    u = f - 0.035 * ((j * 0.37 + ph) % 1.0) + 0.012 * math.sin(t * 5 + j)
                 elif p["style"] == "ripple":
                     u = 0.5 + (0.5 if j % 2 else -0.5) * min(1.0, f / 0.95)
                 elif p["style"] == "rain":
