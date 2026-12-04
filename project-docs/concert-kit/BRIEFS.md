@@ -154,8 +154,3 @@ commit a secret.
    Then stop until he reviews.
 ```
 
----
-
-## Test results
-
-Filled in from the kit test run (`.github/workflows/kit-test.yml`) on clean GitHub runners; see the pull request.

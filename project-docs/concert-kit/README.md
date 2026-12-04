@@ -82,6 +82,20 @@ Git: parts on temporary branches are working files, deleted after the finish. Co
 
 Copy-paste briefs for each kind of chat: [BRIEFS.md](BRIEFS.md).
 
-## Test record
+## Test record (December 4, 2026, clean GitHub runners, 4 processors, `.github/workflows/kit-test.yml`)
 
-See "Test results" in [BRIEFS.md](BRIEFS.md#test-results).
+| What | Result |
+| --- | --- |
+| `setup.sh` first run on a clean machine | 42 s and 58 s in the two dedicated runs; 38 to 246 s across all seven clean machines (one slow Ubuntu mirror) |
+| `setup.sh` second run | 1 s, both times |
+| `setup.sh --no-blender` (finishing machine) | 22 to 27 s |
+| Song 4 preview (Blender, `claude/s04-film-v2`): nine stills and frames 5400 to 5520 at 960 x 540, 2 samples | 4.2 s a picture (wall clock, two Blender processes); titles and ending 0.5 s a picture; 15 minutes in all, including the 5-minute word and camera check |
+| Song 4 part runner, same 120 frames, finished at 1920 x 1080 | 5.3 s a finished frame; frame count PASS; running it again took 5 s (nothing re-rendered) |
+| Song 9 preview (ModernGL, `codex/s09-puzzle-earth`): nine stills and frames 1800 to 1920 at 1920 x 1080 | 0.3 s a picture (wall clock, one process per processor); 52 s in all |
+| Song 9 part runner, same 120 frames | 0.1 s a finished frame (three workers); frame count PASS; running it again took 1 s |
+| `finish.sh` on three generated test parts, out of frame order | checksums, join, SEAMS, FROZEN, FLASH, LENGTH and AUDIO all PASS; contact sheet made |
+| Checks on real films | Song 4: no people modules and no long dashes; the word check found 2 of 12 pieces of lettering short of 4 seconds and two named moments out of the picture ("the green ring reaches the gold ring" at 1:04.6, "the blue drop far out" at 2:21.4). Song 9: the person detector asked for a look at one still (a puzzle piece) |
+
+Not yet run for real: a part's hand-over to a temporary branch or to Drive from `render_part.sh` (the code is Song
+7's proven route), `finish.sh` reading parts from Drive or branches, and the kit inside a Claude cloud or Codex Cloud
+session. The two contact sheets are in Drive, `Status/Preview/S04` and `Status/Preview/S09`.
