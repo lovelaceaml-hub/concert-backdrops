@@ -206,10 +206,9 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
           pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
-      - name: Join the parts, add the music, check, save
+      - name: Join, validate, and save silent picture
         run: |
           eval "$(python3 tools/style_test_vars.py)"
-          python tools/drive_sync.py get-id "$ID" --as work/src/recording
           PARTS_PATH="$FOLDER/parts/run-$GITHUB_RUN_ID/film" python3 - <<'PY'
           import os, sys
           from pathlib import Path
@@ -224,31 +223,15 @@ jobs:
           [[ $(ls film/*.mp4 | wc -l) == "$COUNT" ]] || { echo "missing parts"; exit 1; }
           ls film/*.mp4 | sed "s|^|file '$PWD/|; s|$|'|" > film.txt
           ffmpeg -v error -y -f concat -safe 0 -i film.txt -c copy film.mp4
-          # the music for each stretch made (the whole song, or each test stretch in turn)
-          python3 - <<'PY'
-          import json, os, subprocess
-          v = json.loads(os.environ["REQ"]); fps = int(v["fps"]); total = round(float(v["seconds"]) * fps)
-          ranges = v.get("ranges") or [[0, total]]
-          pieces = []
-          for i, (a, b) in enumerate(ranges):
-              out = f"work/clip{i:02d}.wav"
-              subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(float(v["start"]) + a / fps), "-i",
-                              "work/src/recording", "-af", "apad", "-t", str((b - a) / fps), "-ac", "2",
-                              "-ar", "48000", out], check=True)
-              pieces.append(out)
-          open("clips.txt", "w").write("".join(f"file '{os.getcwd()}/{p}'\n" for p in pieces))
-          subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", "clips.txt",
-                          "work/clip.wav"], check=True)
-          PY
           LEN=$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); r=v.get('ranges') or [[0, round(float(v['seconds'])*int(v['fps']))]]; print(sum(b-a for a,b in r)/int(v['fps']))")
           echo "--- the joined picture (part joins at $JOINS)" | tee report.txt
           python3 tools/style_test_frames.py film.mp4 "$FPS" --joins "$JOINS" | tail -6 | tee -a report.txt
           mkdir -p final
-          ffmpeg -v error -y -i film.mp4 -i work/clip.wav -map 0:v -map 1:a -t "$LEN" -c:v copy \
-            -c:a aac -b:a 256k -movflags +faststart "final/$NAME.mp4"
+          ffmpeg -v error -y -i film.mp4 -map 0:v:0 -t "$LEN" -an -c:v copy -movflags +faststart "final/$NAME.mp4"
+          ffmpeg -nostdin -v error -xerror -i "final/$NAME.mp4" -f null -
           {
             ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -show_entries format=duration -of compact "final/$NAME.mp4"
-            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+
             sha256sum "final/$NAME.mp4"
           } | tee -a report.txt
           python3 - "$LEN" "$FPS" "final/$NAME.mp4" "$W" "$H" <<'PY'
@@ -259,7 +242,7 @@ jobs:
           v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
           a = [s for s in j["streams"] if s["codec_type"] == "audio"]
           ok = (v["width"], v["height"]) == (W, H) and v["r_frame_rate"] == f"{fps}/1" \
-              and int(v["nb_read_frames"]) == round(d * fps) and len(a) == 1 and abs(float(j["format"]["duration"]) - d) < 0.1
+              and int(v["nb_read_frames"]) == round(d * fps) and len(a) == 0 and abs(float(j["format"]["duration"]) - d) < 0.0011
           print("CHECK", "PASS" if ok else "FAIL", v, len(a), j["format"]["duration"])
           sys.exit(0 if ok else 1)
           PY
@@ -282,9 +265,3 @@ jobs:
               cp "$f" "final/$NAME $(basename "$f")" && python tools/drive_sync.py put "final/$NAME $(basename "$f")" --path "$FOLDER"
             done
           fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: s04-film-check
-          path: report.txt
-          retention-days: 30
