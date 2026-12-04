@@ -48,11 +48,11 @@ class Field:
         tree.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
         modifier = obj.modifiers.new(name, "NODES")
         modifier.node_group = tree
-        # Keep the amount on a Value node so it evaluates on Blender 4 and 5.
+        # the amount lives on a Value node inside the tree: Blender 5 no longer takes modifier[identifier] = value
         amount_node = tree.nodes.new("ShaderNodeValue")
         amount_node.name = amount_node.label = "Amount"
         amount_node.outputs[0].default_value = 1.0
-        self.amount = amount_node.outputs[0]
+        self.modifier, self.amount = modifier, amount_node.outputs[0]
         self.object = obj
 
         def plug(socket, value):
@@ -80,30 +80,42 @@ class Field:
         outputs = tree.nodes.new("NodeGroupOutput").inputs
         time = tree.nodes.new("GeometryNodeInputSceneTime").outputs["Seconds"]
         delta = hi - lo
+        # Natural, smooth drift (Anthony, 2026-12-03: what he asked of the drifting things was smoothness, not one
+        # direction). Each particle keeps its own gentle heading, mostly level, wrapping softly through the box, with
+        # a slow sway; nothing jitters back and forth and nothing marches one way across the picture.
+        azimuth = rng.uniform(0, math.tau, count)
+        climb = rng.uniform(-0.25, 0.35, count)
+        heading = np.column_stack((np.cos(azimuth), np.sin(azimuth), climb))
+        heading /= np.linalg.norm(heading, axis=1, keepdims=True)
+        speeds = rng.uniform(*speed, count)
+        sway_rate = rng.uniform(0.25, 0.6, count)           # radians a second: a slow, breathing sway
+        seed_phase = rng.uniform(0, math.tau, (count, 3))
+        sway_amp = np.minimum(0.06, 0.04 * delta.min())
         px = attribute("phase", (points[:, 0] - lo[0]) / delta[0], "FLOAT")
-        rate = attribute("speed", rng.uniform(*speed, count) / delta[0], "FLOAT")
-        phase = math_node("FRACT", math_node("ADD", px, math_node("MULTIPLY", time, rate)))
-        position = tree.nodes.new("GeometryNodeInputPosition").outputs[0]
-        xyz = tree.nodes.new("ShaderNodeSeparateXYZ")
-        plug(xyz.inputs[0], position)
-        bend = math_node("SINE", math_node("ADD", math_node("MULTIPLY", time, 2.3),
-                                           math_node("MULTIPLY", px, 19.0)))
+        sway_t = math_node("MULTIPLY", time, attribute("sway", sway_rate, "FLOAT"))
         next_position = tree.nodes.new("ShaderNodeCombineXYZ")
-        plug(next_position.inputs["X"], math_node("MULTIPLY_ADD", phase, delta[0], lo[0]))
-        plug(next_position.inputs["Y"], xyz.outputs["Y"])
-        plug(next_position.inputs["Z"], math_node("ADD", xyz.outputs["Z"], math_node("MULTIPLY", bend, 0.035)))
+        edges = []
+        for k, axis in enumerate("XYZ"):
+            start_k = attribute("p0" + axis.lower(), (points[:, k] - lo[k]) / delta[k], "FLOAT")
+            rate_k = attribute("v" + axis.lower(), heading[:, k] * speeds / delta[k], "FLOAT")
+            phase_k = math_node("FRACT", math_node("MULTIPLY_ADD", time, rate_k, start_k))
+            edges.append(math_node("MINIMUM", phase_k, math_node("SUBTRACT", 1.0, phase_k)))
+            sway = math_node("SINE", math_node("ADD", sway_t, attribute("s" + axis.lower(), seed_phase[:, k], "FLOAT")))
+            plug(next_position.inputs[axis], math_node("ADD", math_node("MULTIPLY_ADD", phase_k, delta[k], lo[k]),
+                                                       math_node("MULTIPLY", sway, float(sway_amp))))
+        bend = math_node("SINE", math_node("ADD", sway_t, math_node("MULTIPLY", px, 19.0)))
         moving = tree.nodes.new("GeometryNodeSetPosition")
         plug(moving.inputs["Geometry"], inputs["Geometry"])
         plug(moving.inputs["Position"], next_position.outputs[0])
 
-        edge = math_node("MINIMUM", phase, math_node("SUBTRACT", 1.0, phase))
-        fade = math_node("MINIMUM", 1.0, math_node("MULTIPLY", edge, 30.0))
+        edge = math_node("MINIMUM", edges[0], math_node("MINIMUM", edges[1], edges[2]))
+        fade = math_node("MINIMUM", 1.0, math_node("MULTIPLY", edge, 14.0))
         size = attribute("size", rng.uniform(*sizes, count), "FLOAT")
         scale = math_node("MULTIPLY", math_node("MULTIPLY", size, fade), self.amount)
         spin = tree.nodes.new("ShaderNodeCombineXYZ")
-        plug(spin.inputs["X"], math_node("MULTIPLY_ADD", time, 1.8, px))
-        plug(spin.inputs["Y"], math_node("MULTIPLY", bend, 0.85))
-        plug(spin.inputs["Z"], math_node("MULTIPLY_ADD", time, -1.13, phase))
+        plug(spin.inputs["X"], math_node("MULTIPLY_ADD", time, 0.55, px))
+        plug(spin.inputs["Y"], math_node("MULTIPLY", bend, 0.6))
+        plug(spin.inputs["Z"], math_node("MULTIPLY_ADD", time, -0.4, px))
         collection = tree.nodes.new("GeometryNodeCollectionInfo")
         collection.inputs["Collection"].default_value = prototypes
         collection.inputs["Separate Children"].default_value = True

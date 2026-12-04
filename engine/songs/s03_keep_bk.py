@@ -47,7 +47,8 @@ FILM_CARDS = dict(lines=TITLE_LINES, windows=SIGNATURE_WINDOWS, pastel=(TCL + 5.
 BK = Bookends(CAMERA, title=TITLE_LINES)
 BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
           t_settle=(TCL + 1.4, TCL + 3.0), t_card=FILM_CARDS["pastel"], card="pastel",
-          hold_until=TOTAL, screen=(0.50, 0.60), radius=0.087, promo=True, globe=False, swirl=False)
+          hold_until=TOTAL, screen=(0.50, 0.60), radius=0.087, promo=True, globe=False, swirl=False,
+          card_logo=(0.5, 0.795, 0.165))
 
 
 def _setup(scene):
