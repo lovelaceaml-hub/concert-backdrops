@@ -617,7 +617,7 @@ def burst(o):
 
 
 def wave(o):
-    """A wave of glow rolls out over a dark lake from under the heart: every lantern it reaches kindles, and the lake stays warmer | bible section 3; videos 14 (4:57), 23"""
+    """A wave of glow rolls out over a dark lake, and every lantern it reaches kindles | bible section 3; videos 14 (4:57), 23"""
     sc, cam = stage(o, "#050818", samples=44)
     sock, cool_band, sky, rng = night_lake(band="#5868D8", power=0.3, tones=("#0B0D2A", "#111436", "#181B44"), moon=0.01)
     lake_mat = bpy.data.objects["lake"].data.materials[0]
@@ -703,7 +703,7 @@ def wave(o):
 
 
 def confetti(o):
-    """Nine-colour paper confetti with gold leaf among it: thrown on the downbeat, falling as paper falls, coming to rest | bible sections 3 and 6"""
+    """Paper confetti in the nine colours with gold leaf and ribbons: thrown, falling, at rest | bible sections 3 and 6"""
     sc, cam = stage(o, samples=40)
     lacquer("#12102A", rough=0.3)
     band, twinkle = far_world()
@@ -934,7 +934,7 @@ def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130, window=None):
 
 
 def rays(o):
-    """Light comes through the trees: true shafts in the air, cut into bands by the trunks, that warm from mauve to gold and leave the wood changed | video 23 (0:17, 1:15, 2:49, 3:25)"""
+    """Light comes through the trees: real shafts in the air, cut into bands by the trunks | video 23 (0:17, 1:15, 2:49, 3:25)"""
     sc, cam = stage(o, "#0A080D", samples=56)
     sc.cycles.volume_bounces, sc.cycles.max_bounces = 0, 3
     rng = np.random.default_rng(11)
@@ -995,7 +995,7 @@ def rays(o):
 
 
 def gather(o):
-    """Twenty-six thousand grains of gold drift, gather over real letters, let go and gather into a heart | videos 26 (5:21), 24 (5:10), 20 (0:10)"""
+    """Grains of gold gather over real letters, let go and gather into a heart | videos 26 (5:21), 24 (5:10), 20 (0:10)"""
     sc, cam = stage(o, "#080A22", samples=36)
     lacquer("#0A0B20", rough=0.16)                                    # the gold is mirrored in it as it gathers
     look(cam, (0, -3.0, 0.8), (0, 0, 0.8), 40)
@@ -1062,7 +1062,7 @@ def flakes(o):
 
 
 def flourish(o):
-    """Gold silk curls round a title as it rises, and a flourish of the same gold draws itself under it | videos 20 (0:05 to 0:33), 04 (1:15), 19 (3:07)"""
+    """Gold silk curls round a title as it rises, and a flourish draws itself under it | videos 20 (0:05 to 0:33), 04 (1:15), 19 (3:07)"""
     sc, cam = stage(o, "#090A06", samples=40)                         # the olive-black of video 20
     lacquer("#0A0B08", rough=0.16, flecks=0.3)                        # the gold is mirrored, broken, in the floor
     at = Vector((0, 0, 0.92))
@@ -1122,7 +1122,7 @@ PLACES = dict(seoul=(127.0, 37.5), vegas=(-115.1, 36.2), sydney=(151.2, -33.9), 
 
 
 def earth(o):
-    """The lit Earth: a blue rim of air, the sun breaking over its edge, sparkle on the land, lights crossing the sea | videos 19 (1:02, 1:52 to 2:45), 20 (2:30, 4:14)"""
+    """The real Earth, lit: a blue rim of air, the sun over its edge, lights crossing the sea | videos 19 (1:02, 1:52 to 2:45), 20 (2:30, 4:14)"""
     sc, cam = stage(o, "#01020A", samples=40)
     look(cam, (0.9, -2.8, 1.1), (0, 0, 0.7), 40)
     globe = fx.Earth("earth", radius=1.0, at=(0, 0, 0), cam=cam)
@@ -1334,7 +1334,7 @@ def lamps(o):
 
 
 def climax(o):
-    """Low, build, climax, release on a dark lake: one flame, then the lanterns kindle, the light breaks through, and the whole lake is alight | bible section 3; fx.Arc drives it"""
+    """Low, build, climax and release on a dark lake, all driven by one arc | bible section 3; fx.Arc drives it"""
     sc, cam = stage(o, "#050818", samples=48)
     arc = fx.Arc([(0.0, 0.1), (5.0, 1.0), (7.8, 0.45)], build=1.7, release=2.6)
     beat = arc.climaxes()[0]                                          # the downbeat everything lands on
