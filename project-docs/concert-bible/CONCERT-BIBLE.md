@@ -115,7 +115,7 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 4. **New effects are made in the cloud.** Building, test-rendering and proofing new parts for `engine/blender/fx.py` (`tools/fx_demo`) happens in a Claude cloud session (environment "Church media"), on a pushed branch, not on Anthony's Mac. Anthony, December 4: "this should be made and learned in cloud session, not local rendering".
 5. **Keep renders moving:** rerun failed parts, restart stopped workers, and watch each film until it is in Drive.
 6. **Deliver** videos for Anthony to the top of the Drive folder **Concert Backdrops - Songs** (`tools/drive_sync.py put FILE`, no `--path`); working files go in the song's own folder. Put the link, frames and notes in the PR and the planner.
-7. **Versions:** songs in progress continue to their full films (December 3 night: "Every single chat working on it must continue to finish it"), keeping the earlier film as a safety copy. Otherwise make one version and wait for Anthony's review.
+7. **Versions:** finish the version Anthony asked for, then wait for his review before starting a newer one, even one that passes the film check. Anthony, December 4, when Song 4 started v4 while v3 was being finished: "No I don't want you to continue. I just wanted you to finish that last work." A render he has started keeps going until the film is in Drive (December 3 night: "Every single chat working on it must continue to finish it").
 
 ## 10. Shared setup
 
