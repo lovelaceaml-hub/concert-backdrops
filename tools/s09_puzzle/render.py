@@ -359,12 +359,15 @@ class Renderer:
 
 
 def encode(output, width, height):
+    video_filter = (
+        "vflip,scale=out_color_matrix=bt709,format=yuv420p,"
+        "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+    )
     return subprocess.Popen([
         "ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24",
         "-video_size", f"{width}x{height}", "-framerate", str(FPS), "-i", "-",
-        "-vf", "vflip", "-c:v", "libx264", "-threads", "1", "-preset", "veryfast",
-        "-crf", "17", "-pix_fmt", "yuv420p",
-        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+        "-vf", video_filter, "-filter_threads", "1",
+        "-c:v", "libx264", "-threads", "1", "-preset", "veryfast", "-crf", "17",
         "-movflags", "+faststart", str(output),
     ], stdin=subprocess.PIPE)
 
