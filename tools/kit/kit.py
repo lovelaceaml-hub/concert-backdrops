@@ -281,7 +281,9 @@ def cmd_final(video: str, d: str, fps: str, w: str, h: str) -> int:
     return 0 if all(checks.values()) else 1
 
 
-def cmd_audio(video: str, d: str) -> int:
+def cmd_audio(video: str, d: str, source: str = "") -> int:
+    """Not silent, not clipped, as long as the film. Clipping is looked for in SOURCE (the music as it went into the
+    film, before AAC, which rounds off the flat tops clipping leaves) when given, else in the film itself."""
     d = float(d)
     out = subprocess.run(["ffmpeg", "-hide_banner", "-i", video, "-map", "0:a", "-af", "volumedetect", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
@@ -291,9 +293,44 @@ def cmd_audio(video: str, d: str) -> int:
     peak = float(peak.group(1)) if peak and peak.group(1) != "-inf" else -999.0
     a = [s for s in probe(video)["streams"] if s["codec_type"] == "audio"]
     dur = float(a[0].get("duration") or 0) if a else 0.0
-    ok = mean > -45 and peak <= 0.0 and abs(dur - d) < 0.15
-    print(f"AUDIO {'PASS' if ok else 'FAIL'}: mean {mean:.1f} dB, peak {peak:.1f} dB, {dur:.2f} s of sound (want {d:.2f})")
+    runs = clipped_runs(source or video)
+    ok = mean > -45 and peak <= 0.0 and runs <= CLIP_RUNS_ALLOWED and abs(dur - d) < 0.15
+    print(f"AUDIO {'PASS' if ok else 'FAIL'}: mean {mean:.1f} dB, peak {peak:.1f} dB, "
+          f"{runs} clipped stretches (allowed {CLIP_RUNS_ALLOWED}), {dur:.2f} s of sound (want {d:.2f})")
     return 0 if ok else 1
+
+
+CLIP_RUNS_ALLOWED = 20     # a master may touch full scale now and then; clipping holds it for samples in a row
+
+
+def clipped_runs(video: str, level: float = 0.998, length: int = 4) -> int:
+    """Stretches where a channel stays at full scale (|sample| >= level) for `length` samples or more in a row: the
+    flat tops that clipping leaves. A peak reading cannot show them, since clipped audio peaks at exactly 0 dB."""
+    import numpy as np
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video, "-map", "0:a:0", "-ac", "2", "-f", "f32le", "-"],
+                         stdout=subprocess.PIPE)
+    runs, carry = 0, np.zeros(2, dtype=np.int64)
+    while True:
+        b = p.stdout.read(2 * 4 * 48000)
+        if len(b) < 8:
+            break
+        x = np.abs(np.frombuffer(b[: len(b) // 8 * 8], np.float32).reshape(-1, 2)) >= level
+        for c in range(2):
+            col = x[:, c].astype(np.int8)
+            # run lengths of full-scale samples, carrying a run across the read boundary
+            edges = np.diff(np.concatenate(([0], col, [0])))
+            starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+            lens = ends - starts
+            if len(lens) and starts[0] == 0:
+                lens[0] += carry[c]
+            elif carry[c] >= length:
+                runs += 1
+            open_end = len(lens) and ends[-1] == len(col)
+            runs += int(((lens[:-1] if open_end else lens) >= length).sum())
+            carry[c] = lens[-1] if open_end else 0
+    p.wait()
+    runs += int((carry >= length).sum())
+    return runs
 
 
 PEOPLE_MODULES = re.compile(r"^\s*(from|import)\s+[\w.]*\b(figures?|actor|body|crowd|pairs|gestures|acting|people|"

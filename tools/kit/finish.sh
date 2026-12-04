@@ -74,7 +74,7 @@ ffmpeg -v error -y -i "$W/film.mp4" -i "$W/clip.wav" -map 0:v -map 1:a -t "$D" -
   -movflags +faststart "$FINAL"
 echo "--- the finished film" | tee -a "$REPORT"
 "$KIT_PY" "$KIT_DIR/kit.py" final "$FINAL" "$D" "$FPS" "$W_OUT" "$H_OUT" | tee -a "$REPORT" || fail=1
-"$KIT_PY" "$KIT_DIR/kit.py" audio "$FINAL" "$D" | tee -a "$REPORT" || fail=1
+"$KIT_PY" "$KIT_DIR/kit.py" audio "$FINAL" "$D" "$W/clip.wav" | tee -a "$REPORT" || fail=1
 sha256sum "$FINAL" | sed "s|$W/final/||" | tee -a "$REPORT"
 ffmpeg -v error -y -i "$FINAL" -vf "fps=$(python3 -c "print(48/$D)"),scale=480:-2,tile=6x8" -frames:v 1 -q:v 4 \
   "$W/final/$NAME contact sheet.jpg"
