@@ -1,6 +1,6 @@
 # Project status
 
-Updated December 4, 2026, 14:40 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
+Updated December 4, 2026, 14:44 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
 
 **What changed today:** Anthony found the newest films "really boring". The bible now asks every film for an emotional arc, the effects from his playlist study and the lettering library, and the film check fails a film without real drama. No film in progress meets it yet (Song 4 v3 was tested: camera 1.9 times, light 1.7 times, no library lettering), so each song's next version is built to the new bible. Anthony stopped the Song 6 render ("You can stop them"); Song 4 v3, at 79 of 81 parts, is being finished on his word.
 
@@ -9,7 +9,7 @@ Updated December 4, 2026, 14:40 UTC. The concert is December 6. How to make a fi
 | 1 All You Stars of Zion | Codex, its own machine | Amber Across the Clouds, full enhanced | waiting for review | #157 |
 | 2 The Rose | Codex, its own machine | 30-second sample | waiting for review | #163 |
 | 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | The Keepsake Table v4 | full film rendering on Codex Cloud | #176 |
-| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the film rendering in run 47356124509 (branch claude/s04-v3-finish, its own queue, started 14:38 UTC); v4 passed the film check (camera 19.3x, light 3.87x) and renders next | #188 |
+| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the film rendering in run 47356124509 (branch claude/s04-v3-finish, its own queue, started 14:38 UTC); v4 code passed the film check (camera 19.3x, light 3.87x) and stays on the branch; no v4 render (Anthony: "I just wanted you to finish that last work") | #188 |
 | 5 God Bless You! | Codex, its own machine | 30-second sample | waiting for review | #164 |
 | 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | 30-second sample | full render stopped on Anthony's word, finished parts kept in Drive; next version built to the new bible | #182 |
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
