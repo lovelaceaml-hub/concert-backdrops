@@ -41,6 +41,15 @@ def git(*a, cwd=ROOT, check=True):
     return subprocess.run(["git", *a], cwd=str(cwd), capture_output=True, text=True, check=check).stdout.strip()
 
 
+def fetch_branch(branch, cwd=ROOT):
+    ref = f"refs/remotes/origin/{branch}"
+    try:
+        git("fetch", "-q", "origin", f"refs/heads/{branch}:{ref}", cwd=cwd)
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Could not fetch {branch}: {error.stderr.strip()}")
+    return ref
+
+
 def songs():
     out = {k: v for k, v in json.loads((HERE / "songs.json").read_text()).items() if not k.startswith("_")}
     kit = ROOT / "tools" / "kit" / "songs.json"
@@ -81,8 +90,7 @@ def place(a):
         if not info:
             sys.exit(f"Song {sid} has no film listed in tools/studio/songs.json. Add it, or use --here in its checkout.")
         base = ROOT / "work" / "studio" / "songs" / f"s{sid}"
-        subprocess.run(["git", "fetch", "-q", "origin", info["branch"]], cwd=str(ROOT), check=False)
-        ref = f"origin/{info['branch']}"
+        ref = fetch_branch(info["branch"])
         if not base.exists():
             base.parent.mkdir(parents=True, exist_ok=True)
             git("worktree", "add", "--detach", str(base), ref)
@@ -170,7 +178,8 @@ def cmd_doctor(a):
     except SystemExit:
         row("Fonts (Cormorant Garamond, Jost)", False, "python3 tools/setup_fonts.py (see STUDIO.md)")
     drive = list(DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"))
-    row("Drive folder with the recordings", bool(drive), str(drive[0]) if drive else "Google Drive for desktop is not syncing it")
+    row("Drive folder with the recordings", True if drive else None,
+        str(drive[0]) if drive else "No desktop Drive mount. Supply a local recording with clip --audio.")
     row("Effects library", (ROOT / "engine/blender/fx.py").exists(), "engine/blender/fx.py")
     row("Film check", (ROOT / "tools/film_check/filmcheck.py").exists(), "tools/film_check")
     row("Concert kit for render machines", None if not (ROOT / "tools/kit/setup.sh").exists() else True,
@@ -182,8 +191,14 @@ def cmd_doctor(a):
     row("This computer's load", True if load <= 50 else None,
         f"{load:.0f}" + (" (fine)" if load <= 50 else " (busy: the studio waits above 50; try later or add --force)"))
     for sid, info in sorted(songs().items()):
-        have = subprocess.run(["git", "cat-file", "-e", f"origin/{info['branch']}:{info['film']}"], cwd=str(ROOT)).returncode == 0
-        row(f"Song {int(sid)} film script", have, f"{info['branch']}:{info['film']}" if have else f"not found on {info['branch']} (git fetch first?)")
+        ref = f"refs/remotes/origin/{info['branch']}"
+        have_ref = subprocess.run(["git", "show-ref", "--verify", "--quiet", ref], cwd=ROOT).returncode == 0
+        if not have_ref:
+            row(f"Song {int(sid)} film script", None, f"{info['branch']} will be fetched when the song opens")
+            continue
+        have = subprocess.run(["git", "cat-file", "-e", f"{ref}:{info['film']}"],
+                              cwd=ROOT, capture_output=True).returncode == 0
+        row(f"Song {int(sid)} film script", have, f"{info['branch']}:{info['film']}")
     width = max(len(r[0]) for r in rows)
     for what, state, note in rows:
         print(f"{what.ljust(width)}  {state.ljust(7)}  {note}")
@@ -290,8 +305,7 @@ def cmd_new(a):
         sys.exit(f"{film} already exists.")
     missing = [f for f in ENGINE_FILES if not (base / f).exists()]
     if missing:
-        ref = "origin/" + a.engine_from
-        subprocess.run(["git", "fetch", "-q", "origin", a.engine_from], cwd=str(base), check=False)
+        ref = fetch_branch(a.engine_from, base)
         tar = subprocess.run(["git", "archive", ref, *missing], cwd=str(base), capture_output=True)
         if tar.returncode:
             sys.exit(f"Could not take the shared engine files from {a.engine_from}: {tar.stderr.decode()[:300]}")

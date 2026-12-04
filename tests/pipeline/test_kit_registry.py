@@ -39,7 +39,7 @@ class KitRegistryTests(unittest.TestCase):
 
     def test_unregistered_scene_and_mixed_clocks_are_rejected(self):
         self.project.shots[0]["scene"] = "tools/unregistered.py"
-        with self.assertRaisesRegex(PipelineError, "not registered"):
+        with self.assertRaisesRegex(PipelineError, "Required input is missing: tools/unregistered.py"):
             kit.validate_shot(self.project, self.project.shots[0])
         self.project.shots[0]["scene"] = kit.SCENE
         with self.assertRaisesRegex(PipelineError, "separate project.*scene clock"):
@@ -156,7 +156,7 @@ class KitWorkerTests(unittest.TestCase):
             with self.assertRaisesRegex(PipelineError, "outside.*shot clock"):
                 kit.render_job(job)
             job["shot"]["scene"] = "tools/unregistered.py"
-            with self.assertRaisesRegex(PipelineError, "not registered"):
+            with self.assertRaisesRegex(PipelineError, "Required input is missing: tools/unregistered.py"):
                 kit.render_job(job)
         verify.assert_not_called()
 

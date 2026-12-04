@@ -17,6 +17,12 @@ from common import MCP_ENV, MCP_PYTHON, MCP_SERVER, PROFILE, blender_executable,
 
 VERSIONS = json.loads((ROOT / "integrations/versions.json").read_text())
 SHOTCRAFT = ROOT / ".tools/video-shotcraft"
+WORKBENCH_CONFIG = "workbench/remotion.config.ts"
+WORKBENCH_BROWSER = """
+if (process.env.CHROMIUM_PATH) {
+  Config.setBrowserExecutable(process.env.CHROMIUM_PATH);
+}
+"""
 
 
 def run(args: list[str | Path], cwd: Path = ROOT, **kwargs) -> subprocess.CompletedProcess:
@@ -70,6 +76,18 @@ def project_skill_links() -> None:
         link.symlink_to(target, target_is_directory=True)
 
 
+def configure_workbench_browser(*, restore: bool = False) -> None:
+    config = SHOTCRAFT / WORKBENCH_CONFIG
+    original = run(["git", "show", f"HEAD:{WORKBENCH_CONFIG}"], SHOTCRAFT, capture_output=True).stdout
+    configured = original + WORKBENCH_BROWSER.encode()
+    current = config.read_bytes()
+    if current not in (original, configured):
+        raise RuntimeError(f"Workbench Remotion config has local edits; preserved: {config}")
+    desired = original if restore else configured
+    if current != desired:
+        config.write_bytes(desired)
+
+
 def install_shotcraft(offline: bool) -> None:
     require("git")
     require("node")
@@ -87,6 +105,7 @@ def install_shotcraft(offline: bool) -> None:
         raise RuntimeError(f"Unexpected Shotcraft origin; preserved: {origin}")
     head = output(["git", "rev-parse", "HEAD"], SHOTCRAFT)
     if head != pin["commit"]:
+        configure_workbench_browser(restore=True)
         if output(["git", "status", "--porcelain", "--untracked-files=no"], SHOTCRAFT):
             raise RuntimeError("Shotcraft has edited tracked files; preserve them before changing its version.")
         present = subprocess.run(["git", "cat-file", "-e", pin["commit"] + "^{commit}"], cwd=SHOTCRAFT, capture_output=True).returncode == 0
@@ -96,6 +115,7 @@ def install_shotcraft(offline: bool) -> None:
             run(["git", "fetch", "origin", pin["commit"]], SHOTCRAFT)
         run(["git", "checkout", "--detach", pin["commit"]], SHOTCRAFT)
     workbench = SHOTCRAFT / "workbench"
+    configure_workbench_browser()
     run(["npm", "ci", "--ignore-scripts", *(["--offline"] if offline else [])], workbench)
     run(["node", "scripts/gen-index.mjs"], workbench)
     project_skill_links()

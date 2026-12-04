@@ -1,4 +1,4 @@
-# Exact versions from the verified mcp-for-blender 2.3.1 environment.
+# Exact versions from the verified mcp-for-blender 2.5.0 environment.
 annotated-types==0.8.0
 anyio==4.16.0
 attrs==26.1.0
@@ -14,7 +14,7 @@ idna==3.20
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 mcp==1.30.0
-mcp-for-blender==2.3.1
+mcp-for-blender==2.5.0
 pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5

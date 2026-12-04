@@ -56,10 +56,10 @@ class DanceRegistrationTests(unittest.TestCase):
 
     def test_changed_action_params_clock_and_unknown_scene_are_rejected(self):
         changes = (
-            ("params", lambda d: d["shots"][0].update(params={"speed": 0.5}), "empty params"),
+            ("params", lambda d: d["shots"][0].update(params={"speed": 0.5}), "frozen and take no params"),
             ("fps", lambda d: d["video"].update(fps=30), "18 seconds.*60 fps"),
             ("duration", lambda d: d["shots"][0].update(end_frame_exclusive=1081), "18 seconds.*60 fps"),
-            ("scene", lambda d: d["shots"][0].update(scene="tools/concert_dance/other.py"), "not registered"),
+            ("scene", lambda d: d["shots"][0].update(scene="tools/concert_dance/other.py"), "Required input is missing"),
         )
         for label, change, message in changes:
             data = copy.deepcopy(self.data)
