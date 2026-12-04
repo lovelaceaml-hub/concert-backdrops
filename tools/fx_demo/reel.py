@@ -115,7 +115,7 @@ def answer(o):
     pts = [Vector((2.6 * (rng.random() - 0.5), 1.6 * (rng.random() - 0.5), 0.35 + 0.5 * rng.random())) for _ in range(16)]
     pts[0] = Vector((-0.9, -0.2, 0.55))
     cols = np.array([fx.rgb(NINE[i % 9]) for i in range(16)])
-    lights = fx.Lights("lanterns", pts, 0.045, strength=7)
+    lights = fx.Lights("lanterns", pts, 0.045, strength=7, round=True)
     first = fx.nearest(pts[1:], pts[0], 3)
     first = [i + 1 for i in first]
     second = []

@@ -39,10 +39,10 @@ python3 tools/studio/studio.py doctor
 | `still 04 --at 65.2` | One frame of Song 4 at 1:05.2 | about 20 seconds |
 | `check 04` | The whole film stepped through without rendering: is every word readable for 4 seconds, does the camera ever stop, is each moment in the picture, is each expression in its colour | about 5 minutes |
 | `sheet 04` | Small frames across the whole film on one page | about 2 minutes |
-| `clip 04 --from 60` | Ten moving seconds with the song's recording under them | about 10 minutes |
+| `clip 04 --from 60` | Ten moving seconds with the very recording the film was timed to | minutes for a light scene; up to 40 for a heavy one like Song 4's lake |
 | `open 04 --at 65.2` | The real scene open in Blender: turn it, look through the camera, move a light | seconds |
 | `new 05 "God Bless You!"` | A new film script for Song 5 from the starter, with the shared kit and the effects beside it | seconds |
-| `fx` | The proof reel of the learned effects | about 25 minutes |
+| `fx` | The proof reel of the learned effects | about an hour |
 
 The studio fetches each song's branch into its own folder (`work/studio/songs`), so the commands work from any
 checkout and never disturb the folder you are in. Add `--here` to use the folder you are in. Results go to

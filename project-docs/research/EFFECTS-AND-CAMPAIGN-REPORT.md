@@ -365,10 +365,10 @@ What made those three films: each is a scene written as a script that builds a r
 | `still 04 --at 65.2` | One frame of Song 4 | about 20 seconds |
 | `check 04` | Every word, camera move and key moment tested without rendering | about 5 minutes |
 | `sheet 04` | The whole film as small frames | about 2 minutes |
-| `clip 04 --from 60` | Ten moving seconds with the music | minutes |
+| `clip 04 --from 60` | Ten moving seconds with the music | minutes for a light scene; up to 40 for a heavy one like Song 4's lake |
 | `open 04 --at 65.2` | The real scene open in Blender to look around | seconds |
 | `new 05 "Title"` | A starter film that already passes the check | seconds |
-| `fx` | The proof reel of the learned effects | about half an hour |
+| `fx` | The proof reel of the learned effects | about an hour |
 
 Full films still render on cloud machines, with the Concert kit (`tools/kit`). The studio is where a scene is designed, looked at and checked first, so those hours are spent only on a film that has already passed.
 
