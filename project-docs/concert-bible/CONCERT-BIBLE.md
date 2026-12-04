@@ -10,6 +10,14 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0k. Smooth, natural movement, not one direction (Anthony, 2026-12-03 night)
+
+His words: "at one point i said have all the papers swirling around in video 3 or 4 go in the same direction because it was chaotic. At that time, you took it too literal and made EVERYTHING go in the same direction (left to right). That is not what I wanted. I said that because in that video the papers were moving in a jagged way that was back and forth that looked unnatural. ... The direction was not what I was focusing on. I was directing the smoothness of what was moving."
+
+- Whatever drifts (papers, petals, glitter, sparkles, motes, spray) moves smoothly and naturally: each piece keeps its own gentle heading with a slow sway, the way things float on still air. No jagged back and forth, no fast jitter, and no march of everything one way across the picture.
+- The music may set the pace, eased so it never jerks. Rain still falls straight down; things carried by a real current or wind can share it, but not the whole picture.
+- Done for Songs 3 and 4 in `engine/blender/particles.py` and Song 4's motes and spray (branch `claude/s04-film-v2`, commit e690963).
+
 ## 0j. Openings and endings fit each song's own world (Anthony, 2026-12-03 night, clarifies 0g sections 1 and 3)
 
 After watching the Song 4 ending test, with a screen recording of the promo's ending. His words on the opening: "for the intro I did not literally mean it has to look exactly like song 11. What I meant was how the camera traveled the scene, the time it spent showing the concert title, then words transitioning to show the song name. It needs to be done to fit the actual video its for." On the ending: "Why is it showing the exact same thing? That makes no sense. Also why is it transitioning into having earth with purple above and black beneath, then showing the ending card? None of that makes sense. It needs to match the song and then transform into the ending card like how the promo does. Do not put exactly how the promo transitions because its a different video. But it needs to transition smoothly into the logo and the bright ending card."
