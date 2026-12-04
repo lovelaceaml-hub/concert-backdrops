@@ -279,7 +279,7 @@ PEOPLE_MODULES = re.compile(r"^\s*(from|import)\s+[\w.]*\b(figures?|actor|body|c
                             r"advanced_dance|concert_dance|concert_fan)\b", re.M)
 PEOPLE_WORDS = re.compile(r"\b(person|people|figure|figures|hand|hands|human|man|woman|child|children|arm|arms|"
                           r"finger|fingers|face|faces|silhouette)\b", re.I)
-DASHES = ("–", "—")
+DASHES = ("\u2013", "\u2014")   # en and em dash
 
 
 def strings_in(path: Path):

@@ -43,7 +43,9 @@ apt_install() {
   local o=(-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120)
   retry 4 300 $SUDO apt-get "${o[@]}" update -qq || return 1
   # shellcheck disable=SC2086
-  retry 4 600 $SUDO env DEBIAN_FRONTEND=noninteractive apt-get "${o[@]}" install -y -qq --no-install-recommends $miss
+  retry 4 600 $SUDO env DEBIAN_FRONTEND=noninteractive apt-get "${o[@]}" install -y -qq --no-install-recommends $miss \
+    || return 1
+  echo "system packages installed:$miss"
 }
 
 # ---- 2. Blender, pinned and checksum-verified -----------------------------------------------------------------

@@ -1,0 +1,87 @@
+# Concert kit
+
+One way to set up and render every concert film, on any machine: a Claude cloud session, a Codex Cloud task, a
+GitHub Actions runner, an Antigravity agent, or any Linux computer. Built December 4, 2026, so that no chat has to
+build its own setup again. It reuses what already worked: Song 4's timed-retry setup, Song 7's resumable part runner
+and temporary-branch hand-over, Song 9's ModernGL range renderer, `tools/drive_sync.py`,
+`engine/blender/composite_film.py` and `tools/film_check`.
+
+## The four commands
+
+Run them from a checkout of the song's branch, with the kit laid over it (see "Getting the kit" below).
+
+| Command | What it does | Time |
+| --- | --- | --- |
+| `bash tools/kit/setup.sh` | Installs Blender 5.2.4 (pinned, checksum-checked), ffmpeg, headless OpenGL, the Python packages and the fonts. Every download has a time limit and is retried. Ends with `KIT READY` or a list of what is missing. | first run: see the test below; second run: seconds |
+| `bash tools/kit/preview.sh 6` | The look-and-check loop before any full render: nine stills at the plan's key moments, a 10-second clip around each climax, a contact sheet, and the automatic checks (no people or hands in Songs 1 to 9, no long dashes on screen, every word readable, no frozen frames or flashes). | minutes, not hours |
+| `bash tools/kit/render_part.sh 6 12` | Renders part 12 of Song 6. Resumable: run it again after any stop. Saves the part to Drive `Status/Render/S06 parts` when the Drive sign-in is on the machine, otherwise to its own temporary branch. | hours (one part) |
+| `bash tools/kit/finish.sh 6` | Joins the parts, adds the concert recording, runs the seam, frozen-frame, audio and length checks, makes the contact sheet and saves the film to the top of the Drive folder. | 20 to 40 minutes |
+
+`bash tools/kit/render_part.sh 6 list` shows the parts and their frames. Machines without a Drive sign-in (Claude and
+Codex cloud) cannot finish; the GitHub job **Concert kit finish** does it for them (Actions tab, or
+`gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film`).
+
+## Where each song renders
+
+Anthony, 2026-12-03 night: each song renders on its own machines; only one song uses GitHub.
+
+| Song | Frames render on | Engine | Branch | Finished by |
+| --- | --- | --- | --- | --- |
+| 3 I Reminisce About Your Love | Codex Cloud | Blender | `claude/s03-rich-0g-review` | Concert kit finish (GitHub) |
+| 4 I'm Sorry, Please Forgive Me | GitHub Actions | Blender | `claude/s04-film-v2` | its own workflow `s04-film.yml` |
+| 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | Blender | `claude/s06-film` | Concert kit finish (GitHub) |
+| 7 May No One Ever Feel Lonely | Claude cloud | Blender | `claude/s07-preview` | its own workflow `s07-film.yml`, or Concert kit finish |
+| 9 Let's Save the World | Codex Cloud | ModernGL (p3d) | `codex/s09-puzzle-earth` | Concert kit finish (GitHub) |
+
+The song list is `tools/kit/songs.json`. A song's request JSON on its branch (for example
+`style_tests/blender/s06_film.json`) wins over it, and a `"kit"` block inside that request wins over both, so a
+builder changes their own song without touching the kit.
+
+## Setting the Claude cloud environment (the one thing for Anthony)
+
+In Claude (claude.ai/code), open the environment **Church media**, choose to edit it, and paste this single line into
+**Setup script**, then save:
+
+```bash
+cd "$(git rev-parse --show-toplevel 2>/dev/null || find / -maxdepth 4 -type d -name concert-backdrops 2>/dev/null | head -1)" && { test -f tools/kit/setup.sh || { git fetch -q origin main && git archive origin/main tools/kit tools/film_check | tar -x; }; } && bash tools/kit/setup.sh
+```
+
+It is `bash tools/kit/setup.sh` with two safety steps in front: it finds the project folder, and on an older song
+branch that does not have the kit yet it takes the kit from `main` without changing the branch. Claude keeps a copy
+of the finished machine when setup takes under about five minutes, so later sessions start ready.
+
+If the environment's network setting is **Limited**, add `download.blender.org` (and, as spares,
+`mirrors.ocf.berkeley.edu` and `ftp.nluug.nl`) to its allowed domains. Package sites (Python, npm, Ubuntu) are
+already allowed there.
+
+## Getting the kit onto a song's branch
+
+New song branches made from `main` already have it. On an older branch, take it from `main` without committing it:
+
+```bash
+git fetch -q origin main && git archive origin/main tools/kit tools/film_check | tar -x
+```
+
+GitHub workflows do the same with two checkouts (see `.github/workflows/kit-finish.yml`). Song 4's workflow is left
+as it is while its film is unfinished; when that film is done, its setup steps can be replaced by
+`bash tools/kit/setup.sh` (render jobs) and `bash tools/kit/setup.sh --no-blender` (the finish job).
+
+## Settings worth knowing
+
+All optional, set in front of a command: `KIT_CHUNK` frames per chunk, `KIT_WORKERS` processes, `KIT_RANGE="A B"`
+a test stretch, `KIT_NOPUSH=1` keep the part here, `KIT_AUDIO=/path` the recording when there is no Drive sign-in,
+`KIT_SAMPLES` and `KIT_SCALE` for previews, `KIT_FILMCHECK=0` skip the 5-minute word check, `KIT_CACHE` where
+downloads live (default `~/.cache/concert-kit`).
+
+## Rules the kit keeps
+
+One version per song, then wait for Anthony's review (concert bible 0f). No full-song render without his yes for
+that song (0i); `preview.sh` never renders a full song. 1080p60 until a film is approved. No lyric text and no video in
+Git: parts on temporary branches are working files, deleted after the finish. Commits as `lovelaceaml-hub
+<281993171+lovelaceaml-hub@users.noreply.github.com>`. Secrets are never printed or committed.
+
+Copy-paste briefs for each kind of chat: [BRIEFS.md](BRIEFS.md).
+
+## Test record
+
+See "Test results" in [BRIEFS.md](BRIEFS.md#test-results).
