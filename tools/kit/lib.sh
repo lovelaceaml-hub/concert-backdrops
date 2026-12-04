@@ -58,8 +58,9 @@ kit_ready() {   # quick test that setup.sh has finished on this machine
 need_kit() { kit_ready || bash "$KIT_DIR/setup.sh" >&2; }
 
 # The song's recording, from Drive (when the sign-in is here) or a file given in KIT_AUDIO. Prints its path.
+# The download is kept under the Drive file ID, so a request that names a new recording fetches it afresh.
 song_audio() {
-  local id=$1 out=$ROOT/work/src/$2.audio
+  local id=$1 out=$ROOT/work/src/$2.${1//[^A-Za-z0-9_-]/}.audio
   if [ -n "${KIT_AUDIO:-}" ]; then echo "$KIT_AUDIO"; return; fi
   if [ -s "$out" ]; then echo "$out"; return; fi
   has_drive || { echo "The recording is needed: set KIT_AUDIO=/path/to/recording or GOOGLE_DRIVE_OAUTH" >&2; return 1; }

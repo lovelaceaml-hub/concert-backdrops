@@ -249,6 +249,7 @@ rm -rf "$P/tmp"
 
 if has_drive && [ "${KIT_UPLOAD:-1}" != 0 ]; then
   for f in "$P/sheet.jpg" "$P/PREVIEW.md" "$P"/clips/*.mp4; do
+    [ -f "$f" ] || continue   # no sheet when KIT_STILLS=0, no clips when none were made
     cp "$f" "$P/Song $KEY preview $(basename "$f")"
     drive put "$P/Song $KEY preview $(basename "$f")" --path "Status/Preview/S$KEY" >/dev/null && rm "$P/Song $KEY preview $(basename "$f")"
   done
