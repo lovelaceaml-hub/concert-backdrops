@@ -51,6 +51,18 @@ def songs():
     return out
 
 
+def catalog(sid):
+    """The song's title and the length of its chosen recording, from the production catalog."""
+    try:
+        data = json.loads((ROOT / "project-docs/production-system/catalogs/songs.json").read_text())
+        for song in data.get("songs", []):
+            if song.get("id") == f"s{sid}":
+                return song.get("title", ""), float(song.get("duration", {}).get("source_seconds_reported") or 0)
+    except (OSError, ValueError):
+        pass
+    return "", 0.0
+
+
 def song_id(text):
     m = re.search(r"(\d+)", text)
     if not m:
@@ -81,7 +93,7 @@ def place(a):
         sys.exit(f"No film script at {film}.")
     out = (base if a.here else ROOT) / "work" / "studio" / "out" / f"s{sid}"
     out.mkdir(parents=True, exist_ok=True)
-    return sid, base, film, out, (info or {}).get("title", f"Song {int(sid)}")
+    return sid, base, film, out, (info or {}).get("title") or catalog(sid)[0] or f"Song {int(sid)}"
 
 
 def busy(a):
@@ -104,22 +116,34 @@ def in_blender(a, film, out, mode, extra, window=False):
         sys.exit("Blender stopped with an error:\n" + "\n".join((proc.stdout + proc.stderr).splitlines()[-25:]))
 
 
-def recording(sid, wanted_seconds):
-    """The song's recording in the Drive folder on this Mac: the plain 'NN Title' file whose length fits best."""
+def recording(sid, base, wanted_seconds):
+    """The song's recording in the Drive folder on this Mac. First choice: the very file the film was timed to (the
+    Drive id in the song's render request, style_tests/blender/sNN_film.json). Otherwise the 'NN Title' sound file
+    whose length is nearest the catalog's. Returns (file, how it was chosen) or None."""
+    wanted_id = ""
+    try:
+        wanted_id = json.loads((base / f"style_tests/blender/s{sid}_film.json").read_text()).get("audio_id", "")
+    except (OSError, ValueError):
+        pass
     best = None
     for folder in DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"):
         for f in sorted(folder.glob(f"{sid} *")):
             if f.suffix.lower() not in (".mp3", ".m4a", ".wav"):
                 continue
+            if wanted_id:
+                drive_id = subprocess.run(["xattr", "-p", "com.google.drivefs.item-id#S", str(f)],
+                                          capture_output=True, text=True).stdout.strip()
+                if drive_id == wanted_id:
+                    return f, "the recording named in the film's render request"
             try:
                 secs = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                              str(f)], capture_output=True, text=True).stdout.strip())
             except ValueError:
                 continue
-            score = abs(secs - wanted_seconds) + (30 if "(" in f.name else 0)
+            score = abs(secs - wanted_seconds) + (5 if "(" in f.name else 0)
             if best is None or score < best[0]:
-                best = (score, f, secs)
-    return best
+                best = (score, f)
+    return (best[1], "chosen by length; check it is the recording the film was timed to, or pass --audio") if best else None
 
 
 # ------------------------------------------------------------------------------------------------ commands
@@ -228,8 +252,8 @@ def cmd_clip(a):
     audio = Path(a.audio) if a.audio else None
     found = None
     if audio is None:
-        found = recording(sid, max(0.0, total - 15.0))
-        audio = found[1] if found else None
+        found = recording(sid, base, catalog(sid)[1] or max(0.0, total - 15.0))
+        audio = found[0] if found else None
     name = f"Song {sid} - {title} - studio clip {filmcheck.clock(a.start).replace(':', 'm')}s for {a.seconds:g}s.mp4"
     dst = out / name
     cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", f"{a.fps:g}", "-i", str(seq / "%05d.png")]
@@ -243,7 +267,7 @@ def cmd_clip(a):
     print(f"Clip: {dst}")
     print(f"  {sum(took['seconds']):.0f} s of rendering, {sum(took['seconds']) / n:.1f} s a frame. A plain small render: no glow pass, "
           "no motion blur, no title or emblem.")
-    print(f"  Music: {audio.name if audio else 'none found'}" + (" (chosen by length; check it is the right recording)" if found else ""))
+    print(f"  Music: {audio.name if audio else 'none found'}" + (f" ({found[1]})" if found else ""))
     if a.to_drive:
         for folder in DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"):
             shutil.copyfile(dst, folder / name)
