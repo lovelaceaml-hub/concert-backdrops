@@ -208,10 +208,15 @@ R=$P/PREVIEW.md
   echo '```'
   "$KIT_PY" "$KIT_DIR/kit.py" scan "$KEY" || echo "$KEY" > "$P/tmp/scan-failed"
   "$KIT_PY" "$KIT_DIR/kit.py" people "$P/stills" || true
-  for c in "$P"/clips/*.mp4; do
+  for cl in "${CLIPS[@]}"; do
+    read -r name a b st <<< "$cl"
+    c=$P/clips/$name.mp4
+    [ -f "$c" ] || continue
     echo "--- $(basename "$c")"
     r=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$c" | cut -d/ -f1)
-    fr=0; "$KIT_PY" "$KIT_DIR/kit.py" frames "$c" "${r:-$FPS}" "" > "$P/tmp/frames.txt" 2>&1 || fr=$?
+    # the still end hold, in this clip's own time (a clip shows film frames a, a+st, ... at FPS/st a second)
+    hold=""; [ -n "$HOLD" ] && hold=$(python3 -c "print(f'{max(0.0, $HOLD - $a / $FPS):.3f}')")
+    fr=0; "$KIT_PY" "$KIT_DIR/kit.py" frames "$c" "${r:-$FPS}" "" "$hold" > "$P/tmp/frames.txt" 2>&1 || fr=$?
     tail -2 "$P/tmp/frames.txt"
     [ "$fr" = 0 ] || basename "$c" >> "$P/tmp/clips-failed"
   done

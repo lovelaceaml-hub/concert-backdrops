@@ -169,6 +169,8 @@ def cmd_moments(song: str) -> None:
     times = sorted(times)[:9]
     # climaxes: the loudest 10-second stretches, at least 25 s apart (plan loudness, else the later big moments)
     loud = plan.get("loudness") or []
+    hold = end_hold(v)
+    last = (hold if hold is not None else d) - 5          # a climax clip ends before the still end hold
     climax = []
     if loud:
         step = max(loud[1][0] - loud[0][0], 0.1) if len(loud) > 1 else 0.5
@@ -176,12 +178,13 @@ def cmd_moments(song: str) -> None:
         vals = [x[1] for x in loud]
         score = [(sum(vals[i:i + win]) / win, loud[i][0] + 5) for i in range(0, max(len(vals) - win, 1))]
         for s, c in sorted(score, reverse=True):
-            if all(abs(c - x) >= 25 for x in climax) and 5 <= c <= d - 5:
+            if all(abs(c - x) >= 25 for x in climax) and 5 <= c <= last:
                 climax.append(round(c, 2))
             if len(climax) == int(__import__("os").environ.get("KIT_CLIMAXES", 2)):
                 break
     if not climax:
-        climax = [round(d * 0.62, 2), round(d * 0.85, 2)]
+        m = hold if hold is not None else d                 # spread over the moving film, not the hold
+        climax = [round(min(m * 0.62, last), 2), round(min(m * 0.85, last), 2)]
     print("STILLS=" + shlex.quote(",".join(f"{t:.2f}" for t in times)))
     print("CLIMAX=" + shlex.quote(",".join(f"{t:.2f}" for t in sorted(climax))))
 
