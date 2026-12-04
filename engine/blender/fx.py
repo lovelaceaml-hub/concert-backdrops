@@ -1631,7 +1631,7 @@ def text_points(body, font, size, loc=(0, 0, 0), rot=(math.pi / 2, 0, 0), count=
     holder = link(bpy.data.objects.new("letters for flecks, mesh", mesh))
     holder.matrix_world = ob.matrix_world.copy()
     bpy.context.view_layer.update()
-    out = shape_points(holder, count, edge, seed)
+    out = shape_points(holder, count, edge, seed=seed)
     for o in (holder, ob):
         bpy.data.objects.remove(o)
     bpy.data.meshes.remove(mesh)
