@@ -61,6 +61,11 @@ def camera_at(t):
     rows = [CAMERA[max(0, j-1)], CAMERA[j], CAMERA[j+1], CAMERA[min(len(CAMERA)-1, j+2)]]
     u = max(0, min(1, (t - rows[1][0])/(rows[2][0]-rows[1][0])))
     loc, look = (cubic(*(Vector(r[column]) for r in rows), u) for column in (1, 2))
+    # Hold clear sky beside the closest branches during the phrase and the card.
+    close_pocket = sample.envelope(t, 23.4, 40.2, 6.0)
+    thanks_pocket = sample.envelope(t, 105.80, 121.3, 4.35)
+    card_pocket = step(t, 205.5, 213.0)
+    look.x -= 1.1*close_pocket + 2.65*thanks_pocket + 2.8*card_pocket
     return loc, (look-loc).to_track_quat("-Z", "Y"), cubic(*(r[3] for r in rows), u)
 
 
@@ -223,6 +228,9 @@ def build(scene, sync):
     for name, first, second, third, meaning, accent in EXPRESSIONS:
         entry = next(e for e in sample.stills.EXPRESSIONS if e["label"] == name)
         words = entry["lines"]
+        if name == "Gratitude":
+            first, following = words[0].strip("“”").split(". ", 1)
+            words = (first + ".", following, words[-1])
         phrases.extend((
             (first, second, text_group(name, ((name.upper(), 0, 0.047, accent, SANS, 1.18),))),
             (second, third, text_group(name+" phrase", tuple(
@@ -369,7 +377,7 @@ def build(scene, sync):
         reveal_text(corner,show_corner)
         for start, end, group in phrases:
             a = sample.envelope(t,start,end,0.58)
-            place(group[0],cam,quat,-0.262,0.101,0.98+0.02*a,7)
+            place(group[0],cam,quat,-0.262,0.107,0.98+0.02*a,7)
             reveal_text(group,a,(1-a)*0.16)
         sparkle = max(sample.envelope(t,5.7,8.3,0.5), sample.envelope(t,13.2,15.4,0.6))
         for obj,x,y,phase,r in motes:
