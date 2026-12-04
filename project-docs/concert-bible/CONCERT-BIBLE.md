@@ -75,7 +75,7 @@ The study was written before December 4 and leans calm; where it does, section 3
 
 ## 6. The look
 
-Aim for what Anthony called "extremely high quality detailed top level beyond professional":
+Aim for what Anthony called "extremely high quality detailed top level beyond professional". On December 4, about the learned effects and everything built from them: "make sure they are high quality high fidelity highly dynamic, high depth, luxurious, maximum effort and design and details and features. i dont want cheap designs". The same day, on seeing the paper lanterns afloat on dark water (the `lamps` proof): "that quality is SO good" and "Make ALL the models and effectrs to that quality and fidelity". That shot is the bar: a real object built part by part from real materials (paper that lets its flame through, wood, gold leaf), lit by its own light, mirrored in a real surface, seen through a lens that focuses.
 
 - detail where the eye lands; near, subject, far and sky layers; warm motivated light against a cool world, spilling onto real textures (paper fibre, wax, water, grain); life in the air at several depths;
 - the campaign's colours (warm cream, coral and rose, orange and gold, sunny yellow, leaf green, lavender, sky blue) with the nine expression colours carried by the song's own things;

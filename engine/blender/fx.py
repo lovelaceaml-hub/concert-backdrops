@@ -13,6 +13,7 @@ or hands there: concert bible, section 2); fx.robed_figure is for Songs 10 and 1
 """
 import math
 import random
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -165,14 +166,78 @@ def glow_material(name, strength=6.0, soft=0.0):
     return mat
 
 
-def paper(name, colour="#F7EBD6", glow=0.0, rough=0.6):
+def paper(name, colour="#F7EBD6", glow=0.0, rough=0.6, through=0.0, fibre=0.0):
+    """Paper. through above 0 lets that share of the light behind it show through, so a sheet held against a
+    light glows in its own colour (video 24 at 2:32, the backlit branch). fibre above 0 gives it the fine
+    uneven grain of real paper, which only shows where light crosses it at a low angle."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
-    b = mat.node_tree.nodes["Principled BSDF"]
+    nodes, join = mat.node_tree.nodes, mat.node_tree.links.new
+    b = nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*rgb(colour), 1)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Emission Color"].default_value = (*rgb(colour), 1)
     b.inputs["Emission Strength"].default_value = glow
+    if fibre > 0:
+        coord = nodes.new("ShaderNodeTexCoord")
+        long = nodes.new("ShaderNodeMapping")                         # fibres are longer one way than the other
+        long.inputs["Scale"].default_value = (1.0, 1.0, 0.22)
+        join(coord.outputs["Object"], long.inputs["Vector"])
+        grain = nodes.new("ShaderNodeTexNoise")
+        grain.inputs["Scale"].default_value = 420
+        grain.inputs["Detail"].default_value = 5
+        join(long.outputs[0], grain.inputs["Vector"])
+        mottle = nodes.new("ShaderNodeTexNoise")
+        mottle.inputs["Scale"].default_value = 35
+        join(coord.outputs["Object"], mottle.inputs["Vector"])
+        both = nodes.new("ShaderNodeMath")
+        both.operation = "MULTIPLY_ADD"
+        both.inputs[1].default_value = 0.35
+        join(mottle.outputs["Fac"], both.inputs[0])
+        join(grain.outputs["Fac"], both.inputs[2])
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = fibre
+        bump.inputs["Distance"].default_value = 0.002
+        join(both.outputs[0], bump.inputs["Height"])
+        join(bump.outputs[0], b.inputs["Normal"])
+    if through > 0:
+        out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+        back = nodes.new("ShaderNodeBsdfTranslucent")
+        back.inputs["Color"].default_value = (*rgb(colour), 1)
+        mix = nodes.new("ShaderNodeMixShader")
+        mix.inputs[0].default_value = through
+        join(b.outputs[0], mix.inputs[1])
+        join(back.outputs[0], mix.inputs[2])
+        join(mix.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def gold(name, colour="#E9B566", rough=0.3, glow=0.0, leaf=0.4):
+    """Gold leaf: metal that shows the scene's lights as soft moving highlights, with the faint unevenness of a
+    hand-laid leaf (leaf: how much). For the rim of a paper heart, foil confetti, a rule under a title. In a dark
+    scene give it something bright to mirror (a lamp, a burst), or a little glow of its own."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, join = mat.node_tree.nodes, mat.node_tree.links.new
+    b = nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb(colour), 1)
+    b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Emission Color"].default_value = (*rgb(colour), 1)
+    b.inputs["Emission Strength"].default_value = glow
+    coord = nodes.new("ShaderNodeTexCoord")
+    worn = nodes.new("ShaderNodeTexNoise")
+    worn.inputs["Scale"].default_value = 60
+    worn.inputs["Detail"].default_value = 4
+    join(coord.outputs["Object"], worn.inputs["Vector"])
+    vary = nodes.new("ShaderNodeMapRange")
+    vary.inputs["To Min"].default_value, vary.inputs["To Max"].default_value = rough * (1 - 0.5 * leaf), rough * (1 + leaf)
+    join(worn.outputs["Fac"], vary.inputs["Value"])
+    join(vary.outputs[0], b.inputs["Roughness"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25 * leaf
+    bump.inputs["Distance"].default_value = 0.002
+    join(worn.outputs["Fac"], bump.inputs["Height"])
+    join(bump.outputs[0], b.inputs["Normal"])
     return mat
 
 
@@ -289,15 +354,23 @@ class Lights:
         self.ob = link(bpy.data.objects.new(name, mesh))
         self.colour(np.ones(3), np.ones(self.n))
 
-    def _verts(self):
-        return (self.p[:, None, :] + self.s[:, None, None] * self.body[None, :, :]).reshape(-1, 3)
+    def _verts(self, stretch=None):
+        out = self.p[:, None, :] + self.s[:, None, None] * self.body[None, :, :]
+        if stretch is not None:                                       # draw each body out along its own vector
+            e = np.asarray(stretch, float).reshape(-1, 3)
+            far = np.linalg.norm(e, axis=1)
+            unit = e / np.maximum(far, 1e-12)[:, None]
+            out = out + (unit @ self.body.T)[:, :, None] * e[:, None, :]
+        return out.reshape(-1, 3)
 
-    def place(self, positions=None, sizes=None):
+    def place(self, positions=None, sizes=None, stretch=None):
+        """stretch gives each light a vector: its body is drawn out that far each way along it, which turns a
+        fast light into one unbroken streak with soft ends."""
         if positions is not None:
             self.p = np.asarray(positions, float).reshape(-1, 3)
         if sizes is not None:
             self.s = np.broadcast_to(np.asarray(sizes, float).reshape(-1), (self.n,)).copy()
-        self.ob.data.vertices.foreach_set("co", self._verts().ravel())
+        self.ob.data.vertices.foreach_set("co", self._verts(stretch).ravel())
         self.ob.data.update()
 
     def colour(self, colours, gain):
@@ -388,14 +461,16 @@ class Comet:
     """A light that goes somewhere: one bright head, a dimmer trail that loosens behind it, dark space around it
     (video 06 at 9:01, video 04 at 0:40, video 09 at 1:07; the widening tail is video 18 at 2:33)."""
 
-    def __init__(self, name, path, colour, head=0.02, tail=48, seconds=1.1, spread=0.035, strength=12.0, seed=3):
+    def __init__(self, name, path, colour, head=0.02, tail=48, seconds=1.1, spread=0.035, strength=12.0, seed=3,
+                 soft=0.0):
+        """soft above 0 makes every grain a soft disc (a wide, quiet wake instead of a sharp trail)."""
         self.path, self.seconds = path, seconds
         self.col = rgb(colour)
         rng = np.random.default_rng(seed)
         self.age = np.linspace(0.0, 1.0, tail) ** 1.4                       # 0 at the head, 1 at the tail's end
         self.jit = rng.normal(0, 1, (tail, 3))
         self.spread, self.head = spread, head
-        self.lights = Lights(name, np.zeros((tail, 3)), head, strength)
+        self.lights = Lights(name, np.zeros((tail, 3)), head, strength, soft=soft)
 
     def frame(self, t, gain=1.0, widen=1.0):
         pos = np.array([self.path(t - a * self.seconds) for a in self.age])
@@ -992,30 +1067,40 @@ def _cone(rng, count, direction, spread):
 class Burst:
     """A burst of glitter on a downbeat (video 20 at 5:18 to 5:22, the bright rush that comes after both subjects
     have been seen; video 23 at 3:03 for the moment, but warm instead of white). Each grain leaves fast and is
-    slowed by the air, so the burst opens quickly and then hangs and drifts; the fast grains draw short streaks,
-    a few larger ones stay soft, and a handful wear star glints. Give direction and spread for a sweep that
-    crosses the foreground instead of a round burst (with soft=1.2 its near grains become soft discs, and a
-    lag of about 1.5 x size / speed keeps their streaks unbroken).
+    slowed by the air, so the burst opens quickly and then hangs and drifts. While a grain is fast it is drawn
+    out into one unbroken streak, as a camera would see it; as it slows it becomes a point again. A few larger
+    grains stay soft, and a handful wear star glints.
+
+    Give direction and spread for a sweep that crosses the foreground instead of a round burst: with `over` the
+    grains leave over that many seconds (a stream, not a slug), with `swirl` each one weaves on its own gentle
+    curve, and with soft=1.2 the ones near the lens become soft discs.
 
         burst = fx.Burst("chorus", ["#FFD27A", "#FFE9C4", "#FF9FB8"], cam)
         burst.frame(t, t0, origin, cam)          # every frame; nothing shows before t0
     """
 
     def __init__(self, name, palette, cam, count=420, speed=1.5, drag=2.2, life=3.0, direction=None, spread=180.0,
-                 size=0.006, strength=9.0, glints=10, streak=3, lag=0.02, sink=0.05, soft=0.0, seed=8):
+                 size=0.006, strength=9.0, glints=10, shutter=0.035, sink=0.05, soft=0.0, over=0.0, swirl=0.0,
+                 wide=0.0, seed=8):
         rng = np.random.default_rng(seed)
-        self.n, self.drag, self.sink, self.streak, self.lag = count, drag, sink, streak, lag
+        self.n, self.drag, self.sink, self.shutter = count, drag, sink, shutter
         self.dir = _cone(rng, count, direction, spread)
         self.v = speed * (0.2 + 0.8 * rng.random(count) ** 0.7)
         self.life = life * rng.uniform(0.5, 1.0, count)
+        self.born = over * rng.random(count) ** 1.3                      # most leave early, the last trail after
+        self.from_ = _cone(rng, count, None, 0) * (wide * rng.random(count) ** 0.5)[:, None]
         big = rng.random(count) < 0.12
+        self.big = big
         self.size = size * np.where(big, rng.uniform(1.8, 2.8, count), rng.uniform(0.55, 1.1, count))
         self.base = np.where(big, 0.3, 1.0) * rng.uniform(0.55, 1.0, count)
         self.col = np.array([rgb(palette[i]) for i in rng.integers(0, len(palette), count)])
         self.phase, self.rate = rng.random(count) * math.tau, rng.uniform(5.0, 13.0, count)
         self.wob = rng.normal(size=(count, 3)) * 0.35
-        copies = 1 + streak
-        self.lights = Lights(name, np.zeros((count * copies, 3)), size, strength, soft=soft)
+        side = np.cross(self.dir, rng.normal(size=(count, 3)))           # each grain's own way to weave
+        self.side = side / np.maximum(1e-9, np.linalg.norm(side, axis=1))[:, None]
+        self.weave = swirl * rng.uniform(0.3, 1.0, count)
+        self.bend = rng.uniform(1.2, 3.2, count)
+        self.lights = Lights(name, np.zeros((count, 3)), size, strength, round=soft > 0, soft=soft)
         self.pick = rng.choice(count, min(glints, count), replace=False)
         self.star_size = size * rng.uniform(6, 11, len(self.pick))
         self.stars = Stars(name + " glints", np.zeros((len(self.pick), 3)), self.star_size, self.col[self.pick], cam,
@@ -1025,81 +1110,90 @@ class Burst:
             self.stars.ob.hide_render = True
 
     def _where(self, tau):
-        tau = np.full(self.n, max(tau, 0.0))
+        tau = np.maximum(tau, 0.0)
         reach = (1 - np.exp(-self.drag * tau)) / self.drag               # how far the first push carries a grain
         after = tau - reach                                              # the time it has spent just drifting
-        p = self.dir * (self.v * reach)[:, None] + self.wob * (0.05 * after)[:, None]
+        far = self.v * reach
+        p = self.dir * far[:, None] + self.wob * (0.05 * after)[:, None]
+        p += self.side * (self.weave * np.sin(self.bend * far + self.phase) * np.clip(far / 0.4, 0, 1))[:, None]
         p[:, 2] -= self.sink * after
-        return p
+        return p + self.from_
 
     def frame(self, t, t0, origin, cam, gain=1.0):
-        tau = t - t0
-        on = 0.0 <= tau <= self.life.max() and gain > 0.001
+        tau = t - t0 - self.born
+        on = 0.0 <= t - t0 <= self.life.max() + self.born.max() and gain > 0.001
         self.lights.ob.hide_render = not on
         if self.stars:
             self.stars.ob.hide_render = not on
         if not on:
             return
         origin = np.asarray(origin, float)
-        fade = np.clip(1 - tau / self.life, 0, 1) ** 1.15 * ss(0.0, 0.05, tau)
+        fade = np.clip(1 - tau / self.life, 0, 1) ** 1.15 * np.clip(tau / 0.05, 0, 1)
         twinkle = 0.62 + 0.38 * np.sin(self.rate * tau + self.phase)
-        g = gain * self.base * fade * twinkle * (1 + 1.2 * math.exp(-5 * tau))
-        pos, sizes, gains = [], [], []
-        for k in range(1 + self.streak):                                 # each grain and where it just was: a streak
-            pos.append(origin + self._where(tau - self.lag * k))         # while it is fast, a dot once it has slowed
-            sizes.append(self.size * (1 - 0.18 * k))
-            gains.append(g * 0.5 ** k)
-        self.lights.place(np.vstack(pos), np.concatenate(sizes))
-        self.lights.colour(np.vstack([self.col] * (1 + self.streak)), np.concatenate(gains))
+        g = gain * self.base * fade * twinkle * (1 + 1.2 * np.exp(-5 * np.maximum(tau, 0)))
+        now, was = self._where(tau), self._where(tau - self.shutter)     # where it is and where it just was
+        drawn = (now - was) / 2 * np.where(self.big, 0.2, 1.0)[:, None]   # the large soft ones stay round
+        long = np.linalg.norm(drawn, axis=1)
+        thin = (1 + long / self.size) ** -0.45                           # a streak is finer than the grain at rest
+        self.lights.place(origin + (now + was) / 2, self.size * thin, stretch=drawn)
+        self.lights.colour(self.col, g / (1 + 0.12 * long / self.size))   # and spreads its light along itself
         if self.stars:
-            self.stars.face(cam, pos[0][self.pick])
-            flash = np.clip(np.sin(self.rate[self.pick] * 0.35 * tau + self.phase[self.pick]), 0, 1) ** 3
+            self.stars.face(cam, origin + now[self.pick])
+            flash = np.clip(np.sin(self.rate[self.pick] * 0.35 * tau[self.pick] + self.phase[self.pick]), 0, 1) ** 3
             self.stars.gain(gain * fade[self.pick] * flash)
 
 
 # ------------------------------------------------------------------------------------------------ a wave of glow
-def add_wave(mat, origin, colour, width=0.5, front=0.05, strength=1.3, tail=2.5):
+def add_wave(mat, origin, colour, width=0.9, front=0.25, crest=0.1, strength=1.0, glitter=0.6, grain=70.0):
     """A wave of glow that travels out over a surface from one place (concert bible, section 3: the climax's
-    "wave of glow"; the reverse of video 14 at 4:57). Its leading edge is crisp and its light trails away behind (tail: higher is a thinner crest).
+    "wave of glow"; the reverse of video 14 at 4:57). It is a soft swell of light, not a drawn ring: a gentle
+    rise ahead of the front (front, metres), a fine bright crest (crest), and light that trails away behind it
+    (width). glitter is the share of its light carried by fine grains that flash as it passes (grain: how many
+    to the metre), so the wave sparkles instead of looking painted.
     Works on any material, and the same material on many things: the wave crosses them all by where they stand.
     Returns the sockets to drive: radius (metres the front has reached), gain, and origin (to move its centre).
     Pair it with add_sweep so the place stays warmer after the wave has passed (video 23)."""
     nodes, join = mat.node_tree.nodes, mat.node_tree.links.new
     out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+
+    def calc(op, a=None, b=None, c=None):
+        n = nodes.new("ShaderNodeMath")
+        n.operation = op
+        for socket, v in zip(n.inputs, (a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                socket.default_value = v
+            else:
+                join(v, socket)
+        return n
+
     geo = nodes.new("ShaderNodeNewGeometry")
     dist = nodes.new("ShaderNodeVectorMath")
     dist.operation = "DISTANCE"
     dist.inputs[1].default_value = tuple(origin)
     join(geo.outputs["Position"], dist.inputs[0])
-    lead = nodes.new("ShaderNodeMath")                               # metres behind the front (negative ahead of it)
-    lead.operation = "SUBTRACT"
-    lead.inputs[0].default_value = -10.0
-    join(dist.outputs["Value"], lead.inputs[1])
-    rise = nodes.new("ShaderNodeMapRange")
-    rise.interpolation_type = "SMOOTHSTEP"
-    rise.inputs["From Min"].default_value, rise.inputs["From Max"].default_value = 0.0, front
+    lead = calc("SUBTRACT", -10.0, dist.outputs["Value"])            # metres behind the front (negative ahead of it)
+    rise = nodes.new("ShaderNodeMapRange")                           # the light comes up gently ahead of the front
+    rise.interpolation_type = "SMOOTHERSTEP"
+    rise.inputs["From Min"].default_value, rise.inputs["From Max"].default_value = -front, 0.0
     join(lead.outputs[0], rise.inputs["Value"])
-    fall = nodes.new("ShaderNodeMapRange")
-    fall.interpolation_type = "SMOOTHSTEP"
-    fall.inputs["From Min"].default_value, fall.inputs["From Max"].default_value = front, front + width
-    fall.inputs["To Min"].default_value, fall.inputs["To Max"].default_value = 1.0, 0.0
-    join(lead.outputs[0], fall.inputs["Value"])
-    thin = nodes.new("ShaderNodeMath")                               # most of the light sits just behind the front
-    thin.operation = "POWER"
-    thin.inputs[1].default_value = tail
-    join(fall.outputs[0], thin.inputs[0])
-    band = nodes.new("ShaderNodeMath")
-    band.operation = "MULTIPLY"
-    join(rise.outputs[0], band.inputs[0])
-    join(thin.outputs[0], band.inputs[1])
-    gain = nodes.new("ShaderNodeMath")
-    gain.operation = "MULTIPLY"
-    gain.inputs[1].default_value = 0.0
-    join(band.outputs[0], gain.inputs[0])
-    power = nodes.new("ShaderNodeMath")
-    power.operation = "MULTIPLY"
-    power.inputs[1].default_value = strength
-    join(gain.outputs[0], power.inputs[0])
+    behind = calc("MAXIMUM", lead.outputs[0], 0.0)
+    trail = calc("EXPONENT", calc("MULTIPLY", behind.outputs[0], -1.0 / width).outputs[0])
+    body = calc("MULTIPLY", rise.outputs[0], trail.outputs[0])
+    off = calc("DIVIDE", lead.outputs[0], crest)
+    peak = calc("EXPONENT", calc("MULTIPLY", calc("MULTIPLY", off.outputs[0], off.outputs[0]).outputs[0], -1.0).outputs[0])
+    swell = calc("MULTIPLY_ADD", peak.outputs[0], 0.8, calc("MULTIPLY", body.outputs[0], 0.45).outputs[0])
+    cells = nodes.new("ShaderNodeTexVoronoi")                        # fine grains that catch the light
+    cells.inputs["Scale"].default_value = grain
+    join(geo.outputs["Position"], cells.inputs["Vector"])
+    fleck = nodes.new("ShaderNodeMapRange")
+    fleck.inputs["From Min"].default_value, fleck.inputs["From Max"].default_value = 0.0, 0.3
+    fleck.inputs["To Min"].default_value, fleck.inputs["To Max"].default_value = 3.2, 0.0
+    join(cells.outputs["Distance"], fleck.inputs["Value"])
+    lively = calc("MULTIPLY_ADD", fleck.outputs[0], glitter, 1.0 - glitter)
+    gain = calc("MULTIPLY", calc("MULTIPLY", swell.outputs[0], lively.outputs[0]).outputs[0], 0.0)
+    power = calc("MULTIPLY", gain.outputs[0], strength)
     em = nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (*rgb(colour), 1)
     join(power.outputs[0], em.inputs["Strength"])
@@ -1136,7 +1230,8 @@ def _piece(kind):
 
 def confetti_material(name, glow=0.22, rough=0.45, through=0.3):
     """Paper that takes its colour from each piece, lets some light through from behind, and keeps a little glow of
-    its own so the colours hold in a dark scene."""
+    its own so the colours hold in a dark scene. Pieces marked as foil (the tint's alpha below 1) are metal leaf
+    instead: they mirror the lights and flash as they turn."""
     mat, nodes, join, out = _clear(name)
     tint = nodes.new("ShaderNodeAttribute")
     tint.attribute_name = "tint"
@@ -1151,7 +1246,17 @@ def confetti_material(name, glow=0.22, rough=0.45, through=0.3):
     mix.inputs[0].default_value = through
     join(face.outputs[0], mix.inputs[1])
     join(back.outputs[0], mix.inputs[2])
-    join(mix.outputs[0], out.inputs["Surface"])
+    leaf = nodes.new("ShaderNodeBsdfPrincipled")
+    leaf.inputs["Metallic"].default_value = 1.0
+    leaf.inputs["Roughness"].default_value = 0.2
+    leaf.inputs["Emission Strength"].default_value = glow * 0.35
+    join(tint.outputs["Color"], leaf.inputs["Base Color"])
+    join(tint.outputs["Color"], leaf.inputs["Emission Color"])
+    which = nodes.new("ShaderNodeMixShader")
+    join(tint.outputs["Alpha"], which.inputs[0])
+    join(leaf.outputs[0], which.inputs[1])
+    join(mix.outputs[0], which.inputs[2])
+    join(which.outputs[0], out.inputs["Surface"])
     return mat
 
 
@@ -1166,7 +1271,9 @@ class Confetti:
         confetti.fall(t, box_low, box_high, level)     # or: a quiet, endless fall whose amount follows the arc
     """
 
-    def __init__(self, name, palette, count=260, size=0.03, shapes=("star", "heart", "slip"), glow=0.22, seed=12):
+    def __init__(self, name, palette, count=260, size=0.03, shapes=("star", "heart", "slip"), glow=0.22, seed=12,
+                 foil=0.0, foil_colours=("#F2C46A", "#F5E2B8", "#F2A58C")):
+        """foil is the share of the pieces that are metal leaf (gold, champagne, rose gold) instead of paper."""
         rng = np.random.default_rng(seed)
         self.n = count
         self.kind = rng.integers(0, len(shapes), count)
@@ -1188,9 +1295,13 @@ class Confetti:
         mesh.from_pydata(verts, [], faces)
         mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
         cols = np.array([rgb(palette[i % len(palette)]) for i in rng.permutation(count)])
+        metal = np.random.default_rng(seed + 7).random(count) < foil
+        leaves = np.array([rgb(c) for c in foil_colours])
+        cols[metal] = leaves[np.random.default_rng(seed + 8).integers(0, len(leaves), int(metal.sum()))]
         tint = np.ones((self.nv, 4))
         for i, (a, b) in enumerate(self.span):
             tint[a:b, :3] = cols[i]
+            tint[a:b, 3] = 0.0 if metal[i] else 1.0
         mesh.color_attributes["tint"].data.foreach_set("color", tint.ravel())
         mesh.materials.append(confetti_material(name, glow))
         for p in mesh.polygons:
@@ -1307,6 +1418,16 @@ class Confetti:
 
 
 # ------------------------------------------------------------------------------------------------ light that breaks through
+def _face_out(mesh):
+    """Turn every face of a closed mesh to face outward."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+
+
 def _shaft_mesh(name, mat):
     """One shaft of lit air: a cone that opens from its source along +Y, one unit long and one unit wide at its end."""
     seg, rows, verts, faces = 20, 6, [], []
@@ -1323,6 +1444,7 @@ def _shaft_mesh(name, mat):
     faces.append(tuple(rows * seg + i for i in range(seg)))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
+    _face_out(mesh)                                                   # lit air needs to know its inside from its outside
     mesh.materials.append(mat)
     return mesh
 
@@ -1398,18 +1520,24 @@ class Rays:
     32 to 82 is a fan that opens across the picture round a subject (smaller angles bring shafts past the lens,
     where they fill the frame); 0 to 10 is a bundle of nearly parallel beams."""
 
-    def __init__(self, name, source, toward, length=4.0, count=22, inner=32.0, outer=82.0, width=(0.6, 3.4),
-                 colour="#FFE2B0", strength=1.0, blockers=(), seed=6):
+    def __init__(self, name, source, toward, length=4.0, count=22, inner=32.0, outer=82.0, width=(1.0, 9.0),
+                 colour="#FFE2B0", strength=1.0, blockers=(), size=0.0, seed=6):
+        """size is the radius of the light the shafts come from: above 0 they no longer all meet at one point,
+        which is what makes a fan look like a drawing of a star instead of light from a sun."""
         rng = np.random.default_rng(seed)
+        self.from_ = _cone(rng, count, None, 0) * (size * rng.random(count) ** 0.5)[:, None]
         self.n, self.length = count, length
         self.source, self.toward = np.asarray(source, float), np.asarray(toward, float)
         self.off = np.radians(inner + (outer - inner) * np.sqrt(rng.random(count)))
         self.around = math.tau * (np.arange(count) + rng.uniform(-0.35, 0.35, count)) / count
         self.turn = rng.uniform(0.012, 0.045, count) * rng.choice((-1, 1), count)      # radians a second, slow
-        self.wide = np.radians(rng.uniform(*width, count))
-        self.base = rng.uniform(0.35, 1.0, count) / np.degrees(self.wide) ** 0.8        # thin shafts stay visible
+        broad = rng.random(count) < 0.4                                  # some broad and faint, the rest fine
+        share = np.where(broad, rng.uniform(0.5, 1.0, count), rng.uniform(0.0, 0.3, count))
+        self.wide = np.radians(width[0] + (width[1] - width[0]) * share)
+        self.base = rng.uniform(0.4, 1.0, count) / np.degrees(self.wide) ** 0.9         # broad ones faint, thin ones clear
+        self.far = rng.uniform(0.6, 1.0, count)                          # no two end at the same distance
         self.breath, self.phase = rng.uniform(0.15, 0.4, count), rng.random(count) * math.tau
-        self.mat, self.power = ray_material(name, colour, strength * 0.9)
+        self.mat, self.power = ray_material(name, colour, strength * 6.0)
         self.shafts, mesh = [], _shaft_mesh(name, self.mat)
         for i in range(count):
             ob = link(bpy.data.objects.new(f"{name}.{i:02d}", mesh))
@@ -1447,18 +1575,18 @@ class Rays:
             a = self.around[i] + self.turn[i] * t
             d = math.cos(self.off[i]) * axis + math.sin(self.off[i]) * (math.cos(a) * side + math.sin(a) * up)
             g = gain * self.base[i] * (1 - self.breath[i] * (0.5 + 0.5 * math.sin(0.5 * t + self.phase[i])))
-            reach = self.length
+            reach = full = self.length * self.far[i]
             if self.blockers:
                 r = math.tan(self.wide[i]) * 0.6
                 e1 = np.cross(d, axis if self.off[i] > 0.02 else side)
                 e1 /= max(1e-9, np.linalg.norm(e1))
                 e2 = np.cross(d, e1)
                 lines = [d] + [d + r * (math.cos(k) * e1 + math.sin(k) * e2) for k in (0.0, 1.57, 3.14, 4.71)]
-                gets = [self._clear_to(self.source, q / np.linalg.norm(q)) for q in lines]
+                gets = [min(full, self._clear_to(self.source + self.from_[i], q / np.linalg.norm(q))) for q in lines]
                 reach = max(gets)
-                g *= sum(x > self.length * 0.999 for x in gets) / len(gets) * 0.75 + 0.25 * (reach / self.length)
-            ob.hide_render = g <= 0.002 or reach < 0.05 * self.length
-            ob.location = self.source
+                g *= sum(x > full * 0.999 for x in gets) / len(gets) * 0.75 + 0.25 * (reach / full)
+            ob.hide_render = bool(g <= 0.002 or reach < 0.05 * self.length)
+            ob.location = self.source + self.from_[i]
             ob.rotation_euler = Vector(d).to_track_quat("Y", "Z").to_euler()
             wide = reach * math.tan(self.wide[i])
             ob.scale = (wide, reach, wide)
@@ -1466,18 +1594,26 @@ class Rays:
 
 
 # ------------------------------------------------------------------------------------------------ flecks that gather
-def shape_points(ob, count, edge=0.4, seed=2):
+def shape_points(ob, count, edge=0.4, hug=0.0, seed=2):
     """Points on a mesh for flecks to gather on: a share of them along its outline, so the shape reads, and the
-    rest spread over its face. Returns (points, on_edge)."""
+    rest spread over its face. hug above 0 draws the ones on the face toward the outline (1 leaves the middle
+    nearly empty), so a large shape is a glowing edge that thins inward instead of an even field of dots.
+    Returns (points, on_edge)."""
     n_edge = int(count * edge)
     rim = edge_points(ob, max(1e-4, math.sqrt(sum(p.area for p in ob.data.polygons)) / 400))
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(seed + 101)                          # not the numbers the face points are drawn with
+    n_fill = count - (n_edge if len(rim) else 0)
+    fill, _ = surface_points(ob, n_fill * (4 if hug > 0 and len(rim) else 1), seed)
+    if hug > 0 and len(rim):
+        marks = rim[:: max(1, len(rim) // 600)]
+        near = np.min(np.linalg.norm(fill[:, None, :] - marks[None, :, :], axis=2), axis=1)
+        chance = (1 - hug) + hug * np.exp(-near / (0.35 * near.max()))
+        fill = fill[np.argsort(rng.random(len(fill)) / chance)[:n_fill]]
     if len(rim) and n_edge:
         rim = rim[np.sort(rng.choice(len(rim), n_edge, replace=len(rim) < n_edge))]
     else:
         rim, n_edge = np.zeros((0, 3)), 0
-    fill, _ = surface_points(ob, count - n_edge, seed)
-    return np.vstack([rim, fill]), np.concatenate([np.ones(n_edge, bool), np.zeros(count - n_edge, bool)])
+    return np.vstack([rim, fill]), np.concatenate([np.ones(n_edge, bool), np.zeros(len(fill), bool)])
 
 
 def text_points(body, font, size, loc=(0, 0, 0), rot=(math.pi / 2, 0, 0), count=2600, edge=0.45, spacing=1.0, seed=2):
@@ -1540,7 +1676,9 @@ class Gather:
             take = order[(np.arange(n) * len(pts) // n)]
             self.places.append(np.asarray(pts, float)[take])
             self.rim.append(np.asarray(on_edge, bool)[take])
-        self.edge, self.inner = rgb(colours[0]), rgb(colours[1])
+        self.edge = rgb(colours[0])                                     # the outline's colour; the rest fill the face
+        fill = np.array([rgb(c) for c in colours[1:]])
+        self.inner = fill[rng.integers(0, len(fill), n)]
         self.rand, self.phase = rng.random(n), rng.random(n) * math.tau
         self.rate = rng.uniform(1.2, 3.4, n)
         self.swirl = rng.normal(size=(n, 3)) * 0.5
@@ -1589,7 +1727,7 @@ class Flakes:
         flakes.frame(t, cam, level, clear=[word_place])
     """
 
-    def __init__(self, name, palette, count=22, size=(0.012, 0.03), reach=1.5, strength=2.2, seed=13):
+    def __init__(self, name, palette, count=30, size=(0.02, 0.05), reach=1.3, strength=1.3, soft=5.0, seed=13):
         rng = np.random.default_rng(seed)
         self.n, self.reach = count, reach
         self.base = rng.random((count, 3))
@@ -1598,7 +1736,7 @@ class Flakes:
         self.col = np.array([rgb(palette[i % len(palette)]) for i in range(count)])
         self.size = rng.uniform(*size, count)
         self.bright = rng.uniform(0.5, 1.0, count)
-        self.lights = Lights(name, np.zeros((count, 3)), self.size, strength, round=True, soft=1.6)
+        self.lights = Lights(name, np.zeros((count, 3)), self.size, strength, round=True, soft=soft)
 
     def frame(self, t, cam, level=1.0, drift=(0.012, 0.0, -0.01), clear=(), near=0.22, radius=0.16):
         m = cam.matrix_world
@@ -1651,6 +1789,34 @@ def curl_path(start, heading, length=1.2, curl=2.4, coil=5.0, lift=0.06, normal=
         angle += bend * ds / max(1e-9, length) * 2.2
         pos = pos + (math.cos(angle) * h + math.sin(angle) * side) * ds
     return np.array(pts)
+
+
+def flourish_path(left, right, sag=0.05, loop=0.06, turns=1.2, normal=(0.0, -1.0, 0.0), steps=260):
+    """The stroke a pen makes under a word: one long shallow curve from left to right that dips, rises, and ends
+    by curling back over itself in a small loop (video 20 at 0:05 to 0:33; the thin gold rule under a title,
+    concert bible section 7, drawn by hand). sag and loop are shares of its length. It lies in the plane that
+    `normal` faces. Returns its points, evenly spaced, for Filament."""
+    a, b = np.asarray(left, float), np.asarray(right, float)
+    span = float(np.linalg.norm(b - a))
+    along = (b - a) / span
+    nrm = np.asarray(normal, float)
+    up = np.cross(nrm / np.linalg.norm(nrm), along)
+    flat = []
+    for u in np.linspace(0, 1, 160):                                   # the long stroke
+        flat.append((u * span, span * sag * (-math.sin(math.pi * u ** 0.85) + 0.3 * math.sin(math.tau * u))))
+    (x0, z0), (x1, z1) = flat[-2], flat[-1]
+    angle, x, z = math.atan2(z1 - z0, x1 - x0), x1, z1
+    far, ds = math.tau * turns * loop * span * 0.75, span / 400
+    for i in range(int(far / ds)):                                     # the loop: it turns back and tightens
+        radius = loop * span * (1 - 0.62 * i * ds / far)
+        angle += ds / radius
+        x, z = x + math.cos(angle) * ds, z + math.sin(angle) * ds
+        flat.append((x, z))
+    flat = np.array(flat)
+    way = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(flat, axis=0), axis=1))])
+    even = np.linspace(0, way[-1], steps)
+    fx_, fz_ = np.interp(even, way, flat[:, 0]), np.interp(even, way, flat[:, 1])
+    return a + fx_[:, None] * along + fz_[:, None] * up
 
 
 def _along(points):
@@ -1714,3 +1880,501 @@ class Dotted:
         self.lights.colour(self.col, gain * shown * (0.45 + 0.55 * lead))
         self.lights.ob.hide_render = head - tail <= 0.001 or gain <= 0.001
         return self.at(head)
+
+
+# ------------------------------------------------------------------------------------------------ the lit Earth
+def _calc(nodes, join, op, a=None, b=None, c=None):
+    """One step of arithmetic in a material: give each input a number or a socket."""
+    n = nodes.new("ShaderNodeMath")
+    n.operation = op
+    for socket, v in zip(n.inputs, (a, b, c)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            socket.default_value = v
+        else:
+            join(v, socket)
+    return n.outputs[0]
+
+
+def _vec(nodes, join, op, a=None, b=None, scale=None):
+    n = nodes.new("ShaderNodeVectorMath")
+    n.operation = op
+    for socket, v in zip(n.inputs, (a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (tuple, list)):
+            socket.default_value = v
+        else:
+            join(v, socket)
+    if scale is not None:
+        if isinstance(scale, (int, float)):
+            n.inputs["Scale"].default_value = scale
+        else:
+            join(scale, n.inputs["Scale"])
+    return n
+
+
+def _globe_mesh(name, radius, around=160, rings=80):
+    lon = np.linspace(-math.pi, math.pi, around, endpoint=False)
+    lat = np.linspace(-math.pi / 2, math.pi / 2, rings + 1)[1:-1]
+    verts = [(0.0, 0.0, -radius)]
+    for la in lat:
+        verts += [(radius * math.cos(la) * math.cos(lo), radius * math.cos(la) * math.sin(lo), radius * math.sin(la))
+                  for lo in lon]
+    verts.append((0.0, 0.0, radius))
+    top, faces = len(verts) - 1, []
+    for i in range(around):
+        j = (i + 1) % around
+        faces.append((0, 1 + j, 1 + i))
+        faces.append((top, top - around + i, top - around + j))
+        for r in range(rings - 2):
+            a, b = 1 + r * around + i, 1 + r * around + j
+            faces.append((a, b, b + around, a + around))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    _face_out(mesh)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    return mesh
+
+
+class Earth:
+    """The lit Earth of the church's own videos (video 19 at 1:52 to 2:45; video 20 at 2:30 to 2:37 and 4:14):
+    a dark globe with a narrow blue rim of air, a gold-white sun just peeking over its edge, fine sparkle on the
+    land only, and room on the dark sea for lights to cross (S4: "sparkle on the land, lines on the sea").
+
+        earth = fx.Earth("earth", radius=1.0, at=(0, 0, 1.2), cam=cam)
+        ship = earth.voyage("first word", (-115, 36), (127, 37.5), "#FFD27A")     # (degrees east, degrees north)
+        pillar = earth.pillar("hope", 127, 37.5)
+        # every frame:
+        earth.frame(t, cam, sun_at=40, peek=0.6, turn=0.02 * t)
+        head = ship.frame(t, t0, seconds)        # where its head is, for a glint
+        pillar.frame(amount)
+
+    The land comes from assets/p3d/brand/land_2048.png (Natural Earth, public domain; white is land). The air is
+    a shell of light round the globe whose brightness comes from how deep each line of sight passes through it,
+    so it peaks along the edge and fades to nothing outward, from any camera, at no extra render cost. The sun
+    is placed from the camera: sun_at is where on the globe's edge it stands (degrees, 0 at the right, 90 at the
+    top) and peek is how much of it shows (0 hidden, 1 clear of the edge). Near the sun the rim turns from blue
+    to gold. Everything on the globe turns with it. After frame(), earth.edge is the place on the globe's edge
+    where the sun stands: put fx.Rays there, with the globe as their blocker, for shafts that stand over the rim
+    (video 19 at 1:02)."""
+
+    def __init__(self, name, radius=1.0, at=(0.0, 0.0, 0.0), cam=None, land=None, sparkle=9000, air=0.07, tilt=23.4,
+                 sea="#030916", ground="#12284E", land_glow=0.11, rim="#3F8DFF", gold="#FFD9A0", sun="#FFE2B0",
+                 rim_strength=2.4, sun_size=0.07, clouds=0.42, seed=5):
+        self.name, self.r, self.air, self.sun_size, self.rim_strength = name, radius, air, sun_size, rim_strength
+        self.tilt = math.radians(tilt)
+        self.root = link(bpy.data.objects.new(name, None))
+        self.root.location = at
+        self.root.rotation_mode = "QUATERNION"
+        self.matrix = None
+        self._pose(0.0)
+        image = bpy.data.images.load(str(land or Path(__file__).resolve().parents[2] / "assets/p3d/brand/land_2048.png"),
+                                     check_existing=True)
+        image.colorspace_settings.name = "Non-Color"
+        w, h = image.size
+        pix = np.empty(w * h * image.channels, np.float32)
+        image.pixels.foreach_get(pix)
+        self.mask = pix.reshape(h, w, image.channels)[:, :, 0] > 0.5      # row 0 is the south edge
+        # the globe: dark sea with a soft sheen, land a little lighter with a faint glow of its own
+        mat, nodes, join, out = _clear(name + " globe")
+        coord = nodes.new("ShaderNodeTexCoord")
+        unit = _vec(nodes, join, "NORMALIZE", coord.outputs["Object"])
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        join(unit.outputs["Vector"], sep.inputs[0])
+        u = _calc(nodes, join, "MULTIPLY_ADD", _calc(nodes, join, "ARCTAN2", sep.outputs["Y"], sep.outputs["X"]), 1 / math.tau, 0.5)
+        v = _calc(nodes, join, "MULTIPLY_ADD", _calc(nodes, join, "ARCSINE", sep.outputs["Z"]), 1 / math.pi, 0.5)
+        uv = nodes.new("ShaderNodeCombineXYZ")
+        join(u, uv.inputs["X"])
+        join(v, uv.inputs["Y"])
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image, tex.interpolation, tex.extension = image, "Cubic", "REPEAT"
+        join(uv.outputs[0], tex.inputs["Vector"])
+        shader = nodes.new("ShaderNodeBsdfPrincipled")
+        tone = nodes.new("ShaderNodeMix")
+        tone.data_type = "RGBA"
+        tone.inputs[6].default_value, tone.inputs[7].default_value = (*rgb(sea), 1), (*rgb(ground), 1)
+        join(tex.outputs["Color"], tone.inputs[0])
+        relief = nodes.new("ShaderNodeTexNoise")                          # plains and ranges: the land is not one flat tone
+        relief.inputs["Scale"].default_value, relief.inputs["Detail"].default_value = 9.0 / radius, 8.0
+        join(coord.outputs["Object"], relief.inputs["Vector"])
+        shade = nodes.new("ShaderNodeMix")
+        shade.data_type, shade.blend_type = "RGBA", "MULTIPLY"
+        shade.inputs[0].default_value = 1.0
+        join(tone.outputs[2], shade.inputs[6])
+        vary = nodes.new("ShaderNodeMapRange")
+        vary.inputs["From Min"].default_value, vary.inputs["From Max"].default_value = 0.3, 0.7
+        vary.inputs["To Min"].default_value, vary.inputs["To Max"].default_value = 0.45, 1.7
+        join(relief.outputs["Fac"], vary.inputs["Value"])
+        land_only = nodes.new("ShaderNodeMix")                           # the sea keeps its one deep tone
+        land_only.inputs[2].default_value = 1.0
+        join(tex.outputs["Color"], land_only.inputs[0])
+        join(vary.outputs[0], land_only.inputs[3])
+        join(land_only.outputs[0], shade.inputs[7])
+        join(shade.outputs[2], shader.inputs["Base Color"])
+        lift = nodes.new("ShaderNodeBump")
+        lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0.5, 0.004 * radius
+        join(_calc(nodes, join, "MULTIPLY", relief.outputs["Fac"], tex.outputs["Color"]), lift.inputs["Height"])
+        join(lift.outputs[0], shader.inputs["Normal"])
+        join(_calc(nodes, join, "MULTIPLY_ADD", tex.outputs["Color"], 0.55, 0.3), shader.inputs["Roughness"])
+        shader.inputs["Emission Color"].default_value = (*rgb(ground), 1)
+        self.land_glow = _calc(nodes, join, "MULTIPLY", tex.outputs["Color"], land_glow).node.inputs[1]
+        join(self.land_glow.node.outputs[0], shader.inputs["Emission Strength"])
+        join(shader.outputs[0], out.inputs["Surface"])
+        mesh = _globe_mesh(name + " globe", radius)
+        mesh.materials.append(mat)
+        self.globe = link(bpy.data.objects.new(name + " globe", mesh))
+        self.globe.parent = self.root
+        # the air
+        self.air_mat, self.sock = self._air_material(name + " air", rim, gold, rim_strength)
+        shell = _globe_mesh(name + " air", radius * (1 + air), 128, 64)
+        shell.materials.append(self.air_mat)
+        self.shell = link(bpy.data.objects.new(name + " air", shell))
+        self.shell.parent = self.root
+        self.shell.visible_shadow = False
+        self.shell.visible_diffuse = self.shell.visible_glossy = False
+        # clouds: a thin shell of weather just above the ground. The sun gilds it along the edge of day, the
+        # night side shows it faintly, and the land's sparkle dims where it passes underneath
+        cmat, cn, cj, cout = _clear(name + " clouds")
+        ccoord = cn.new("ShaderNodeTexCoord")
+        band = cn.new("ShaderNodeMapping")                                # weather runs east and west
+        band.inputs["Scale"].default_value = (1.0 / radius, 1.0 / radius, 2.1 / radius)
+        cj(ccoord.outputs["Object"], band.inputs["Vector"])
+        swirl = cn.new("ShaderNodeTexNoise")
+        swirl.inputs["Scale"].default_value, swirl.inputs["Detail"].default_value = 1.4, 3.0
+        cj(band.outputs[0], swirl.inputs["Vector"])
+        bent = _vec(cn, cj, "ADD", band.outputs[0], _vec(cn, cj, "SCALE", swirl.outputs["Color"], scale=0.55).outputs["Vector"])
+        body = cn.new("ShaderNodeTexNoise")
+        body.noise_dimensions = "4D"
+        body.inputs["Scale"].default_value, body.inputs["Detail"].default_value = 2.3, 11.0
+        body.inputs["Roughness"].default_value = 0.64
+        cj(bent.outputs["Vector"], body.inputs["Vector"])
+        self.cloud_clock = body.inputs["W"]
+        cover = cn.new("ShaderNodeMapRange")
+        cover.interpolation_type = "SMOOTHSTEP"
+        cover.inputs["From Min"].default_value, cover.inputs["From Max"].default_value = 0.66 - 0.36 * clouds, 0.86 - 0.3 * clouds
+        cover.inputs["To Max"].default_value = 0.82
+        cj(body.outputs["Fac"], cover.inputs["Value"])
+        white = cn.new("ShaderNodeBsdfDiffuse")
+        white.inputs["Color"].default_value = (0.86, 0.9, 1.0, 1)
+        thin = cn.new("ShaderNodeBsdfTranslucent")                        # the sun behind the edge shows through them
+        thin.inputs["Color"].default_value = (1.0, 0.9, 0.78, 1)
+        both = cn.new("ShaderNodeMixShader")
+        both.inputs[0].default_value = 0.3
+        cj(white.outputs[0], both.inputs[1])
+        cj(thin.outputs[0], both.inputs[2])
+        sheet = cn.new("ShaderNodeMixShader")
+        cj(cover.outputs[0], sheet.inputs[0])
+        cj(cn.new("ShaderNodeBsdfTransparent").outputs[0], sheet.inputs[1])
+        cj(both.outputs[0], sheet.inputs[2])
+        cj(sheet.outputs[0], cout.inputs["Surface"])
+        cloud = _globe_mesh(name + " clouds", radius * 1.0045, 128, 64)
+        cloud.materials.append(cmat)
+        self.clouds = link(bpy.data.objects.new(name + " clouds", cloud))
+        self.clouds.parent = self.root
+        self.clouds.hide_render = clouds <= 0
+        # the night side is never quite black: a faint cool light from the camera's side, on the globe alone
+        night = bpy.data.lights.new(name + " night light", "SUN")
+        night.color, night.angle, night.specular_factor = rgb("#7C9BE6"), math.radians(30), 0.0
+        self.night = link(bpy.data.objects.new(name + " night light", night))
+        only = bpy.data.collections.new(name + " lit by its night light")
+        only.objects.link(self.globe)
+        only.objects.link(self.clouds)
+        self.night.light_linking.receiver_collection = only
+        # sparkle on the land only, gathered into coasts and plains the way lights are
+        rng = np.random.default_rng(seed)
+        cand = _cone(rng, sparkle * 14, None, 0)
+        lon, lat = np.arctan2(cand[:, 1], cand[:, 0]), np.arcsin(np.clip(cand[:, 2], -1, 1))
+        col = ((lon / math.tau + 0.5) * w).astype(int) % w
+        row = np.clip(((lat / math.pi + 0.5) * h).astype(int), 0, h - 1)
+        field = np.zeros(len(cand))
+        for _ in range(7):
+            k = rng.normal(size=3) * rng.uniform(4.0, 11.0)
+            field += np.sin(cand @ k + rng.random() * math.tau)
+        field = np.clip(0.5 + field / 5.0, 0, 1)
+        keep = self.mask[row, col] & (rng.random(len(cand)) < 0.1 + 0.9 * field ** 2.5) \
+            & ((lat > math.radians(-58)) | (rng.random(len(cand)) < 0.04))
+        land_p = cand[keep][:sparkle]
+        self.n = len(land_p)
+        bright = rng.random(self.n) < 0.035                               # a few great cities; the rest is fine dust
+        sizes = radius * np.where(bright, rng.uniform(0.003, 0.0044, self.n), rng.uniform(0.001, 0.0021, self.n))
+        tones = np.array([rgb(c) for c in ("#FFF1DC", "#FFDFA8", "#FFC978", "#DCE8FF")])
+        self.spark_col = tones[rng.choice(4, self.n, p=(0.34, 0.34, 0.22, 0.1))]
+        self.spark_base = np.where(bright, 1.0, 0.1 + 0.7 * rng.random(self.n) ** 2.2)
+        self.spark_rate, self.spark_phase = rng.uniform(0.6, 2.6, self.n), rng.random(self.n) * math.tau
+        self.sparkle = Lights(name + " land sparkle", land_p * radius * 1.002, sizes, strength=7.0)
+        self.sparkle.ob.parent = self.root
+        # the sun: a ball of light far behind the globe, its soft glow, a glint on the lens side, and its daylight
+        self.sun_col = rgb(sun)
+        self.sun = Lights(name + " sun", np.zeros((1, 3)), 1.0, strength=16.0, round=True, soft=5.0)
+        self.halo, self.halo_power = glow_patch(name + " sun glow", sun, 0.0, falloff=2.6)
+        self.glint = Stars(name + " sun glint", np.zeros((1, 3)), 1.0, self.sun_col, cam, eight=True, strength=9.0,
+                           width=0.012) if cam is not None else None
+        day = bpy.data.lights.new(name + " daylight", "SUN")
+        day.color, day.angle = tuple(self.sun_col), math.radians(1.0)
+        self.day = link(bpy.data.objects.new(name + " daylight", day))
+        self.parts = []
+        self.edge = Vector(at)
+
+    # ---- the air: light by how deep each line of sight passes through the shell
+    def _air_material(self, name, rim, gold, strength):
+        mat, nodes, join, out = _clear(name)
+        geo, info = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeObjectInfo")
+        radius = nodes.new("ShaderNodeValue")
+        radius.outputs[0].default_value = self.r
+        sun, eye_sun = nodes.new("ShaderNodeCombineXYZ"), nodes.new("ShaderNodeCombineXYZ")
+        rel = _vec(nodes, join, "SUBTRACT", geo.outputs["Position"], info.outputs["Location"])
+        along = _vec(nodes, join, "DOT_PRODUCT", rel.outputs["Vector"], geo.outputs["Incoming"])
+        back = _vec(nodes, join, "SCALE", geo.outputs["Incoming"], scale=along.outputs["Value"])
+        perp = _vec(nodes, join, "SUBTRACT", rel.outputs["Vector"], back.outputs["Vector"])
+        near = _vec(nodes, join, "LENGTH", perp.outputs["Vector"])        # how close this line of sight passes the centre
+        height = _calc(nodes, join, "DIVIDE", _calc(nodes, join, "SUBTRACT", near.outputs["Value"], radius.outputs[0]),
+                       radius.outputs[0])                                 # above the ground (below 0: it meets the globe)
+        above = _calc(nodes, join, "MAXIMUM", height, 0.0)
+        below = _calc(nodes, join, "MINIMUM", height, 0.0)
+        thin = nodes.new("ShaderNodeValue")                               # how fast the air thins with height
+        thin.outputs[0].default_value = -1.0 / (0.13 * self.air)
+        haze = nodes.new("ShaderNodeValue")                               # how far the glow reaches in over the globe
+        haze.outputs[0].default_value = 1.0 / (0.22 * self.air)
+        outer = _calc(nodes, join, "EXPONENT", _calc(nodes, join, "MULTIPLY", above, thin.outputs[0]))
+        line = _calc(nodes, join, "EXPONENT", _calc(nodes, join, "MULTIPLY", below, haze.outputs[0]))
+        veil = _calc(nodes, join, "EXPONENT", _calc(nodes, join, "MULTIPLY", below, 1.0 / (2.6 * self.air)))
+        inner = _calc(nodes, join, "MULTIPLY_ADD", veil, 0.2, _calc(nodes, join, "MULTIPLY", line, 0.8))   # a fine line and a wide faint veil
+        edge = nodes.new("ShaderNodeMapRange")                            # nothing left by the shell's own edge
+        edge.interpolation_type = "SMOOTHSTEP"
+        edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.45 * self.air, 0.97 * self.air
+        edge.inputs["To Min"].default_value, edge.inputs["To Max"].default_value = 1.0, 0.0
+        join(height, edge.inputs["Value"])
+        depth = _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "MULTIPLY", outer, inner), edge.outputs[0])
+        place = _vec(nodes, join, "NORMALIZE", _vec(nodes, join, "ADD", _vec(nodes, join, "SCALE", perp.outputs["Vector"],
+                     scale=4.0).outputs["Vector"], rel.outputs["Vector"]).outputs["Vector"])
+        facing = _vec(nodes, join, "DOT_PRODUCT", place.outputs["Vector"], sun.outputs[0])
+        lit = nodes.new("ShaderNodeMapRange")                             # the air on the sun's side is lit; the far side barely
+        lit.interpolation_type = "SMOOTHSTEP"
+        lit.inputs["From Min"].default_value, lit.inputs["From Max"].default_value = -0.32, 0.32
+        lit.inputs["To Min"].default_value = 0.06
+        join(facing.outputs["Value"], lit.inputs["Value"])
+        ray = _vec(nodes, join, "SCALE", geo.outputs["Incoming"], scale=-1.0)
+        toward = _vec(nodes, join, "DOT_PRODUCT", ray.outputs["Vector"], eye_sun.outputs[0])
+        spread = nodes.new("ShaderNodeValue")                             # how far round the edge the sun's gold reaches
+        spread.outputs[0].default_value = -1.0 / (1 - math.cos(math.radians(7.0)))
+        warm = _calc(nodes, join, "EXPONENT", _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "SUBTRACT", 1.0,
+                     toward.outputs["Value"]), spread.outputs[0]))
+        shown = nodes.new("ShaderNodeValue")                              # 0 while the sun is hidden
+        shown.outputs[0].default_value = 1.0
+        warm = _calc(nodes, join, "MULTIPLY", warm, shown.outputs[0])
+        tint = nodes.new("ShaderNodeMix")
+        tint.data_type = "RGBA"
+        tint.inputs[6].default_value, tint.inputs[7].default_value = (*rgb(rim), 1), (*rgb(gold), 1)
+        join(_calc(nodes, join, "MINIMUM", _calc(nodes, join, "MULTIPLY", warm, 1.6), 1.0), tint.inputs[0])
+        level = nodes.new("ShaderNodeValue")
+        level.outputs[0].default_value = strength
+        power = _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "MULTIPLY", depth,
+                      _calc(nodes, join, "MULTIPLY_ADD", warm, 3.0, lit.outputs[0])), level.outputs[0])
+        em = nodes.new("ShaderNodeEmission")
+        join(tint.outputs[2], em.inputs["Color"])
+        join(power, em.inputs["Strength"])
+        clear = nodes.new("ShaderNodeBsdfTransparent")
+        add = nodes.new("ShaderNodeAddShader")
+        join(clear.outputs[0], add.inputs[0])
+        join(em.outputs[0], add.inputs[1])
+        front = nodes.new("ShaderNodeMixShader")                          # the shell's far side adds nothing
+        join(geo.outputs["Backfacing"], front.inputs[0])
+        join(add.outputs[0], front.inputs[1])
+        join(clear.outputs[0], front.inputs[2])
+        join(front.outputs[0], out.inputs["Surface"])
+        return mat, dict(sun=sun, eye_sun=eye_sun, level=level.outputs[0], shown=shown.outputs[0],
+                         spread=spread.outputs[0])
+
+    # ---- places on the globe
+    def _pose(self, turn):
+        from mathutils import Matrix, Quaternion
+        q = Quaternion((1, 0, 0), self.tilt) @ Quaternion((0, 0, 1), turn)
+        self.root.rotation_quaternion = q
+        self.matrix = Matrix.Translation(self.root.location) @ q.to_matrix().to_4x4()
+
+    def place(self, lon, lat, lift=0.0):
+        """A place on the globe, in the globe's own space (it turns with the globe): degrees east and north, and a
+        height above the ground as a share of the radius."""
+        lo, la = math.radians(lon), math.radians(lat)
+        return np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)]) * self.r * (1 + lift)
+
+    def world(self, p):
+        """Where a place in the globe's own space is in the scene right now."""
+        return self.matrix @ Vector(p)
+
+    def is_land(self, lon, lat):
+        h, w = self.mask.shape
+        return bool(self.mask[min(h - 1, int((lat / 180 + 0.5) * h)), int((lon / 360 + 0.5) * w) % w])
+
+    def route(self, a, b, lift=0.05):
+        """The shortest way over the globe from a to b (each a pair of degrees), rising to `lift` at its middle.
+        Returns a function of the share of the way, 0 to 1."""
+        pa, pb = self.place(*a) / self.r, self.place(*b) / self.r
+        angle = math.acos(float(np.clip(pa @ pb, -1, 1)))
+
+        def at(u):
+            u = min(max(u, 0.0), 1.0)
+            if angle < 1e-6:
+                p = pa
+            else:
+                p = (math.sin((1 - u) * angle) * pa + math.sin(u * angle) * pb) / math.sin(angle)
+            return p * self.r * (1 + 0.004 + lift * math.sin(math.pi * u))
+        return at
+
+    def voyage(self, name, a, b, colour, lift=0.05, head=0.008, trail=0.26, wake=True, seed=3):
+        """A light that crosses from a to b: a pointed bright head, fine grains strung out behind it, and a wide
+        soft wake (video 19 at 2:09). Returns a Voyage: voyage.frame(t, t0, seconds)."""
+        ship = Voyage(self, name, self.route(a, b, lift), colour, head, trail, wake, seed)
+        self.parts.append(ship)
+        return ship
+
+    def thread(self, name, a, b, colour="#FFD9A0", lift=0.05, width=0.0011, strength=2.4):
+        """A warm link from a to b that can draw itself and stay (video 20 at 4:14 to 4:25: links that grow from
+        regional to ocean-crossing as the view widens). Returns a Filament: thread.frame(head)."""
+        way = self.route(a, b, lift)
+        line = Filament(name, [way(u) for u in np.linspace(0, 1, 90)], colour, width=width * self.r, strength=strength)
+        line.ob.parent = self.root
+        return line
+
+    def pillar(self, name, lon, lat, height=0.22, colour="#FFE9C4", count=22, size=0.0042, strength=8.0):
+        """A thin dotted pillar of light standing on a place, with a bright tip (video 19 at 1:02).
+        Returns a Dotted: pillar.frame(amount) returns its tip in the globe's own space (see world)."""
+        post = Dotted(name, [self.place(lon, lat, h) for h in np.linspace(0.004, height, 24)], colour, count=count,
+                      size=size * self.r, strength=strength)
+        post.lights.ob.parent = self.root
+        return post
+
+    # ---- every frame
+    def frame(self, t, cam, sun_at=40.0, peek=0.6, turn=0.0, level=1.0, sparkle=1.0, daylight=3.0, night=0.16):
+        self._pose(turn)
+        self.cloud_clock.default_value = 0.012 * t                         # the weather moves, very slowly
+        twinkle = 0.62 + 0.38 * np.sin(self.spark_rate * t + self.spark_phase)
+        self.sparkle.colour(self.spark_col, sparkle * level * self.spark_base * twinkle)
+        self.sock["level"].default_value = self.rim_strength * level
+        m = cam.matrix_world
+        eye, centre = m.translation.copy(), self.matrix.translation.copy()
+        axis = centre - eye
+        far = axis.length
+        axis.normalize()
+        right, up = m.to_3x3() @ Vector((1, 0, 0)), m.to_3x3() @ Vector((0, 1, 0))
+        a = math.radians(sun_at)
+        out = math.cos(a) * right + math.sin(a) * up
+        out = (out - out.dot(axis) * axis).normalized()                    # the way across the picture to the sun
+        self.edge = centre + out * self.r                                  # the place on the globe's edge where it stands
+        edge = math.asin(min(0.999, self.r / far))                         # the globe's edge, as an angle from its centre
+        disc = self.sun_size * edge                                        # the sun's own radius, as an angle
+        angle = edge + (2 * peek - 1) * disc
+        line = math.cos(angle) * axis + math.sin(angle) * out              # the line of sight to the sun's centre
+        away = far * 5.0
+        sun_p = eye + line * away
+        size = away * math.tan(disc)
+        shown = ss(0.0, 0.25, peek)
+        self.sun.place([sun_p], [size * 1.7])                              # a small hot heart that melts into its glow
+        self.sun.colour(self.sun_col, np.array([1.0]))
+        self.halo.location = sun_p + line * size * 0.5
+        self.halo.rotation_euler = (-line).to_track_quat("-Y", "Z").to_euler()
+        self.halo.scale = (size * 16, 1, size * 16)
+        self.halo_power.default_value = 0.55 * level * shown
+        if self.glint is not None:
+            near_p = eye + line * max(0.2, far - self.r * 1.5)
+            self.glint.sizes[:] = (far - self.r * 1.5) * math.tan(disc) * 5.5 * (0.6 + 0.4 * shown)
+            self.glint.face(cam, [near_p])
+            self.glint.gain(np.array([0.5 * level * shown]))
+        to_sun = (sun_p - centre).normalized()
+        self.day.rotation_euler = to_sun.to_track_quat("Z", "Y").to_euler()
+        self.day.data.energy = daylight * level
+        self.night.rotation_euler = (eye - centre).normalized().to_track_quat("Z", "Y").to_euler()
+        self.night.data.energy = night * level
+        for socket, value in zip(self.sock["sun"].inputs, to_sun):
+            socket.default_value = value
+        for socket, value in zip(self.sock["eye_sun"].inputs, line):
+            socket.default_value = value
+        self.sock["shown"].default_value = shown
+        return sun_p
+
+
+class Voyage:
+    """One light crossing the Earth (made by Earth.voyage). frame(t, t0, seconds, gain) moves it and returns
+    where its head is in the scene, for a glint. Before t0 and after it has arrived nothing shows."""
+
+    def __init__(self, earth, name, way, colour, head, trail, wake, seed):
+        self.earth, self.way, self.trail = earth, way, trail
+        r = earth.r
+        self.comet = Comet(name, lambda u: Vector(way(u)), colour, head=head * r, tail=70, seconds=trail,
+                           spread=0.007 * r, strength=14.0, seed=seed)
+        self.comet.lights.ob.parent = earth.root
+        self.wake = None
+        if wake:
+            self.wake = Comet(name + " wake", lambda u: Vector(way(u)), colour, head=head * r * 2.2, tail=34,
+                              seconds=trail * 1.6, spread=0.026 * r, strength=0.8, seed=seed + 1, soft=3.5)
+            self.wake.lights.ob.parent = earth.root
+
+    def frame(self, t, t0, seconds, gain=1.0, widen=1.0):
+        u = (t - t0) / seconds
+        g = gain * ss(0.0, 0.06, u) * (1 - ss(1.0, 1.0 + self.trail, u))
+        head = self.comet.frame(u, gain=g, widen=widen)
+        if self.wake:
+            self.wake.frame(u - 0.02, gain=g, widen=widen * 1.6)
+        return self.earth.world(head)
+
+
+# ------------------------------------------------------------------------------------------------ still water
+def water(name, size=40.0, colour="#040814", ripple=1.0, fine=22.0, broad=2.6, rough=0.035, mirror=0.4, speed=0.3,
+          long=(1.0, 1.0)):
+    """Still dark water whose fine ripple stretches a warm light into a broken path (video 24 at 4:38 to 4:49,
+    one amber lamp and then a whole row reflected along water; video 01 at 0:27). The water is one flat sheet;
+    its ripple is in how it turns the light, at two sizes, and it changes shape slowly with the clock.
+    Returns (object, sockets): sockets["ripple"] from 0 (glass: each light is mirrored whole) to 1 (each light is
+    drawn out into a long broken path), and sockets["clock"] (give it the song time each frame).
+    long stretches the ripples along x and y (2.0 is twice as long that way)."""
+    mat, nodes, join, out = _clear(name)
+    coord = nodes.new("ShaderNodeTexCoord")
+    shape = nodes.new("ShaderNodeMapping")
+    shape.inputs["Scale"].default_value = (1.0 / long[0], 1.0 / long[1], 1.0)
+    join(coord.outputs["Object"], shape.inputs["Vector"])
+    clock = nodes.new("ShaderNodeValue")
+    clock.outputs[0].default_value = 0.0
+    heights = []
+    for scale, pace, detail, share in ((fine * 2.2, 2.2, 2.0, 0.3), (fine, 1.7, 2.0, 0.5), (fine * 0.37, 1.0, 1.0, 0.55),
+                                       (broad, 0.45, 1.0, 0.75)):
+        tex = nodes.new("ShaderNodeTexNoise")
+        tex.noise_dimensions = "4D"
+        tex.inputs["Scale"].default_value = scale
+        tex.inputs["Detail"].default_value = detail
+        join(shape.outputs[0], tex.inputs["Vector"])
+        join(_calc(nodes, join, "MULTIPLY", clock.outputs[0], speed * pace), tex.inputs["W"])
+        heights.append(_calc(nodes, join, "MULTIPLY", tex.outputs["Fac"], share / scale * 6.0))
+    height = heights[0]
+    for more in heights[1:]:
+        height = _calc(nodes, join, "ADD", height, more)
+    amount = nodes.new("ShaderNodeValue")
+    amount.outputs[0].default_value = ripple
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    join(_calc(nodes, join, "MULTIPLY", amount.outputs[0], 0.05), bump.inputs["Distance"])
+    join(height, bump.inputs["Height"])
+    body = nodes.new("ShaderNodeBsdfPrincipled")                       # the dark of the water itself
+    body.inputs["Base Color"].default_value = (*rgb(colour), 1)
+    body.inputs["Roughness"].default_value = 0.6
+    body.inputs["Specular IOR Level"].default_value = 0.0
+    glass = nodes.new("ShaderNodeBsdfPrincipled")                      # what it mirrors
+    glass.inputs["Base Color"].default_value = (0.86, 0.92, 1.0, 1)
+    glass.inputs["Metallic"].default_value = 1.0
+    glass.inputs["Roughness"].default_value = rough
+    for shader in (body, glass):
+        join(bump.outputs[0], shader.inputs["Normal"])
+    glance = nodes.new("ShaderNodeFresnel")                            # more of a mirror the lower you look along it
+    glance.inputs["IOR"].default_value = 1.33
+    join(bump.outputs[0], glance.inputs["Normal"])
+    share = _calc(nodes, join, "MULTIPLY_ADD", glance.outputs[0], 1.0 - mirror, mirror)
+    mix = nodes.new("ShaderNodeMixShader")
+    join(share, mix.inputs[0])
+    join(body.outputs[0], mix.inputs[1])
+    join(glass.outputs[0], mix.inputs[2])
+    join(mix.outputs[0], out.inputs["Surface"])
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [], [(0, 1, 2, 3)])
+    mesh.materials.append(mat)
+    return link(bpy.data.objects.new(name, mesh)), dict(ripple=amount.outputs[0], clock=clock.outputs[0])
