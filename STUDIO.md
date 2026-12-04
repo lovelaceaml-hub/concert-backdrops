@@ -56,7 +56,7 @@ checkout and never disturb the folder you are in. Add `--here` to use the folder
 4. **Look at the scene itself** when a frame is not enough (`open`).
 5. **Check the whole film without rendering** (`check`). Fix what it finds.
 6. **Look at the whole film small** (`sheet`), then **one moving moment with the music** (`clip`).
-7. **Show Anthony.** One version, then wait for his word (bible 0f), unless he has said to finish (bible 0l).
+7. **Show Anthony.** Versions: concert bible section 9.
 8. **Render on the cloud machines** with the Concert kit, and finish.
 
 Steps 3 to 6 cost minutes on the Mac. A full film costs about 90 machine-hours. The loop exists so that those hours
@@ -84,7 +84,7 @@ passes the check as it stands.
 | Where | Used for | How |
 | --- | --- | --- |
 | The Mac (M1 Pro) | Looking: stills, sheets, clips, the check, the open scene, the proof reel | `tools/studio/studio.py`. It waits when the Mac is busy (load above 50) |
-| Cloud machines | The full films | The Concert kit: `tools/kit` (`setup.sh`, `preview.sh`, `render_part.sh`, `finish.sh`), guide in `project-docs/concert-kit/README.md` |
+| Cloud machines | The full films | The Concert kit (arrives with PR 185): `tools/kit` (`setup.sh`, `preview.sh`, `render_part.sh`, `finish.sh`), guide in `project-docs/concert-kit/README.md` |
 | GitHub Actions | One song at a time, 40 machines | The song's own workflow |
 
 Each builder renders on its own machines: Song 3 on Codex Cloud, Song 4 on GitHub Actions, Songs 6 and 7 on Claude
@@ -92,7 +92,7 @@ cloud. The studio and the Concert kit read the same song list, so a song set up 
 
 ## Rules the studio keeps in front of you
 
-From the concert bible, sections 0m (Anthony, 2026-12-04) and 0h (2026-12-03). Run `studio.py rules` for the current words.
+From the concert bible, sections 1 to 3. Run `studio.py rules` for the current words.
 
 - Songs 1 to 9 are about the campaign. Songs 10 and 11 are about the Church of God and can be epic.
 - No still images. No AI images or video. Real 3D only, no flat layers.

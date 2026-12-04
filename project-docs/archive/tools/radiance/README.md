@@ -11,7 +11,7 @@ carried up vector prevents flips near the vertical. The colours reach a
 world of light that becomes the campaign logo and a living end card.
 
 The saved-film review is in
-`project-docs/promo/astra/VISUAL-REFERENCE-REVIEW.md`. Film 10's handover and
+`project-docs/archive/promo/astra/VISUAL-REFERENCE-REVIEW.md`. Film 10's handover and
 source on `ten/10-nine-colours` informed the layered comet treatment. No saved
 video is composited into the result. Every frame is rendered locally. The
 intermediate cloud/veil export was stopped when the owner chose Nine Colours.

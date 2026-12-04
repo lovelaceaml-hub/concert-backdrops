@@ -325,15 +325,13 @@ def cmd_fx(a):
 
 
 def cmd_rules(a):
+    """Print the concert bible's first three sections (what the concert needs, the hard rules, the emotional arc)."""
     bible = (ROOT / "project-docs/concert-bible/CONCERT-BIBLE.md").read_text()
-    heads = re.findall(r"^## (0[a-z]\. .*)$", bible, re.M)
-    for key in ("0m", "0h"):                       # 0m (drama, 2026-12-04) rewrites part of 0h, so it comes first
-        m = re.search(rf"^## {key}\..*?(?=^## 0)", bible, re.M | re.S)
-        print((m.group(0).strip() if m else f"Section {key} was not found in the concert bible.") + "\n")
-    print("The other standing sections of the concert bible (newest first; read them there):")
-    for h in heads:
-        if not h.startswith(("0h.", "0m.")):
-            print("  " + h)
+    m = re.search(r"^## 1\..*?(?=^## 4\.)", bible, re.M | re.S)
+    print((m.group(0).strip() if m else "Sections 1 to 3 were not found in the concert bible.") + "\n")
+    print("The rest of the concert bible (project-docs/concert-bible/CONCERT-BIBLE.md):")
+    for h in re.findall(r"^## ([4-9]\. .*|1[0-9]\. .*)$", bible, re.M):
+        print("  " + h)
 
 
 def main():
