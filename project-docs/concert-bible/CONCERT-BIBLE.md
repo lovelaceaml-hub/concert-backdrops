@@ -112,9 +112,10 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 1. **Design and look with the studio** ([STUDIO.md](../../STUDIO.md)): a still after each change, then the check, a sheet and a clip.
 2. **Pass the film check before rendering** (`python3 tools/film_check/filmcheck.py check --film engine/blender/sNN_film.py`). It passes when, from the quietest 8 seconds of the music to the loudest, the camera moves at least 3 times as much and the light is at least 2 times as strong, and all lettering is `fx.Line`. It also reports reading time, cuts, stops, key moments and colours. Paste its Drama section into the PR, with a sheet and a clip of the biggest climax.
 3. **Render on the song's route** (section 8). Codex tasks render on Codex's own machines rather than GitHub Actions. The Concert kit (`tools/kit`, PR 185) runs the parts and the finish. GPU work can use Anthony's Mac: check the one-minute load first, prefer the cloud above 50, run with `nice -n 19`, and pass `pipeline/render.py` its local flag.
-4. **Keep renders moving:** rerun failed parts, restart stopped workers, and watch each film until it is in Drive.
-5. **Deliver** videos for Anthony to the top of the Drive folder **Concert Backdrops - Songs** (`tools/drive_sync.py put FILE`, no `--path`); working files go in the song's own folder. Put the link, frames and notes in the PR and the planner.
-6. **Versions:** songs in progress continue to their full films (December 3 night: "Every single chat working on it must continue to finish it"), keeping the earlier film as a safety copy. Otherwise make one version and wait for Anthony's review.
+4. **New effects are made in the cloud.** Building, test-rendering and proofing new parts for `engine/blender/fx.py` (`tools/fx_demo`) happens in a Claude cloud session (environment "Church media"), on a pushed branch, not on Anthony's Mac. Anthony, December 4: "this should be made and learned in cloud session, not local rendering".
+5. **Keep renders moving:** rerun failed parts, restart stopped workers, and watch each film until it is in Drive.
+6. **Deliver** videos for Anthony to the top of the Drive folder **Concert Backdrops - Songs** (`tools/drive_sync.py put FILE`, no `--path`); working files go in the song's own folder. Put the link, frames and notes in the PR and the planner.
+7. **Versions:** songs in progress continue to their full films (December 3 night: "Every single chat working on it must continue to finish it"), keeping the earlier film as a safety copy. Otherwise make one version and wait for Anthony's review.
 
 ## 10. Shared setup
 
