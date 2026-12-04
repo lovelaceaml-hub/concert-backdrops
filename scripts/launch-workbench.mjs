@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {browserPath} from '../apps/browser-path.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const upstream=join(root,'.tools','video-shotcraft');
@@ -110,7 +111,7 @@ async function main(){
   const script=join(workbench,'scripts','open.mjs');
   const command=[script,settings.project,'--port',String(settings.port),'--no-open'];
   if(settings.noImport)command.push('--no-import');
-  const opened=spawnSync(process.execPath,command,{cwd:workbench,stdio:'inherit',env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'}});
+  const opened=spawnSync(process.execPath,command,{cwd:workbench,stdio:'inherit',env:{...process.env,CHROMIUM_PATH:browserPath(),LIBGL_ALWAYS_SOFTWARE:'1'}});
   if(opened.error||opened.status!==0)fail(`Workbench startup failed. See ${join(workbench,'.dev.log')}`);
   const pid=managedProcess(settings.port);
   if(pid===null)fail('Workbench did not record a live managed server.');

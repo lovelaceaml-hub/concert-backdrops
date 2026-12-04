@@ -198,9 +198,9 @@ jsonschema-specifications==2025.9.1 \
 mcp==1.30.0 \
     --hash=sha256:445414625fce5c295faa505bb11bacece661ab6f4028d57c935db57820b7a3e4 \
     --hash=sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0
-mcp-for-blender==2.3.1 \
-    --hash=sha256:079b3342b4bcd5777826c2cca00b1fcc42d6557623b640c0741c82690b7511bc \
-    --hash=sha256:4094e426236f21dfd6ffbf97c2e6ad707ce6f3aab9c52df5815aa4d6d9d78fb8
+mcp-for-blender==2.5.0 \
+    --hash=sha256:920a31d3b734cd33bfe61c2c69a1b9e608e7722099af7840ad4c6d3de25dd757 \
+    --hash=sha256:ccb303e26a96f344c3d2e48c2f786f61d1f555bf9a07be2952a91b4fc7201372
 pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
     --hash=sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6

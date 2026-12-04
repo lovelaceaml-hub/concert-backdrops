@@ -34,8 +34,12 @@ def main():
     run("npm", "ci", "--no-audit", "--no-fund")
     if not args.p3d_only and not args.skip_blender and platform.system() == "Linux":
         run(sys.executable, "scripts/install-blender.py")
-    if not args.p3d_only and not args.skip_browser_install and not os.environ.get("CHROMIUM_PATH"):
-        run("npx", "--no-install", "playwright", "install", "chromium", "--only-shell")
+    if not args.p3d_only:
+        browser = subprocess.run(["node", "apps/browser-path.mjs"], cwd=ROOT, capture_output=True, text=True)
+        if browser.returncode:
+            if args.skip_browser_install or os.environ.get("CHROMIUM_PATH"):
+                raise SystemExit(browser.stderr.strip())
+            run("npx", "--no-install", "playwright", "install", "chromium", "--only-shell")
     font_command = ["uv", "run", "--frozen", "--extra", "legacy", "python", "tools/setup_fonts.py", "node_modules/@fontsource", "fonts"]
     if args.reference_fonts:
         font_command.append("--reference-fonts")

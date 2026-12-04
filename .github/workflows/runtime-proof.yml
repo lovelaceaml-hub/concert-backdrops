@@ -1,0 +1,104 @@
+name: Clean Linux media runtime proof
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [maintenance/cloud-runtime-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          # The reviewed Song 11 delivery tests validate tracked fixtures at historical commits.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install worker tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb libegl1 libgl1-mesa-dri libxi6 libxrender1 libxkbcommon0 libxxf86vm1 libxfixes3 libsm6
+          python -m pip install "uv==$(python -c 'import json; print(json.load(open("infra/toolchain.lock.json"))["uv"])')"
+          python --version
+          node --version
+          npm --version
+          uv --version
+          ffmpeg -version | sed -n '1p'
+      - name: Bootstrap with reference fonts
+        id: bootstrap
+        run: python3 scripts/bootstrap.py --reference-fonts
+      - name: Studio doctor
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: uv run --frozen --extra legacy python3 tools/studio/studio.py doctor
+      - name: Python suite
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: uv run --frozen --extra legacy --with pytest==9.0.2 python -m pytest -q
+      - name: JavaScript and browser capture
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          npm run typecheck
+          npm run build
+          npm run test:motion
+          npm run test:browser
+      - name: Live Blender MCP
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          python3 integrations/blender/smoke.py
+          xvfb-run --auto-servernum bash -e <<'LIVE'
+          python3 integrations/blender/launch_blender.py &
+          blender_pid=$!
+          trap 'kill "$blender_pid" 2>/dev/null || true' EXIT
+          timeout 150 bash -c 'until (echo >/dev/tcp/127.0.0.1/9876) 2>/dev/null; do sleep 2; done'
+          python3 integrations/blender/smoke.py --live
+          LIVE
+      - name: Workbench playback and export
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: node scripts/prove-workbench.mjs --out work/proofs/workbench
+      - name: Short Blender and ModernGL renders
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          ./scripts/video preview cpu-demo --quality draft
+          ./scripts/video preview legacy-p3d --quality draft
+      - name: Direct Remotion with synthetic audio and a timed caption
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          mkdir -p work/proofs/remotion
+          cd work/proofs/remotion
+          ffmpeg -nostdin -v error -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 tone.wav
+          ffmpeg -nostdin -v error -f lavfi -i color=c=black:s=1920x1080:r=60 -frames:v 60 -c:v libx264 -pix_fmt yuv420p flat.mp4
+          cat > timeline.json <<'JSON'
+          {"title":"Runtime proof","show_title":false,"width":1920,"height":1080,"fps":60,"durationInFrames":60,"clips":[{"src":"flat.mp4","start_frame":0,"end_frame_exclusive":60}],"audio_src":"tone.wav","captions":[{"text":"Runtime proof caption","start_frame":15,"end_frame_exclusive":45}]}
+          JSON
+          node ../../../apps/editor/render.mjs --input timeline.json --output proof.mp4
+          ffprobe -v error -show_streams -of json proof.mp4 > streams.json
+          ffmpeg -nostdin -v error -ss 0.10 -i proof.mp4 -frames:v 1 before.png
+          ffmpeg -nostdin -v error -ss 0.50 -i proof.mp4 -frames:v 1 caption.png
+          ffmpeg -nostdin -v error -ss 0.90 -i proof.mp4 -frames:v 1 after.png
+          ../../../.venv/bin/python - <<'PY'
+          import json
+          from PIL import Image
+
+          streams = {s["codec_type"]: s for s in json.load(open("streams.json"))["streams"]}
+          video = streams["video"]
+          assert (video["width"], video["height"], video["avg_frame_rate"]) == (1920, 1080, "60/1")
+          assert video["color_space"] == "bt709"
+          assert streams["audio"]["codec_name"] == "aac"
+          def bright_pixels(name):
+              roi = Image.open(name).convert("L").crop((192, 240, 1728, 540))
+              return sum(roi.histogram()[128:])
+
+          assert bright_pixels("before.png") == 0, "Caption visible before its window"
+          assert bright_pixels("caption.png") > 500, "Caption missing during its window"
+          assert bright_pixels("after.png") == 0, "Caption visible after its window"
+          print("1920×1080 at 60 fps, Rec.709, AAC, and timed-caption pixels verified.")
+          PY

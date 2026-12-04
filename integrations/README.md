@@ -86,7 +86,7 @@ The wrapper links `apps/editor/src` into Workbench, builds its card index, and s
 
 The new cloud proof confirms live Blender MCP 5.2.4 LTS under Xvfb and browser-based Three.js/Remotion operation; the historical chat workspace's Unix-socket restriction was not bypassed. Pipeline preview and Remotion each encoded four seconds at 320×180/30 fps; Blender encoded two seconds at the same resolution/rate. The reusable scene encoded four seconds at 1920×1080/60 fps. Their QA passed with creative approval `not_assessed` and no audio stream. The proof runner used Python 3.12.16, Node 24.22.3 and FFmpeg 6.1.1. That environment is separate from the completed Song 11's frozen Python 3.12.14 render contract.
 
-Workbench interactive browser playback and video export remain unverified: the new check reports `server_started=false`. Historical Workbench build, HTTP and foreground lifecycle checks are preserved separately. The CPU Docker image built successfully, but no container execution/production proof follows from that build. Short demos do not establish all-song correctness, full-concert quality or approved 4K production. No active cloud GPU or validated Mac GPU route is established. These results also do not install the dependencies missing from this local checkout or automatically activate an assistant's MCP client.
+Workbench, direct Remotion and Three.js share browser selection: `CHROMIUM_PATH`, the pinned headless shell, then Linux system Chromium. Rerun `python3 scripts/install-integrations.py` after updating, restart Workbench, and use `node scripts/prove-workbench.mjs` to verify playback and export. Use the production workflow checks for full films, Drive handoff and playback.
 
 ## Upstream references and licenses
 
