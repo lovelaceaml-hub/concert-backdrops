@@ -61,6 +61,17 @@ Anthony's 26-video "Effects" playlist and the church's films were studied in [EF
 | W1 to W5 | Lettering: colour trails the writing, words rise in turn, the big line leaves first, solid letters under glitter, a dark patch behind small type | `Line` (`write`, `rise`, `drop`, `leave`) | every word |
 | G2, G5, D1 | Paler with distance, warmer (not whiter) when brighter, near, subject and far layers | materials, lights | every shot |
 | C5 | One shape kept through a change (same place and size) | camera and object keys | the ending into the emblem |
+| M1 | The song's lows, builds, climaxes and releases as one curve that light, camera, sparkle and word size follow | `Arc`, `swell` | every film (section 3); the `climax` proof is the worked example |
+| S5 | A burst of glitter on the downbeat, then a sweep across the foreground | `Burst` | chorus downbeats |
+| Wave | A wave of glow rolls out from where a word lands and leaves the place warmer | `add_wave` with `add_sweep` | a climax; after a key word |
+| Confetti | Paper confetti in the nine colours with gold leaf among it, thrown or falling | `Confetti` (`release`, `fall`) | climaxes of the bright songs; a quiet fall in a low |
+| L8 | Light breaks through: soft shafts cut by the subject | `Rays` | behind the hero object at a climax; over the Earth's rim |
+| S3 | Flecks gather into a word, let go and gather into a shape | `Gather`, `text_points`, `shape_points` | titles, phrases, the halo of a build |
+| S6 | Large soft flakes near the lens | `Flakes` | depth in any shot |
+| Flourish | A flourish under a word, curling gold lines, dotted lines bending to a star | `flourish_path`, `curl_path`, `Filament`, `Dotted` | titles and key phrases |
+| L6 | The lit Earth: blue rim of air, the sun over its edge, sparkle on the land, lights crossing the sea | `Earth` (`voyage`, `thread`, `pillar`) | Songs 9, 10 and 11 |
+| L9 | Still dark water that draws each light into a broken path | `water` | lakes, lanterns, reflections |
+| D2 | Paper that lets light through; gold leaf | `paper(through, fibre)`, `gold` | lanterns, backlit hearts, gilded rims, foil |
 
 Also available: L4 light across a fold, L6 a glowing rim on the Earth, L7 star glints on one to three chosen lights, L9 a broken warm reflection on water, S4 sparkle on surfaces and moving lines, S6 a soft flake near the lens, C6 the subject seen through an opening, D3 staggered arrivals, M2 a contact landing on a chosen hit, M3 overlapping actions. Leave out dashboards, interface panels, pixel grids, colour-cycling gradients and dotted networks.
 

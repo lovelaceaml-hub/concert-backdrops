@@ -4,6 +4,11 @@
     python3 tools/fx_demo/make_reel.py                 # every proof, the reel and a sheet of stills
     python3 tools/fx_demo/make_reel.py --still         # three frames of each proof only (about two minutes)
     python3 tools/fx_demo/make_reel.py --only comets,answer
+    python3 tools/fx_demo/make_reel.py --cpu --scale 0.6667 --quality 1.5      # larger and cleaner, on the processor
+
+A whole reel at that size takes many hours on one machine without a graphics chip. The cloud job
+.github/workflows/fx-reel.yml renders it in parts on many machines at once and puts the reel in the Drive folder:
+change tools/fx_demo/cloud-reel.json on a claude/ branch and push.
 
 Runs on this computer's graphics chip at 640 x 360 and 24 frames a second: a proof reel, not a show film.
 Results go to work/fx_demo/ unless --out says otherwise.
@@ -43,16 +48,17 @@ def main():
     p.add_argument("--part", default="", help="render only part K of N of each proof's frames, as K/N")
     p.add_argument("--frames-only", action="store_true", help="render and stop: no sheet, no reel (for one part of a cloud job)")
     p.add_argument("--size", default="1280:720", help="the reel's width and height")
+    p.add_argument("--strict", action="store_true", help="stop if any proof is missing frames (when joining parts)")
     a = p.parse_args()
     if not a.force and os.getloadavg()[0] > 50:
         sys.exit(f"This computer is busy (load {os.getloadavg()[0]:.0f}). Try later, or add --force.")
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    blender = find([os.environ.get("BLENDER", ""), *sorted(glob.glob(str(ROOT / ".tools/blender-*/blender"))),
-                    "/Applications/Blender.app/Contents/MacOS/Blender", shutil.which("blender")], "Blender")
     fonts = find([a.fonts, ROOT / "fonts", *Path.home().glob("Projects/concert-backdrops*/**/fonts")], "The fonts folder")
     frames = out / ("still" if a.still else "frames")
     if not a.keep:
+        blender = find([os.environ.get("BLENDER", ""), *sorted(glob.glob(str(ROOT / ".tools/blender-*/blender"))),
+                        "/Applications/Blender.app/Contents/MacOS/Blender", shutil.which("blender")], "Blender")
         cmd = ["nice", "-n", "19", blender, "-b", "--python-exit-code", "1", "-P", str(HERE / "reel.py"), "--",
                "--out", str(frames), "--fonts", fonts, "--fps", str(a.fps), "--scale", str(a.scale)]
         if a.only:
@@ -107,10 +113,15 @@ def main():
     labelled.mkdir()
     count = 0
     for name in names:
-        about = (frames / name / "about.txt").read_text().splitlines()[0]
+        about, seconds = (frames / name / "about.txt").read_text().splitlines()[:2]
         files = sorted((frames / name).glob("*.png"))
         if not files:
             continue
+        short = int(float(seconds) * a.fps) - len(files)
+        if short > 0 and not a.still and not a.only:
+            print(f"  {name} is missing {short} of its frames")
+            if a.strict:
+                sys.exit(1)
         picks = [files[int(len(files) * k)] for k in (0.3, 0.62, 0.9)] if len(files) > 3 else files
         sheet_rows.append((about, [Image.open(f).convert("RGB") for f in picks]))
         if a.still:

@@ -14,6 +14,9 @@ comet.frame(t)                                 # every frame
 ```
 
 To see all the proofs: `python3 tools/fx_demo/make_reel.py` (a labelled reel and a sheet of stills, made on the Mac).
+The second set is heavier (real reflections, lit air, focus), so its reel is rendered in the cloud: change
+`tools/fx_demo/cloud-reel.json` on a `claude/` branch and push, and the job `fx-reel.yml` renders it in parts on many
+machines and puts the reel at the top of the Drive folder.
 A working film that uses several parts together: `tools/studio/starter_film.py` (see [STUDIO.md](../../STUDIO.md)).
 
 ## What each video taught, and the part that does it
@@ -67,6 +70,37 @@ A working film that uses several parts together: `tools/studio/starter_film.py` 
 | 22 (1:43, 3:42) | Rough dark sand edges that frame a lit subject and open | `fx.cave_mouth` | An opening in Songs 1 to 9 that only suggests a heart |
 | 03, 23 | Sparkle in three sizes; eight-armed stars on a few lights only | `fx.sparkle_tiers`, `fx.Stars(eight=True)` | Every song, following the music |
 
+### The second set (December 4): the arc, light that breaks through, depth, the lit Earth, water
+
+Anthony, 2026-12-04: "Continue to keep learning new effects. Make sure they're made with the highest quality and effort
+and thoughtfulness." The same day: "make sure they are high quality high fidelity highly dynamic, high depth,
+luxurious, maximum effort and design and details and features. i dont want cheap designs", and, on seeing the paper
+lanterns on dark water (proof `lamps`): "Make ALL the models and effectrs to that quality and fidelity". So each of
+these is a real thing built part by part, lit by its own light and mirrored in a real surface where it can be.
+
+| Video | The lesson | The part | Use it for |
+| --- | --- | --- | --- |
+| 23 (the picture changes with the song's sections); bible section 3 | A film has lows, builds, climaxes and releases, and everything follows them | `fx.Arc` (`energy`, `mix`, `climaxes`), `fx.swell` for the hit on a downbeat (proof: `climax`) | Every film: drive light, camera range, sparkle and word size from one curve. Read the proof's script as the worked example |
+| 20 (5:18 to 5:22), 23 (3:03, kept warm) | A burst of glitter on the downbeat, and a sweep across the foreground that comes last | `fx.Burst` (give `direction` and `spread` for the sweep). Fast grains are drawn out into unbroken streaks (`fx.Lights.place(stretch=)`) (proof: `burst`) | Chorus downbeats. Song 1's stars, Song 8's overflow, the last chorus of any song |
+| Bible section 3; the reverse of 14 (4:57) | A wave of glow rolls out over a surface and the place stays warmer | `fx.add_wave` with `fx.add_sweep` behind it; works on ground, paper, gold and water (proof: `wave`) | The moment a word lands. Song 4: over the lake. Song 6: over the field |
+| Bible sections 3 and 6 | Confetti in the nine colours that falls the way paper falls and comes to rest | `fx.Confetti` (`release` for a throw, `fall` for a steady fall; `foil` for gold-leaf pieces) (proofs: `confetti`, `flakes`) | Climaxes of the bright songs (5, 8, 9); a quiet fall of slips and hearts in a low |
+| 19 (1:02 to 1:50), 23 (from 0:17) | Light breaks through: soft shafts that the subject cuts into bands | `fx.Rays` (name the `blockers`) (proof: `rays`) | Behind a heart, a lantern, a rose; over the Earth's rim |
+| 26 (5:21 to 5:27), 24 (5:10), 20 (0:10) | Flecks drift, gather into words, let go and gather into a shape | `fx.Gather` with `fx.text_points` and `fx.shape_points`, solid `fx.Line` underneath (proof: `gather`) | The title into a song's name; a phrase into a heart; a halo that forms in a build |
+| 24 (1:50, 2:08), 23 (1:44) | One large soft flake near the lens gives depth at once | `fx.Flakes` (name words in `clear`) (proof: `flakes`) | Any shot that feels flat; snow, petals out of focus, dust in lamp light |
+| 20 (0:05 to 0:33), 19 (0:20, 3:07) | Fine gold lines that curl, a flourish under a word, dotted lines bending to a star | `fx.curl_path`, `fx.flourish_path`, `fx.Filament`, `fx.Dotted` (proof: `flourish`) | The hand-drawn rule under a title; curls round a word at a climax |
+| 19 (1:02, 1:52 to 2:45), 20 (2:30 to 2:37, 4:14) | The lit Earth: a narrow blue rim of air, the sun peeking over the edge, sparkle on the land only, lights crossing the sea | `fx.Earth` with `voyage`, `thread` and `pillar`; `fx.Rays` at `earth.edge` (proof: `earth`) | Songs 9, 10 and 11. Kind words crossing oceans; the world receiving light |
+| 24 (0:36, 4:38 to 4:49), 01 (0:27) | Still dark water draws each warm light out into a broken path | `fx.water` (`ripple` can ease to calm; `clock`) (proofs: `lamps`, `climax`) | Song 4's lake, Song 7's lanterns, any reflection |
+| 24 (2:32) | Paper held against a light glows in its own colour | `fx.paper(through=, fibre=)`; `fx.gold` for gold leaf | Lanterns, backlit hearts and petals; gilded rims, foil |
+
+How the lantern in `lamps` is made, as the pattern for any object: four paper panels that let the flame through, a
+wooden frame with a gold-leaf top rim, a paper heart pasted on each side, a wooden float, and a real flame light
+inside (`lantern_kit` and `lantern` in [tools/fx_demo/reel.py](../../tools/fx_demo/reel.py)). The stage those proofs
+share is there too: `lacquer` (a dark mirror floor with gold dust under it), `far_world` (ridges that pale with
+distance, a band of last light, a sky), `hang_stars` (paper and gold-leaf stars on threads at many depths),
+`night_lake`, and `_hero` (a two-layer paper heart with gilded rims).
+
+What the heavier parts cost to render is in the pull request that added them (rays, the Earth's air, water).
+
 ## Rules these parts keep
 
 - **Real 3D only.** Every part is geometry, light or material in the scene. Nothing is a flat layer or a picture.
@@ -78,6 +112,9 @@ A working film that uses several parts together: `tools/studio/starter_film.py` 
   should not start from them. The renewed Song 11's conductor and orchestra are already real 3D figures.)
 - **Readable words.** `fx.Line.write` always ends its colour, and its material is read correctly by the film check
   (`tools/film_check`).
+- **Bright goes warm, never white.** Bursts, rays and the sun are gold and cream; keep lamps and glow patches out
+  of mirror floors (`visible_glossy = False`) so a reflection never blows out.
+- **Nothing drifts all one way.** Confetti, flakes, flecks and grains each keep their own heading and pace.
 - **Stars on chosen lights only.** `fx.Stars` puts a glint on the lights you name, never on everything bright.
 
 ## What a builder does

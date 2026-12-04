@@ -1,0 +1,12 @@
+{
+  "about": "What the cloud job .github/workflows/fx-reel.yml renders. Change this file on a claude/ branch and push to start a render.",
+  "only": "lamps,rays",
+  "scale": 0.3334,
+  "quality": 0.5,
+  "parts": 2,
+  "size": "640:360",
+  "reel_name": "Learned effects - second set - trial",
+  "sheet_name": "Learned effects - second set - trial sheet",
+  "request": 1,
+  "drive": false
+}
