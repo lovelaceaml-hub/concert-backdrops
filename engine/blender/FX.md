@@ -116,7 +116,20 @@ distance, a band of last light, a sky), `hang_stars` (paper and gold-leaf stars 
 The Earth's maps in `assets/earth` are made from Natural Earth (naturalearthdata.com, public domain): the day map
 and land mask from Natural Earth II, the city lights and the sparkle from its list of populated places.
 
-What the heavier parts cost to render is in the pull request that added them (rays, the Earth's air, water).
+What the heavier parts cost, measured on one frame at 960 x 540 on four processor cores (no graphics chip), with the
+part and without it:
+
+| Part | Frame with it | Without it | What it adds |
+| --- | --- | --- | --- |
+| `fx.haze` (the wood in `rays`) | 101 s | 61 s | 40 s, about two thirds more |
+| `fx.Rays` (26 shafts behind the heart in `climax`) | 147 s | 94 s | 53 s, about half more |
+| `fx.water` (the lake in `lamps`, against a plain dark floor) | 93 s | 76 s | 17 s, about a fifth more |
+| `fx.Earth`: the air | 75 s | 76 s | nothing measurable |
+| `fx.Earth`: the clouds | 76 s | 65 s | 11 s |
+| `fx.Rays` over the Earth's rim | 65 s | 53 s | 13 s |
+
+So use `fx.Rays` and `fx.haze` for the stretch of a song that needs them and hide them outside it; water and the
+Earth's air can stay on for a whole film.
 
 ## Rules these parts keep
 

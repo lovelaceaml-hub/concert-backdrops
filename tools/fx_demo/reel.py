@@ -736,7 +736,7 @@ def confetti(o):
     return 6.0, frame
 
 
-def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130):
+def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130, window=None):
     """A stand of tall bare-trunked trees with dead side branches, dark clumps of leaf high up, a rolling mossy
     floor with a clear way through it, and three mossy rocks close to the lens. Real shapes, for light to be cut by."""
     verts, faces = [], []
@@ -817,11 +817,20 @@ def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130):
     # leaf high up: seventy thousand small leaves in clumps, so the sun comes through in a thousand gaps
     import bmesh
     from mathutils import noise as mn
-    clumps, each = 360, 620
+    clumps, each = 300, 620
     tops = np.array(tops)                                              # every bough belongs to a tree: none hangs in the open
     own = rng.integers(0, len(tops), clumps)
     mid = np.stack([tops[own, 0] + rng.normal(0, 2.4, clumps), tops[own, 1] + rng.normal(0, 2.4, clumps),
-                    tops[own, 2] * rng.uniform(0.7, 1.04, clumps)], axis=1)
+                    tops[own, 2] * rng.uniform(0.78, 1.05, clumps)], axis=1)
+    if window:                                                         # (eye, light, degrees): a gap in the leaves where the
+        eye, light, wide = window                                      # light stands, so its shafts fan out from one place
+        to_bough, to_light = mid - np.array(eye), np.array(light) - np.array(eye)
+        cos = to_bough @ to_light / (np.linalg.norm(to_bough, axis=1) * np.linalg.norm(to_light))
+        off_light = np.degrees(np.arccos(np.clip(cos, -1, 1)))
+        mid, off_light = mid[off_light > wide], off_light[off_light > wide]
+        clumps = len(mid)
+    else:
+        off_light, wide = np.full(clumps, 90.0), 0.0
     reach = np.stack([rng.uniform(1.8, 4.6, clumps), rng.uniform(1.8, 4.6, clumps), rng.uniform(0.9, 2.0, clumps)], axis=1)
     c = (mid[:, None, :] + rng.normal(0, 1, (clumps, each, 3)) * reach[:, None, :]).reshape(-1, 3)
     u = rng.normal(size=(len(c), 3))
@@ -835,8 +844,8 @@ def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130):
     leaf_mesh.materials.append(fx.paper("leaf", "#2A3D10", rough=0.6, through=0.35))
     fx.link(bpy.data.objects.new("leaf", leaf_mesh))
     bm = bmesh.new()                                                   # the heart of each bough is dense: light comes
-    for at_, size_ in zip(mid, reach):                                 # through the gaps between boughs, in shafts
-        for _ in range(7):                                             # each bough is a cluster of lumps, never one smooth shape
+    for at_, size_, off_ in zip(mid, reach, off_light):                # through the gaps between boughs, in shafts
+        for _ in range(0 if off_ < 1.5 * wide else 5):                 # round the light itself there is only leaf                                             # each bough is a cluster of lumps, never one smooth shape
             made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
             seed_ = Vector(rng.uniform(0, 50, 3))
             lump = rng.uniform(0.3, 0.52) * Vector((size_[0], size_[1], 0.5 * (size_[0] + size_[1]) * rng.uniform(0.45, 0.8)))
@@ -929,9 +938,9 @@ def rays(o):
     sc, cam = stage(o, "#0A080D", samples=56)
     sc.cycles.volume_bounces, sc.cycles.max_bounces = 0, 3
     rng = np.random.default_rng(11)
-    _woods(rng)
-    world = sc.world.node_tree.nodes["Background"]
     sun_at = Vector((-5.0, 70.0, 27.0))
+    _woods(rng, window=((0.7, -7.0, 1.4), tuple(sun_at), 5.5))
+    world = sc.world.node_tree.nodes["Background"]
     aim = Vector((1.2, 3.0, 0.0))
     sun = fx.link(bpy.data.objects.new("the low sun", bpy.data.lights.new("the low sun", "SUN")))
     sun.data.angle = math.radians(2.2)
@@ -954,7 +963,7 @@ def rays(o):
                                  strength=2.4, seed=5)
     discs = fx.Flakes("discs", ["#FFE2B0", "#FFD08C", "#F6E2B4"], count=44, size=(0.02, 0.085), reach=2.2, strength=0.9, seed=8)
     stops = [(0.0, "#6A4F6E", 1.0), (2.6, "#B88298", 1.8), (4.6, "#F0A9A0", 2.6), (6.0, "#F9BE86", 3.4), (7.2, "#FFCB8E", 4.2),
-             (9.0, "#FFDCA8", 5.0)]
+             (9.0, "#FFCB84", 4.4)]
 
     def story(t):                                                      # the colour and strength of the light over the song
         for (t0, c0, e0), (t1, c1, e1) in zip(stops, stops[1:]):
@@ -976,7 +985,7 @@ def rays(o):
         halo.scale = (grow, 1, grow)
         halo_power.default_value = 0.5 + 1.3 * fx.ss(0.5, 9.0, t)
         world.inputs["Color"].default_value = (*(0.25 * colour + 0.75 * fx.rgb("#3A2A78")), 1)   # the shadowed air is violet
-        world.inputs["Strength"].default_value = 0.05 + 0.07 * fx.ss(2.0, 9.0, t)
+        world.inputs["Strength"].default_value = 0.04 + 0.03 * fx.ss(2.0, 9.0, t)
         air.default_value = 0.010 + 0.006 * fx.ss(0.0, 5.0, t)
         fill.data.energy = 1.5 + 1.3 * fx.ss(3.0, 9.0, t)
         rim.data.color, rim.data.energy = tuple(colour), 0.8 * power
