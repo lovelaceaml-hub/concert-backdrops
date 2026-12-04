@@ -33,7 +33,7 @@ PW=$(python3 -c "print(int($W_OUT * $SCALE) // 2 * 2)") PH=$(python3 -c "print(i
 T0=$(date +%s)
 need_kit
 eval "$(python3 "$KIT_DIR/kit.py" moments "$KEY")"
-log "Song $KEY preview ($ENGINE): stills at $STILLS s; climaxes at $CLIMAX s; ${PW}x${PH}, $SAMPLES samples"
+log "Song $KEY preview ($ENGINE): stills at $STILLS s; climaxes at $CLIMAX s$([ "$ENGINE" = blender ] && echo "; ${PW}x${PH}, $SAMPLES samples")"
 
 STILL_FRAMES=$(python3 -c "print(' '.join(str(min(round(float(t) * $FPS), $TOTAL - 1)) for t in '$STILLS'.split(',')))")
 [ "${KIT_STILLS:-1}" = 0 ] && STILL_FRAMES=""
@@ -180,7 +180,7 @@ fi
 # ------------------------------------------------------------------ the sheet and the checks
 shopt -s nullglob
 stills=("$P"/stills/*.png)
-"$KIT_PY" "$KIT_DIR/kit.py" sheet "$P/sheet.jpg" "Song $KEY preview: nine key moments (seconds), ${PW}x${PH}, $SAMPLES samples" \
+"$KIT_PY" "$KIT_DIR/kit.py" sheet "$P/sheet.jpg" "Song $KEY preview: nine key moments (seconds)$([ "$ENGINE" = blender ] && echo ", ${PW}x${PH}, $SAMPLES samples")" \
   "${stills[@]}" >/dev/null || true
 R=$P/PREVIEW.md
 {
@@ -192,7 +192,7 @@ R=$P/PREVIEW.md
   echo "## Speed"
   echo
   if [ "$FRAMES_RENDER" -gt 0 ]; then
-    echo "- $FRAMES_RENDER pictures in $SECS_RENDER s of rendering: $(python3 -c "print(f'{$SECS_RENDER / $FRAMES_RENDER:.2f}')") s a picture (wall clock, ${PW}x${PH}, $([ "$ENGINE" = blender ] && echo "$SAMPLES samples, two Blender processes" || echo "one process per processor"))"
+    echo "- $FRAMES_RENDER pictures in $SECS_RENDER s of rendering: $(python3 -c "print(f'{$SECS_RENDER / $FRAMES_RENDER:.2f}')") s a picture (wall clock, $([ "$ENGINE" = blender ] && echo "${PW}x${PH}, $SAMPLES samples, two Blender processes" || echo "the film's own size, one process per processor"))"
     [ "$SECS_FINISH" -gt 0 ] && echo "- titles and ending (compositor): $(python3 -c "print(f'{$SECS_FINISH / $FRAMES_RENDER:.2f}')") s a picture"
   fi
   echo

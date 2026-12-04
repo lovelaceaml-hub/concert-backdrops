@@ -11,6 +11,6 @@ soundfile>=0.12
 librosa>=0.10.2
 OpenEXR>=3.3
 opencolorio>=2.4
-opencv-python-headless>=4.10
+opencv-python-headless>=4.10,<5   # OpenCV 5 moved the person detector out
 google-api-python-client==2.187.0
 google-auth==2.43.0

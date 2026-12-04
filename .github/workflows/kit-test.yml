@@ -42,6 +42,36 @@ jobs:
         if: always()
         with: { name: kit-setup, path: "*.txt", retention-days: 14 }
 
+  finish:
+    # finish.sh end to end on three generated test parts (a moving test pattern and a tone, no song, nothing saved):
+    # fetch and checksum, join in frame order, seam, frozen, flash, length and audio checks, contact sheet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: bash tools/kit/setup.sh --no-blender | tail -1
+      - name: Three test parts out of frame order, as Song 7's slices are
+        run: |
+          mkdir -p style_tests/blender test-parts
+          echo '{"song": "test", "seconds": 6, "fps": 60, "fade": false, "name": "99 kit finish test",
+                 "slices": [[240, 360], [0, 120], [120, 240]]}' > style_tests/blender/s99_film.json
+          python3 - <<'PY'
+          import json, subprocess
+          for k, (a, b) in enumerate(json.load(open("style_tests/blender/s99_film.json"))["slices"]):
+              f = f"test-parts/s99-part-{k:02d}.mp4"
+              subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=60",
+                              "-vf", f"trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS", "-frames:v", str(b - a),
+                              "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", f], check=True)
+              subprocess.run(f"cd test-parts && sha256sum s99-part-{k:02d}.mp4 > s99-part-{k:02d}.sha256", shell=True, check=True)
+          PY
+          ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=5" -af "volume=0.3" test-parts/tone.wav
+      - name: Finish (kept here, no Drive)
+        run: |
+          KIT_PARTS_DIR=$PWD/test-parts KIT_AUDIO=$PWD/test-parts/tone.wav bash tools/kit/finish.sh 99
+          cat work/kit/s99/finish/report.txt
+          ls -la "work/kit/s99/finish/final"
+
   preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 150

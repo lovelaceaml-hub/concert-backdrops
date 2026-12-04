@@ -158,7 +158,8 @@ def cmd_moments(song: str) -> None:
         gaps = [times[i + 1] - times[i] for i in range(len(times) - 1)]
         i = gaps.index(min(gaps))
         times.pop(i + 1 if i + 1 < len(times) - 1 else i)
-    fill = [d * (i + 0.5) / 9 for i in range(9)]
+    music = float(v.get("music_seconds") or plan.get("song", {}).get("duration") or d)   # not the silent end hold
+    fill = [min(music, d) * (i + 0.5) / 9 for i in range(9)]
     for t in fill:
         if len(times) >= 9:
             break
@@ -346,10 +347,10 @@ def cmd_people(sheet_dir: str) -> int:
     look; the source scan above is the rule."""
     try:
         import cv2
-    except ImportError:
-        print("PEOPLE skipped: OpenCV is not installed")
+        hog = cv2.HOGDescriptor()
+    except (ImportError, AttributeError):
+        print("PEOPLE skipped: this OpenCV has no person detector (the source scan still applies)")
         return 0
-    hog = cv2.HOGDescriptor()
     hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
     hits = []
     for p in sorted(Path(sheet_dir).glob("*.png")):
@@ -385,7 +386,8 @@ def cmd_sheet(out: str, title: str, *images: str) -> int:
         im.thumbnail((tw, th))
         x, y = pad + (i % cols) * (tw + pad), 60 + (i // cols) * (th + 40 + pad)
         sheet.paste(im, (x, y))
-        d.text((x, y + th + 6), Path(p).stem, fill=(200, 200, 200), font=font)
+        label = re.sub(r"^0+(?=\d)", "", Path(p).stem).replace("s", " s") if Path(p).stem.endswith("s") else Path(p).stem
+        d.text((x, y + th + 6), label, fill=(200, 200, 200), font=font)
     sheet.save(out, quality=88)
     print("SHEET", out)
     return 0

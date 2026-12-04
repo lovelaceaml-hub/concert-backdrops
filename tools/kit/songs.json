@@ -64,6 +64,7 @@
     "audio_id": "1u4LgRODeqrMaKpdMDjkAVinLjF9QW2-l",
     "start": 231.26,
     "seconds": 59.452,
+    "music_seconds": 44.452,
     "af": "atrim=duration=44.452,afade=t=in:d=0.20,apad",
     "fps": 60,
     "name": "09 Let's Save the World - Puzzle Earth - 1080p60 review",
