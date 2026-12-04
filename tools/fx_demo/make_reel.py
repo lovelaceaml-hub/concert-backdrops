@@ -115,13 +115,13 @@ def main():
     for name in names:
         about, seconds = (frames / name / "about.txt").read_text().splitlines()[:2]
         files = sorted((frames / name).glob("*.png"))
-        if not files:
-            continue
         short = int(float(seconds) * a.fps) - len(files)
-        if short > 0 and not a.still and not a.only:
+        if short > 0 and not a.still and not a.only:                   # a proof with no frames at all counts too
             print(f"  {name} is missing {short} of its frames")
             if a.strict:
                 sys.exit(1)
+        if not files:
+            continue
         picks = [files[int(len(files) * k)] for k in (0.3, 0.62, 0.9)] if len(files) > 3 else files
         sheet_rows.append((about, [Image.open(f).convert("RGB") for f in picks]))
         if a.still:

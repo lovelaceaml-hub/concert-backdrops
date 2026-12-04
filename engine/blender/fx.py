@@ -331,19 +331,22 @@ def _finer(verts, faces):
 
 
 _BALL, _BALL_F = _finer(*_finer(_OCT, _OCT_F))                        # 162 points: a true round light
+_GRAIN = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float)   # 8 sides: for dust
+_GRAIN_F = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
 
 
 class Lights:
     """Many small lights in one object, each with its own place, size, colour and brightness."""
 
-    def __init__(self, name, positions, sizes, strength=6.0, round=False, soft=0.0):
+    def __init__(self, name, positions, sizes, strength=6.0, round=False, soft=0.0, grain=False):
         """round=True gives each light a true ball (for a few lights seen large); the default is a light 20-sided
-        body, which is right for sparkle and trails where each light is a few pixels. soft above 0 fades each
-        ball toward its edge (see Flakes)."""
+        body, which is right for sparkle and trails where each light is a few pixels. grain=True is the lightest
+        body, for dust in the tens of thousands where each grain is smaller than a pixel. soft above 0 fades
+        each ball toward its edge (see Flakes)."""
         self.p = np.asarray(positions, float).reshape(-1, 3).copy()
         self.n = len(self.p)
         self.s = np.broadcast_to(np.asarray(sizes, float).reshape(-1), (self.n,)).copy()
-        self.body, body_faces = (_BALL, _BALL_F) if round else (_OCT, _OCT_F)
+        self.body, body_faces = (_BALL, _BALL_F) if round else (_GRAIN, _GRAIN_F) if grain else (_OCT, _OCT_F)
         self.nv = len(self.body)
         mesh = bpy.data.meshes.new(name)
         faces = [(a + self.nv * i, b + self.nv * i, c + self.nv * i) for i in range(self.n) for a, b, c in body_faces]
@@ -1885,6 +1888,98 @@ class Dotted:
         return self.at(head)
 
 
+class Silk:
+    """Glitter silk: tens of thousands of fine grains flowing along a curling path as one ribbon of many strands,
+    which turns as it goes, so it is a wide faint veil where it faces you and a bright thread where it is seen
+    on edge, with knots of light where it narrows (video 20 at 0:05 to 0:33, the gold that curls round the title;
+    video 04 at 1:15, a bright thread inside a wider sleeve of grains; video 19 at 3:07). A few grains flash.
+    The grains are real points in the scene, so the camera's focus softens the near and far ones and a mirror
+    floor repeats them.
+    frame(t, head, tail) shows the part between tail and head (0 to 1 along the path), brightest at the head,
+    and returns where the head is, for a glint (fx.Stars) to ride."""
+
+    def __init__(self, name, points, palette, count=40000, width=0.2, strands=30, twist=1.3, knots=3, size=0.0007,
+                 strength=22.0, veil=0.38, flow=0.035, seed=1):
+        rng = np.random.default_rng(seed)
+        pts = np.asarray(points, float)
+        far = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+        fine = np.linspace(0, far[-1], 1600)
+        way = np.stack([np.interp(fine, far, pts[:, k]) for k in range(3)], axis=1)
+        for _ in range(3):                                            # no corners: a ribbon shows every one
+            way[1:-1] = 0.25 * way[:-2] + 0.5 * way[1:-1] + 0.25 * way[2:]
+        tang = np.gradient(way, axis=0)
+        tang /= np.maximum(1e-12, np.linalg.norm(tang, axis=1))[:, None]
+        flat = np.cross(tang[len(tang) // 2], tang[len(tang) // 3])    # the plane the curl lies in
+        if np.linalg.norm(flat) < 1e-6:
+            flat = np.array([0.0, -1.0, 0.0])
+        flat = flat / np.linalg.norm(flat)
+        if flat[1] > 0:
+            flat = -flat
+        side = np.cross(flat[None, :], tang)
+        side /= np.maximum(1e-12, np.linalg.norm(side, axis=1))[:, None]
+        out = np.cross(tang, side)
+        u = np.linspace(0, 1, len(way))
+        turn = twist * math.tau * u + rng.uniform(0, math.tau) + 0.9 * np.sin(math.tau * (1.3 * u + rng.random()))
+        pinch = np.ones(len(way))
+        for k in range(knots):                                        # where the ribbon gathers to a knot of light
+            at = (k + rng.uniform(0.3, 0.7)) / knots
+            pinch *= 1 - 0.86 * np.exp(-((u - at) / 0.035) ** 2)
+        swell = width * (0.35 + 0.65 * np.sin(math.pi * u) ** 0.6) * pinch * (0.75 + 0.25 * np.sin(math.tau * (2.2 * u + rng.random())))
+        self.way, self.side, self.out, self.turn, self.swell, self.flow = way, side, out, turn, swell, flow
+        self.n = count
+        n_veil = int(count * veil)
+        lanes = rng.uniform(-1, 1, strands)
+        lane_gain = rng.uniform(0.35, 1.0, strands) ** 1.5 * (1 + 1.2 * np.exp(-(lanes / 0.25) ** 2))   # a brighter core
+        which = rng.integers(0, strands, count)
+        self.across = lanes[which] + rng.normal(0, 0.006, count)       # most grains keep to a strand
+        self.off = rng.normal(0, 0.006, count)                         # and a little off the sheet
+        self.across[:n_veil] = rng.normal(0, 0.75, n_veil)             # the rest are the loose veil round it: the fine
+        self.off[:n_veil] = rng.normal(0, 0.035, n_veil)               # dust that reads as the gold's own glow
+        self.base = np.clip(rng.lognormal(-0.4, 0.6, count), 0.1, 4.0) * lane_gain[which]
+        self.base[:n_veil] *= 0.45
+        self.u0 = rng.random(count)
+        self.pace = rng.uniform(0.7, 1.3, count) * np.where(rng.random(count) < 0.5, 1.0, 0.85)
+        self.spark = rng.random(count) < 0.05                          # the few that flash
+        self.rate, self.phase = rng.uniform(3.0, 8.0, count), rng.uniform(0, math.tau, count)
+        cols = np.array([rgb(c) for c in palette])
+        self.col = cols[rng.integers(0, len(cols), strands)][which]
+        self.col[:n_veil] = cols[rng.integers(0, len(cols), n_veil)]
+        self.size = size * np.clip(rng.lognormal(0, 0.45, count), 0.5, 3.5)
+        self.lights = Lights(name, np.zeros((count, 3)), self.size, strength, grain=True)
+        self.ob = self.lights.ob
+        self.frame(0.0, 0.0)
+
+    def _where(self, u):
+        f = np.clip(u, 0, 1) * (len(self.way) - 1)
+        i = np.minimum(f.astype(int), len(self.way) - 2)
+        w = (f - i)[:, None]
+        mix = lambda a: a[i] * (1 - w) + a[i + 1] * w
+        turn = self.turn[i] * (1 - w[:, 0]) + self.turn[i + 1] * w[:, 0]
+        swell = self.swell[i] * (1 - w[:, 0]) + self.swell[i + 1] * w[:, 0]
+        return mix(self.way), mix(self.side), mix(self.out), turn, swell
+
+    def frame(self, t, head=1.0, tail=0.0, gain=1.0):
+        head, tail = min(max(head, 0.0), 1.0), min(max(tail, 0.0), 1.0)
+        tip = self._where(np.array([head]))[0][0]
+        self.ob.hide_render = head - tail <= 0.001 or gain <= 0.001
+        if self.ob.hide_render:
+            return Vector(tip)
+        u = (self.u0 + self.flow * self.pace * t) % 1.0
+        centre, side, out, turn, swell = self._where(u)
+        turn = turn + 0.25 * t                                         # the whole ribbon rolls over slowly
+        breathe = 1 + 0.12 * np.sin(0.9 * t + 9 * u)
+        a, b = self.across * swell * breathe, self.off * (0.4 + swell / max(1e-9, self.swell.max()))
+        pos = centre + (a * np.cos(turn))[:, None] * side + (a * np.sin(turn))[:, None] * out \
+            + (b * -np.sin(turn))[:, None] * side + (b * np.cos(turn))[:, None] * out
+        shown = np.clip((head - u) * 40, 0, 1) * np.clip((u - tail) * 14, 0, 1)
+        lead = np.exp(-np.maximum(0, head - u) * 9) if head < 0.999 else 0.0   # the newest part is the brightest
+        flash = np.where(self.spark, 1 + 7 * np.maximum(0, np.sin(self.rate * t + self.phase)) ** 10, 1.0)
+        g = gain * shown * self.base * flash * (0.55 + 1.6 * lead)
+        self.lights.place(pos)
+        self.lights.colour(self.col, g)
+        return Vector(tip)
+
+
 # ------------------------------------------------------------------------------------------------ the lit Earth
 def _calc(nodes, join, op, a=None, b=None, c=None):
     """One step of arithmetic in a material: give each input a number or a socket."""
@@ -2387,71 +2482,193 @@ def water(name, size=40.0, colour="#040814", ripple=1.0, fine=22.0, broad=2.6, r
 # Anthony, 2026-12-04, on the paper lanterns afloat (proof `lamps`): "that quality is SO good", "Make ALL the models
 # and effectrs to that quality and fidelity"; and on flat hearts, flat glowing type and plain dots: "these are what i
 # mean by cheap". So the hero things are built the way a maker would build them, part by part, with a light inside.
-def lantern_heart(name, size=0.3, colour="#EC7F68", depth=0.5, ribs=12, watts=6.0, flame="#FFB25A", gilt="#E9B566",
-                  tassel="#C83C52", thread=3.0):
-    """A heart-shaped paper lantern: a rounded shell of paper over a frame of gold wire (a rim, hoops and ribs, as
-    a real lantern is made), a flame inside that shows through the paper, a gold bead and a silk tassel below, and
-    a fine thread to hang it by. It is the same heart shape as paper_heart, in the round.
-    Returns dict(root, shell, flame, parts): move and turn root; give shell to fx.Rays as a blocker; flame is the
-    light inside (set its energy from the song's arc)."""
-    n, rings, k_size = 112, 12, size / 0.3
-    c = np.array([0.0, -0.05 * size])
-    rim = np.array(heart_points(n, size)) - c
-    half = depth * size * 0.5
-    verts = []
+def _heart_body(dirs, deep=1.0):
+    """How far the round heart reaches from its middle along each direction (the classic heart-shaped solid)."""
+    lo, hi = np.full(len(dirs), 0.02), np.full(len(dirs), 2.6)
+    for _ in range(42):
+        mid = (lo + hi) / 2
+        x, y, z = (dirs * mid[:, None]).T
+        y = y / deep
+        inside = (x * x + 2.25 * y * y + z * z - 1) ** 3 - x * x * z ** 3 - 0.1125 * y * y * z ** 3 < 0
+        lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
+    return (lo + hi) / 2
 
-    def ring(k, side):                                                 # where ring k is: the rim (0) in to the middle
-        th = (k / rings) * math.pi / 2
-        s, y = math.cos(th), -side * half * math.sin(th)
-        return [(c[0] + x * s, y, c[1] + z * s) for x, z in rim]
-    index = {}
-    for side in (1, -1):
-        for k in range(rings):
-            if k == 0 and side == -1:
-                index[side, 0] = index[1, 0]                           # both halves share the rim
-                continue
-            index[side, k] = len(verts)
-            verts += ring(k, side)
-        index[side, rings] = len(verts)
-        verts.append((c[0], -side * half, c[1]))
-    faces = []
-    for side in (1, -1):
-        for k in range(rings - 1):
-            a, b = index[side, k], index[side, k + 1]
-            faces += [(a + j, a + (j + 1) % n, b + (j + 1) % n, b + j) for j in range(n)]
-        a, top = index[side, rings - 1], index[side, rings]
-        faces += [(a + j, a + (j + 1) % n, top) for j in range(n)]
+
+def lantern_heart(name, size=0.3, colour="#F0705A", depth=1.0, ribs=15, watts=4.0, flame="#FFC98C", gilt="#E9B566",
+                  tassel="#C83C52", thread=3.0, deep=None, through=0.8, wires=6):
+    """A heart-shaped paper lantern, in the round, made the way a real one is: dyed paper (deeper toward the tip,
+    with the cloudy unevenness of handmade paper) stretched over fine hoops that show as soft lines where they
+    shade the light, the paper swelling a little between them; slender gold wires from the top to the tip; a gold
+    cap, a bead and a silk tassel; a fine thread to hang it by; and a flame inside that lights the paper from
+    within, brightest where it is nearest.
+    depth: how full it is front to back (1 is the natural heart). ribs: how many hoops. deep: the colour at the
+    tip (darker and richer than colour if not given).
+    Returns dict(root, shell, flame, parts, shine): move and turn root; give shell to fx.Rays as a blocker;
+    shine(watts) sets how strongly it burns, frame by frame, from the song's arc."""
+    import colorsys
+    k_size = size / 0.3
+    s = 0.825 * size                                                  # as wide as paper_heart of the same size
+    lift = -0.1 * s - 0.05 * size
+    m, rings = 96, 72
+    ph = np.pi * np.arange(1, rings) / rings
+    th = math.tau * np.arange(m) / m
+    dirs = np.stack([np.outer(np.sin(ph), np.cos(th)), np.outer(np.sin(ph), np.sin(th)),
+                     np.outer(np.cos(ph), np.ones(m))], axis=2).reshape(-1, 3)
+    body = dirs * _heart_body(dirs, depth)[:, None]
+    pts = np.vstack([body, [[0, 0, 1.0], [0, 0, -1.0]]]) * s + [0, 0, lift]
+    top, tip = len(body), len(body) + 1
+    faces = [(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m)
+             for i in range(rings - 2) for j in range(m)]
+    faces += [(top, j, (j + 1) % m) for j in range(m)]
+    faces += [(tip, (rings - 2) * m + (j + 1) % m, (rings - 2) * m + j) for j in range(m)]
     mesh = bpy.data.meshes.new(name + " paper")
-    mesh.from_pydata(verts, [], faces)
+    mesh.from_pydata([tuple(p) for p in pts], [], faces)
     _face_out(mesh)
     for p in mesh.polygons:
         p.use_smooth = True
-    mesh.materials.append(paper(name + " paper", colour, glow=0.04, rough=0.75, through=0.72, fibre=0.7))
+    top_z, low_z = float(pts[top][2]), float(pts[tip][2])
+    high_z = float(pts[:, 2].max())
+    gap = (high_z - low_z) / (ribs + 1)
+    # the paper
+    if deep is None:
+        h, sat, v = colorsys.rgb_to_hsv(*[int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+        deep = "#%02X%02X%02X" % tuple(int(255 * c) for c in colorsys.hsv_to_rgb((h - 0.025) % 1, min(1, sat * 1.25), v * 0.72))
+    mat = paper(name + " paper", colour, glow=0.012, rough=0.72, through=through, fibre=0.55)
+    nodes, join = mat.node_tree.nodes, mat.node_tree.links.new
+    front = nodes["Principled BSDF"]
+    back = next(n for n in nodes if n.type == "BSDF_TRANSLUCENT")
+    blend = next(n for n in nodes if n.type == "MIX_SHADER")
+    grain = next(n for n in nodes if n.type == "BUMP")
+    coord = nodes.new("ShaderNodeTexCoord")
+    part = nodes.new("ShaderNodeSeparateXYZ")
+    join(coord.outputs["Object"], part.inputs[0])
+    up = nodes.new("ShaderNodeMapRange")                              # the dye: deeper toward the tip
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = low_z, low_z + 0.75 * (high_z - low_z)
+    join(part.outputs["Z"], up.inputs["Value"])
+    dye = nodes.new("ShaderNodeMix")
+    dye.data_type = "RGBA"
+    dye.inputs[6].default_value, dye.inputs[7].default_value = (*rgb(deep), 1), (*rgb(colour), 1)
+    join(up.outputs[0], dye.inputs[0])
+    for socket in (front.inputs["Emission Color"], back.inputs["Color"]):
+        join(dye.outputs[2], socket)
+    side = nodes.new("ShaderNodeNewGeometry")                         # the inside of the paper takes most of the light it
+    inner = nodes.new("ShaderNodeMix")                                # is given, so the glow is strongest by the flame
+    inner.data_type = "RGBA"                                          # and deepens toward the edges
+    inner.inputs[7].default_value = (*(0.22 * rgb(deep)), 1)
+    join(side.outputs["Backfacing"], inner.inputs[0])
+    join(dye.outputs[2], inner.inputs[6])
+    join(inner.outputs[2], front.inputs["Base Color"])
+    cloud = nodes.new("ShaderNodeTexNoise")                           # handmade paper is thicker in some places
+    cloud.inputs["Scale"].default_value, cloud.inputs["Detail"].default_value = 11.0 / k_size, 4.0
+    join(coord.outputs["Object"], cloud.inputs["Vector"])
+    thin = nodes.new("ShaderNodeMapRange")
+    thin.inputs["From Min"].default_value, thin.inputs["From Max"].default_value = 0.3, 0.7
+    thin.inputs["To Min"].default_value, thin.inputs["To Max"].default_value = max(0.0, through - 0.2), min(1.0, through + 0.1)
+    join(cloud.outputs["Fac"], thin.inputs["Value"])
+    join(thin.outputs[0], blend.inputs[0])
+    wave = nodes.new("ShaderNodeMath")                                # the paper swells between one hoop and the next
+    wave.operation = "MULTIPLY_ADD"
+    wave.inputs[1].default_value, wave.inputs[2].default_value = math.pi / gap, -math.pi * low_z / gap
+    join(part.outputs["Z"], wave.inputs[0])
+    sine = nodes.new("ShaderNodeMath")
+    sine.operation = "SINE"
+    join(wave.outputs[0], sine.inputs[0])
+    swell = nodes.new("ShaderNodeMath")
+    swell.operation = "ABSOLUTE"
+    join(sine.outputs[0], swell.inputs[0])
+    soft = nodes.new("ShaderNodeMath")
+    soft.operation = "POWER"
+    soft.inputs[1].default_value = 0.6
+    join(swell.outputs[0], soft.inputs[0])
+    pleat = nodes.new("ShaderNodeBump")
+    pleat.inputs["Strength"].default_value, pleat.inputs["Distance"].default_value = 0.5, 0.004 * k_size
+    join(soft.outputs[0], pleat.inputs["Height"])
+    join(grain.outputs[0], pleat.inputs["Normal"])
+    join(pleat.outputs[0], front.inputs["Normal"])
+    join(pleat.outputs[0], back.inputs["Normal"])
+    # the flame seen through the paper: a soft bright heart of light where you look through the paper toward it,
+    # which moves over the paper as the lantern turns or the camera passes
+    flame_at = (0.0, 0.0, lift + 0.1 * s)
+    to_flame = _vec(nodes, join, "SUBTRACT", flame_at, coord.outputs["Object"]).outputs[0]
+    far = _vec(nodes, join, "LENGTH", to_flame).outputs["Value"]
+    aim = _vec(nodes, join, "NORMALIZE", to_flame).outputs[0]
+    eye = nodes.new("ShaderNodeVectorTransform")
+    eye.vector_type, eye.convert_from, eye.convert_to = "VECTOR", "WORLD", "OBJECT"
+    join(side.outputs["Incoming"], eye.inputs[0])
+    eye_n = _vec(nodes, join, "NORMALIZE", eye.outputs[0]).outputs[0]
+    facing = _vec(nodes, join, "DOT_PRODUCT", aim, eye_n).outputs["Value"]
+    through_it = _calc(nodes, join, "MAXIMUM", _calc(nodes, join, "MULTIPLY", facing, -1.0), 0.0)
+    near_it = _calc(nodes, join, "POWER", _calc(nodes, join, "DIVIDE", 0.5 * s, far), 2.0)
+    spot = _calc(nodes, join, "ADD", _calc(nodes, join, "POWER", through_it, 11.0),
+                 _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "POWER", through_it, 3.0), 0.22))
+    core = nodes.new("ShaderNodeValue")
+    core.outputs[0].default_value = 0.0
+    seen = _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "MULTIPLY", spot, near_it), core.outputs[0])
+    seen = _calc(nodes, join, "MULTIPLY", seen, thin.outputs[0])
+    hot = nodes.new("ShaderNodeEmission")
+    hot.inputs["Color"].default_value = (*rgb(flame), 1)
+    join(seen, hot.inputs["Strength"])
+    both = nodes.new("ShaderNodeAddShader")
+    out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+    join(blend.outputs[0], both.inputs[0])
+    join(hot.outputs[0], both.inputs[1])
+    join(both.outputs[0], out.inputs["Surface"])
+    mesh.materials.append(mat)
     root = link(bpy.data.objects.new(name, None))
     shell = link(bpy.data.objects.new(name + " paper", mesh))
-    # the frame: gold wire lying on the paper
-    wire = bpy.data.curves.new(name + " frame", "CURVE")
-    wire.dimensions, wire.bevel_depth, wire.bevel_resolution = "3D", 0.0026 * k_size, 2
-
-    def run(points, closed):
+    # the hoops: fine cane just inside the paper, level, as a paper lantern is wound
+    cane = bpy.data.curves.new(name + " hoops", "CURVE")
+    cane.dimensions, cane.bevel_depth, cane.bevel_resolution = "3D", 0.0010 * k_size, 1
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    for k in range(1, ribs + 1):
+        z = low_z + k * gap
+        cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
+        edges = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        near = {}
+        for e in edges:
+            a, b = e.verts
+            near.setdefault(a, []).append(b)
+            near.setdefault(b, []).append(a)
+        seen = set()
+        for start in near:
+            if start in seen:
+                continue
+            loop, at, was = [start], start, None
+            seen.add(start)
+            while True:
+                onward = [v for v in near[at] if v is not was and v not in seen]
+                if not onward:
+                    break
+                was, at = at, onward[0]
+                seen.add(at)
+                loop.append(at)
+            if len(loop) < 6:
+                continue
+            sp = cane.splines.new("POLY")
+            sp.points.add(len(loop) - 1)
+            for q, v in zip(sp.points, loop):
+                inward = v.co - v.normal * 0.0022 * k_size
+                q.co = (inward.x, inward.y, z, 1)
+            sp.use_cyclic_u = True
+    bm.free()
+    cane.materials.append(paper(name + " hoops", "#6B4A32", rough=0.6))
+    hoops = link(bpy.data.objects.new(name + " hoops", cane))
+    # gold wires from the top to the tip, lying on the paper
+    wire = bpy.data.curves.new(name + " wires", "CURVE")
+    wire.dimensions, wire.bevel_depth, wire.bevel_resolution = "3D", 0.0017 * k_size, 2
+    grid = pts[:top].reshape(rings - 1, m, 3)
+    for w in range(wires):
+        j = int(round(m * w / wires)) % m
+        way = [pts[top]] + [grid[i, j] for i in range(rings - 1)] + [pts[tip]]
         sp = wire.splines.new("POLY")
-        sp.points.add(len(points) - 1)
-        for q, p in zip(sp.points, points):
-            q.co = (*p, 1)
-        sp.use_cyclic_u = closed
-    out = 1.004
-    run([(x * out, y, z * out) for x, y, z in ring(0, 1)], True)
-    for side in (1, -1):
-        run([(x, y * out, z) for x, y, z in ring(6, side)], True)      # one hoop: a smaller heart inside the heart
-    every = max(1, n // ribs)
-    for j in range(0, n, every):                                       # each rib runs from the front's middle to the back's
-        way = [(c[0], -half * out, c[1])] + [ring(k, 1)[j] for k in range(rings - 1, -1, -1)] \
-            + [ring(k, -1)[j] for k in range(1, rings)] + [(c[0], half * out, c[1])]
-        run(way, False)
-    wire.materials.append(gold(name + " frame", gilt, rough=0.26, glow=0.08))
-    frame = link(bpy.data.objects.new(name + " frame", wire))
+        sp.points.add(len(way) - 1)
+        for q, p in zip(sp.points, way):
+            out = 1.0 + 0.004
+            q.co = (p[0] * out, p[1] * out, lift + (p[2] - lift) * out, 1)
+    wire.materials.append(gold(name + " wires", gilt, rough=0.24, glow=0.14))
+    frame = link(bpy.data.objects.new(name + " wires", wire))
     # what it hangs by, and what hangs from it
-    top_z, low_z = rim[0][1] + c[1], rim[n // 2][1] + c[1]
     fine = bpy.data.curves.new(name + " thread", "CURVE")
     fine.dimensions, fine.bevel_depth = "3D", 0.0006 * k_size
     sp = fine.splines.new("POLY")
@@ -2459,39 +2676,70 @@ def lantern_heart(name, size=0.3, colour="#EC7F68", depth=0.5, ribs=12, watts=6.
     sp.points[0].co, sp.points[1].co = (0, 0, top_z, 1), (0, 0, top_z + thread, 1)
     fine.materials.append(paper(name + " thread", "#4A3F3A", rough=0.8))
     hang = link(bpy.data.objects.new(name + " thread", fine))
+    head_z = low_z - 0.105 * size
     silk = bpy.data.curves.new(name + " tassel", "CURVE")
-    silk.dimensions, silk.bevel_depth = "3D", 0.0011 * k_size
+    silk.dimensions, silk.bevel_depth = "3D", 0.0010 * k_size
     rng = np.random.default_rng(3)
-    long = 0.42 * size
-    for i in range(46):                                                # fine strands, a little spread, uneven ends
-        a, r = rng.uniform(0, math.tau), 0.02 * size * math.sqrt(rng.random())
-        end = long * rng.uniform(0.86, 1.0)
-        sp = silk.splines.new("POLY")
-        sp.points.add(3)
-        for q, u in zip(sp.points, (0.0, 0.2, 0.6, 1.0)):
-            w = r * (0.5 + 1.6 * u)
-            q.co = (w * math.cos(a), w * math.sin(a), low_z - 0.07 * size - end * u, 1)
-    silk.materials.append(paper(name + " tassel", tassel, rough=0.45, fibre=0.3))
+    long = 0.46 * size
+    for i in range(64):                                                # fine strands, a little spread, uneven ends
+        a, r = rng.uniform(0, math.tau), 0.016 * size * math.sqrt(rng.random())
+        end = long * rng.uniform(0.84, 1.0)
+        lean = rng.normal(0, 0.012 * size, 2)
+        sp = silk.splines.new("NURBS")
+        sp.points.add(4)
+        for q, u in zip(sp.points, (0.0, 0.12, 0.4, 0.75, 1.0)):
+            w = r * (0.55 + 1.9 * u ** 0.8)
+            q.co = (w * math.cos(a) + lean[0] * u * u, w * math.sin(a) + lean[1] * u * u, head_z - end * u, 1)
+        sp.use_endpoint_u, sp.order_u = True, 4
+    silk.resolution_u = 6
+    silk.materials.append(paper(name + " tassel", tassel, rough=0.42, fibre=0.3))
     tas = link(bpy.data.objects.new(name + " tassel", silk))
-    beads = bpy.data.meshes.new(name + " beads")
+    fit = bpy.data.meshes.new(name + " fittings")
     bm = bmesh.new()
-    for z, r in ((top_z + 0.012 * size, 0.022 * size), (low_z - 0.03 * size, 0.03 * size), (low_z - 0.075 * size, 0.019 * size)):
+
+    def turned(profile, z0):                                           # a small turned piece: rings of (radius, height)
+        rows = []
+        for r, z in profile:
+            rows.append([bm.verts.new((r * size * math.cos(a), r * size * math.sin(a), z0 + z * size))
+                         for a in (math.tau * i / 20 for i in range(20))])
+        for lower, upper in zip(rows, rows[1:]):
+            for i in range(20):
+                bm.faces.new((lower[i], lower[(i + 1) % 20], upper[(i + 1) % 20], upper[i]))
+        bm.faces.new(rows[0][::-1])
+        bm.faces.new(rows[-1])
+    turned([(0.012, -0.03), (0.034, -0.022), (0.04, -0.008), (0.03, 0.004), (0.014, 0.012), (0.01, 0.03), (0.016, 0.036),
+            (0.016, 0.044), (0.006, 0.05)], top_z)                     # the cap in the hollow, with the knob the thread ties to
+    turned([(0.004, -0.02), (0.016, -0.012), (0.03, 0.012), (0.046, 0.05), (0.05, 0.062), (0.044, 0.068)], low_z)   # a cup round the tip
+    turned([(0.012, -0.022), (0.02, -0.018), (0.02, 0.0), (0.014, 0.006), (0.008, 0.018)], head_z)                   # the tassel's collar
+    for z, r in ((low_z - 0.045 * size, 0.027 * size), (low_z - 0.079 * size, 0.014 * size)):
         made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
         bmesh.ops.translate(bm, verts=made["verts"], vec=(0, 0, z))
-    bm.to_mesh(beads)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(fit)
     bm.free()
-    for p in beads.polygons:
+    for p in fit.polygons:
         p.use_smooth = True
-    beads.materials.append(gold(name + " beads", gilt, rough=0.2, glow=0.08))
-    bead = link(bpy.data.objects.new(name + " beads", beads))
+    fit.materials.append(gold(name + " fittings", gilt, rough=0.2, glow=0.06))
+    fittings = link(bpy.data.objects.new(name + " fittings", fit))
     lamp = bpy.data.lights.new(name + " flame", "POINT")
-    lamp.energy, lamp.color, lamp.shadow_soft_size = watts, tuple(rgb(flame)), 0.03 * k_size
+    lamp.color, lamp.shadow_soft_size = tuple(rgb(flame)), 0.02 * k_size
     fire = link(bpy.data.objects.new(name + " flame", lamp))
-    fire.location = (c[0], 0, c[1] - 0.12 * size)
-    parts = [shell, frame, hang, tas, bead, fire]
+    fire.location = flame_at
+    spill = bpy.data.lights.new(name + " light below", "POINT")       # what escapes at the bottom, on the bead and tassel
+    spill.color, spill.shadow_soft_size = tuple(rgb(flame)), 0.01 * k_size
+    under = link(bpy.data.objects.new(name + " light below", spill))
+    under.location = (0, -0.05 * size, low_z - 0.05 * size)
+
+    def shine(w):
+        """Set how strongly the flame burns (watts): the paper, the bright heart of it and the light below follow."""
+        lamp.energy, spill.energy = w, 0.012 * w * k_size ** 2
+        core.outputs[0].default_value = 1.1 * w / k_size ** 2
+    shine(watts)
+    under.visible_glossy = False
+    parts = [shell, hoops, frame, hang, tas, fittings, fire, under]
     for ob in parts:
         ob.parent = root
-    return dict(root=root, shell=shell, flame=lamp, parts=parts)
+    return dict(root=root, shell=shell, flame=lamp, parts=parts, shine=shine)
 
 
 class Letters:

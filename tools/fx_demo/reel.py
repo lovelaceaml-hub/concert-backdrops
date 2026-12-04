@@ -546,25 +546,32 @@ def hang_stars(count=34, seed=2, keep_clear=0.85, near=6):
     return update
 
 
-def _hero(cam, colour="#EC7F68", size=0.3, at=(0, 0, 0.62), key=170.0, side=90.0, watts=6.0):
-    """The heart every proof of the second set is built round: fx.lantern_heart, a paper lantern with a flame
-    inside, gold ribs and a tassel, lit low from one side as well so the gold catches (video 08).
-    Returns its paper shell (the part that blocks light). _hero.flame is the light inside; _hero.root moves it."""
+def _hero(cam, colour="#F0705A", size=0.3, at=(0, 0, 0.62), key=170.0, side=90.0, watts=4.0):
+    """The heart every proof of the second set is built round: fx.lantern_heart, a round paper lantern with a
+    flame inside, cane hoops, gold wires and a tassel. The scene's lamps are kept off its paper, so it is lit from
+    within; they still catch its gold and its silk (video 08).
+    Returns its paper shell (the part that blocks light). _hero.shine(watts) sets the flame; _hero.root moves it."""
     at = Vector(at)
     made = fx.lantern_heart("heart", size, colour, watts=watts)
     made["root"].location = at
     look(cam, (0, -3.2, 0.9), at, 35)
     high, fill, _ = fx.three_light(at, cam, key=key * 0.45)
     high.visible_glossy = False                                       # the key lights the floor but is not mirrored in it
-    only = bpy.data.collections.new("lit by the heart's own lamps")   # these lamps shape the heart and nothing else
+    not_paper = bpy.data.collections.new("lit by the stage, all but the heart's paper")
+    for lit in (high, fill):
+        lit.light_linking.receiver_collection = not_paper
+    not_paper.objects.link(made["shell"])
+    not_paper.collection_objects[0].light_linking.link_state = "EXCLUDE"
+    only = bpy.data.collections.new("lit by the heart's own lamps")   # these touch the heart's gold and silk, nothing else
     for ob in made["parts"]:
-        if ob.type != "LIGHT":
+        if ob.type != "LIGHT" and ob is not made["shell"]:
             only.objects.link(ob)
-    for ob in (fill, lamp("across the heart", at + Vector((-1.7, -0.8, 0.35)), at, "#FFC890", side * 0.5, size=0.35),
+    for ob in (lamp("across the heart", at + Vector((-1.7, -0.8, 0.35)), at, "#FFC890", side * 0.5, size=0.35),
                lamp("in the shadow", at + Vector((1.8, -1.5, -0.1)), at, "#8E7BD6", side * 0.1, size=1.2)):
         ob.light_linking.receiver_collection = only
-    _hero.lamps = [(ob.data, ob.data.energy) for ob in bpy.data.objects if ob.type == "LIGHT" and ob.data is not made["flame"]]
-    _hero.flame, _hero.root = made["flame"], made["root"]
+    inside = {ob.data for ob in made["parts"] if ob.type == "LIGHT"}
+    _hero.lamps = [(ob.data, ob.data.energy) for ob in bpy.data.objects if ob.type == "LIGHT" and ob.data not in inside]
+    _hero.flame, _hero.root, _hero.shine = made["flame"], made["root"], made["shine"]
     return made["shell"]
 
 
@@ -1164,7 +1171,7 @@ def climax(o):
         dawn.data.energy = 0.02 * warm + 0.03 * hit
         for data, base in hero_lamps:
             data.energy = base * (0.7 + 0.5 * build * hush + 0.45 * hit + 0.35 * warm)
-        heart_flame.energy = (0.9 + 4.5 * build) * hush + 8.0 * hit + 5.0 * warm * (0.5 + 0.5 * e)   # the one warm light
+        _hero.shine((0.7 + 3.0 * build) * hush + 5.0 * hit + 3.4 * warm * (0.5 + 0.5 * e))   # the one warm light
         heart_root.rotation_euler = (0, 0, 0.1 * math.sin(0.5 * t) + 0.3 * fx.swell(t, beat + 0.2, 0.3, 2.5))
         ember.data.energy = (4 + 40 * build) * hush + 240 * hit + 70 * warm * e
         sun_power.default_value = (0.18 + 1.0 * build) * hush + 3.0 * (0.25 * warm + 0.75 * hit) * (0.5 + 0.5 * e)
