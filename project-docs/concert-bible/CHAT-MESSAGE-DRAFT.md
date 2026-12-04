@@ -19,7 +19,7 @@ The render-slice sessions only render what they are given, so they get nothing.
 
 ## Message
 
-The concert bible on main has been rewritten (December 4). It is now one short rulebook, `project-docs/concert-bible/CONCERT-BIBLE.md`, in nine sections. Everything older is in `project-docs/archive` and is no longer a rule. Pull main and read the bible before you change anything.
+The concert bible on main has been rewritten (December 4). It is now one short rulebook, `project-docs/concert-bible/CONCERT-BIBLE.md`, in ten sections, with the shared setup in it too. Everything older is in `project-docs/archive` and is no longer a rule. Pull main and read the bible before you change anything.
 
 Anthony's words, after watching the newest full films: "Visually it looks great but the video is really boring. It barely has any effects. It needs emotion. It needs to be dramatic. There needs to be climax and low moments. None of the typography or text effects were applied."
 
@@ -32,7 +32,7 @@ What to do now:
    - **Low moments:** dim and cool, few effects, the camera nearly still, the lettering small and quiet.
    - **Builds:** the light gathers, colours warm, sparkle thickens, the camera starts to travel and rise.
    - **Climaxes:** a burst of light, a big camera move (a soaring crane, a sweeping orbit, a reveal of the whole world) and the strongest effects all at once, with the lettering at its largest.
-3. **Use the required effects from the study** (section 4). Every film uses at least these, from `engine/blender/fx.py`, and the PR lists the time of each:
+3. **Build from the effects in the study** (section 4). Every film builds from these by default, from `engine/blender/fx.py`, and the PR lists the time of each (when your song has a better way to do the same job, use it and say so):
    - three-size sparkle that follows the arc (`sparkle_tiers`, `Stars`);
    - a comet carrying each kind word from giver to receiver (`Comet`);
    - call and answer between lights (`nearest`, `arc`, `stagger`, `spotlight`);
@@ -43,12 +43,12 @@ What to do now:
    - glitter or lights gathering into a heart or the emblem at the last climax (`LightFigure`, `outline`);
    - depth by tone and brighter means warmer in every shot;
    - one shape kept through the ending into the emblem.
-4. **Add your song's own "must add" list** from section 8 of the bible. For example: Song 3, the heart and nine birds become the emblem and a coral flower-sealed envelope on a gold thread; Song 4, warm water spreading from where the rings meet at 1:04.6 and the Earth framed through the water hearts; Song 6, a comet following the falling grain and parallax round the hero ear; Song 7, one lantern yielding so another passes ("Please, after you") and the heart as the emblem's two hearts; Song 9, light filling the puzzle seams and the view through the missing piece.
+4. **Add your song's own effects** from section 8 of the bible. For example: Song 3, the heart and nine birds become the emblem and a coral flower-sealed envelope on a gold thread; Song 4, warm water spreading from where the rings meet at 1:04.6 and the Earth framed through the water hearts; Song 6, a comet following the falling grain and parallax round the hero ear; Song 7, one lantern yielding so another passes ("Please, after you") and the heart as the emblem's two hearts; Song 9, light filling the puzzle seams and the view through the missing piece.
 5. **All lettering is `fx.Line`** (section 5): `write`, `rise` with `fx.stagger`, `drop`, `leave`. Each expression gets its own entrance. A plain fade-in is not allowed.
 6. **Camera and light** (section 2): nearly still in the lows, big eased moves at the climaxes, never jittery, never stopped; cuts only on strong downbeats with every shot at least 4 seconds. Bold bursts on the big hits, but never a white-out and never a strobe.
 7. **Run the film check until it passes:** `python3 tools/film_check/filmcheck.py check --film engine/blender/sNN_film.py`. It fails a film unless the loudest 8 seconds move at least 3 times as much and are lit at least 2 times as strongly as the quietest 8 seconds, and it fails any lettering not made with `fx.Line`. Paste its Drama section into your PR. A film that fails does not go to the render machines.
 8. **Before the full render,** put a sheet (`studio.py sheet NN`) and one clip of the biggest climax (`studio.py clip NN --from <climax time>`) in the PR, and look at them yourself against the bible.
-9. **Render on your song's own route** (section 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The words still read for 4 seconds, the nine colours stay, and there are still no people or hands.
+9. **Render on your song's own route** (sections 8 and 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The words still read for 4 seconds, the nine colours stay, and there are still no people or hands.
 
 **About the render running now (one of these will be kept):**
 

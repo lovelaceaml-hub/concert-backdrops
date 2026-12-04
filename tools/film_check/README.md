@@ -1,12 +1,6 @@
 # Film check and look sheet
 
-Two quick tools for the concert films made in Blender (Songs 3, 4 and 7 so far). They exist so that problems are
-found in minutes on one computer, before a film spends hours on render machines, and so that Anthony's standing
-rules are checked by a program instead of by memory.
-
-Asked for by Anthony on December 3, 2026, after the study in
-[the effects and campaign report](../../project-docs/research/EFFECTS-AND-CAMPAIGN-REPORT.md) found that most of the
-faults in the first full films could have been caught without rendering.
+Finds a Blender film's faults in minutes on one computer, before it spends hours on render machines (Anthony, December 3). What a film should be is in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); `studio.py check` and `studio.py sheet` run this tool for you.
 
 ## What to run
 
@@ -30,9 +24,9 @@ Results go to `work/film_check/<song>/` unless `--out` says otherwise. Nothing i
 | How long can each piece of lettering really be read? | "Every word readable, in frame, for 4 seconds" | The longest stretch in which every letter is formed, the whole text is at least 3% inside the picture, it faces the camera and nothing stands in front of it. |
 | Does any lettering leave the picture while it is lit? | the same | Its outline is followed through the camera at every step. |
 | Does the camera ever stop? | "The camera never stops" | Any second in which it neither moves nor turns. |
-| Are there cuts, and how short is the shortest shot? | "no rapid strings of cuts: every shot lasts at least 4 seconds" (concert bible, section 2) | Sudden jumps of the camera. |
-| Is there real drama? | concert bible: low moments, builds and climaxes | The quietest and loudest 8 seconds of the music are compared. At the loudest the camera must move at least 3 times as much and the scene's light (lamps, sun, sky and glowing materials) must be at least 2 times as strong. Fails the check otherwise. |
-| Is all lettering made with the lettering library? | concert bible: "the lettering library is required" | Every text object must come from `fx.Line`. Fails the check otherwise. |
+| Are there cuts, and how short is the shortest shot? | shots of at least 4 seconds (bible section 2) | Sudden jumps of the camera. |
+| Is there real drama? | the emotional arc (bible section 3) | The quietest and loudest 8 seconds of the music are compared. It passes when at the loudest the camera moves at least 3 times as much and the scene's light (lamps, sun, sky, glowing materials and points) is at least 2 times as strong. |
+| Is all lettering made with the lettering library? | bible section 5 | It passes when every text object comes from `fx.Line`. |
 | Is each named moment in the picture when it happens? | show where the kindness lands | The cue file gives a time and a place; the place is followed through the camera. |
 | Does each expression's lettering carry its own colour? | "Nine expressions, each with its own colour" | The colours set on the lettering are compared with the campaign site's nine. |
 | How close do things come to the lens? | nothing passes through the camera | Fifteen rays across the picture at every step. |
@@ -59,7 +53,7 @@ stay in view for that many seconds. Add a moment whenever the story depends on s
 ## What a film script needs
 
 `FPS`, `TOTAL`, `build(options)` returning `(scene, film, motion, particles)` and `film.frame(seconds)`. Lettering
-is found by itself: every text object made with `kit.lit_text`. Its reveal is read from its material: a
+is found by itself: every text object in the scene. Its reveal is read from its material: a
 left-to-right write-on, a fade, or a light that is turned up.
 
 ## Limits
