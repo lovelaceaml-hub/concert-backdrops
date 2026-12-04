@@ -251,6 +251,7 @@ def build(scene, sync):
             val = p.inputs["Emission Color"].default_value
             rock_lights.append((p, Vector(val), p.inputs["Emission Strength"].default_value))
     suns = [o for o in bpy.data.objects if o.type == "LIGHT" and o.data.type == "SUN"]
+    ridges = [o for o in bpy.data.objects if o.name.startswith("Folded distant range")]
     pastel_fill = kit.area((-5.0,-13.0,13.0), (0,0,2), "#FFD3CB", 0, 16,
                           "Pastel light spreading across the summit")
     impact = (16.34, 33.76, 69.86, 87.44, 101.04, 111.00, 132.48, 173.89, CLIMAX)
@@ -283,6 +284,8 @@ def build(scene, sync):
         daylight = step(t, 199.1, PASTEL_SETTLED)
         for element, dusk, day in zip(ramp.elements, sky_start, sky_day):
             element.color = dusk.lerp(day, daylight)
+        for ridge in ridges:
+            ridge.scale.x = 1.0 + 0.42*daylight
         pastel_fill.data.energy = 4300*daylight
         pastel_fill.location.x = -5 + 4*daylight + 0.16*math.sin(0.12*t)
         for index, (node, dusk, strength) in enumerate(rock_lights):
