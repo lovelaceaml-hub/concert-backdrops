@@ -10,6 +10,14 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0l. Finish every film, enhanced, without stopping (Anthony, 2026-12-03 night; lifts the waits in 0f and 0i for the songs in progress)
+
+Anthony, before sleeping: "Make sure that every video finishes its full complete video. do not let them stop, or stall. Go ahead with the full Song. Keep this look, but enhance it greatly, work on beautiful effects, and cinematic movements and shots, do not hold back. Make this into something glorious; far beyond what a professional can make. Make it cinematic shots and make it dynamic. Make the typography be so creative and smooth and truly fit the overall feel of the songs and the environment. Every single chat working on it must continue to finish it."
+
+* Full-song renders are approved for every song in progress. Keep each song's look and build an enhanced version: richer effects, cinematic and dynamic camera work, and creative, smooth typography that belongs to the song's world. Keep the earlier film as the safety copy.
+* No render may stall: rerun failed parts at once, restart any worker that stops, and watch every film until it is in the top Drive folder.
+* Each song keeps its own render route (Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud). Sections 0g, 0h, 0j and 0k still apply.
+
 ## 0k. Smooth, natural movement, not one direction (Anthony, 2026-12-03 night)
 
 His words: "at one point i said have all the papers swirling around in video 3 or 4 go in the same direction because it was chaotic. At that time, you took it too literal and made EVERYTHING go in the same direction (left to right). That is not what I wanted. I said that because in that video the papers were moving in a jagged way that was back and forth that looked unnatural. ... The direction was not what I was focusing on. I was directing the smoothness of what was moving."
