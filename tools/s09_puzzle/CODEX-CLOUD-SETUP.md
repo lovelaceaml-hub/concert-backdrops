@@ -40,6 +40,20 @@ Render the verified finale from the same input:
 tools/s09_puzzle/render_review.sh --finale /path/to/concert-piano.mp3 work/finale
 ```
 
+## Build the source kit from a checkout
+
+On Codex Cloud, prepare the locked fonts if they are missing. The kit builder
+packages the renderer, assets and font licenses. It reads the score only when
+you run the renderer later.
+
+```sh
+python3 scripts/bootstrap.py --p3d-only --reference-fonts
+tools/s09_puzzle/build_cloud_kit.sh work/song9-cloud-kit.tar.gz
+```
+
+The archive contains the installer, its pinned requirements, and the
+frame runner. Existing render output and recordings stay in the workspace.
+
 ## Use the pipeline in a different song chat
 
 Keep the common brand geometry, camera projection and frame runner.
