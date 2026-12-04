@@ -27,7 +27,7 @@ What went wrong: the old bible kept asking for calm, the effects study of his "E
 
 What to do now:
 
-1. **Pull main and read the bible.** `python3 tools/studio/studio.py rules` prints sections 1 to 3.
+1. **Bring main into your branch, then read the bible there.** Run `git fetch origin && git merge origin/main`. The Claude song branches already have it; Codex branches need the merge. Delete any old bible text you copied into your own plan. `python3 tools/studio/studio.py rules` prints sections 1 to 3.
 2. **Write your song's emotional arc before you change the film** (section 3). List every section of the music (sync data in Drive, Status/Sync) with its time, its energy from 0 to 1, and what the light, camera, effects and words do there. At least two low moments and two climaxes, the last climax the biggest.
    - **Low moments:** dim and cool, few effects, the camera nearly still, the lettering small and quiet.
    - **Builds:** the light gathers, colours warm, sparkle thickens, the camera starts to travel and rise.
