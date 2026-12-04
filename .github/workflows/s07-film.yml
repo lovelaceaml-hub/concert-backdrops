@@ -110,7 +110,8 @@ jobs:
           import json, os, pathlib, subprocess
           v = json.loads(os.environ["REQ"])
           lines = []
-          for k, (a, b) in enumerate(v["slices"]):
+          # slice numbers are the machines' (and their branches'); the film is joined in frame order
+          for k, (a, b) in sorted(enumerate(v["slices"]), key=lambda e: e[1][0]):
               br, d = f"{v['branch_prefix']}{k:02d}", pathlib.Path(f"slices/{k:02d}")
               d.mkdir(parents=True, exist_ok=True)
               subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", br], check=True)
@@ -126,7 +127,7 @@ jobs:
               assert got == want and n == b - a, "slice " + str(k)
               lines.append(f"file '{os.getcwd()}/{out}'\n")
           open("film.txt", "w").write("".join(lines))
-          open("joins.txt", "w").write(",".join(str(a) for a, b in v["slices"][1:]))
+          open("joins.txt", "w").write(",".join(str(a) for a, b in sorted(v["slices"])[1:]))
           PY
       - name: Join, add the music, check, save
         run: |
