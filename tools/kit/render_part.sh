@@ -7,7 +7,8 @@
 # Reads the song's request JSON (tools/kit/songs.json says where it is). Blender films render in chunks of 40 frames
 # with two workers (Cycles, then engine/blender/composite_film.py for the titles and ending); ModernGL (p3d) films
 # render in chunks of 300 frames with one worker per processor. Resumable: run it again and it carries on from the
-# finished chunks. Progress: work/kit/sNN/part-NNN/progress.txt.
+# finished chunks (unless the film or its settings changed: then the part starts again). Progress:
+# work/kit/sNN/part-NNN/progress.txt.
 #
 # When it is done the part goes to Drive "Status/Render/SNN parts", which needs GOOGLE_DRIVE_OAUTH on this machine.
 # Video never goes into Git by default (the repository is public): without the Drive sign-in the part is kept here,
@@ -39,6 +40,29 @@ else
 fi
 need_kit
 log "kit ready"
+
+# ------------------------------------------------------------------ a fresh start when the film has changed
+# The pictures already made for this part are reused only if everything that draws them is unchanged: the Python
+# under engine/ and the film's own folder (or the ModernGL renderer's folder), the request, the music features, and
+# the settings below. Otherwise the part starts again, so a corrected film is never delivered with old frames.
+SRC_DIR=$(dirname "$([ "$ENGINE" = blender ] && echo "$FILM" || echo "$script")")
+FEAT_SRC=${FEATURES:-}; [[ "$FEAT_SRC" == "$ROOT/work/"* ]] && FEAT_SRC=""   # made here from the music: not an input
+FP=$(KIT_FP="$ENGINE|$FLAGS|$RENDER|${W_OUT}x$H_OUT|$FPS|$BK|$ID|$S|$D|$AF|${KIT_BLENDER_EXTRA:-}|$FW0|$FW1" \
+  python3 - "$SRC_DIR" "$REQ" "$FEAT_SRC" "$KIT_DIR/songs.json" <<'PYFP'
+import hashlib, os, pathlib, sys
+h = hashlib.sha256(os.environ["KIT_FP"].encode())
+files = set(pathlib.Path("engine").rglob("*.py")) | set(pathlib.Path(sys.argv[1]).rglob("*.py"))
+files |= {pathlib.Path(x) for x in sys.argv[2:] if x and pathlib.Path(x).is_file()}
+for f in sorted(files):
+    h.update(str(f).encode() + b"\0" + f.read_bytes() + b"\0")
+print(h.hexdigest())
+PYFP
+)
+if [ -f "$W/inputs.sha256" ] && [ "$(cat "$W/inputs.sha256")" != "$FP" ]; then
+  log "the film or its settings changed since this part was last rendered: starting the part again"
+  rm -rf "$W/frames" "$W/exr" "$W/chunks" "$W/part.mp4" "$W/chunks.txt"
+fi
+echo "$FP" > "$W/inputs.sha256"
 
 T0=$(date +%s)
 spf() { local n=$1 t=$(( $(date +%s) - $2 )); [ "$n" -gt 0 ] && python3 -c "print(f'{$t / $n:.1f}')" || echo "-"; }
