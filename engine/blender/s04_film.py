@@ -976,7 +976,8 @@ class Film:
         self.bloom_light.location = (MID[0], MID[1], 0.5 + 0.5 * bloom)
         self.bloom_light.data.energy = 560 * bloom + 60 * bt * bloom + (110 * second + 600 * pulse(t, 163.0)) * (1 - pastel)
         meet = ss(T_MEET - 0.3, T_MEET + 0.5, t) * (1 - ss(T_MEET + 2.0, T_MEET + 9.0, t))
-        self.meet_light.data.energy = 26 * meet
+        fast_answer = ss(T_MEET, T_MEET + 0.16, t) * (1 - ss(T_MEET + 0.7, T_MEET + 3.3, t))
+        self.meet_light.data.energy = 26 * meet + 21 * fast_answer
         self.mist_density.default_value = (0.05 - 0.026 * ss(80, 130, t)) * (1 - 0.6 * pastel)
         self.candle_light.data.energy = 9.5 + math.sin(t * 9) * 0.8 + bt * 0.5
         self.flame.scale.x = 1 + 0.05 * math.sin(t * 8)
@@ -1047,6 +1048,11 @@ class Film:
             self.rays.data.vertices.foreach_set("co", self.ray_co)
             self.rays.data.update()
 
+        # Isolated review shot: quiet water before contact, then a physically lit,
+        # cream-gold answer. Fade back to the existing authored film outside the shot.
+        cue_gate = ss(61.7, 63.9, t) * (1 - ss(69.2, 72.0, t))
+        cue_answer = ss(T_MEET, T_MEET + 0.32, t) * (1 - ss(67.8, 70.5, t))
+        self.water_mat.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = 0.094 + 0.025 * cue_answer
         # the water
         x, y = self.x, self.y
         z = 0.0015 * (np.sin(20 * y + 2 * np.sin(3 * x) - t * 2) + 0.5 * np.sin(23 * x + 14 * y + t)
@@ -1066,7 +1072,7 @@ class Film:
             if ob.hide_render:
                 continue
             rad = ring["grow"](age)
-            ob.location = (ring["c"][0], ring["c"][1], 0.012)
+            ob.location = (ring["c"][0], ring["c"][1], 0.012 + 0.006 * cue_gate)
             ob.scale = (rad, rad, 1)
             if self.depth_composite:
                 on *= 1 - ss(*RINGS_REST, t)
@@ -1078,7 +1084,11 @@ class Film:
                 gain *= 1 + 1.4 * pulse(t, T_IN + 2.2, rise=0.8, hold=1.0, fall=2.0)
             ring["power"].default_value = gain * on * (1.6 + 1.5 * bt * E + 1.6 * E + 1.2 * surge)
             dist = np.hypot(x - ring["c"][0], y - ring["c"][1]) - rad
-            z = z + 0.018 * gain * on * np.cos(dist * 43) * np.exp(-(dist / 0.21) ** 2)
+            # Keep the crests in the water rather than tearing through the luminous
+            # ring geometry; a lower, broader wave gives the reflection room to read.
+            height = 0.018 * (1 - 0.70 * cue_gate)
+            cycles_per_metre = 43 - 11 * cue_gate
+            z = z + height * gain * on * np.cos(dist * cycles_per_metre) * np.exp(-(dist / 0.21) ** 2)
         hearts_on = ss(T_HEARTS, T_HEARTS + 1.4, t)
         if hearts_on > 0:
             z = z + 0.021 * hearts_on * np.cos(self.heart_dist * 31 - t * 2) * np.exp(-(self.heart_dist / 0.25) ** 2)
@@ -1201,6 +1211,8 @@ class Film:
         self.clear_view(t)
 
     def effects(self, t, E, pos):
+        cue_gate = ss(61.7, 63.9, t) * (1 - ss(69.2, 72.0, t))
+        cue_answer = ss(T_MEET, T_MEET + 0.32, t) * (1 - ss(67.8, 70.5, t))
         """The learned effects, posed from the song clock (every render part agrees)."""
         cam = self.cam
         hit = hits(t)
@@ -1247,10 +1259,10 @@ class Film:
         # L3, G3: warm water spreading from where the rings met, and staying; it widens with each chorus
         age = t - T_MEET
         front = 0.0 if age < 0 else 0.05 + 2.3 * (1 - math.exp(-age / 6.0)) + 5.5 * ss(78.0, 96.0, t) + 9.0 * ss(150.0, 172.0, t)
-        self.warm_front.default_value = front
+        self.warm_front.default_value = front * (1 + 0.35 * cue_gate)
         self.warm_amount.default_value = 0.6 * (1 - 0.6 * ss(*PASTEL, t)) if self.depth_composite else 0.6
         self.warm_glow.default_value = (0.014 + 0.014 * E + 0.03 * hit) * (1 - 0.6 * ss(150.0, 170.0, t)) \
-            * ss(T_MEET, T_MEET + 1.0, t) * ending
+            * ss(T_MEET, T_MEET + 1.0, t) * ending * (1 + 0.55 * cue_answer)
 
         # S2: glints on three chosen lights only
         earth = self.planet[0]
