@@ -194,7 +194,9 @@ def build_performance(mark_path):
             rules.append((ob,alpha,y,window))
 
         pastel = ("#4D9EE0","#FFB999","#FFEABF","#D7B7EF","#6BAEEB")
-        ramp=next(n.color_ramp for n in scene.world.node_tree.nodes if n.type=="VALTORGB")
+        world_nodes=scene.world.node_tree.nodes
+        ramp=next(n.color_ramp for n in world_nodes if n.type=="VALTORGB")
+        height_map=next(n for n in world_nodes if n.type=="MAP_RANGE")
         evening=[Vector(e.color) for e in ramp.elements]
         morning=[Vector(kit.hex_rgb(c)) for c in pastel]
         horizon_lights=[]
@@ -282,6 +284,9 @@ def build_performance(mark_path):
             background.default_value=.60+.65*daylight
             soil_shader.inputs["Emission Strength"].default_value=.41*daylight
             day_key.data.energy=176*daylight
+            gradient=lerp(.60,.21,sky_day)
+            height_map.inputs["From Min"].default_value=-gradient
+            height_map.inputs["From Max"].default_value=gradient
             for el,a,b in zip(ramp.elements,evening,morning):
                 el.color=a.lerp(b,sky_day)
             for i,(col,strength) in enumerate(horizon_lights):
