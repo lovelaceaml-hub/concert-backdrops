@@ -1,0 +1,2233 @@
+{
+ "song": {
+  "num": 6,
+  "title": "Heavenly Mother Tells Us to Be Grains",
+  "duration": 134.8467,
+  "bpm": 107.1,
+  "key": "not measured",
+  "total": 149.85,
+  "fps": 60,
+  "frames": 8991,
+  "recording_drive_id": "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs",
+  "recording_sha256": "b0b0de6a6f29a6dfc9dbdab935f8049360f05e77896f89cb52b68365f6f61d71"
+ },
+ "idea": "The Grain That Bows, in real 3D (Blender): before dawn one ripe ear bows over a bare furrow and gives up one grain to the dark soil; from that giving a sprout rises, the sun comes up over a wide valley of wheat, the ripe heads bow low as if listening, the tall stalks shelter a late seedling, and the whole field pours its light out as two currents of grain that become the two hearts and the globe of the emblem in a pastel morning.",
+ "sections": [
+  {
+   "id": "intro",
+   "name": "Opening: the concert title over the valley before dawn",
+   "start": 0.0,
+   "end": 22.62,
+   "level": 0,
+   "summary": "(instrumental)",
+   "music": "Strings and piano swell (4 to 12 s), soft dip at 16 to 19 s, choir pad from 18 s",
+   "picture": "Blue hour over a wide rolling wheat valley; dew on silver ears; the concert title, then the song title, rest over the field; a slow glide low over the heads toward one bare furrow",
+   "expression": null,
+   "camera": "Low glide over the field toward the valley, descending into the furrow"
+  },
+  {
+   "id": "verse1a",
+   "name": "Verse 1: the grain falls",
+   "start": 22.62,
+   "end": 33.68,
+   "level": 1,
+   "summary": "A grain of wheat falls to the ground",
+   "music": "Voice enters at 28.86 over piano and strings",
+   "picture": "One ripe ear bows over the bare furrow, rimmed by the first cool light; one grain loosens, glints and falls; it lands on the 33.68 downbeat and the soil takes it with a ring of soft gold",
+   "expression": null,
+   "camera": "Close and low beside the ear, then following the grain down"
+  },
+  {
+   "id": "verse1b",
+   "name": "Verse 1: giving way (Concession)",
+   "start": 33.68,
+   "end": 58.14,
+   "level": 1,
+   "summary": "The grain gives itself up so that new life can rise",
+   "music": "Quiet verse 34 to 42, lifting from 44, build 52 to 56",
+   "picture": "CONCESSION forms in the furrow from the fallen grain's light; at 44.84 a green sprout rises where it fell; by 51.48 the furrow fills with shoots and the horizon warms to rose and gold",
+   "expression": "Concession",
+   "camera": "Low in the furrow, a slow arc across the words; rising with the shoots"
+  },
+  {
+   "id": "chorus1",
+   "name": "Chorus 1: sunrise",
+   "start": 58.14,
+   "end": 69.26,
+   "level": 2,
+   "summary": "Much fruit; the children shine",
+   "music": "Full chorus, peak 62 to 66",
+   "picture": "The sun breaks the far ridge on the 58.14 downbeat; a wave of light and a wave of wind roll down the valley together; the young shoots ripen to gold as the light passes; nine-colour glints in the dew",
+   "expression": null,
+   "camera": "Rises out of the furrow and glides over the field toward the sun, peak at 64.8"
+  },
+  {
+   "id": "interlude",
+   "name": "Interlude: the riper the grain, the lower it bows (Respect)",
+   "start": 69.26,
+   "end": 84.84,
+   "level": 1,
+   "summary": "(strings interlude, then a sung Amen and the title line at 82.38)",
+   "music": "Drums drop out, strings carry; Amen 80.64; title line 82.38",
+   "picture": "A long row of ripe heads bows in a slow rolling wave as if listening; RESPECT rests on the bowed heads; on the title line every head rises together into the light",
+   "expression": "Respect",
+   "camera": "Slow lateral glide beside the bowing row at head height plus 0.7 m"
+  },
+  {
+   "id": "verse2",
+   "name": "Verse 2: the one beside you (Consideration)",
+   "start": 84.84,
+   "end": 104.88,
+   "level": 1,
+   "summary": "Shining to the world; caring for others",
+   "music": "Verse 2 fuller 84 to 94, quiet 96 to 104, Amen 97.72",
+   "picture": "A late seedling stands small in a clearing; the tall stalks around it lean in to shade it and drop grains of light into its soil; CONSIDERATION forms in pink-gold around it; the seedling grows",
+   "expression": "Consideration",
+   "camera": "Down a tramline track to the clearing, low, close, slow push"
+  },
+  {
+   "id": "bridge",
+   "name": "Bridge: the field gives its light",
+   "start": 104.88,
+   "end": 118.16,
+   "level": 2,
+   "summary": "(the title phrase repeats, the music builds)",
+   "music": "Build 106 to 116, repeated phrase 109.68",
+   "picture": "Two currents of grain-light (gold and rose) rise from the field and turn over the valley; cornfield flowers in the nine colours open wherever a grain lands",
+   "expression": null,
+   "camera": "Climbs from the clearing to a high view of the valley"
+  },
+  {
+   "id": "final",
+   "name": "Final chorus: the whole valley shines",
+   "start": 118.16,
+   "end": 124.8,
+   "level": 3,
+   "summary": "Final chorus at its brightest",
+   "music": "Final chorus, loudest at 126",
+   "picture": "Golden morning over the whole valley; the two currents gather toward the centre of the sky; nine-colour glitter in three sizes; the brightest light of the film, never white",
+   "expression": null,
+   "camera": "High and level over the valley, slow drift forward"
+  },
+  {
+   "id": "outro",
+   "name": "Ending: the harvest becomes the emblem",
+   "start": 124.8,
+   "end": 149.85,
+   "level": 2,
+   "summary": "Final chorus ends, last Amen 130.42, music ends 134.85, then a 15 s hold",
+   "music": "Final peak 126, last chord, held silence",
+   "picture": "The two currents draw into the two hearts of the emblem; the swirl of grains between them becomes the globe; the valley brightens into the promo pastel day; the logo rises into the pastel card",
+   "expression": null,
+   "camera": "Level, lifting slowly to clean sky"
+  }
+ ],
+ "loudness": [
+  [
+   0.0,
+   0.098
+  ],
+  [
+   0.5,
+   0.153
+  ],
+  [
+   1.0,
+   0.219
+  ],
+  [
+   1.5,
+   0.286
+  ],
+  [
+   2.0,
+   0.296
+  ],
+  [
+   2.5,
+   0.324
+  ],
+  [
+   3.0,
+   0.38
+  ],
+  [
+   3.5,
+   0.402
+  ],
+  [
+   4.0,
+   0.423
+  ],
+  [
+   4.5,
+   0.478
+  ],
+  [
+   5.0,
+   0.509
+  ],
+  [
+   5.5,
+   0.53
+  ],
+  [
+   6.0,
+   0.582
+  ],
+  [
+   6.5,
+   0.569
+  ],
+  [
+   7.0,
+   0.582
+  ],
+  [
+   7.5,
+   0.57
+  ],
+  [
+   8.0,
+   0.507
+  ],
+  [
+   8.5,
+   0.5
+  ],
+  [
+   9.0,
+   0.52
+  ],
+  [
+   9.5,
+   0.543
+  ],
+  [
+   10.0,
+   0.618
+  ],
+  [
+   10.5,
+   0.618
+  ],
+  [
+   11.0,
+   0.552
+  ],
+  [
+   11.5,
+   0.525
+  ],
+  [
+   12.0,
+   0.475
+  ],
+  [
+   12.5,
+   0.476
+  ],
+  [
+   13.0,
+   0.489
+  ],
+  [
+   13.5,
+   0.484
+  ],
+  [
+   14.0,
+   0.492
+  ],
+  [
+   14.5,
+   0.482
+  ],
+  [
+   15.0,
+   0.463
+  ],
+  [
+   15.5,
+   0.46
+  ],
+  [
+   16.0,
+   0.434
+  ],
+  [
+   16.5,
+   0.424
+  ],
+  [
+   17.0,
+   0.357
+  ],
+  [
+   17.5,
+   0.307
+  ],
+  [
+   18.0,
+   0.294
+  ],
+  [
+   18.5,
+   0.271
+  ],
+  [
+   19.0,
+   0.314
+  ],
+  [
+   19.5,
+   0.344
+  ],
+  [
+   20.0,
+   0.367
+  ],
+  [
+   20.5,
+   0.391
+  ],
+  [
+   21.0,
+   0.386
+  ],
+  [
+   21.5,
+   0.387
+  ],
+  [
+   22.0,
+   0.396
+  ],
+  [
+   22.5,
+   0.435
+  ],
+  [
+   23.0,
+   0.468
+  ],
+  [
+   23.5,
+   0.476
+  ],
+  [
+   24.0,
+   0.463
+  ],
+  [
+   24.5,
+   0.481
+  ],
+  [
+   25.0,
+   0.507
+  ],
+  [
+   25.5,
+   0.557
+  ],
+  [
+   26.0,
+   0.54
+  ],
+  [
+   26.5,
+   0.527
+  ],
+  [
+   27.0,
+   0.552
+  ],
+  [
+   27.5,
+   0.512
+  ],
+  [
+   28.0,
+   0.551
+  ],
+  [
+   28.5,
+   0.526
+  ],
+  [
+   29.0,
+   0.463
+  ],
+  [
+   29.5,
+   0.456
+  ],
+  [
+   30.0,
+   0.404
+  ],
+  [
+   30.5,
+   0.399
+  ],
+  [
+   31.0,
+   0.424
+  ],
+  [
+   31.5,
+   0.458
+  ],
+  [
+   32.0,
+   0.513
+  ],
+  [
+   32.5,
+   0.541
+  ],
+  [
+   33.0,
+   0.519
+  ],
+  [
+   33.5,
+   0.472
+  ],
+  [
+   34.0,
+   0.424
+  ],
+  [
+   34.5,
+   0.357
+  ],
+  [
+   35.0,
+   0.326
+  ],
+  [
+   35.5,
+   0.315
+  ],
+  [
+   36.0,
+   0.308
+  ],
+  [
+   36.5,
+   0.307
+  ],
+  [
+   37.0,
+   0.313
+  ],
+  [
+   37.5,
+   0.304
+  ],
+  [
+   38.0,
+   0.292
+  ],
+  [
+   38.5,
+   0.293
+  ],
+  [
+   39.0,
+   0.276
+  ],
+  [
+   39.5,
+   0.281
+  ],
+  [
+   40.0,
+   0.288
+  ],
+  [
+   40.5,
+   0.298
+  ],
+  [
+   41.0,
+   0.295
+  ],
+  [
+   41.5,
+   0.295
+  ],
+  [
+   42.0,
+   0.315
+  ],
+  [
+   42.5,
+   0.33
+  ],
+  [
+   43.0,
+   0.371
+  ],
+  [
+   43.5,
+   0.406
+  ],
+  [
+   44.0,
+   0.417
+  ],
+  [
+   44.5,
+   0.43
+  ],
+  [
+   45.0,
+   0.434
+  ],
+  [
+   45.5,
+   0.417
+  ],
+  [
+   46.0,
+   0.449
+  ],
+  [
+   46.5,
+   0.465
+  ],
+  [
+   47.0,
+   0.457
+  ],
+  [
+   47.5,
+   0.457
+  ],
+  [
+   48.0,
+   0.405
+  ],
+  [
+   48.5,
+   0.375
+  ],
+  [
+   49.0,
+   0.384
+  ],
+  [
+   49.5,
+   0.359
+  ],
+  [
+   50.0,
+   0.399
+  ],
+  [
+   50.5,
+   0.388
+  ],
+  [
+   51.0,
+   0.396
+  ],
+  [
+   51.5,
+   0.467
+  ],
+  [
+   52.0,
+   0.467
+  ],
+  [
+   52.5,
+   0.506
+  ],
+  [
+   53.0,
+   0.49
+  ],
+  [
+   53.5,
+   0.468
+  ],
+  [
+   54.0,
+   0.477
+  ],
+  [
+   54.5,
+   0.462
+  ],
+  [
+   55.0,
+   0.477
+  ],
+  [
+   55.5,
+   0.457
+  ],
+  [
+   56.0,
+   0.416
+  ],
+  [
+   56.5,
+   0.379
+  ],
+  [
+   57.0,
+   0.356
+  ],
+  [
+   57.5,
+   0.384
+  ],
+  [
+   58.0,
+   0.437
+  ],
+  [
+   58.5,
+   0.495
+  ],
+  [
+   59.0,
+   0.544
+  ],
+  [
+   59.5,
+   0.522
+  ],
+  [
+   60.0,
+   0.492
+  ],
+  [
+   60.5,
+   0.478
+  ],
+  [
+   61.0,
+   0.465
+  ],
+  [
+   61.5,
+   0.473
+  ],
+  [
+   62.0,
+   0.49
+  ],
+  [
+   62.5,
+   0.531
+  ],
+  [
+   63.0,
+   0.547
+  ],
+  [
+   63.5,
+   0.609
+  ],
+  [
+   64.0,
+   0.622
+  ],
+  [
+   64.5,
+   0.62
+  ],
+  [
+   65.0,
+   0.601
+  ],
+  [
+   65.5,
+   0.561
+  ],
+  [
+   66.0,
+   0.514
+  ],
+  [
+   66.5,
+   0.435
+  ],
+  [
+   67.0,
+   0.379
+  ],
+  [
+   67.5,
+   0.358
+  ],
+  [
+   68.0,
+   0.392
+  ],
+  [
+   68.5,
+   0.441
+  ],
+  [
+   69.0,
+   0.516
+  ],
+  [
+   69.5,
+   0.531
+  ],
+  [
+   70.0,
+   0.501
+  ],
+  [
+   70.5,
+   0.446
+  ],
+  [
+   71.0,
+   0.376
+  ],
+  [
+   71.5,
+   0.354
+  ],
+  [
+   72.0,
+   0.361
+  ],
+  [
+   72.5,
+   0.396
+  ],
+  [
+   73.0,
+   0.413
+  ],
+  [
+   73.5,
+   0.361
+  ],
+  [
+   74.0,
+   0.341
+  ],
+  [
+   74.5,
+   0.354
+  ],
+  [
+   75.0,
+   0.364
+  ],
+  [
+   75.5,
+   0.4
+  ],
+  [
+   76.0,
+   0.4
+  ],
+  [
+   76.5,
+   0.426
+  ],
+  [
+   77.0,
+   0.424
+  ],
+  [
+   77.5,
+   0.415
+  ],
+  [
+   78.0,
+   0.413
+  ],
+  [
+   78.5,
+   0.362
+  ],
+  [
+   79.0,
+   0.37
+  ],
+  [
+   79.5,
+   0.324
+  ],
+  [
+   80.0,
+   0.34
+  ],
+  [
+   80.5,
+   0.342
+  ],
+  [
+   81.0,
+   0.309
+  ],
+  [
+   81.5,
+   0.37
+  ],
+  [
+   82.0,
+   0.374
+  ],
+  [
+   82.5,
+   0.364
+  ],
+  [
+   83.0,
+   0.38
+  ],
+  [
+   83.5,
+   0.378
+  ],
+  [
+   84.0,
+   0.359
+  ],
+  [
+   84.5,
+   0.42
+  ],
+  [
+   85.0,
+   0.494
+  ],
+  [
+   85.5,
+   0.518
+  ],
+  [
+   86.0,
+   0.541
+  ],
+  [
+   86.5,
+   0.515
+  ],
+  [
+   87.0,
+   0.481
+  ],
+  [
+   87.5,
+   0.507
+  ],
+  [
+   88.0,
+   0.485
+  ],
+  [
+   88.5,
+   0.479
+  ],
+  [
+   89.0,
+   0.533
+  ],
+  [
+   89.5,
+   0.513
+  ],
+  [
+   90.0,
+   0.599
+  ],
+  [
+   90.5,
+   0.615
+  ],
+  [
+   91.0,
+   0.55
+  ],
+  [
+   91.5,
+   0.532
+  ],
+  [
+   92.0,
+   0.449
+  ],
+  [
+   92.5,
+   0.425
+  ],
+  [
+   93.0,
+   0.428
+  ],
+  [
+   93.5,
+   0.452
+  ],
+  [
+   94.0,
+   0.483
+  ],
+  [
+   94.5,
+   0.49
+  ],
+  [
+   95.0,
+   0.461
+  ],
+  [
+   95.5,
+   0.423
+  ],
+  [
+   96.0,
+   0.388
+  ],
+  [
+   96.5,
+   0.346
+  ],
+  [
+   97.0,
+   0.322
+  ],
+  [
+   97.5,
+   0.31
+  ],
+  [
+   98.0,
+   0.298
+  ],
+  [
+   98.5,
+   0.285
+  ],
+  [
+   99.0,
+   0.286
+  ],
+  [
+   99.5,
+   0.278
+  ],
+  [
+   100.0,
+   0.267
+  ],
+  [
+   100.5,
+   0.277
+  ],
+  [
+   101.0,
+   0.28
+  ],
+  [
+   101.5,
+   0.259
+  ],
+  [
+   102.0,
+   0.263
+  ],
+  [
+   102.5,
+   0.272
+  ],
+  [
+   103.0,
+   0.271
+  ],
+  [
+   103.5,
+   0.287
+  ],
+  [
+   104.0,
+   0.318
+  ],
+  [
+   104.5,
+   0.339
+  ],
+  [
+   105.0,
+   0.381
+  ],
+  [
+   105.5,
+   0.427
+  ],
+  [
+   106.0,
+   0.459
+  ],
+  [
+   106.5,
+   0.482
+  ],
+  [
+   107.0,
+   0.521
+  ],
+  [
+   107.5,
+   0.535
+  ],
+  [
+   108.0,
+   0.54
+  ],
+  [
+   108.5,
+   0.547
+  ],
+  [
+   109.0,
+   0.518
+  ],
+  [
+   109.5,
+   0.489
+  ],
+  [
+   110.0,
+   0.445
+  ],
+  [
+   110.5,
+   0.417
+  ],
+  [
+   111.0,
+   0.378
+  ],
+  [
+   111.5,
+   0.365
+  ],
+  [
+   112.0,
+   0.376
+  ],
+  [
+   112.5,
+   0.382
+  ],
+  [
+   113.0,
+   0.413
+  ],
+  [
+   113.5,
+   0.467
+  ],
+  [
+   114.0,
+   0.488
+  ],
+  [
+   114.5,
+   0.512
+  ],
+  [
+   115.0,
+   0.493
+  ],
+  [
+   115.5,
+   0.457
+  ],
+  [
+   116.0,
+   0.464
+  ],
+  [
+   116.5,
+   0.459
+  ],
+  [
+   117.0,
+   0.481
+  ],
+  [
+   117.5,
+   0.491
+  ],
+  [
+   118.0,
+   0.457
+  ],
+  [
+   118.5,
+   0.405
+  ],
+  [
+   119.0,
+   0.366
+  ],
+  [
+   119.5,
+   0.341
+  ],
+  [
+   120.0,
+   0.421
+  ],
+  [
+   120.5,
+   0.483
+  ],
+  [
+   121.0,
+   0.524
+  ],
+  [
+   121.5,
+   0.567
+  ],
+  [
+   122.0,
+   0.519
+  ],
+  [
+   122.5,
+   0.501
+  ],
+  [
+   123.0,
+   0.493
+  ],
+  [
+   123.5,
+   0.477
+  ],
+  [
+   124.0,
+   0.475
+  ],
+  [
+   124.5,
+   0.505
+  ],
+  [
+   125.0,
+   0.522
+  ],
+  [
+   125.5,
+   0.592
+  ],
+  [
+   126.0,
+   0.642
+  ],
+  [
+   126.5,
+   0.639
+  ],
+  [
+   127.0,
+   0.644
+  ],
+  [
+   127.5,
+   0.569
+  ],
+  [
+   128.0,
+   0.502
+  ],
+  [
+   128.5,
+   0.441
+  ],
+  [
+   129.0,
+   0.4
+  ],
+  [
+   129.5,
+   0.376
+  ],
+  [
+   130.0,
+   0.371
+  ],
+  [
+   130.5,
+   0.418
+  ],
+  [
+   131.0,
+   0.451
+  ],
+  [
+   131.5,
+   0.498
+  ],
+  [
+   132.0,
+   0.529
+  ],
+  [
+   132.5,
+   0.516
+  ],
+  [
+   133.0,
+   0.528
+  ],
+  [
+   133.5,
+   0.45
+  ],
+  [
+   134.0,
+   0.322
+  ],
+  [
+   134.5,
+   0.201
+  ]
+ ],
+ "downbeats": [
+  0.36,
+  2.6,
+  4.82,
+  7.04,
+  9.26,
+  11.48,
+  13.68,
+  15.88,
+  18.08,
+  20.38,
+  22.62,
+  24.84,
+  27.06,
+  29.28,
+  31.48,
+  33.68,
+  35.92,
+  38.18,
+  40.42,
+  42.66,
+  44.84,
+  47.08,
+  49.28,
+  51.48,
+  53.72,
+  55.92,
+  58.14,
+  60.38,
+  62.58,
+  64.8,
+  67.0,
+  69.26,
+  71.48,
+  73.68,
+  75.92,
+  78.16,
+  80.38,
+  82.62,
+  84.84,
+  87.06,
+  89.28,
+  91.5,
+  93.68,
+  95.92,
+  98.18,
+  100.4,
+  102.64,
+  104.88,
+  107.08,
+  109.28,
+  111.5,
+  113.7,
+  115.92,
+  118.16,
+  120.36,
+  122.6,
+  124.8,
+  127.02,
+  129.24,
+  131.48,
+  133.72
+ ],
+ "big_moments": [
+  {
+   "t": 13.68,
+   "what": "Concert title dissolves into the song title"
+  },
+  {
+   "t": 33.68,
+   "what": "The grain lands in the furrow"
+  },
+  {
+   "t": 44.84,
+   "what": "The sprout rises where the grain fell"
+  },
+  {
+   "t": 58.14,
+   "what": "Sunrise on the downbeat: light wave and wind wave roll down the valley"
+  },
+  {
+   "t": 64.8,
+   "what": "Chorus 1 peak: the furrow is ripe gold"
+  },
+  {
+   "t": 82.38,
+   "what": "Title line: every bowed head rises into the light"
+  },
+  {
+   "t": 104.88,
+   "what": "Bridge: the two grain-light currents lift from the field"
+  },
+  {
+   "t": 118.16,
+   "what": "Final chorus: the brightest morning"
+  },
+  {
+   "t": 124.8,
+   "what": "TCL: the emblem begins to form where the currents are"
+  },
+  {
+   "t": 130.6,
+   "what": "Pastel card begins"
+  }
+ ],
+ "lyric_lines": [
+  {
+   "start": 28.86,
+   "end": 34.76
+  },
+  {
+   "start": 35.86,
+   "end": 39.38
+  },
+  {
+   "start": 40.34,
+   "end": 44.34
+  },
+  {
+   "start": 44.7,
+   "end": 52.2
+  },
+  {
+   "start": 53.16,
+   "end": 69.9
+  },
+  {
+   "start": 80.64,
+   "end": 82.34
+  },
+  {
+   "start": 82.38,
+   "end": 85.9
+  },
+  {
+   "start": 86.24,
+   "end": 95.22
+  },
+  {
+   "start": 97.72,
+   "end": 99.02
+  },
+  {
+   "start": 99.22,
+   "end": 106.28
+  },
+  {
+   "start": 109.68,
+   "end": 113.78
+  },
+  {
+   "start": 115.32,
+   "end": 130.08
+  },
+  {
+   "start": 130.42,
+   "end": 130.94
+  }
+ ],
+ "direction": [
+  "Concert bible section 0: Song 6's world is a golden grain field in the morning; grains fall to the soil, sprout and grow; signature motion: wind waves rolling across the field; expressions Concession, Respect, Consideration; time of light: morning",
+  "Section 0h: no people or hands; real 3D only; the camera never stops; slow and graceful, no fast cuts; every word readable in frame for at least 4 s; the nine expressions each in their own colour",
+  "Section 0j: the opening travels the song's own world under the concert title; the ending turns the song's own things (the grain currents) into the emblem where they stand while the scene brightens to the pastel day",
+  "Section 0k: every particle has its own heading and slow sway; only the shared wind may move many together",
+  "No water (Songs 4 and 7 own water), no table (Song 3), no homes or streets, no props from other songs"
+ ],
+ "camera_keys": [
+  {
+   "t": 0.0,
+   "pos": [
+    6.5,
+    -14.0,
+    1.66
+   ],
+   "target": [
+    2.0,
+    6.0,
+    0.95
+   ],
+   "lens": 30,
+   "fstop": 4.0
+  },
+  {
+   "t": 7.04,
+   "pos": [
+    4.4,
+    -11.8,
+    1.64
+   ],
+   "target": [
+    1.6,
+    6.0,
+    0.9
+   ],
+   "lens": 30,
+   "fstop": 4.0
+  },
+  {
+   "t": 13.68,
+   "pos": [
+    0.9,
+    -9.2,
+    1.62
+   ],
+   "target": [
+    0.4,
+    4.0,
+    0.75
+   ],
+   "lens": 32,
+   "fstop": 3.5
+  },
+  {
+   "t": 18.08,
+   "pos": [
+    0.4,
+    -6.2,
+    0.95
+   ],
+   "target": [
+    -0.1,
+    2.0,
+    0.55
+   ],
+   "lens": 35,
+   "fstop": 3.2
+  },
+  {
+   "t": 22.62,
+   "pos": [
+    0.05,
+    -3.0,
+    0.78
+   ],
+   "target": [
+    -0.2,
+    0.8,
+    0.7
+   ],
+   "lens": 40,
+   "fstop": 3.0
+  },
+  {
+   "t": 27.06,
+   "pos": [
+    0.1,
+    -1.3,
+    0.86
+   ],
+   "target": "hero_head",
+   "lens": 50,
+   "fstop": 2.8
+  },
+  {
+   "t": 31.48,
+   "pos": [
+    0.06,
+    -0.62,
+    0.86
+   ],
+   "target": "hero_head",
+   "lens": 55,
+   "fstop": 2.8
+  },
+  {
+   "t": 33.68,
+   "pos": [
+    0.12,
+    -0.7,
+    0.5
+   ],
+   "target": "grain_land",
+   "lens": 50,
+   "fstop": 2.8
+  },
+  {
+   "t": 35.92,
+   "pos": [
+    0.22,
+    -1.05,
+    0.36
+   ],
+   "target": [
+    0.2,
+    1.55,
+    0.62
+   ],
+   "lens": 40,
+   "fstop": 3.2
+  },
+  {
+   "t": 47.08,
+   "pos": [
+    -0.1,
+    -0.92,
+    0.38
+   ],
+   "target": [
+    0.2,
+    1.55,
+    0.6
+   ],
+   "lens": 40,
+   "fstop": 3.2
+  },
+  {
+   "t": 51.48,
+   "pos": [
+    0.0,
+    -1.6,
+    0.55
+   ],
+   "target": [
+    -0.1,
+    1.5,
+    0.25
+   ],
+   "lens": 38,
+   "fstop": 3.2
+  },
+  {
+   "t": 55.92,
+   "pos": [
+    0.0,
+    -2.4,
+    1.05
+   ],
+   "target": [
+    0.5,
+    8.0,
+    0.8
+   ],
+   "lens": 35,
+   "fstop": 3.5
+  },
+  {
+   "t": 58.14,
+   "pos": [
+    0.1,
+    -2.0,
+    1.65
+   ],
+   "target": [
+    2.5,
+    14.0,
+    1.4
+   ],
+   "lens": 32,
+   "fstop": 4.0
+  },
+  {
+   "t": 62.58,
+   "pos": [
+    0.0,
+    1.5,
+    2.3
+   ],
+   "target": [
+    4.5,
+    30.0,
+    1.6
+   ],
+   "lens": 30,
+   "fstop": 4.0
+  },
+  {
+   "t": 64.8,
+   "pos": [
+    -0.5,
+    6.0,
+    2.6
+   ],
+   "target": [
+    6.0,
+    60.0,
+    3.5
+   ],
+   "lens": 30,
+   "fstop": 4.0
+  },
+  {
+   "t": 67.0,
+   "pos": [
+    -1.6,
+    11.0,
+    2.3
+   ],
+   "target": [
+    -3.6,
+    24.0,
+    1.4
+   ],
+   "lens": 32,
+   "fstop": 4.0
+  },
+  {
+   "t": 69.26,
+   "pos": [
+    -3.1,
+    20.4,
+    1.72
+   ],
+   "target": [
+    -3.6,
+    24.0,
+    1.45
+   ],
+   "lens": 35,
+   "fstop": 3.5
+  },
+  {
+   "t": 81.5,
+   "pos": [
+    -2.7,
+    20.9,
+    1.7
+   ],
+   "target": [
+    -3.6,
+    24.0,
+    1.45
+   ],
+   "lens": 35,
+   "fstop": 3.5
+  },
+  {
+   "t": 84.84,
+   "pos": [
+    -0.4,
+    18.0,
+    1.9
+   ],
+   "target": [
+    2.0,
+    30.0,
+    1.6
+   ],
+   "lens": 32,
+   "fstop": 4.0
+  },
+  {
+   "t": 87.06,
+   "pos": [
+    3.95,
+    9.4,
+    1.1
+   ],
+   "target": [
+    4.1,
+    14.3,
+    0.55
+   ],
+   "lens": 38,
+   "fstop": 3.2
+  },
+  {
+   "t": 89.28,
+   "pos": [
+    4.05,
+    11.6,
+    0.58
+   ],
+   "target": [
+    4.2,
+    15.1,
+    0.72
+   ],
+   "lens": 42,
+   "fstop": 3.0
+  },
+  {
+   "t": 102.0,
+   "pos": [
+    3.95,
+    12.25,
+    0.56
+   ],
+   "target": [
+    4.2,
+    15.1,
+    0.74
+   ],
+   "lens": 42,
+   "fstop": 3.0
+  },
+  {
+   "t": 104.88,
+   "pos": [
+    4.0,
+    11.9,
+    0.8
+   ],
+   "target": [
+    4.1,
+    15.5,
+    1.4
+   ],
+   "lens": 40,
+   "fstop": 3.2
+  },
+  {
+   "t": 107.08,
+   "pos": [
+    3.4,
+    10.0,
+    3.2
+   ],
+   "target": [
+    2.0,
+    28.0,
+    2.6
+   ],
+   "lens": 32,
+   "fstop": 4.0
+  },
+  {
+   "t": 111.5,
+   "pos": [
+    1.5,
+    6.0,
+    7.5
+   ],
+   "target": [
+    0.5,
+    40.0,
+    6.0
+   ],
+   "lens": 30,
+   "fstop": 4.5
+  },
+  {
+   "t": 115.92,
+   "pos": [
+    0.0,
+    4.0,
+    10.5
+   ],
+   "target": [
+    0.0,
+    50.0,
+    9.5
+   ],
+   "lens": 30,
+   "fstop": 5.0
+  },
+  {
+   "t": 118.16,
+   "pos": [
+    -1.0,
+    6.5,
+    11.5
+   ],
+   "target": [
+    0.0,
+    55.0,
+    10.6
+   ],
+   "lens": 30,
+   "fstop": 5.6
+  },
+  {
+   "t": 122.6,
+   "pos": [
+    -0.6,
+    9.5,
+    12.5
+   ],
+   "target": [
+    0.0,
+    60.0,
+    11.0
+   ],
+   "lens": 30,
+   "fstop": 5.6
+  },
+  {
+   "t": 124.8,
+   "pos": [
+    -0.4,
+    10.6,
+    12.8
+   ],
+   "target": [
+    0.0,
+    60.0,
+    11.0
+   ],
+   "lens": 30,
+   "fstop": 5.6
+  },
+  {
+   "t": 131.5,
+   "pos": [
+    -0.3,
+    11.3,
+    13.3
+   ],
+   "target": [
+    0.0,
+    60.0,
+    14.5
+   ],
+   "lens": 30,
+   "fstop": 5.6
+  },
+  {
+   "t": 149.85,
+   "pos": [
+    -0.2,
+    12.0,
+    13.6
+   ],
+   "target": [
+    0.05,
+    60.0,
+    16.0
+   ],
+   "lens": 30,
+   "fstop": 5.6
+  }
+ ],
+ "camera_named_targets": {
+  "hero_head": "the highest vertex of the hero ear's head (computed per frame)",
+  "grain_land": "the falling grain until it lands, then G = (-0.22, 0.50, -0.0385), lying on the trench floor (z = -0.04); all heights are above the flat datum z = 0 of the work area x -8 to 8, y -16 to 27"
+ },
+ "words": [
+  {
+   "key": "Concession",
+   "colour": "#3DB4FF",
+   "text_colour": "#62B2FA",
+   "glow": "#62B2FA",
+   "hues": [
+    "#3D8FD8",
+    "#E2F2FF"
+   ],
+   "meaning": "Give way first, so others may rise.",
+   "at": [
+    0.2,
+    1.55
+   ],
+   "cam": [
+    0.22,
+    -1.05,
+    0.36
+   ],
+   "sizes": [
+    0.08,
+    0.132,
+    0.068
+   ],
+   "z": [
+    0.95,
+    0.7,
+    0.4
+   ],
+   "name_in": 35.92,
+   "phrase": [
+    37.5,
+    39.9
+   ],
+   "meaning_in": [
+    40.9,
+    42.9
+   ],
+   "leave": [
+    48.18,
+    49.28
+   ],
+   "made_of": "The fallen grain's light: a ring of gold soil-glow rises into blue light lettering; tiny kernels settle into the letter strokes as the trace passes"
+  },
+  {
+   "key": "Respect",
+   "colour": "#637AFF",
+   "text_colour": "#667AF6",
+   "glow": "#97A5FA",
+   "hues": [
+    "#5C6FE8",
+    "#E6E9FF"
+   ],
+   "meaning": "The fuller the grain, the lower it bows to listen.",
+   "at": [
+    -3.6,
+    24.0
+   ],
+   "cam": [
+    -3.1,
+    20.4,
+    1.72
+   ],
+   "sizes": [
+    0.104,
+    0.172,
+    0.089
+   ],
+   "z": [
+    1.79,
+    1.46,
+    1.07
+   ],
+   "name_in": 69.26,
+   "phrase": [
+    70.66,
+    73.26
+   ],
+   "meaning_in": [
+    73.46,
+    75.46
+   ],
+   "leave": [
+    81.5,
+    82.6
+   ],
+   "made_of": "Written along the curve of the bowing row: the letters rest just above the bowed heads and dip a few centimetres with each bow, lit by blue-violet dew glints running along the row"
+  },
+  {
+   "key": "Consideration",
+   "colour": "#FF56AA",
+   "text_colour": "#EE62A6",
+   "glow": "#EE62A6",
+   "hues": [
+    "#D8468E",
+    "#FFE6F2"
+   ],
+   "meaning": "Notice the one beside you, and give.",
+   "at": [
+    4.25,
+    15.1
+   ],
+   "cam": [
+    4.05,
+    11.6,
+    0.58
+   ],
+   "sizes": [
+    0.095,
+    0.158,
+    0.082
+   ],
+   "z": [
+    1.19,
+    0.89,
+    0.53
+   ],
+   "name_in": 89.28,
+   "phrase": [
+    90.78,
+    93.38
+   ],
+   "meaning_in": [
+    93.88,
+    95.88
+   ],
+   "leave": [
+    102.64,
+    103.74
+   ],
+   "made_of": "Pink-gold grains of light poured by the leaning stalks circle the seedling once and settle into the letters"
+  }
+ ],
+ "title_lines": [
+  "Heavenly Mother",
+  "Tells Us to Be Grains"
+ ],
+ "signature_windows": [
+  [
+   15.6,
+   22.4
+  ],
+  [
+   50.4,
+   57.6
+  ],
+  [
+   106.2,
+   116.0
+  ]
+ ],
+ "ending": {
+  "TCL": 124.8,
+  "t_world": 124.8,
+  "t_burst": 127.8,
+  "t_logo": [
+   126.1,
+   130.4
+  ],
+  "t_settle": [
+   126.2,
+   127.8
+  ],
+  "t_card": [
+   130.6,
+   133.1
+  ],
+  "card": "pastel",
+  "hold_until": 149.85,
+  "screen": [
+   0.5,
+   0.54
+  ],
+  "radius": 0.122,
+  "promo": true,
+  "dist": 280.0,
+  "globe": false,
+  "card_logo": [
+   0.5,
+   0.795,
+   0.165
+  ],
+  "hearts_give": [
+   126.5,
+   128.6
+  ],
+  "earth_give": [
+   128.5,
+   129.7
+  ],
+  "pastel": [
+   125.4,
+   130.4
+  ],
+  "globe_form": [
+   120.4,
+   124.2
+  ],
+  "currents_to_hearts": [
+   118.16,
+   126.5
+  ],
+  "film_join": [
+   159.85,
+   160.85
+  ],
+  "film_depth_scale": 0.018
+ },
+ "FILM_CARDS": {
+  "lines": [
+   "Heavenly Mother",
+   "Tells Us to Be Grains"
+  ],
+  "windows": [
+   [
+    0.0,
+    13.0
+   ],
+   [
+    13.0,
+    22.4
+   ]
+  ],
+  "pastel": [
+   130.6,
+   133.1
+  ]
+ },
+ "render": {
+  "slices": [
+   [
+    0,
+    235
+   ],
+   [
+    235,
+    470
+   ],
+   [
+    470,
+    705
+   ],
+   [
+    705,
+    940
+   ],
+   [
+    940,
+    1174
+   ],
+   [
+    1174,
+    1409
+   ],
+   [
+    1409,
+    1644
+   ],
+   [
+    1644,
+    1879
+   ],
+   [
+    1879,
+    2114
+   ],
+   [
+    2114,
+    2349
+   ],
+   [
+    2349,
+    2584
+   ],
+   [
+    2584,
+    2819
+   ],
+   [
+    2819,
+    3053
+   ],
+   [
+    3053,
+    3288
+   ],
+   [
+    3288,
+    3523
+   ],
+   [
+    3523,
+    3758
+   ],
+   [
+    3758,
+    3993
+   ],
+   [
+    3993,
+    4228
+   ],
+   [
+    4228,
+    4463
+   ],
+   [
+    4463,
+    4698
+   ],
+   [
+    4698,
+    4933
+   ],
+   [
+    4933,
+    5167
+   ],
+   [
+    5167,
+    5402
+   ],
+   [
+    5402,
+    5637
+   ],
+   [
+    5637,
+    5872
+   ],
+   [
+    5872,
+    6107
+   ],
+   [
+    6107,
+    6342
+   ],
+   [
+    6342,
+    6577
+   ],
+   [
+    6577,
+    6812
+   ],
+   [
+    6812,
+    7046
+   ],
+   [
+    7046,
+    7281
+   ],
+   [
+    7281,
+    7516
+   ],
+   [
+    7516,
+    7751
+   ],
+   [
+    7751,
+    7986
+   ],
+   [
+    7986,
+    8488
+   ],
+   [
+    8488,
+    8991
+   ]
+  ],
+  "sec_per_frame_estimate": {
+   "film": 40.0,
+   "hold": 12.0
+  },
+  "sessions": 36
+ },
+ "questions": [],
+ "stills": [
+  {
+   "file": "project-docs/concert-bible/songs/s06/lookdev-1.jpg",
+   "caption": "10 s: blue hour over the valley, the concert title time"
+  },
+  {
+   "file": "project-docs/concert-bible/songs/s06/lookdev-2.jpg",
+   "caption": "31.5 s: the ripe ear bowing over the furrow, close"
+  },
+  {
+   "file": "project-docs/concert-bible/songs/s06/lookdev-3.jpg",
+   "caption": "64.8 s: chorus 1 peak, sunrise over the valley"
+  },
+  {
+   "file": "project-docs/concert-bible/songs/s06/lookdev-4.jpg",
+   "caption": "120 s: final chorus, the two grain-light currents over the valley"
+  }
+ ]
+}

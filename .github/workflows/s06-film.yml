@@ -1,0 +1,181 @@
+name: Song 06 film, The Grain That Bows (rendered on Claude cloud machines; music, checks and Drive here)
+
+# Anthony, 2026-12-03 night: the full Song 6 render, every film finished without stalling. The picture is rendered on
+# Claude's cloud machines, one slice each (tools/s06_claude_part.sh: Blender film with depth, glow, motion blur and
+# glitter, the concert titles and ending, encoded). This is Route B, for machines with no Drive login (Route A machines
+# save their parts to Drive and tools/s06_finish.sh finishes); this workflow does the two steps that need one:
+#
+#   stage "prep"    the recording's music features for the bookends (a small artifact: numbers only)
+#   stage "finish"  each slice arrives on its own temporary branch; this job joins them, adds the recording, checks
+#                   and puts the film in the top of the Drive folder, and the check and contact sheet in the song's folder
+#
+# The request is style_tests/blender/s06_film.json ("stage", "slices", "branch_prefix").
+
+on:
+  push:
+    branches: ["claude/s06-film"]
+    paths: ["style_tests/blender/s06_film.json"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: s06-film-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REQ_FILE: style_tests/blender/s06_film.json
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      req: ${{ steps.r.outputs.req }}
+      stage: ${{ steps.r.outputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: r
+        run: |
+          echo "req=$(python3 -c "import json,os; print(json.dumps(json.load(open(os.environ['REQ_FILE']))))")" >> "$GITHUB_OUTPUT"
+          echo "stage=$(python3 -c "import json,os; print(json.load(open(os.environ['REQ_FILE']))['stage'])")" >> "$GITHUB_OUTPUT"
+
+  prep:
+    needs: read
+    if: needs.read.outputs.stage == 'prep'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REQ: ${{ needs.read.outputs.req }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Packages
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            timeout 300 bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null' && break
+            [ $attempt = 3 ] && exit 1; sleep 20
+          done
+          for attempt in 1 2 3; do
+            timeout 300 pip install -q numpy scipy librosa soundfile google-api-python-client==2.187.0 google-auth==2.43.0 && break
+            [ $attempt = 3 ] && exit 1; sleep 20
+          done
+      - name: The music's features (the recording stays on this machine and Drive)
+        run: |
+          eval "$(python3 tools/style_test_vars.py)"
+          python tools/drive_sync.py get-id "$ID" --as work/src/recording
+          mkdir -p prep
+          ffmpeg -v error -y -ss "$S" -i work/src/recording -af "$AF" -t "$D" -ac 1 -ar 22050 work/audio.wav
+          python engine/analyze.py work/audio.wav prep/features.npz | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s06-film-prep
+          path: prep/
+          retention-days: 3
+
+  finish:
+    needs: read
+    if: needs.read.outputs.stage == 'finish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      REQ: ${{ needs.read.outputs.req }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Packages
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            timeout 300 bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null' && break
+            [ $attempt = 3 ] && exit 1; sleep 20
+          done
+          for attempt in 1 2 3; do
+            timeout 300 pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0 && break
+            [ $attempt = 3 ] && exit 1; sleep 20
+          done
+      - name: Fetch every slice
+        run: |
+          mkdir -p film
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          v = json.loads(os.environ["REQ"])
+          lines = []
+          # slice numbers are the machines' (and their branches'); the film is joined in frame order
+          for k, (a, b) in sorted(enumerate(v["slices"]), key=lambda e: e[1][0]):
+              br, d = f"{v['branch_prefix']}{k:02d}", pathlib.Path(f"slices/{k:02d}")
+              d.mkdir(parents=True, exist_ok=True)
+              subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", br], check=True)
+              subprocess.run(f"git archive FETCH_HEAD | tar -x -C {d}", shell=True, check=True)
+              out = f"film/slice{k:02d}.mp4"
+              chunks = " ".join(sorted(str(p) for p in d.glob("part.mp4.*")))
+              subprocess.run(f"cat {chunks} > {out}", shell=True, check=True)
+              want = (d / "sha256.txt").read_text().split()[0]
+              got = subprocess.check_output(["sha256sum", out], text=True).split()[0]
+              n = int(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                      "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", out], text=True).strip())
+              print(f"slice {k:02d} frames {a} to {b}: {n} frames, sha256 {'ok' if got == want else 'MISMATCH'}")
+              assert got == want and n >= b - a, "slice " + str(k)
+              if n > b - a:      # a machine that rendered past its (later shortened) slice: keep its first frames
+                  subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-frames:v", str(b - a), "-c", "copy",
+                                  out + ".cut.mp4"], check=True)
+                  os.replace(out + ".cut.mp4", out)
+                  n = int(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                          "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", out], text=True).strip())
+                  print(f"  trimmed to {n} frames")
+                  assert n == b - a, "slice " + str(k)
+              lines.append(f"file '{os.getcwd()}/{out}'\n")
+          open("film.txt", "w").write("".join(lines))
+          open("joins.txt", "w").write(",".join(str(a) for a, b in sorted(v["slices"])[1:]))
+          PY
+      - name: Join, add the music, check, save
+        run: |
+          eval "$(python3 tools/style_test_vars.py)"
+          JOINS=$(cat joins.txt)
+          python tools/drive_sync.py get-id "$ID" --as work/src/recording
+          ffmpeg -v error -y -f concat -safe 0 -i film.txt -c copy film.mp4
+          ffmpeg -v error -y -ss "$S" -i work/src/recording -af "$AF" -t "$D" -ac 2 -ar 48000 work/clip.wav
+          echo "--- the joined picture (slice joins at $JOINS)" | tee report.txt
+          python3 tools/style_test_frames.py film.mp4 "$FPS" --joins "$JOINS" | tail -6 | tee -a report.txt
+          mkdir -p final
+          ffmpeg -v error -y -i film.mp4 -i work/clip.wav -map 0:v -map 1:a -t "$D" -c:v copy \
+            -c:a aac -b:a 256k -movflags +faststart "final/$NAME.mp4"
+          {
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -show_entries format=duration -of compact "final/$NAME.mp4"
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+            sha256sum "final/$NAME.mp4"
+          } | tee -a report.txt
+          python3 - "$D" "$FPS" "final/$NAME.mp4" "$W" "$H" <<'PY' | tee -a report.txt
+          import json, subprocess, sys
+          d, fps, f, W, H = float(sys.argv[1]), int(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                         "stream=codec_type,width,height,r_frame_rate,nb_read_frames:format=duration", "-of", "json", f]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          ok = (v["width"], v["height"]) == (W, H) and v["r_frame_rate"] == f"{fps}/1" \
+              and int(v["nb_read_frames"]) == round(d * fps) and len(a) == 1 and abs(float(j["format"]["duration"]) - d) < 0.1
+          print("CHECK", "PASS" if ok else "FAIL", v, len(a), j["format"]["duration"])
+          sys.exit(0 if ok else 1)
+          PY
+          ffmpeg -v error -y -i "final/$NAME.mp4" -vf "fps=$(python3 -c "print(48/$D)"),scale=480:-2,tile=6x8" -frames:v 1 \
+            -q:v 4 "final/$NAME contact sheet.jpg"
+          python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
+          # the film goes in the top of the Concert Backdrops - Songs folder (Anthony, 2026-12-03)
+          python tools/drive_sync.py put "final/$NAME.mp4" | tee -a report.txt
+          cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s06-film-check
+          path: report.txt
+          retention-days: 30

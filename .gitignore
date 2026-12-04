@@ -36,3 +36,4 @@ apps/*/public/generated/
 words.json
 **/words.json
 .venv-s07/
+.venv-s06/
