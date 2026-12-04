@@ -1,8 +1,37 @@
 # Project status
 
-Updated November 24, 2026, America/Los_Angeles. Machine receipts use UTC.
+Updated December 3, 2026, America/Los_Angeles. Machine receipts use UTC.
 
-## Current film
+## Healing Concert, December 6, Songs 1 to 9 (current)
+
+**Anthony, December 3 evening (bible 0i):** no full-song renders until he says so; every video for him goes in the top of the Drive folder Concert Backdrops - Songs. The newest version of each song is there now.
+
+The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj). The rules every builder follows are in the [concert bible](../concert-bible/CONCERT-BIBLE.md). Anthony's rule since December 3 (section 0f, PR #169): make one version of a song, deliver it, then wait for his review; no new versions until he says so.
+
+| Song | Builder | Latest version | Status | PR |
+|---|---|---|---|---|
+| 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive. Anthony's section 0g notes sent to its chat on December 3; making one new version with them | #157 |
+| 2 The Rose | Codex | 30-second sample | In Drive. Section 0g notes sent to its chat on December 3; making one new version with them | #163 |
+| 3 I Reminisce About Your Love | Codex (Render upgrades chat) | v2 full film rendering | Anthony's go on December 3 night. Opening and ending in Song 3's own keepsake world (bible 0j), smooth drift (0k). Renders on the GitHub Actions pool; delivered to the top Drive folder | #176 |
+| 4 I'm Sorry, Please Forgive Me | Claude | v2 full film rendering | Anthony's go on December 3 night. The rainy lake from first frame to last, the pastel ending (0j), smooth drift (0k). [Run 47249739888](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47249739888) on GitHub Actions, branch `claude/s04-film-v2`; delivered to the top Drive folder | #170 |
+| 5 God Bless You! | Codex | 30-second sample v1 | In Drive, waiting for review | #164 |
+| 6 Heavenly Mother Tells Us to Be Grains | Codex | 30-second sample | In Drive, waiting for review | #162 |
+| 7 May No One Ever Feel Lonely | Claude cloud session "Song 7 preview" | v2 full film in progress | Anthony's go on December 3 night: the whole song in Claude cloud. Builds on the Codex samples (PR #159) | #159 |
+| 8 Out of Heaven, Favor From God | Codex | 30-second sample v2 | In Drive, waiting for review | #160 |
+| 9 Let's Save the World | Codex | 1:30 sample | In Drive, waiting for review | #156 |
+
+**Direction as of December 3 afternoon** (bible section 0h): Songs 1 to 9 are about the campaign, Songs 10 and 11 are about the Church of God, no still images; six rules remain; no people or hands in Songs 1 to 9 except the nine expression symbols. Anthony favours Songs 3, 4, 7 and 11 and has given notes on the Song 3 and 4 films (section 0g). Song 10 has no film yet. The study and proposals for every song are in the [effects and campaign report](../research/EFFECTS-AND-CAMPAIGN-REPORT.md).
+
+**Full songs in progress (December 3 night, Anthony: "Complete the whole song for these songs: Song 3 in Codex cloud, Song 4 in Github, Song 7 in Claude Cloud"):** Songs 3 and 4 share the GitHub Actions pool (40 machines; Blender Cycles about 27 s a frame; parts now about two hours each so less time goes on setup, and each setup download is timed out and retried). Song 7 renders on its own cloud machine where the p3d engine allows, or on the same pool with a lower parallel cap. Every finished film goes in the top of Concert Backdrops - Songs.
+
+**Also running (December 3 evening):**
+- Section 0g reached the Song 1, 2 and 7 Codex chats directly. Anthony paused the sending before Songs 4, 5, 6, 8 and 9 and chose to leave 1, 2 and 7 working; the other chats have the section 0h note on their PRs. Songs 3 and 4 wait for Anthony before their next version.
+- A Codex cloud session, "Render upgrades for the Healing Concert films" (GPT-6.2 Sol, its own machine), builds four upgrades now instead of after the concert (Anthony: "I need it now, not after the concert"): one combined picture of Blender and p3d with correct depth (removes the cause of the Song 3 ending seam), glow and star glints only on chosen lights, real motion blur, and thousands of instanced petals, glitter and hearts. Short 10-second tests on Songs 3 and 4 only; PR into `claude/s04-film` on branch `codex/render-upgrades`.
+- Antigravity cloud agents work (interactive `agy --remote-agent`, Carbon and Neon per Anthony) with GitHub already signed in, but each runs on a 2-processor Linux machine without Blender: useful for code and checks, too small to render.
+
+Each PR holds the newest Drive link, review frames and notes. Only Songs 3 and 4 render full films until Anthony approves each song's design; 4K60 comes only after he approves a film. Codex chats render on their own machines; Claude's full films render on GitHub Actions.
+
+## Song 11 (earlier work)
 
 **Almighty God Who Knows the Future** is in a full-film creative interview. The 4:35 1080p60 comparison cut passed technical checks and is available in the private Drive project. The first opening choice is pending. The owner confirmed the promo-style Earth-to-emblem transformation starting at the final chord and the pastel closing card. No render is queued for the next cut. Full review approval precedes the 4K60 show master.
 

@@ -1,0 +1,11 @@
+{
+  "about": "Moments in Song 4 (Rain on the Still Lake) that the audience must be able to see. Times are seconds in the film; points are metres on the lake (x right, y away from the near shore, z up), taken from the constants at the top of engine/blender/s04_film.py.",
+  "moments": [
+    {"name": "the golden drop falls", "t": 28.66, "point": [-0.85, -0.15, 0.0], "note": "T_AP at A"},
+    {"name": "the green drop answers", "t": 59.02, "point": [0.85, 0.25, 0.0], "note": "T_IN at B"},
+    {"name": "the green ring reaches the gold ring", "t": 64.6, "point": [-0.013, 0.047, 0.0], "note": "T_MEET, 0.86 m from A toward B"},
+    {"name": "the golden bloom mid-lake", "t": 84.6, "point": [0.0, 2.6, 0.0], "hold": 2.0, "note": "T_LOUD at MID"},
+    {"name": "the blue drop far out", "t": 141.38, "point": [0.95, 3.95, 0.0], "note": "T_RE at R"},
+    {"name": "the water hearts form", "t": 181.0, "point": [0.0, 0.65, 0.0], "hold": 2.0, "note": "T_HEARTS at HEART"}
+  ]
+}

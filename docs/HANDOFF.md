@@ -1,5 +1,9 @@
 # Handoff: Concert Backdrops engine
 
+## Healing Concert Songs 1 to 9, December 2, 2026
+
+Nine builder chats are making real 3D Blender films for Songs 1 to 9 (concert December 6). Where each song stands, the builder sessions and pull requests, and how the Concert Planner works are in [COORDINATOR-HANDOFF.md](../project-docs/concert-bible/COORDINATOR-HANDOFF.md). A new coordinator chat starts from [COORDINATOR-START-PROMPT.txt](../project-docs/concert-bible/COORDINATOR-START-PROMPT.txt). Design rules: [CONCERT-BIBLE.md](../project-docs/concert-bible/CONCERT-BIBLE.md).
+
 ## Song 11 continuation, November 24, 2026
 
 The latest 4:35 1080p60 review passed technical checks. The owner requested a scene-by-scene interview for the next cut, starting at the unanswered clickable opening question. The final-chord Earth-to-emblem transformation and promo pastel finish are confirmed. Use the [current Song 11 plan](../project-docs/production-system/S11-NEXT-CUT.md) and [evidence](../project-docs/production-system/evidence/s11-handoff-review-20261124.json).
