@@ -178,6 +178,7 @@ jobs:
           eval "$(python3 tools/style_test_vars.py)"
           mkdir -p exr out frames
           python engine/blender/composite_film.py --exr exr --ocio "$OCIO_CONFIG" --out frames --range "$A" "$B" \
+            --size "$W" "$H" \
             2>&1 | grep -E "FINISH|Error|Traceback|rror:" | awk 'NR % 20 == 1 || /rror|Traceback/' | tail -200
           [[ $(ls frames/*.png | wc -l) == $(( B - A )) ]] || { echo "part $PART: missing finished frames"; exit 1; }
           ffmpeg -v error -y -framerate 60 -start_number "$A" -i frames/%06d.png \
