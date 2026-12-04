@@ -56,7 +56,8 @@ jobs:
           total = round(float(v["seconds"]) * int(v["fps"]))
           ranges = v.get("ranges") or [[0, total]]
           f0, f1 = v["film_window"]
-          cost = lambda f: 42.0 if f0 <= f < f1 else 6.0        # measured seconds per frame, Blender + finish
+          per = float(v.get("cost", 42.0))                      # measured seconds per frame, Blender + finish
+          cost = lambda f: per if f0 <= f < f1 else 6.0
           target = float(v.get("part_seconds", 3900))
           parts, joins, done = [], [], 0
           for a, b in ranges:
@@ -164,8 +165,12 @@ jobs:
         if: ${{ matrix.fb > matrix.fa }}
         run: |
           mkdir -p exr
+          # a quick look may ask for fewer samples or a smaller picture ("samples", "scale"); the film uses 8 and 0.75
+          SAMPLES=$(python3 -c "import json,os; print(json.loads(os.environ['REQ']).get('samples', 8))")
+          SCALE=$(python3 -c "import json,os; print(json.loads(os.environ['REQ']).get('scale', 0.75))")
           .tools/blender-5.2.4-linux-x64/blender -b --python-exit-code 1 -P engine/blender/s04_film.py -- \
             --start "$FA" --end "$FB" --outdir exr --depth --glow --motion-blur --instances \
+            --samples "$SAMPLES" --scale "$SCALE" \
             2>&1 | grep -E "FRAME|Error|Traceback|rror:" | tail -400
           [[ $(ls exr/*.exr | wc -l) == $(( FB - FA )) ]] || { echo "part $PART: missing Blender frames"; exit 1; }
       - name: One picture with the concert titles and ending, encode, save to Drive
@@ -259,10 +264,17 @@ jobs:
           PY
           ffmpeg -v error -y -i "final/$NAME.mp4" -vf "fps=$(python3 -c "print(48/$LEN)"),scale=480:-2,tile=6x8" -frames:v 1 \
             -q:v 4 "final/$NAME contact sheet.jpg"
-          python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
-          # the film itself goes in the top of the Concert Backdrops - Songs folder (Anthony, 2026-12-03: "put them
-          # in the top folder of the concert folder"); its check, contact sheet and cues stay in the song's folder
-          python tools/drive_sync.py put "final/$NAME.mp4" | tee -a report.txt
+          # a short test ("ranges" set) is a working file: it and its sheet go to the song's Previews folder; the
+          # whole film goes in the top of the Concert Backdrops - Songs folder (Anthony, 2026-12-03: "put them in
+          # the top folder of the concert folder"); its check, contact sheet and cues stay in the song's folder
+          TEST=$(python3 -c "import json,os; print('yes' if json.loads(os.environ['REQ']).get('ranges') else '')")
+          if [ -n "$TEST" ]; then
+            python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER/Previews"
+            python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER/Previews" | tee -a report.txt
+          else
+            python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
+            python tools/drive_sync.py put "final/$NAME.mp4" | tee -a report.txt
+          fi
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
           if [ -z "$(python3 -c "import json,os; print(json.loads(os.environ['REQ']).get('ranges') or '')")" ]; then
             for f in style_tests/cues/s04_rain/*; do
