@@ -12,6 +12,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 ROOT=$PWD
+START_TS=$(date +%s)
+# time budget per run (seconds): a Claude background task is stopped at 2 hours, so the run stops starting new
+# chunks in time and exits with PAUSED (code 75); run the same command again and it carries on
+BUDGET=${S06_BUDGET:-6300}
 K=$((10#$1))   # accepts 7 or 07 (a leading zero is not octal here)
 NN=$(printf %02d "$K")
 REQ=${S06_REQ:-style_tests/blender/s06_film.json}
@@ -46,7 +50,7 @@ log "tools ready"
 
 # 2. render and finish in chunks: Blender film (depth, glow, motion blur, glitter), then the concert titles and ending
 #    composited by depth; two workers share the machine
-CHUNK=${S06_CHUNK:-40}
+CHUNK=${S06_CHUNK:-10}
 done_in() { find "$W/frames" -name '*.png' | awk -F/ -v s="$1" -v e="$2" '{f=$NF+0; if (f>=s && f<e) c++} END {print c+0}'; }
 chunk() {
   local s=$1 e=$2
@@ -67,6 +71,9 @@ worker() {
   for ((s = A; s < B; s += CHUNK)); do
     if (( i % 2 == j )); then
       local e=$(( s + CHUNK < B ? s + CHUNK : B ))
+      if [ "$(done_in "$s" "$e")" != $((e - s)) ] && (( $(date +%s) + (e - s) * 150 > START_TS + BUDGET )); then
+        log "worker $j: time budget reached before chunk $s"; return 0
+      fi
       chunk "$s" "$e" || chunk "$s" "$e" || { log "chunk $s failed twice"; return 1; }
     fi
     i=$((i + 1))
@@ -75,7 +82,12 @@ worker() {
 worker 0 & P0=$!
 worker 1 & P1=$!
 wait $P0 && wait $P1
-[ "$(done_in "$A" "$B")" = $((B - A)) ] || { log "missing frames"; exit 1; }
+if [ "$(done_in "$A" "$B")" != $((B - A)) ]; then
+  if (( $(date +%s) + 600 > START_TS + BUDGET )); then
+    log "PAUSED: $(done_in "$A" "$B") of $((B - A)) frames done; run the same command again to carry on"; exit 75
+  fi
+  log "missing frames"; exit 1
+fi
 
 # 3. encode and check the frame count
 ffmpeg -v error -y -framerate 60 -start_number "$A" -i "$W/frames/%06d.png" -frames:v $((B - A)) \
