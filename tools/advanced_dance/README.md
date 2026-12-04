@@ -1,5 +1,7 @@
 # Advanced Dance
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Two complete 32-second dance performances for the existing luminous concert
 world. The solo revises Film 01, Silk in Light. The five-person ensemble revises
 Film 02, Petals in Motion. Their projects are `advanced-dance-solo` and

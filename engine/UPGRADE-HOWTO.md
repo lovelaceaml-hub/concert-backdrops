@@ -1,5 +1,7 @@
 # How a song file uses the engine upgrade
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Built 2026-11-13 for Anthony's request: "make sure the full expressions a created and used beyond only using current engine effects. Do not be lazy. Make these videos magnificint. They shouldnt just look like one scene but multiple things should go based on the theme".
 
 Everything below is optional. A song file that sets none of it renders exactly as before. The working example that uses every feature is `engine/songs/demo_upgrade.py` (60 seconds, rendered with the song 04 promo clip).

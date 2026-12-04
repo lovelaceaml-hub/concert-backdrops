@@ -1,5 +1,7 @@
 # Song 11 recreation: validation evidence
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Recorded November 23, 2026 UTC. **The complete film and its delivery copies are checked and saved.** This is a new recreation
 for owner review. Approval of the earlier beauty study does not approve this film.
 

@@ -1,5 +1,7 @@
 # Blender MCP and Video Shotcraft
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The latest owner priorities ([PR #114](https://github.com/lovelaceaml-hub/concert-backdrops/pull/114)) authorize: make the retained tools work and be reusable for every song; integrate proven quality gains into the existing engine; then simplify status, stale PRs and distributed rendering. Try permitted cloud routes first for browser/Remotion/live-Blender sandbox limits. Use the owner's Mac only if no cloud route works and explain why; retain the separate GPU/load/priority conditions. The current deliverable is the complete Claude handoff; these priorities guide continuation.
 
 **The GitHub Actions CPU route is verified; this local handoff checkout still needs installation.** [PR #116](https://github.com/lovelaceaml-hub/concert-backdrops/pull/116), merged at `3812463e1196f4c47b468e05060dbc1c8154ff75`, adds the cloud proof workflow, reusable song scene and Drive helper. The completed [run 45125796332](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/45125796332) tested `285df02e51cc68073fe17c8a06ae0d7f54737df7`: all three jobs and all eight per-tool summary outcomes succeeded. Actual Three.js capture, Remotion assembly, Blender rendering and the live Blender MCP connection under Xvfb passed. See [STATUS.md](STATUS.md) for exact scope and remaining checks.

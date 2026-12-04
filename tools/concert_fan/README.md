@@ -1,5 +1,7 @@
 # Fan and silk trio
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 A continuous twenty-second original performance in the approved luminous concert style. Three distinct authored roles, twelve explicit steps per role, two held open fans, and broad simulated silk replace the previous duet's repeated capture and decorative hand trails. The existing approved renderer, rig and garment engine remain unchanged.
 
 This is an original best-effort adaptation. The first two supplied reference posters were inspected, but their moving footage was unavailable. No source choreography or shot timing is reconstructed. See [the current handoff](../../project-docs/archive/production-system/FAN-SILK-PERFORMANCE.md) for the precise delivered media, review coverage and limitations.

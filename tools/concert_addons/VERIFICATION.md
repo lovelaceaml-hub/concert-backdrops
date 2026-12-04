@@ -1,5 +1,7 @@
 # Native prototype verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This pack is **awaiting owner review**. Technical checks and assistant visual inspection do not approve it for a concert song. Only the isolated `tools/concert_addons/` files were added for this work. The approved scene sources, existing engine, pipeline projects and Consideration renderer stayed unchanged.
 
 ## Frozen source and runtime
