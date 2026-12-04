@@ -157,8 +157,9 @@ WORDS = [
 ]
 
 # --------------------------------------------------------------------------------------------- camera
-# (time, position, target, lens mm, f-stop). The camera always moves, never passes through anything.
-CAM_KEYS = [
+# The lanterns' places on the lake were chosen (scatter_homes) clear of this first camera path; it is kept, frozen, so
+# the lake stays the one Anthony reviewed while the shots below move in close among the lanterns.
+LAYOUT_KEYS = [
     (0.0, (-1.7, -16.4, 1.05), (0.1, 6.0, 4.3), 30, 4.0),           # over the dusk lake from the first frame,
     (12.0, (-1.0, -13.4, 0.95), (0.3, 6.0, 3.7), 30, 3.6),          # the titles held over the open sky
     (24.0, (-0.1, -10.4, 0.8), (0.8, 4.0, 0.9), 32, 3.2),           # lanterns apart, each alone
@@ -182,6 +183,78 @@ CAM_KEYS = [
     (TOTAL, (0.4, -15.0, 8.4), (0.15, 26.0, 19.8), 26, 5.0),
 ]
 
+# the lonely sky-blue lantern: its home on the far water, and where it waits for Concession (Film checks the home)
+LONELY_HOME = (6.703, 2.638)
+LONELY_GLIDE = (148.0, 172.0)            # in the third verse it drifts, alone, from its home to where it waits
+
+
+def lonely_wait(t):
+    return 2.1 + 0.2 * math.sin(0.07 * t), -4.3
+
+
+def lonely_xy(t):
+    u = ss(*LONELY_GLIDE, t)
+    (hx, hy), (wx, wy) = LONELY_HOME, lonely_wait(t)
+    return hx + (wx - hx) * u, hy + (wy - hy) * u
+
+
+def _tracking(t, lens=55, fstop=2.2):
+    """A low leading shot: the camera glides backwards just ahead of the lonely lantern as it drifts toward us."""
+    x, y = lonely_xy(t)
+    return (t, (x - 0.91, y - 1.92, 0.36), (x, y, 0.17), lens, fstop)
+
+
+# (time, position, target, lens mm, f-stop). Cinematic coverage (Anthony, 2026-12-04: close-ups, not all far away):
+# low shots just above the water among the lanterns and their reflections, long lenses and shallow focus on one
+# lantern, rack focus as two lanterns meet, slow push-ins on "Please, after you." and on the heart as the Earth
+# rises, and wide shots kept for the heart, the peak and the ending (bible 0j). The camera always moves, slowly, and
+# never passes through anything (checked: tools/s07_camera_check.py). AIMS keep a close-up locked on its lantern.
+CAM_KEYS = [
+    (0.0, (-1.7, -16.4, 1.05), (0.1, 6.0, 4.3), 30, 4.0),           # over the dusk lake from the first frame,
+    (12.0, (-1.0, -13.4, 0.95), (0.3, 6.0, 3.7), 30, 3.6),          # the titles held over the open sky
+    (20.0, (0.2, -11.2, 0.62), (2.8, -5.0, 0.4), 36, 3.0),          # down to the water as the music fills
+    (28.0, (1.4, -9.0, 0.36), (3.5, -5.6, 0.18), 45, 2.4),          # verse 1: one lantern alone, close
+    (38.0, (2.2, -7.6, 0.30), (3.5, -5.6, 0.18), 60, 2.0),
+    (47.0, (4.3, -7.55, 0.30), (3.5, -5.5, 0.18), 65, 2.0),
+    (55.0, (4.4, -8.1, 0.30), (3.55, -4.7, 0.2), 50, 1.8),          # Greeting: the first pair meets, rack focus
+    (62.0, (4.75, -7.6, 0.34), (3.55, -4.8, 0.2), 52, 2.0),
+    (70.0, (2.4, -9.0, 0.42), (0.2, 0.0, 0.3), 28, 3.2),            # Consideration: a low glide among them
+    (77.0, (1.35, -6.7, 0.38), (0.0, 1.0, 0.3), 26, 3.2),
+    (85.0, (0.75, -4.5, 0.35), (-0.86, -2.79, 0.18), 45, 2.4),
+    (93.0, (0.35, -4.55, 0.33), (-0.86, -2.8, 0.18), 60, 2.0),      # verse 2: a slow arc round one lantern
+    (102.0, (-0.65, -4.9, 0.30), (-0.9, -2.8, 0.18), 65, 1.9),
+    (110.0, (-2.3, -4.45, 0.40), (-1.0, -2.7, 0.18), 62, 2.0),
+    (118.0, (-1.6, -5.7, 0.85), (1.0, 3.0, 0.4), 32, 3.0),          # Respect: they gather and sail away together
+    (127.0, (0.6, -5.1, 1.5), (4.0, 6.0, 0.4), 28, 3.4),
+    (136.0, (3.4, -1.6, 0.6), (6.7, 2.64, 0.18), 42, 2.6),          # the hush: the sky-blue lantern, alone
+    (142.0, (4.55, -0.05, 0.36), (6.7, 2.64, 0.18), 58, 2.0),
+    (147.5, (5.3, 0.9, 0.32), (6.7, 2.64, 0.18), 75, 1.8),
+    _tracking(153.0), _tracking(159.0), _tracking(165.0), _tracking(171.0),   # verse 3: alongside it, low
+    (178.0, (2.9, -6.5, 0.45), (0.3, 3.0, 0.6), 35, 2.2),           # the long lift: the heart forms beyond it
+    (186.0, (2.75, -6.25, 0.5), (0.4, 2.0, 0.6), 35, 2.4),
+    (190.5, (2.7, -7.5, 0.85), (0.5, -3.3, 0.62), 34, 3.2),         # Concession: a slow push-in on the words
+    (195.5, (2.35, -7.0, 0.82), (0.2, -3.1, 0.62), 37, 3.2),
+    (199.5, (2.0, -6.6, 0.8), (-0.15, -2.75, 0.62), 38, 3.0),
+    (203.0, (1.35, -6.5, 1.0), (0.1, 3.6, 1.1), 33, 3.2),           # push in on the heart as the Earth rises
+    (205.5, (0.85, -5.75, 1.3), (0.0, 4.4, 1.15), 35, 3.6),
+    (209.5, (0.35, -8.3, 4.0), (0.0, 4.6, 0.6), 28, 4.5),           # the peak: rise to see the whole heart
+    (216.0, (-0.1, -12.4, 9.0), (0.0, 5.0, 0.35), 26, 5.0),
+    (224.0, (-0.3, -13.0, 9.5), (0.0, 5.0, 0.5), 26, 5.0),
+    (232.0, (-0.15, -13.6, 9.0), (0.0, 5.0, 0.9), 26, 5.0),         # the ending: the heart lifts into the emblem
+    (240.0, (0.05, -14.2, 8.6), (0.05, 24.0, 19.0), 26, 5.0),       # the pastel day: the eyes lift to the bright
+    (250.0, (0.2, -14.6, 8.5), (0.1, 25.0, 19.4), 26, 5.0),         # sky, so the card rests on clean pastel
+    (TOTAL, (0.4, -15.0, 8.4), (0.15, 26.0, 19.8), 26, 5.0),
+]
+
+# a close-up's look follows its lantern's slow drift: (subject, fade in, fade out); "pair" is the first pair's middle
+AIMS = [("L10", (24.0, 27.0), (52.0, 55.0)), ("pair", (52.0, 55.0), (64.0, 68.0)),
+        ("L21", (81.0, 85.0), (110.0, 113.0)), ("lonely", (134.0, 138.0), (169.5, 180.0))]
+# focus pulls: within a window the focus moves between subjects ("look" is the shot's own target)
+RACKS = [((53.0, 65.0), [(53.0, "L10"), (55.6, "L10"), (58.6, "L20"), (62.0, "pair")]),
+         ((172.0, 189.0), [(172.0, "lonely"), (177.0, "lonely"), (180.5, "look")])]
+FIRST_PAIR = (10, 20, (53.7, 62.0))      # Greeting: two lanterns drift together and meet on the first lift
+FIRST_LIGHT = (10, 30.64)                # the first close-up's lantern lights on this downbeat
+
 
 def _catmull(p0, p1, p2, p3, u):
     p0, p1, p2, p3 = map(np.asarray, (p0, p1, p2, p3))
@@ -189,8 +262,8 @@ def _catmull(p0, p1, p2, p3, u):
                   + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
 
 
-def cam_at(t):
-    ks = CAM_KEYS
+def cam_at(t, ks=None):
+    ks = ks or CAM_KEYS
     tc = min(max(t, ks[0][0]), ks[-1][0])
     i = max(0, min(len(ks) - 2, int(np.searchsorted([k[0] for k in ks], tc, side="right")) - 1))
     a, b = ks[i], ks[i + 1]
@@ -206,7 +279,7 @@ def cam_at(t):
 
 
 def cam_xy_path():
-    return np.array([cam_at(t)[0][:2] for t in np.arange(0.0, TOTAL, 0.5)])
+    return np.array([cam_at(t, LAYOUT_KEYS)[0][:2] for t in np.arange(0.0, TOTAL, 0.5)])
 
 
 # --------------------------------------------------------------------------------------------- pieces
@@ -546,6 +619,8 @@ class Film:
         self.hero_aside = self.lanterns[2 * N_SIDE]          # eases aside
         self.hero_lonely = self.lanterns[2 * N_SIDE + 1]     # the lonely one, let through
         self.hero_lonely.color = rgb(SKY_BLUE)
+        self.by_i = {lan.i: lan for lan in self.lanterns}
+        assert math.dist(self.hero_lonely.home, LONELY_HOME) < 0.01, self.hero_lonely.home   # the shots expect it
         self.crowd = self.lanterns[2 * N_SIDE + 2:]
         for n, lan in enumerate(self.crowd):              # each lights on a downbeat between the first lift and the long lift
             lan.light_at = float(DOWNBEATS[np.searchsorted(DOWNBEATS, 53.3 + (176.0 - 53.3) * ((n * 0.618) % 1.0))])
@@ -628,7 +703,7 @@ class Film:
 
     # ----------------------------------------------------------------------------------------------- per frame
     def motion_blur(self):
-        movers = [lan.root for lan in self.lanterns] + [m[0] for m in self.motes] + list(self.planet)
+        movers = [self.cam] + [lan.root for lan in self.lanterns] + [m[0] for m in self.motes] + list(self.planet)
         return Shutter(self.sc, FPS, movers)
 
     def instance_particles(self):
@@ -728,6 +803,11 @@ class Film:
                 sx, sy, arrived = self.stream_pos(side, k, t)
                 gather = ss(112.0, 170.0, t)          # alone, then gathered toward the streams (not in the preview)
                 dx = 0.25 * math.sin(0.05 * t + lan.phase * 7)
+                if lan.i in FIRST_PAIR[:2]:          # Greeting: the first pair drifts together and meets
+                    first, second, (m0, m1) = FIRST_PAIR
+                    shared = 0.25 * math.sin(0.05 * t + self.by_i[first].phase * 7)
+                    dx += (shared - dx) * ss(m0 - 3.0, m0 + 4.0, t)
+                    hy += (0.62 if lan.i == first else -0.88) * ss(m0, m1, t)
                 if t < 170.0:
                     qx, qy, _ = self.stream_pos(side, k, 170.0)
                     x, y = hx + dx + (qx - hx - dx) * gather, hy + (qy - hy) * gather
@@ -743,8 +823,11 @@ class Film:
                     tiny = 0.026 * frame_h / 0.58
                     scale = scale + (tiny - scale) * lift
                     col = mix_rgb(col, heart_color, lift)
+                ember = 1.0
+                if lan.i == FIRST_LIGHT[0]:          # the first close-up: its lantern lights on a downbeat
+                    ember = 0.3 + 0.7 * ss(FIRST_LIGHT[1] - 0.15, FIRST_LIGHT[1] + 1.1, t)
                 lan.set(p, lan.phase * 6.0, scale * max(0.001, 1 - give), col,
-                        (warmth + 0.15 * arrived + 0.35 * lift) * (1 - 0.6 * give) * fade)
+                        (warmth + 0.15 * arrived + 0.35 * lift) * (1 - 0.6 * give) * fade * ember)
                 lan.show(give < 0.995)
 
         # Concession: one lantern eases aside, the lonely sky-blue one drifts through and into the heart
@@ -763,9 +846,10 @@ class Film:
         lonely_warm = 0.25 + 0.55 * ss(191.0, 195.5, t)
         for lan, (x, y), w_ in ((a, (ax, ay), warmth), (b, (bx, by), lonely_warm + 0.25 * bright)):
             sc = lan.scale
-            p = Vector((x, y, bob(lan)))
-            if t < 170.0:
-                p = Vector((lan.home[0], lan.home[1], bob(lan)))
+            # from their homes they drift, alone, to where they meet (no jump: Anthony saw only the far water then)
+            glide = ss(*LONELY_GLIDE, t) if lan is b else ss(150.0, 174.0, t)
+            hx, hy = lan.home
+            p = Vector((hx + (x - hx) * glide, hy + (y - hy) * glide, bob(lan)))
             if lift > 0:
                 target = kit.camera_plane(self.sc, cam, (0.5 + (0.03 if lan is a else -0.03), 0.47), heart_depth)
                 p = p.lerp(target, lift)
@@ -786,6 +870,12 @@ class Film:
             lan.set(Vector((x, y, bob(lan))), lan.phase * 6.0, lan.scale, lan.color,
                     (0.03 + (warmth * 0.9 - 0.03) * lit + 0.2 * pastel) * fade)
             lan.show(True)
+
+        # close-ups: the look follows its lantern's drift, and the focus pulls between subjects
+        tgt = self.aim(t, pos, tgt)
+        view = (tgt - pos).normalized()
+        cam.rotation_euler = view.to_track_quat("-Z", "Y").to_euler()
+        cam.data.dof.focus_distance = max(0.3, (self.focus(t, tgt) - pos).dot(view))
 
         # the globe rises inside the heart before the peak, then into the emblem's globe
         orb = ss(200.0, 206.5, t)
@@ -850,6 +940,33 @@ class Film:
                 p["ob"].rotation_euler = (math.radians(84), 0, yaw)
 
         self.clear_view(t)
+
+    def subject(self, name):
+        if name == "pair":
+            a, b = (self.by_i[i].root.location for i in FIRST_PAIR[:2])
+            return (a + b) / 2 + Vector((0, 0, 0.16))
+        lan = self.hero_lonely if name == "lonely" else self.by_i[int(name[1:])]
+        return lan.root.location + Vector((0, 0, 0.16 * lan.root.scale[0] / 0.62))
+
+    def aim(self, t, pos, tgt):
+        for name, (a, b), (c, d) in AIMS:
+            w = ss(a, b, t) * (1 - ss(c, d, t))
+            if w > 0:
+                tgt = tgt.lerp(self.subject(name), w)
+        return tgt
+
+    def focus(self, t, look):
+        for (w0, w1), keys in RACKS:
+            if not w0 <= t <= w1:
+                continue
+            pts = [(k, look if name == "look" else self.subject(name)) for k, name in keys]
+            point = pts[0][1]
+            for (k0, p0), (k1, p1) in zip(pts, pts[1:]):
+                if t >= k0:
+                    point = p0.lerp(p1, ss(k0, k1, t))
+            edge = ss(w0, w0 + 1.0, t) * (1 - ss(w1 - 1.0, w1, t))
+            return look.lerp(point, edge)
+        return look
 
     def clear_view(self, t):
         """Nothing near the lens; nothing between the camera and the words being read."""
