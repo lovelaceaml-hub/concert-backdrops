@@ -57,27 +57,42 @@ def encode(path, files):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sync", type=Path, required=True)
-    parser.add_argument("--recording", type=Path, required=True)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--parts-only", action="store_true")
+    modes.add_argument("--join-only", action="store_true")
+    parser.add_argument("--start", type=int, default=0)
+    parser.add_argument("--stop", type=int, default=COUNT)
+    parser.add_argument("--sync", type=Path, default=ROOT /
+                        "project-docs/concert-bible/songs/s08/full-render-timing.json")
+    parser.add_argument("--recording", type=Path)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--samples", type=int, default=1)
     a = parser.parse_args()
     a.work = a.work.resolve()
-    a.recording = a.recording.resolve()
     a.sync = a.sync.resolve()
-    a.out = a.out.resolve()
-    if hashlib.sha256(a.recording.read_bytes()).hexdigest() != RECORDING:
-        parser.error("the input does not match the Song 8 concert recording")
-    binary = subprocess.check_output(
-        [sys.executable, "scripts/install-blender.py", "--check"], cwd=ROOT, text=True).strip()
+    if not 0 <= a.start < a.stop <= COUNT or a.start % CHUNK or (a.stop != COUNT and a.stop % CHUNK):
+        parser.error("start and stop must be absolute boundaries of 120-frame parts")
+    if not a.parts_only:
+        if a.start != 0 or a.stop != COUNT:
+            parser.error("assembling requires the whole film")
+        if a.recording is None or a.out is None:
+            parser.error("assembling requires --recording and --out")
+        a.recording, a.out = a.recording.resolve(), a.out.resolve()
+        if hashlib.sha256(a.recording.read_bytes()).hexdigest() != RECORDING:
+            parser.error("the input does not match the Song 8 concert recording")
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+    binary = None
+    if not a.join_only:
+        binary = subprocess.check_output(
+            [sys.executable, "scripts/install-blender.py", "--check"], cwd=ROOT, text=True).strip()
     parts = a.work / "parts"
     logs = a.work / "logs"
-    for folder in (parts, logs, a.out.parent):
+    for folder in (parts, logs):
         folder.mkdir(parents=True, exist_ok=True)
-    bounds = list(range(0, COUNT, CHUNK))
+    bounds = list(range(a.start, a.stop, CHUNK))
 
     def chunk(start):
         stop = min(start + CHUNK, COUNT)
@@ -106,7 +121,7 @@ def main():
                                "--sync", str(a.sync), "--out", str(frames),
                                "--start", str(first_missing), "--stop", str(stop),
                                "--samples", str(a.samples)]
-                        subprocess.run(run, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
+                        subprocess.run(run, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=45*60)
                 encode(temp, files)
                 if not complete(temp, stop-start):
                     raise RuntimeError(f"invalid packet count in {temp}")
@@ -120,8 +135,17 @@ def main():
                     raise
                 time.sleep(4*attempt)
 
-    with ThreadPoolExecutor(max_workers=a.workers) as pool:
-        results = list(pool.map(chunk, bounds))
+    if a.join_only:
+        results = [parts/f"part-{start:05}.mp4" for start in bounds]
+        for start, part in zip(bounds, results):
+            if not part.is_file() or not complete(part, min(CHUNK, COUNT-start)):
+                raise RuntimeError(f"missing or invalid part {part}")
+    else:
+        with ThreadPoolExecutor(max_workers=a.workers) as pool:
+            results = list(pool.map(chunk, bounds))
+    if a.parts_only:
+        print(f"Verified silent parts in [{a.start}, {a.stop})", flush=True)
+        return
     listing = a.work/"concat.txt"
     listing.write_text("".join(f"file parts/{p.name}\n" for p in sorted(results)))
     temp = a.out.with_name(a.out.stem + ".partial.mp4")
