@@ -11,7 +11,7 @@ take its place.
 
 ## The arc (bible, section 3)
 
-Energy runs from 0 to 1. The stage light is `0.42 + 0.6 x energy`. It sets every lamp, the sun, the sky and every glow
+Energy runs from 0 to 1. The stage light is `0.38 + 0.64 x energy`. It sets every lamp, the sun, the sky and every glow
 except the words. Sparkle follows energy too, and the camera's small drift shrinks almost to nothing in the lows.
 
 | Time (s) | Music | Energy | Light | Camera | Effects | Words |

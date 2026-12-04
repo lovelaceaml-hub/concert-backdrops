@@ -183,8 +183,8 @@ def burst(t):
 
 def stage_light(t):
     """The dimmer on every lamp, the sun, the sky and every glow but the words': low in the lows, full at the
-    climaxes (about 0.5 at the quietest, 1.0 at the last climax)."""
-    return 0.42 + 0.6 * energy(t)
+    climaxes (about 0.45 at the quietest, 1.0 at the last climax)."""
+    return 0.38 + 0.64 * energy(t)
 
 
 def veil(t):
