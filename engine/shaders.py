@@ -400,6 +400,8 @@ void main(){
 # ------------------------------------------------------------------ composite
 COMP_FS = "#version 330\n" + NOISE + """
 in vec2 vUV; out vec4 o;
+uniform sampler2D uFilmPlate, uFilmPaint;
+uniform float uFilmMix, uFilmPaintOn;
 uniform sampler2D uSky, uL, uB1, uB2, uB3, uB4, uRidge, uTextA, uTextB;
 uniform float uT, uAspect, uHorizon, uProg, uTrail, uExposure, uFade, uFrame, uBloom, uHi, uEnv, uSunInt;
 uniform vec3 uMtn, uSkyHor, uGlow, uTrailCol;
@@ -871,6 +873,15 @@ void main(){
 #endif
   vec3 L = texture(uL, uv).rgb;
   vec3 bl = texture(uB1,uv).rgb*0.34 + texture(uB2,uv).rgb*0.28 + texture(uB3,uv).rgb*0.24 + texture(uB4,uv).rgb*0.22;
+  if (uFilmMix >= 0.0) {
+    // The Blender plate and p3d sky share an exposure handoff. P3d lights
+    // have already been depth tested before they enter the optical blur.
+    vec3 film = texture(uFilmPlate, uv).rgb;
+    vec4 paint = texture(uFilmPaint, uv) * uFilmPaintOn;
+    vec3 world = mix(film, col, uFilmMix);
+    o = vec4(world * (1.0 - paint.a) + paint.rgb + L + bl*uBloom, 1.0);
+    return;
+  }
   col += L + bl*uBloom;
 #ifdef FIGURE_TINT
   col += figAdd;

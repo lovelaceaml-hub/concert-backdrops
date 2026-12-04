@@ -1,0 +1,32 @@
+{
+  "song": "s07_lantern_bk",
+  "audio_id": "1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA",
+  "start": 0,
+  "seconds": 261.55,
+  "fade": false,
+  "mode": "video",
+  "fps": 60,
+  "res": "1080p",
+  "name": "07 May No One Ever Feel Lonely - preview v1 - 1080p60",
+  "folder": "Videos/07 May No One Ever Feel Lonely/Preview",
+  "rev": 1,
+  "film_window": [
+    0,
+    15693
+  ],
+  "part_seconds": 2950,
+  "ranges": [
+    [
+      0,
+      1440
+    ],
+    [
+      11280,
+      12720
+    ],
+    [
+      13440,
+      15000
+    ]
+  ]
+}
