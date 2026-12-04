@@ -65,7 +65,7 @@ log "joined $PARTS parts"
 # ---- 2. checks, music, final file --------------------------------------------------------------------------------
 fail=0
 echo "--- the joined picture (joins at $JOINS)" | tee -a "$REPORT"
-"$KIT_PY" "$KIT_DIR/kit.py" frames "$W/film.mp4" "$FPS" "$JOINS" | tail -6 | tee -a "$REPORT" || true
+"$KIT_PY" "$KIT_DIR/kit.py" frames "$W/film.mp4" "$FPS" "$JOINS" "$HOLD" | tail -6 | tee -a "$REPORT" || true
 grep -q "SEAMS PASS FROZEN PASS FLASH PASS" "$REPORT" || fail=1
 AUDIO=$(song_audio "$ID" "s$KEY")
 ffmpeg -v error -y -ss "$S" -i "$AUDIO" -af "$AF" -t "$D" -ac 2 -ar 48000 "$W/clip.wav"

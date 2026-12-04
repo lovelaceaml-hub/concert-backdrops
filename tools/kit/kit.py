@@ -125,6 +125,7 @@ def cmd_vars(song: str, part: str | None = None) -> None:
         PARTS=len(ps), PARTS_FOLDER=v["parts_folder"], BRANCH_PREFIX=v["branch_prefix"], FEATURES=features(v),
         PLAN=v.get("plan", ""), FW0=v.get("film_window", [0, v["total"]])[0],
         FW1=v.get("film_window", [0, v["total"]])[1],
+        HOLD="" if end_hold(v) is None else f"{end_hold(v):.3f}",
     )
     if part is not None:
         k = int(part)
@@ -197,8 +198,22 @@ def gray_frames(video: str, w: int = 320, h: int = 180):
     p.wait()
 
 
-def cmd_frames(video: str, fps: str, joins: str = "") -> int:
-    """The finish checks of tools/style_test_frames.py (seams, frozen runs) plus sudden flashes."""
+def end_hold(v: dict) -> float | None:
+    """Where the still end hold begins, in seconds: the settled end card holds for the last 15 seconds (concert bible
+    section 7). "end_hold" in the song's settings wins; else the end of the music when it is known; else 15 s before
+    the end. None for a film too short to have one (a test or an excerpt)."""
+    d = float(v["seconds"])
+    if v.get("end_hold") is not None:
+        return float(v["end_hold"])
+    if d < 30:
+        return None
+    music = v.get("music_seconds") or load_plan(v).get("song", {}).get("duration")
+    return min(float(music), d - 15) if music else d - 15
+
+
+def cmd_frames(video: str, fps: str, joins: str = "", hold: str = "") -> int:
+    """The finish checks of tools/style_test_frames.py (seams, frozen runs) plus sudden flashes. Frames from HOLD
+    seconds on (the intended still end card) are not counted as frozen."""
     import numpy as np
     fps = int(fps)
     prev, diffs, means = None, [], []
@@ -212,12 +227,14 @@ def cmd_frames(video: str, fps: str, joins: str = "") -> int:
         print("FRAMES FAIL: fewer than 3 frames decoded")
         return 1
     print(f"frames decoded {n}; median step {np.median(d):.4f}; darkest frame mean {min(means):.1f} at {int(np.argmin(means))}")
+    stop = min(n - fps, int(float(hold) * fps)) if hold.strip() else n - fps
     runs, run = [], 0
     for i, z in enumerate(d == 0.0):
-        run = run + 1 if (z and fps <= i < n - fps) else 0
+        run = run + 1 if (z and fps <= i < stop) else 0
         if run == int(fps * 0.5):
             runs.append(i)
-    print(f"identical neighbours {int((d == 0.0).sum())}; frozen runs over 0.5 s {len(runs)} {runs[:10]}")
+    note = f" (the still end hold from {float(hold):.2f} s is not counted)" if hold.strip() else ""
+    print(f"identical neighbours {int((d == 0.0).sum())}; frozen runs over 0.5 s {len(runs)} {runs[:10]}{note}")
     bad = []
     for b in [int(x) for x in joins.split(",") if x.strip()]:
         if not 1 <= b < n:
