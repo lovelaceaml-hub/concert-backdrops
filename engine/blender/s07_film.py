@@ -201,7 +201,8 @@ def lonely_xy(t):
 def _tracking(t, lens=55, fstop=2.2):
     """A low leading shot: the camera glides backwards just ahead of the lonely lantern as it drifts toward us."""
     x, y = lonely_xy(t)
-    return (t, (x - 0.91, y - 1.92, 0.36), (x, y, 0.17), lens, fstop)
+    k = ss(153.0, 171.0, t)          # from its left to its right side, so the camera ends where the next shot begins
+    return (t, (x - 0.91 + 1.85 * k, y - 1.92 - 0.1 * k, 0.36), (x, y, 0.17), lens, fstop)
 
 
 # (time, position, target, lens mm, f-stop). Cinematic coverage (Anthony, 2026-12-04: close-ups, not all far away):
@@ -230,8 +231,8 @@ CAM_KEYS = [
     (142.0, (4.55, -0.05, 0.36), (6.7, 2.64, 0.18), 58, 2.0),
     (147.5, (5.3, 0.9, 0.32), (6.7, 2.64, 0.18), 75, 1.8),
     _tracking(153.0), _tracking(159.0), _tracking(165.0), _tracking(171.0),   # verse 3: alongside it, low
-    (178.0, (2.9, -6.5, 0.45), (0.3, 3.0, 0.6), 35, 2.2),           # the long lift: the heart forms beyond it
-    (186.0, (2.75, -6.25, 0.5), (0.4, 2.0, 0.6), 35, 2.4),
+    (178.0, (4.1, -6.4, 0.45), (0.3, 3.0, 0.6), 35, 2.2),           # the long lift: the heart forms beyond it
+    (186.0, (3.6, -6.3, 0.5), (0.4, 2.0, 0.6), 35, 2.4),
     (190.5, (2.7, -7.5, 0.85), (0.5, -3.3, 0.62), 34, 3.2),         # Concession: a slow push-in on the words
     (195.5, (2.35, -7.0, 0.82), (0.2, -3.1, 0.62), 37, 3.2),
     (199.5, (2.0, -6.6, 0.8), (-0.15, -2.75, 0.62), 38, 3.0),
@@ -246,9 +247,10 @@ CAM_KEYS = [
     (TOTAL, (0.4, -15.0, 8.4), (0.15, 26.0, 19.8), 26, 5.0),
 ]
 
-# a close-up's look follows its lantern's slow drift: (subject, fade in, fade out); "pair" is the first pair's middle
-AIMS = [("L10", (24.0, 27.0), (52.0, 55.0)), ("pair", (52.0, 55.0), (64.0, 68.0)),
-        ("L21", (81.0, 85.0), (110.0, 113.0)), ("lonely", (134.0, 138.0), (169.5, 180.0))]
+# a close-up's look follows its lantern's slow drift: (subject, fade in, fade out, metres to the right of the picture's
+# centre: verse 1 keeps its lantern clear of the corner logo); "pair" is the first pair's middle
+AIMS = [("L10", (24.0, 27.0), (52.0, 55.0), 0.28), ("pair", (52.0, 55.0), (64.0, 68.0), 0.0),
+        ("L21", (81.0, 85.0), (110.0, 113.0), 0.0), ("lonely", (134.0, 138.0), (168.0, 182.0), 0.0)]
 # focus pulls: within a window the focus moves between subjects ("look" is the shot's own target)
 RACKS = [((53.0, 65.0), [(53.0, "L10"), (55.6, "L10"), (58.6, "L20"), (62.0, "pair")]),
          ((172.0, 189.0), [(172.0, "lonely"), (177.0, "lonely"), (180.5, "look")])]
@@ -949,10 +951,12 @@ class Film:
         return lan.root.location + Vector((0, 0, 0.16 * lan.root.scale[0] / 0.62))
 
     def aim(self, t, pos, tgt):
-        for name, (a, b), (c, d) in AIMS:
+        for name, (a, b), (c, d), right in AIMS:
             w = ss(a, b, t) * (1 - ss(c, d, t))
             if w > 0:
-                tgt = tgt.lerp(self.subject(name), w)
+                subj = self.subject(name)
+                side = (subj - pos).cross(Vector((0, 0, 1))).normalized()
+                tgt = tgt.lerp(subj - side * right, w)
         return tgt
 
     def focus(self, t, look):
