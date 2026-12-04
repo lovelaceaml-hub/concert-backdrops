@@ -1,0 +1,104 @@
+#!/bin/bash
+# Render one slice of the Song 7 film on a Claude cloud machine and push it to its own branch for the finish job
+# (.github/workflows/s07-film.yml, stage "finish", which joins the slices, adds the recording, checks and saves to
+# Drive).
+#
+#   tools/s07_claude_part.sh K          K = slice number in style_tests/blender/s07_film.json
+#
+# Resumable: run it again after an interruption and it carries on from the frames already finished. Progress lines go
+# to work/s07-sliceNN/progress.txt.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+ROOT=$PWD
+K=$1
+NN=$(printf %02d "$K")
+REQ=${S07_REQ:-style_tests/blender/s07_film.json}
+read -r A B BR < <(python3 -c "import json; v=json.load(open('$REQ')); a,b=v['slices'][$K]; print(a, b, v['branch_prefix'] + '%02d' % $K)")
+W=$ROOT/work/s07-slice$NN
+mkdir -p "$W/exr" "$W/frames"
+log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$W/progress.txt"; }
+log "slice $NN: frames $A to $B ($((B - A)) frames), branch $BR"
+
+# 1. tools: Blender, the Python packages, the fonts
+[ -x .tools/blender-5.2.4-linux-x64/blender ] || python3 scripts/install-blender.py
+if [ ! -x .venv-s07/bin/python ]; then
+  uv venv -q --python 3.13 .venv-s07 || uv venv -q .venv-s07
+  for attempt in 1 2 3; do
+    uv pip install -q --python .venv-s07/bin/python numpy scipy librosa moderngl pillow fonttools brotli soundfile \
+      "OpenEXR>=3.3" opencolorio && break
+    [ $attempt = 3 ] && exit 1; sleep 20
+  done
+fi
+if [ ! -f fonts/jost-latin-500-normal.ttf ]; then
+  rm -rf /tmp/s07fs && mkdir -p /tmp/s07fs
+  (cd /tmp/s07fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null \
+    && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done)
+  .venv-s07/bin/python tools/setup_fonts.py /tmp/s07fs fonts
+fi
+OCIO=$(find .tools/blender-5.2.4-linux-x64 -path "*colormanagement/config.ocio" | head -1)
+[ -f "$OCIO" ] || { echo "no Blender colour config"; exit 1; }
+FEAT=$ROOT/engine/songs/s07_film_data/features.npz
+[ -f "$FEAT" ] || { echo "missing $FEAT"; exit 1; }
+export LIBGL_ALWAYS_SOFTWARE=1 SONG=s07_lantern_bk OUT_FPS=60 FEATURES=$FEAT PYTHONPATH=$ROOT/engine
+log "tools ready"
+
+# 2. render and finish in chunks: Blender film (depth, glow, motion blur, glitter), then the concert titles and ending
+#    composited by depth; two workers share the machine
+CHUNK=${S07_CHUNK:-40}
+done_in() { find "$W/frames" -name '*.png' | awk -F/ -v s="$1" -v e="$2" '{f=$NF+0; if (f>=s && f<e) c++} END {print c+0}'; }
+chunk() {
+  local s=$1 e=$2
+  [ "$(done_in "$s" "$e")" = $((e - s)) ] && return 0
+  rm -rf "$W/exr/$s" && mkdir -p "$W/exr/$s"
+  .tools/blender-5.2.4-linux-x64/blender -b --python-exit-code 1 -P engine/blender/s07_film.py -- \
+    --start "$s" --end "$e" --outdir "$W/exr/$s" --depth --glow --motion-blur --instances \
+    > "$W/exr/$s.log" 2>&1 || { tail -20 "$W/exr/$s.log"; return 1; }
+  [ "$(ls "$W/exr/$s"/*.exr | wc -l)" = $((e - s)) ] || { echo "chunk $s: missing Blender frames"; return 1; }
+  .venv-s07/bin/python engine/blender/composite_film.py --exr "$W/exr/$s" --ocio "$OCIO" --out "$W/frames" \
+    --range "$s" "$e" > "$W/exr/$s.finish.log" 2>&1 || { tail -20 "$W/exr/$s.finish.log"; return 1; }
+  [ "$(done_in "$s" "$e")" = $((e - s)) ] || { echo "chunk $s: missing finished frames"; return 1; }
+  rm -rf "$W/exr/$s" "$W/exr/$s.log" "$W/exr/$s.finish.log"
+  log "frames $s to $e done ($(done_in "$A" "$B") of $((B - A)))"
+}
+worker() {
+  local j=$1 i=0 s
+  for ((s = A; s < B; s += CHUNK)); do
+    if (( i % 2 == j )); then
+      local e=$(( s + CHUNK < B ? s + CHUNK : B ))
+      chunk "$s" "$e" || chunk "$s" "$e" || { log "chunk $s failed twice"; return 1; }
+    fi
+    i=$((i + 1))
+  done
+}
+worker 0 & P0=$!
+worker 1 & P1=$!
+wait $P0 && wait $P1
+[ "$(done_in "$A" "$B")" = $((B - A)) ] || { log "missing frames"; exit 1; }
+
+# 3. encode and check the frame count
+ffmpeg -v error -y -framerate 60 -start_number "$A" -i "$W/frames/%06d.png" -frames:v $((B - A)) \
+  -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p "$W/part.mp4"
+n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$W/part.mp4")
+[ "$n" = $((B - A)) ] || { log "encoded $n frames, expected $((B - A))"; exit 1; }
+log "encoded: $n frames, $(du -h "$W/part.mp4" | cut -f1)"
+
+# 4. push it, in pieces under GitHub's file limit, to this slice's own branch
+[ -n "${S07_NOPUSH:-}" ] && { log "not pushed (test)"; exit 0; }
+rm -rf "$W/push" && mkdir -p "$W/push"
+split -b 45m -d -a 3 "$W/part.mp4" "$W/push/part.mp4."
+(cd "$W" && sha256sum part.mp4) > "$W/push/sha256.txt"
+export GIT_INDEX_FILE=$W/index
+rm -f "$GIT_INDEX_FILE"
+for f in "$W/push"/*; do
+  git update-index --add --cacheinfo "100644,$(git hash-object -w "$f"),$(basename "$f")"
+done
+TREE=$(git write-tree)
+unset GIT_INDEX_FILE
+COMMIT=$(git -c user.name=lovelaceaml-hub -c user.email=281993171+lovelaceaml-hub@users.noreply.github.com \
+  commit-tree "$TREE" -m "Song 7 film, slice $NN (frames $A to $B): working file for the finish job")
+for attempt in 1 2 3 4; do
+  git push -f origin "$COMMIT:refs/heads/$BR" && break
+  [ $attempt = 4 ] && { log "push failed"; exit 1; }
+  sleep $((attempt * 15))
+done
+log "SLICE $NN DONE: pushed to $BR"

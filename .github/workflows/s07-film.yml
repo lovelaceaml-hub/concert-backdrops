@@ -4,12 +4,9 @@ name: Song 07 film, Lanterns on the Dusk Lake (rendered on Claude cloud machines
 # each (tools/s07_claude_part.sh: Blender film with depth, glow, motion blur and glitter, the concert titles and
 # ending, encoded). Those machines have no Drive login, so this workflow does the two steps that need one:
 #
-#   stage "prep"    the recording's music features for the bookends, and a fresh key pair: the private key stays in
-#                   this branch's Actions cache, the public key and the features come back as a small artifact (no
-#                   picture, no sound)
-#   stage "finish"  each slice arrives on its own temporary branch, encrypted with that public key (the repository is
-#                   public: nobody else can watch it); this job decrypts, joins, adds the recording, checks and puts
-#                   the film in the top of the Drive folder, and the check and contact sheet in the song's folder
+#   stage "prep"    the recording's music features for the bookends (a small artifact: numbers only)
+#   stage "finish"  each slice arrives on its own temporary branch; this job joins them, adds the recording, checks
+#                   and puts the film in the top of the Drive folder, and the check and contact sheet in the song's folder
 #
 # The request is style_tests/blender/s07_film.json ("stage", "slices", "branch_prefix").
 
@@ -78,16 +75,6 @@ jobs:
           mkdir -p prep
           ffmpeg -v error -y -ss "$S" -i work/src/recording -af "$AF" -t "$D" -ac 1 -ar 22050 work/audio.wav
           python engine/analyze.py work/audio.wav prep/features.npz | tail -3
-      - name: A fresh key pair for the slices (the private key never leaves this branch's Actions cache)
-        run: |
-          mkdir -p .s07key
-          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out .s07key/key.pem 2>/dev/null
-          openssl pkey -in .s07key/key.pem -pubout -out prep/s07_parts_pub.pem
-          cat prep/s07_parts_pub.pem
-      - uses: actions/cache/save@v4
-        with:
-          path: .s07key
-          key: s07-film-key-${{ fromJSON(needs.read.outputs.req).rev }}
       - uses: actions/upload-artifact@v4
         with:
           name: s07-film-prep
@@ -105,11 +92,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/cache/restore@v4
-        with:
-          path: .s07key
-          key: s07-film-key-${{ fromJSON(needs.read.outputs.req).rev }}
-          fail-on-cache-miss: true
       - name: Packages
         timeout-minutes: 15
         run: |
@@ -121,7 +103,7 @@ jobs:
             timeout 300 pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0 && break
             [ $attempt = 3 ] && exit 1; sleep 20
           done
-      - name: Fetch and decrypt every slice
+      - name: Fetch every slice
         run: |
           mkdir -p film
           python3 - <<'PY'
@@ -133,12 +115,9 @@ jobs:
               d.mkdir(parents=True, exist_ok=True)
               subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", br], check=True)
               subprocess.run(f"git archive FETCH_HEAD | tar -x -C {d}", shell=True, check=True)
-              subprocess.run(["openssl", "pkeyutl", "-decrypt", "-inkey", ".s07key/key.pem", "-pkeyopt",
-                              "rsa_padding_mode:oaep", "-in", str(d / "key.enc"), "-out", str(d / "key.bin")], check=True)
               out = f"film/slice{k:02d}.mp4"
-              chunks = " ".join(sorted(str(p) for p in d.glob("part.enc.*")))
-              subprocess.run(f"cat {chunks} | openssl enc -d -aes-256-cbc -pbkdf2 -pass file:{d}/key.bin -out {out}",
-                             shell=True, check=True)
+              chunks = " ".join(sorted(str(p) for p in d.glob("part.mp4.*")))
+              subprocess.run(f"cat {chunks} > {out}", shell=True, check=True)
               want = (d / "sha256.txt").read_text().split()[0]
               got = subprocess.check_output(["sha256sum", out], text=True).split()[0]
               n = int(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
@@ -147,10 +126,8 @@ jobs:
               assert got == want and n == b - a, "slice " + str(k)
               lines.append(f"file '{os.getcwd()}/{out}'\n")
           open("film.txt", "w").write("".join(lines))
-          joins = [a for a, b in v["slices"]][1:]
-          open("joins.txt", "w").write(",".join(map(str, joins)))
+          open("joins.txt", "w").write(",".join(str(a) for a, b in v["slices"][1:]))
           PY
-          rm -rf .s07key slices/*/key.bin
       - name: Join, add the music, check, save
         run: |
           eval "$(python3 tools/style_test_vars.py)"
