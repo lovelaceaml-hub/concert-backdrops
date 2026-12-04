@@ -44,25 +44,27 @@ R = MusicReact(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "s0
 DOWNS = R.downbeats
 TCL = 207.5
 
-# a slow, always moving camera (only the ending's world is seen through it)
+# the p3d camera only places the titles and the emblem; the picture's moving camera is the Blender film's
 CAMERA = Rig([dolly((0.0, 2.0, 10.0), (0.6, 2.4, 8.0), 0.0, TCL, look=((0.0, 3.0, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, ease="smooth"),
-              dolly((0.6, 2.4, 8.0), (0.9, 2.9, 6.0), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.4, 4.4, -30.0)),
+              # held through the ending: the emblem forms where the film's own hearts and Earth stand in the picture
+              dolly((0.6, 2.4, 8.0), (0.6, 2.4, 7.98), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, blend=3.0, ease="smooth")], blend=3.0)
 
 TITLE_LINES = ('I’m Sorry,', 'Please Forgive Me')
 SIGNATURE_WINDOWS = [(16.0, 26.0), (50.0, 56.0), (90.0, 100.0), (110.0, 120.0), (160.0, 170.0)]
-FILM_OPEN = (12.0, 14.0)
 FILM_CARDS = dict(lines=TITLE_LINES, windows=SIGNATURE_WINDOWS, pastel=(TCL + 5.8, TCL + 8.3))
 BK = Bookends(CAMERA, title=TITLE_LINES)
 BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
           t_settle=(TCL + 1.4, TCL + 3.0), t_card=FILM_CARDS["pastel"], card="pastel",
-          hold_until=TOTAL, screen=(0.50, 0.54), radius=.122, promo=True)
+          hold_until=TOTAL, screen=(0.50, 0.54), radius=.122, promo=True, dist=280.0, globe=False)
+# dist 280 at FILM_DEPTH_SCALE 0.018 is 5.04 m: just in front of the film's Earth (5.25 m) and water hearts (5.55 m),
+# so the emblem forms over them and the nine symbols pass behind the Earth
 
 
 def _setup(scene):
     BK.add_to(scene)
-    BK.concert_opening(scene, R.beats)
+    BK.concert_opening(scene, R.beats, lake=False)
 
 
 _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#000000", sun_int=0.0, sun_glow=0.0,
@@ -79,14 +81,17 @@ _NIGHT = dict(base="night", sky_top="#14143c", sky_mid="#2e2a5c", sky_hor="#8a64
 LOOKS = dict(concert_open=CONCERT_SKY, black=_BLACK, night=dict(CONCERT_SKY))
 LOOK = [(0.0, "concert_open"), (13.0, "black", 2.0), (TCL + 0.6, "night", 2.4)]
 
-FILM_JOIN = (TCL, TCL + 2.6)
-FILM_SKY_LOOK = "night"
+# Song 4's own lake is the picture from the first frame to the last (Anthony, 2026-12-03: the opening fits the
+# film's own scene, and the ending turns that scene into the logo and the bright card with no other stage). The p3d
+# world is never shown; only the titles, the emblem and its light are drawn over the film.
+FILM_JOIN = (TOTAL + 10.0, TOTAL + 11.0)
+FILM_SKY_LOOK = None
 FILM_DEPTH_SCALE = 0.018
 
 P3D = dict(camera=CAMERA, world=BK.world(dict(look=LOOK, looks=LOOKS, arch=None)),
            setup=_setup, bursts=BK.fin.bursts())
 
-CUES = [("Title", 0.0, None), ("Intro: rain on the lake", 12.0, None), ("Verse 1: Apology", 27.3, None),
+CUES = [("Title over the rain on the lake", 0.0, None), ("Intro: rain on the lake", 12.0, None), ("Verse 1: Apology", 27.3, None),
         ("Inclusiveness answers", 50.76, None), ("Chorus 1", 75.38, None), ("Interlude: the sky pales", 101.54, None),
         ("Verse 2: Respect", 127.68, None), ("Chorus 2: first light", 153.7, None),
         ("Final chorus: the water hearts, Concession", 179.98, None), ("Ending", TCL, None),

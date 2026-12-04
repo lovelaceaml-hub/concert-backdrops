@@ -44,7 +44,14 @@ FPS = 60
 SONG = 219.435
 TOTAL = 234.5
 TCL = 207.5                    # the shared ending begins (the bookends' Earth and emblem, engine/songs/s04_rain_bk.py)
-FADE_END = TCL + 2.6           # the film is black from here; the overlay carries the ending
+FADE_END = TCL + 2.6           # without --depth the film fades to black here (the old screen-blend overlay ending)
+# The ending, in the film's own world (Anthony, 2026-12-03: "It needs to match the song and then transform into the
+# ending card like how the promo does"): the dawn lake brightens into the promo's pastel day while the water hearts and
+# the Earth hand over to the emblem that forms on them (engine/songs/s04_rain_bk.py), and the camera keeps drifting.
+PASTEL = (TCL + 0.6, TCL + 5.6)
+PASTEL_SKY = [(2.10, 1.62, 1.18, 1), (1.45, 1.05, 0.98, 1), (0.82, 0.98, 1.34, 1), (0.42, 0.70, 1.18, 1)]
+HEARTS_GIVE = (TCL + 1.7, TCL + 3.8)     # the emblem's hearts sweep in over TCL+1.3 to TCL+3.7 and take their place
+EARTH_GIVE = (TCL + 3.7, TCL + 4.9)      # the emblem's globe spreads over the Earth from TCL+3.45 to TCL+4.65
 PLAN = json.loads((kit.ROOT / "project-docs/concert-bible/songs/s04-plan.json").read_text())
 DOWNBEATS = np.asarray(PLAN["downbeats"], float)
 LOUD = np.asarray(PLAN["loudness"], float)
@@ -144,6 +151,8 @@ CAM_KEYS = [
     (198.0, (0.2, -2.3, 1.25), (0.0, 0.8, 0.55), 32, 3.6),         # the Earth rises inside the hearts
     (204.0, (0.0, -3.3, 2.4), (0.0, 1.0, 0.35), 30, 4.0),          # "one": rings of every colour cross the lake
     (211.0, (0.0, -3.6, 2.9), (0.0, 1.2, 0.45), 30, 4.0),
+    (221.0, (0.05, -3.85, 3.2), (0.0, 1.4, 0.55), 30, 4.0),         # the pastel day: a slow rise to the end
+    (234.5, (0.12, -4.1, 3.5), (0.02, 1.6, 0.65), 30, 4.0),
 ]
 
 
@@ -210,6 +219,8 @@ class Film:
         self.night = [(0.16, 0.12, 0.26, 1), (0.075, 0.06, 0.15, 1), (0.035, 0.033, 0.095, 1), (0.012, 0.014, 0.042, 1)]
         self.dawn = [(2.65, 1.13, 0.42, 1), (0.67, 0.21, 0.30, 1), (0.20, 0.105, 0.305, 1), (0.051, 0.042, 0.141, 1)]
         self.sky_bg = sc.world.node_tree.nodes["Background"].inputs["Strength"]
+        self.cloud_shade = next((n.inputs[0] for n in sc.world.node_tree.nodes
+                                 if getattr(n, "blend_type", "") == "MULTIPLY"), None)
         lake.terrain(1)
         lake.shoreline(rng)
         self.cam = kit.camera((0, -4.4, 1.1), (0, 0.7, 0.3), lens=32, fstop=3.2, focus=4.8)
@@ -403,11 +414,20 @@ class Film:
         final = ss(169.0, 180.5, t) * (1 - ss(202.0, 210.1, t))
         surge = 0.20 * chorus + 0.28 * second + 0.44 * final
         self.sky_bg.default_value = 0.85 + 0.25 * dawn + 0.05 * L + 0.40 * surge
+        # the ending: the whole sky turns to the promo's pastel day (cream, peach and sky blue), clouds thin
+        pastel = ss(*PASTEL, t) if self.depth_composite else 0.0
+        if pastel > 0:
+            for e, q in zip(self.ramp.elements, PASTEL_SKY):
+                c = tuple(e.color)
+                e.color = tuple(c[k] + (q[k] - c[k]) * pastel for k in range(4))
+            self.sky_bg.default_value += 0.75 * pastel
+        if self.cloud_shade is not None:
+            self.cloud_shade.default_value = 0.55 * (1 - 0.7 * pastel)
         moon_set = ss(100, 135, t)
         self.moon.location = (-13.5, 58, 8.5 - 9.5 * moon_set)
         self.moon_power.default_value = 6.0 * (1 - moon_set) * (1 - 0.4 * dawn)
-        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L + 150 * surge
-        self.sky_light.data.energy = 150 * (1 - 0.5 * dawn)
+        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L + 150 * surge + 260 * pastel
+        self.sky_light.data.energy = 150 * (1 - 0.5 * dawn) + 220 * pastel
         self.rose_light.data.energy = 95 * ss(150, 182, t)
         self.lav_light.data.energy = 117 * ss(150, 182, t)
         self.mist_density.default_value = 0.058 - 0.032 * ss(80, 130, t)
@@ -525,8 +545,9 @@ class Film:
         # the water hearts and the Earth
         born = ss(T_HEARTS - 1 / FPS, T_HEARTS + 0.76, t)
         meld = ss(T_HEARTS + 0.04, T_HEARTS + 2.5, t)
+        give = ss(*HEARTS_GIVE, t) if self.depth_composite else 0.0
         for i, heart in enumerate(self.hearts):
-            v3.shape_heart(heart, meld, born * fade, t, i)
+            v3.shape_heart(heart, meld, born * fade * (1 - give), t, i)
         orb = ss(T_EARTH, T_EARTH + 2.2, t)
         for part in self.planet:
             part.hide_render = orb < 0.002
@@ -570,6 +591,12 @@ class Film:
             for part in self.planet:
                 part.location = part.location.lerp(target, k)
                 part.scale *= 1 - 0.44 * ss(TCL + 0.3, FADE_END, t)
+        if self.depth_composite:
+            # under the emblem's globe, the Earth gives way to it
+            gone = ss(*EARTH_GIVE, t)
+            for part in self.planet:
+                part.scale *= max(0.001, 1 - gone)
+                part.hide_render = part.hide_render or gone > 0.995
 
     def clear_view(self, t):
         """Nothing near the lens; nothing between the camera and the words being read."""
@@ -632,7 +659,9 @@ def build(a):
 
 
 def main():
-    passes.render_range(args(), FPS, FADE_END, build)
+    # with --depth the film runs to the last frame (its own pastel ending); without it, black after FADE_END
+    a = args()
+    passes.render_range(a, FPS, TOTAL + 1.0 if a.depth else FADE_END, build)
 
 
 if __name__ == "__main__":

@@ -154,6 +154,7 @@ class Bookends:
         self.title = " ".join(self.lines)
         self.subtitle = subtitle if len(self.lines) == 1 else self.lines[1]
         self.fin = None
+        self.fin_globe = True
         self.parts = []          # (name, point set) to add to the scene
         self.promo_hearts = None
 
@@ -164,7 +165,7 @@ class Bookends:
         """Adds every planned bookend piece to the scene (call from the song's setup)."""
         if self.fin is not None:
             # the emblem forms on the horizon over the mirror lake: no reflection, or it shows doubled
-            self.fin.add_to(scene, name="bookend finale", reflect=False)
+            self.fin.add_to(scene, name="bookend finale", reflect=False, globe=self.fin_globe)
         if self.promo_hearts is not None:
             from concert_cards import PastelHearts
             scene.add("promo expression hearts", PastelHearts(self.camera, *self.promo_hearts), reflect=False)
@@ -191,14 +192,16 @@ class Bookends:
                                              halo=0.7, sparkle=0.6, n=30000, **common))
         self._add("bookend title sparkle", _CardSparkle(cam, t_in, t_read, t_leave, t_gone, beats=beats, depth=D))
 
-    def concert_opening(self, scene, beats):
-        """Draw moving stars and title particles around the shared concert lockups."""
+    def concert_opening(self, scene, beats, lake=True):
+        """Draw moving stars and title particles around the shared concert lockups. lake=False leaves out the
+        p3d lake's nine lights (for a film whose own world is seen behind the titles)."""
         from concert_cards import LakeLights, TitleDust
 
         scene.add("concert opening comets",
                   _CardSparkle(self.camera, 0.0, 5.4, 12.0, 14.0, beats=beats, decoration=False), reflect=False)
         scene.add("concert opening letters", TitleDust(self.camera, self.lines), reflect=False)
-        scene.add("nine concert lake lights", LakeLights(), fog=False, depth_of_field=False)
+        if lake:
+            scene.add("nine concert lake lights", LakeLights(), fog=False, depth_of_field=False)
 
     # ------------------------------------------------------------------ corner logo
     def corner(self, windows, depth=DEPTH):
@@ -222,7 +225,7 @@ class Bookends:
 
     # ------------------------------------------------------------------ the ending and the end card
     def ending(self, t_world, t_burst, t_logo, t_card, t_settle=None, card="night", dist=300.0, height=0.62,
-               radius=None, hold_until=1e9, earth=None, screen=None, promo=False):
+               radius=None, hold_until=1e9, earth=None, screen=None, promo=False, globe=True):
         """The Earth forms at t_world, the nine symbols circle it until t_burst, it becomes the emblem over
         t_logo (whole at t_logo[1]), and the end card's words form over t_card. card: "night" or "pastel".
 
@@ -232,6 +235,7 @@ class Bookends:
           screen=(x, y)       a place in the picture at t_world, as shares from the left and the bottom (0..1),
                               `dist` metres ahead of the lens; radius= as a share of the picture's height
           neither             where the camera looks at t_world, `height` of the picture up, `dist` metres away
+        globe=False leaves out the p3d Earth: the film's own Earth stands where the emblem's globe forms.
         """
         cam = self.camera
         c = cam.state(t_world)
@@ -257,6 +261,7 @@ class Bookends:
                         front=-110.0, shrink=0.78, hearts=False, t_settle=t_settle, t_logo=t_logo, bloom=bloom,
                         end=end, timing=timing, n=50000)
         self.fin = fin
+        self.fin_globe = globe
         self._add("bookend swirl", SymbolSwirl(tuple(earth), R, LABELS, [BR.EXPRESSION_COLORS[n] for n in LABELS],
                                                t_world + 0.2, t_burst, cam, scale=fin.scale, size=0.52,
                                                orbit=(2.6, 1.65), rise=(-0.2, 0.40), turns=1.5, n=700, life=0.85,

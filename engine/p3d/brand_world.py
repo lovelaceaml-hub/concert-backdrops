@@ -862,9 +862,11 @@ class Finale:
         self.logo = B.Logo(place=self.logo_place, camera=camera, t_in=l0, t_full=l1, arrive="build", amount=amt,
                            paint=paint, paint_glow=glow, globe_cover=lambda t: 1.0 - _sc(l1, l1 + 0.3, t), **kw)
 
-    def add_to(self, scene, name="finale", reflect=True):
-        """reflect=False keeps the globe and emblem out of the lake (an emblem formed on the horizon would double)."""
-        scene.add(name + " globe", self.globe, reflect=reflect)
+    def add_to(self, scene, name="finale", reflect=True, globe=True):
+        """reflect=False keeps the globe and emblem out of the lake (an emblem formed on the horizon would double).
+        globe=False adds the emblem without the Earth of light (a film's own Earth stands in its place)."""
+        if globe:
+            scene.add(name + " globe", self.globe, reflect=reflect)
         scene.add(name + " logo", self.logo, reflect=reflect)
         if self.bloom and self.bloom.get("glow", 0.5) > 0:
             b = self.bloom
