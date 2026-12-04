@@ -342,7 +342,7 @@ void main(){
  vec2 q=uv-.5; c*=1.-vignette*smoothstep(.25,.95,length(q*vec2(1.25,1.)));
  c=film(c*exposure*tint);
  float l=dot(c,vec3(.2126,.7152,.0722));
- c=mix(vec3(l),c,saturation);
+ c=clamp(mix(vec3(l),c,saturation),0.,1.);   // richer colour can push a dark channel below zero
  c=mix(c,c*c*(3.-2.*c),contrast);
  c*=mix(vec3(1.),peak,smoothstep(.6,1.,l));
  c=pow(c,vec3(1./2.2));
