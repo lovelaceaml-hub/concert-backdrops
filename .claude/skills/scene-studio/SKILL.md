@@ -11,7 +11,7 @@ One command does the looking and checking on the Mac, from any checkout:
 
 ```bash
 python3 tools/studio/studio.py doctor                 # is everything here?
-python3 tools/studio/studio.py rules                  # Anthony's standing rules (concert bible 0h)
+python3 tools/studio/studio.py rules                  # Anthony's standing rules (concert bible 0m and 0h)
 python3 tools/studio/studio.py still 04 --at 65.2     # one frame, about 20 seconds
 python3 tools/studio/studio.py check 04               # whole film, no rendering, about 5 minutes
 python3 tools/studio/studio.py sheet 04               # small frames across the film
@@ -28,6 +28,9 @@ How to work:
    commands when you are working in that branch's checkout.
 3. `still` after every change. `check` before anything is shown or rendered. Then `sheet`, then one `clip`.
 4. Learned effects are in `engine/blender/fx.py`; `engine/blender/FX.md` says which part does what. `import fx`.
+   All lettering must be `fx.Line` (bible 0m). Write the song's emotional arc first (low moments, builds,
+   climaxes) and make the loudest moment look and move very differently from the quietest: `check` fails it
+   otherwise.
 5. Look at the pictures yourself before you say a scene works. Report what the check found, including failures.
 6. One version, then wait for Anthony (bible 0f) unless he has said to finish (bible 0l). Full films render on cloud
    machines with the Concert kit (`tools/kit`, `project-docs/concert-kit/README.md`), not on the Mac.

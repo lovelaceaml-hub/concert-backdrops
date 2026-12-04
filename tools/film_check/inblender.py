@@ -201,6 +201,73 @@ def near_distance(scene, deps, cam):
     return best, what
 
 
+# ------------------------------------------------------------------------------------------------ how strong the scene is
+def _value(sock, depth=0):
+    """A socket's number, following simple multiply, add and value nodes; anything else counts as 1."""
+    if not sock.is_linked:
+        try:
+            return float(sock.default_value)
+        except TypeError:
+            return 1.0
+    if depth > 4:
+        return 1.0
+    node = sock.links[0].from_node
+    if node.type == "VALUE":
+        return float(node.outputs[0].default_value)
+    if node.type == "MATH" and node.operation in ("MULTIPLY", "ADD", "MAXIMUM"):
+        a, b = (_value(node.inputs[i], depth + 1) for i in (0, 1))
+        return a * b if node.operation == "MULTIPLY" else a + b if node.operation == "ADD" else max(a, b)
+    return 1.0
+
+
+def intensity(scene):
+    """What the drama check compares between the quietest and the loudest moments: the lamps, the sun, the sky, the
+    glow of every shown material, the light carried by glowing points (fx.Lights, fx.Stars and the like) and how many
+    things are shown."""
+    lamps = sun = glow = points = 0.0
+    shown = 0
+    mats = set()
+    for ob in scene.objects:
+        if ob.hide_render or not ob.visible_get():
+            continue
+        if ob.type == "LIGHT":
+            if ob.data.type == "SUN":
+                sun += ob.data.energy
+            else:
+                lamps += ob.data.energy
+            continue
+        if ob.type not in {"MESH", "CURVE", "FONT", "SURFACE", "META"}:
+            continue
+        shown += 1
+        for slot in ob.material_slots:
+            if slot.material is not None:
+                mats.add(slot.material)
+        if ob.type == "MESH" and "glow" in ob.data.color_attributes:
+            attr = ob.data.color_attributes["glow"]
+            n = len(attr.data)
+            if n:
+                import numpy as np
+                c = np.empty(n * 4, np.float32)
+                attr.data.foreach_get("color", c)
+                points += float(c.reshape(-1, 4)[:, :3].max(axis=1).sum())
+    for m in mats:
+        if not m.node_tree:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == "EMISSION":
+                glow += _value(n.inputs["Strength"])
+            elif n.type == "BSDF_PRINCIPLED":
+                glow += _value(n.inputs["Emission Strength"])
+    sky = 0.0
+    world = scene.world
+    if world and world.node_tree:
+        for n in world.node_tree.nodes:
+            if n.type == "BACKGROUND":
+                sky += _value(n.inputs["Strength"])
+    return dict(lamps=round(lamps, 3), sun=round(sun, 4), sky=round(sky, 4), glow=round(glow, 3),
+                points=round(points, 3), shown=shown)
+
+
 # ------------------------------------------------------------------------------------------------ the three jobs
 def scan(o, mod):
     scene, film = build(mod, 0.25, 1)
@@ -219,13 +286,14 @@ def scan(o, mod):
         deps = bpy.context.evaluated_depsgraph_get()
         for ob in scene.objects:                     # films may add lettering late, so look every step
             if ob.type == "FONT" and ob.name not in texts:
-                texts[ob.name] = dict(body=ob.data.body, size=ob.data.size, probes=probes(ob), colours=colours(ob))
+                texts[ob.name] = dict(body=ob.data.body, size=ob.data.size, probes=probes(ob), colours=colours(ob),
+                                      fx=bool(ob.get("fx_line")))
         q = cam.matrix_world.to_quaternion()
         p = cam.matrix_world.translation
         near, near_ob = near_distance(scene, deps, cam)
         row = dict(t=round(t, 4), cam=[round(v, 5) for v in p], rot=[round(v, 6) for v in q],
                    lens=round(cam.data.lens, 3), near=None if near is None else round(near, 4), near_ob=near_ob,
-                   words={}, cues={})
+                   words={}, cues={}, scene=intensity(scene))
         if loud:
             try:
                 row["loud"] = round(float(loud(t)), 4)
@@ -250,7 +318,7 @@ def scan(o, mod):
             print(f"FILMCHECK scan {k}/{steps} at {time.perf_counter() - began:.0f} s", flush=True)
     meta = dict(film=str(Path(o.film).name), fps=o.fps, total=float(mod.TOTAL), film_fps=mod.FPS,
                 fade_end=float(getattr(mod, "FADE_END", mod.TOTAL)), start=o.start, end=end,
-                texts={n: dict(body=i["body"], size=i["size"], colours=i["colours"],
+                texts={n: dict(body=i["body"], size=i["size"], colours=i["colours"], fx=i["fx"],
                                probes=[[kind, full] for kind, _, full in i["probes"]]) for n, i in texts.items()},
                 cues=cues, seconds=round(time.perf_counter() - began, 1))
     Path(o.out).mkdir(parents=True, exist_ok=True)
