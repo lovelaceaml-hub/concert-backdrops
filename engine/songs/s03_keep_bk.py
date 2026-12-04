@@ -1,10 +1,4 @@
-"""Song 03, I Reminisce About Your Love: the shared bookends alone, on black, for "The Keepsake Table".
-
-The film itself is real 3D (engine/blender/s03_film.py). This module renders only the concert's shared opening title
-card, bottom-left corner logo and Earth-to-emblem ending with its bright pastel end card, on a black world, so they can be
-laid over the Blender film (screen blend) exactly as every other song shows them. From the ending on (the film has
-faded to black by then) the usual night world returns behind the Earth.
-"""
+"""Title particles and emblem for the Song 3 Keepsake Table film."""
 import numpy as np
 
 import songs.s03_original as _base
@@ -28,7 +22,7 @@ from songs.s03_original import *  # noqa: E402,F401,F403
 
 from p3d.camera import Rig, dolly  # noqa: E402
 from songs.s03_rich_kit.react import MusicReact  # noqa: E402
-from concert_bookends import Bookends, CONCERT_SKY  # noqa: E402
+from concert_bookends import Bookends  # noqa: E402
 
 TOTAL = 370.1
 NFRAMES = int(round(TOTAL * FPS))
@@ -41,25 +35,24 @@ R = MusicReact(total=TOTAL)
 DOWNS = R.downbeats
 TCL = 333.9
 
-# a slow, always moving camera (only the ending's world is seen through it)
+# The Blender camera supplies the picture. The p3d rig registers the emblem to the folded heart.
 CAMERA = Rig([dolly((0.0, 2.0, 10.0), (0.6, 2.4, 8.0), 0.0, TCL, look=((0.0, 3.0, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, ease="smooth"),
-              dolly((0.6, 2.4, 8.0), (0.9, 2.9, 6.0), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.4, 4.4, -30.0)),
+              dolly((0.6, 2.4, 8.0), (0.6, 2.4, 7.98), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, blend=3.0, ease="smooth")], blend=3.0)
 
 TITLE_LINES = ('I Reminisce', 'About Your Love')
 SIGNATURE_WINDOWS = [(54.0, 64.0), (140.0, 150.0), (160.0, 170.0), (225.0, 235.0), (262.0, 272.0), (292.0, 302.0)]
-FILM_OPEN = (12.0, 14.0)
 FILM_CARDS = dict(lines=TITLE_LINES, windows=SIGNATURE_WINDOWS, pastel=(TCL + 5.8, TCL + 8.3))
 BK = Bookends(CAMERA, title=TITLE_LINES)
 BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
           t_settle=(TCL + 1.4, TCL + 3.0), t_card=FILM_CARDS["pastel"], card="pastel",
-          hold_until=TOTAL, screen=(0.50, 0.60), radius=.087, promo=True)
+          hold_until=TOTAL, screen=(0.50, 0.60), radius=0.087, promo=True, globe=False, swirl=False)
 
 
 def _setup(scene):
     BK.add_to(scene)
-    BK.concert_opening(scene, R.beats)
+    BK.concert_opening(scene, R.beats, lake=False)
 
 
 _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#000000", sun_int=0.0, sun_glow=0.0,
@@ -67,17 +60,15 @@ _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#0000
               haze=0.0, haze_color="#000000", mist=0.0, mist_height=0.0, mist_color="#000000", water="#000000",
               mirror=0.0, mirror_min=0.0, ripple=0.0, rays=0.0, dust=0.0, dust_color="#000000",
               dust_color2="#000000", bokeh=0.0, lanterns=0.0, floats=0.0)
-LOOKS = dict(concert_open=CONCERT_SKY, black=_BLACK, night=dict(CONCERT_SKY))
-LOOK = [(0.0, "concert_open"), (13.0, "black", 2.0), (TCL + 0.6, "night", 2.4)]
-
-FILM_JOIN = (TCL, TCL + 2.6)
-FILM_SKY_LOOK = "night"
+# Only the title particles, emblem and card dressings are composited over Blender.
+FILM_JOIN = (TOTAL + 10.0, TOTAL + 11.0)
+FILM_SKY_LOOK = None
 FILM_DEPTH_SCALE = 0.0025
 
-P3D = dict(camera=CAMERA, world=BK.world(dict(look=LOOK, looks=LOOKS, arch=None)),
+P3D = dict(camera=CAMERA, world=dict(look="black", looks={"black": _BLACK}, arch=None),
            setup=_setup, bursts=BK.fin.bursts())
 
-CUES = [("Title", 0.0, None), ("Intro: the lamp", 12.0, None), ("Verse 1: Apology", 24.2, None),
+CUES = [("Title over the keepsake table", 0.0, None), ("Intro: the lamp", 12.0, None), ("Verse 1: Apology", 24.2, None),
         ("Letters unfold", 48.7, None), ("Inclusiveness and the cleansing", 71.6, None),
         ("Chorus 1: letters take wing, Gratitude", 96.8, None), ("Verse 2: the draught", 173.5, None),
         ("Consideration", 197.8, None), ("Calm", 220.4, None), ("Chorus 2: the spiral", 240.5, None),

@@ -39,10 +39,10 @@ blender -b --python-exit-code 1 -P tests/blender/check_shutter_poses.py -- 03 20
 blender -b --python-exit-code 1 -P tests/blender/check_shutter_poses.py -- 04 12480
 ```
 
-## Song 11 opening and promo closing
+## Concert opening and promo closing
 
-Songs 3 and 4 share a moving lake opening and two timed lockups. The concert name opens the film. The song title takes over around 0:06 and dissolves into the song's world by 0:14. The signature is set to 9 percent of frame width with a 5 percent left margin. It uses the song's existing appearance windows.
+Song 3's camera moves through its Blender keepsake room from frame zero. The title holds and dissolves follow Song 11's pacing. The concert name opens the film. The song title takes over around 0:06 and dissolves into the song's world by 0:14. The signature is set to 9 percent of frame width with a 5 percent left margin. It uses the song's existing appearance windows.
 
-In Song 3 the original folded heart separates into amber and rose folds while the birds gather around the globe's ring. In Song 4 the water crests lift and align behind the Earth. Both lead into the existing globe-to-emblem animation, followed by the bright promo layout and drifting expression hearts. The finished card is visible before the 15-second calm hold. Concert title typography uses Cormorant Garamond and Jost. The pastel card uses Outfit and the promo colours.
+In Song 3 the paper heart separates into amber and rose folds while the coloured birds gather around the forming emblem. Cream, peach and sky blue light spread through the same room as the emblem rises into the bright promo layout with drifting expression hearts. In Song 4 the water crests lift and align behind the Earth before the globe-to-emblem animation. The finished card is visible before the 15-second calm hold. Concert title typography uses Cormorant Garamond and Jost. The pastel card uses Outfit and the promo colours.
 
 Song 3 uses the nine colours on the small early flights, the chorus birds and the lamplight dust. Song 4 carries the palette in its motes across the lake. The chorus and climax cues drive scene lights and emitter strengths so the worlds brighten into the musical peaks.

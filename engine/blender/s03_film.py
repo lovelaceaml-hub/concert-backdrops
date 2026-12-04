@@ -45,7 +45,11 @@ T = dict(swell=15.6, verse1=24.2, bore=37.1, gather=48.7, rise1=71.6, embrace=78
          everything=120.5, orch=147.8, settle1=159.8, storm=173.5, comfort=187.6, hands=197.8, prayer=220.4,
          chorus2=240.5, swell2=246.7, climax=314.6, emblem=320.77, love_end=328.38, pause=331.9, closing=333.9)
 TCL = T["closing"]
-FADE_END = TCL + 2.6          # the film is black from here; the shared ending (overlay) carries on
+FADE_END = TCL + 2.6          # legacy PNG render only
+PASTEL = (TCL + 0.45, TCL + 7.2)
+HEARTS_GIVE = (TCL + 1.35, TCL + 3.40)
+BIRDS_GIVE = (TCL + 1.10, TCL + 3.10)
+EMBLEM_DEPTH = 0.83
 
 
 def ss(a, b, x):
@@ -354,6 +358,9 @@ CAM_KEYS = [  # (time, position, target, lens, f-stop)
     (316.0, (0.12, -0.72, 0.26), (0.0, 0.3, 0.19), 50, 2.4),
     (331.9, (0.06, -0.56, 0.23), (0.0, 0.3, 0.2), 50, 2.4),
     (338.0, (0.02, -0.3, 0.21), (0.0, 0.3, 0.2), 50, 2.4),
+    (343.0, (0.015, -0.60, 0.34), (0.0, 0.36, 0.25), 43, 3.2),
+    (354.0, (0.008, -0.66, 0.36), (0.0, 0.38, 0.27), 43, 3.2),
+    (TOTAL, (-0.025, -0.73, 0.37), (0.0, 0.42, 0.28), 43, 3.2),
 ]
 
 
@@ -391,6 +398,7 @@ class Film:
         self.depth_composite = False
         self.sc = sc
         self.room = ST.room(sc, 45)
+        self._setup_bookend_lighting()
         self.keep = ST.keepsakes(rng, kit.paper_mat("paper"))
         self.shade_emit = self.room["shade"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
         self.bulb = self.room["bulb"]
@@ -519,6 +527,55 @@ class Film:
         reading = max(win(t, a, b, 0.6, 0.6) for _, a, b, _ in PAGE_TIMES)
         field.set_amount(on * (0.42 + 0.45 * loud(t)) * (1 - 0.94 * reading))
 
+    def _setup_bookend_lighting(self):
+        """Keep the same wall, table and props as the room turns toward day."""
+        self.title_fill = kit.area((0.65, -0.45, 0.93), (0.0, 0.25, 0.02),
+                                  "#FFD8B8", 0.0, 0.87, "Warm opening bounce")
+        self.day_key = kit.area((0.8, -0.85, 1.10), (0.05, 0.38, 0.13),
+                                "#FFE5CD", 0.0, 1.85, "Peach afternoon key")
+        self.day_fill = kit.area((-1.1, 0.65, 1.55), (0.0, 0.45, 0.13),
+                                 "#B9DCFF", 0.0, 1.95, "Sky-blue afternoon fill")
+        world = self.sc.world.node_tree
+        self.sky_power = world.nodes.get("Background").inputs["Strength"]
+        self.sky_ramp = next(node.color_ramp for node in world.nodes if node.type == "VALTORGB")
+        self.night_colors = [tuple(element.color) for element in self.sky_ramp.elements]
+        self.day_colors = [kit.hex_rgb(color) for color in ("#FFE4C8", "#FFCDB4", "#A7CCF1")]
+
+        wall = bpy.data.objects["wall"].data.materials[0].node_tree
+        nodes, link = wall.nodes, wall.links.new
+        surface = nodes.get("Principled BSDF")
+        base = surface.inputs["Base Color"]
+        original = base.links[0].from_socket
+        coordinates = nodes.new("ShaderNodeTexCoord")
+        split = nodes.new("ShaderNodeSeparateXYZ")
+        link(coordinates.outputs["Generated"], split.inputs[0])
+        gradient = nodes.new("ShaderNodeValToRGB")
+        ramp = gradient.color_ramp
+        low, high = ramp.elements
+        low.position, low.color = 0.25, kit.hex_rgb("#FFEED2")
+        high.position, high.color = 0.56, kit.hex_rgb("#88B9E7")
+        ramp.elements.new(0.40).color = kit.hex_rgb("#F5BFAF")
+        link(split.outputs["Z"], gradient.inputs["Fac"])
+        blend = nodes.new("ShaderNodeMixRGB")
+        link(original, blend.inputs[1])
+        link(gradient.outputs["Color"], blend.inputs[2])
+        link(blend.outputs[0], base)
+        link(gradient.outputs["Color"], surface.inputs["Emission Color"])
+        self.wall_day = blend.inputs[0]
+        self.wall_light = surface.inputs["Emission Strength"]
+
+    def _bookend_lighting(self, seconds):
+        pastel = ss(*PASTEL, seconds) if self.depth_composite else 0.0
+        self.title_fill.data.energy = 11.0 * (1 - ss(12.8, 17.2, seconds))
+        self.day_key.data.energy = 48.0 * pastel
+        self.day_fill.data.energy = 27.0 * pastel
+        self.sky_power.default_value = 0.35 + 0.48 * pastel
+        self.wall_day.default_value = pastel
+        self.wall_light.default_value = 0.48 * pastel
+        for element, dark, light in zip(self.sky_ramp.elements, self.night_colors, self.day_colors):
+            element.color = tuple(a + (b - a) * pastel for a, b in zip(dark, light))
+        return pastel
+
     def select_emitters(self):
         self.shade_emit = passes.emitter(self.room["shade"], hero=True)
         self.dust_emit = [passes.emitter(material) for material in self.dust_materials]
@@ -550,6 +607,7 @@ class Film:
     def frame(self, t_real):
         t = clock(t_real)
         L = loud(t)
+        pastel = self._bookend_lighting(t_real)
         # the lamp: dark until the swell, breathing with the music, flickering in the draught
         on = ss(T["swell"] - 0.4, T["swell"] + 1.4, t)
         storm = win(t, T["storm"], T["hands"] + 1.5, 0.6, 2.5)
@@ -564,7 +622,8 @@ class Film:
         self.shade_emit.default_value = 3.0 * glow * (1 + 0.4 * (lift - 1))
         self.bulb_glass.hide_render = glow < 0.01
         for b in self.bokeh:
-            b.hide_render = on < 0.05
+            b.hide_render = on < 0.05 or pastel > 0.997
+            b.scale = (1 - 0.88 * pastel,) * 3
         # camera
         pos, tgt, lens, fstop = cam_at(t, t_real)
         self.set_camera(t, pos, tgt, lens, fstop, (Vector(tgt) - Vector(pos)).length)
@@ -596,12 +655,12 @@ class Film:
         self.clear_view(t)
         # dust: more, and brighter, when the music is fuller
         for socket in self.dust_emit:
-            socket.default_value = on * (3.6 + 4.0 * L) * lift * handoff
+            socket.default_value = on * (3.6 + 4.0 * L) * lift * handoff * (1 - 0.86 * pastel)
         for i, (d, p0, v, s) in enumerate(self.dust):
             p = p0 + v * t + storm * np.array([0.05 * math.sin(t * 3 + i), 0.0, 0.0])
             p[2] = 0.02 + (p[2] - 0.02) % 0.85
             d.location = tuple(p)
-            k = s * (0.6 + 0.6 * L)
+            k = s * (0.6 + 0.6 * L) * (1 - 0.7 * pastel)
             d.scale = (k, k, k)
         # fade the 3D scene to black for the shared ending
         if not self.depth_composite:
@@ -750,23 +809,29 @@ class Film:
         if k < 0.002 or self.heart.hide_render:
             return
         center = self.heart.location.copy()
-        depth = max(0.1, (center - self.cam.location).dot(self.cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
+        depth = EMBLEM_DEPTH if self.depth_composite else max(
+            0.1, (center - self.cam.location).dot(self.cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
         self.heart.scale *= max(0.002, 1 - k)
-        settle = 1 - 0.52 * ss(TCL + 0.75, TCL + 2.35, t)
+        give = ss(*HEARTS_GIVE, t) if self.depth_composite else 0.0
+        birds_give = ss(*BIRDS_GIVE, t) if self.depth_composite else 0.0
+        settle = 1 - 0.63 * ss(TCL - 0.65, TCL + 1.5, t)
         for i, piece in enumerate(self.emblem_hearts):
             side = 1 if i else -1
-            target = kit.camera_plane(self.sc, self.cam, (0.50 + side * 0.056, 0.645 - 0.016 * i), depth)
+            target = kit.camera_plane(self.sc, self.cam, (0.50 + side * 0.057, 0.57), depth)
             piece.location = center.lerp(target, k)
-            piece.rotation_euler = (0.14 + 0.21 * k, side * 0.26 * k, side * 0.10 * k)
-            piece.scale = (k * settle * (1 - 0.39 * i),) * 3
+            piece.rotation_euler = (0.14 + 0.21 * k, side * 0.18 * k, side * 0.10 * k)
+            piece.scale = (k * settle * (1 - 0.06 * i) * (1 - 0.96 * give),) * 3
+            piece.hide_render = give > 0.995
         for i, (bird, light) in enumerate(self.nine):
             angle = math.tau * i / len(self.nine)
             goal = kit.camera_plane(self.sc, self.cam, (0.50 + 0.115 * math.cos(angle),
                                                         0.60 + 0.115 * math.sin(angle)), depth * 0.95)
             bird.ob.location = bird.ob.location.lerp(goal, k)
-            bird.ob.scale *= max(0.06, 1 - 0.94 * k)
+            bird.ob.scale *= (1 - 0.87 * k) * (1 - 0.99 * birds_give)
+            bird.ob.hide_render = bird.ob.hide_render or birds_give > 0.995
             light.location = bird.ob.location
-            light.data.energy *= 1 - k
+            light.data.energy *= 1 - max(k, birds_give)
+        self.heart_light.data.energy *= 1 - give
 
     def nine_pos(self, k, t):
         """The nine coloured birds fly in from the left, one after another, and come to rest in an arc round the
@@ -842,7 +907,8 @@ def build(a):
 
 
 def main():
-    passes.render_range(args(), FPS, FADE_END, build)
+    options = args()
+    passes.render_range(options, FPS, TOTAL + 1.0 if options.depth else FADE_END, build)
 
 
 if __name__ == "__main__":
