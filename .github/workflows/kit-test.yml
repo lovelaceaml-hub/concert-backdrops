@@ -1,0 +1,88 @@
+name: Concert kit test (setup twice, a 120-frame preview on each engine)
+
+# Proves tools/kit on clean machines: setup.sh twice (the second run must be fast), then a short preview of one
+# Blender song (Song 4, GitHub's own song) and one ModernGL song (Song 9's kit), each from its own branch with the
+# kit laid over it, exactly as a chat would use it. No full song is rendered. Pictures go to the private Drive
+# folder "Status/Preview" only; the repository is public, so only the text reports are kept here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/concert-kit*"]
+    paths: ["tools/kit/**", ".github/workflows/kit-test.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: kit-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup-twice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: First run, clean machine
+        run: |
+          t=$(date +%s); bash tools/kit/setup.sh | tee first.txt; echo "first run $(( $(date +%s) - t )) s" | tee -a times.txt
+      - name: Second run, same machine
+        run: |
+          t=$(date +%s); bash tools/kit/setup.sh | tee second.txt; echo "second run $(( $(date +%s) - t )) s" | tee -a times.txt
+      - name: Finishing machine (no Blender)
+        run: |
+          KIT_CACHE=$HOME/.cache/kit-light KIT_VENV=$HOME/.cache/kit-light/venv bash tools/kit/setup.sh --no-blender | tail -2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kit-setup, path: "*.txt", retention-days: 14 }
+
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { song: "4", branch: "claude/s04-film-v2", range: "5400 5520" }
+          - { song: "9", branch: "codex/s09-puzzle-earth", range: "1800 1920" }
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kit, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: song, ref: "${{ matrix.branch }}", persist-credentials: false }
+      - name: Lay the kit over the song's branch
+        run: rm -rf song/tools/kit song/tools/film_check && cp -r kit/tools/kit kit/tools/film_check song/tools/
+      - name: Setup
+        run: cd song && bash tools/kit/setup.sh
+      - name: Preview (nine stills, one 120-frame stretch, sheet, checks)
+        run: |
+          cd song
+          KIT_PREVIEW_RANGE="${{ matrix.range }}" bash tools/kit/preview.sh "${{ matrix.song }}"
+          cat "work/kit/s0${{ matrix.song }}/preview/PREVIEW.md"
+      - name: Part runner on the same stretch (resumable chunks, frame-count check; kept here)
+        run: |
+          cd song
+          KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
+            bash tools/kit/render_part.sh "${{ matrix.song }}" 0
+          # run it again: every chunk is already done, so it must only re-check and re-encode
+          t=$(date +%s); KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
+            bash tools/kit/render_part.sh "${{ matrix.song }}" 0; echo "resume run $(( $(date +%s) - t )) s"
+          cat work/kit/s0${{ matrix.song }}/part-*/progress.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-preview-s0${{ matrix.song }}
+          path: |
+            song/work/kit/*/preview/PREVIEW.md
+            song/work/kit/*/preview/progress.txt
+            song/work/kit/*/preview/film_check/CHECK.md
+            song/work/kit/*/part-*/progress.txt
+          retention-days: 14

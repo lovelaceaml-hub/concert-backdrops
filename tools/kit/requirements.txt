@@ -1,0 +1,16 @@
+# The concert kit's Python packages (both engines, the compositor, the checks, Drive).
+# Song 9's Codex Cloud kit pins (tools/s09_puzzle/cloud_kit/requirements.txt) are kept exactly.
+glcontext==3.2.0
+moderngl==5.13.0
+numpy==2.3.5
+scipy==1.17.0
+Pillow==13.0.0
+fonttools>=4.55
+brotli>=1.1
+soundfile>=0.12
+librosa>=0.10.2
+OpenEXR>=3.3
+opencolorio>=2.4
+opencv-python-headless>=4.10
+google-api-python-client==2.187.0
+google-auth==2.43.0
