@@ -229,8 +229,8 @@ def build(scene, sync):
         entry = next(e for e in sample.stills.EXPRESSIONS if e["label"] == name)
         words = entry["lines"]
         if name == "Gratitude":
-            first, following = words[0].strip("“”").split(". ", 1)
-            words = (first + ".", following, words[-1])
+            opening_clause, following = words[0].strip("“”").split(". ", 1)
+            words = (opening_clause + ".", following, words[-1])
         phrases.extend((
             (first, second, text_group(name, ((name.upper(), 0, 0.047, accent, SANS, 1.18),))),
             (second, third, text_group(name+" phrase", tuple(
@@ -385,6 +385,12 @@ def build(scene, sync):
             obj.location=loc+quat@Vector((x*width*(.28+.14*phase), (y*.105+.035)*width,-8+phase*.18))
             obj.scale=(width*r*sparkle,) * 3
 
+    # Run the handler directly at representative times so preflight errors fail the process.
+    initial = scene.frame_current
+    for at in (0, 24, 72, 109, 195, 213, 223):
+        scene.frame_set(at * FPS + 1)
+        animate(scene)
+    scene.frame_set(initial)
     bpy.app.handlers.frame_change_pre.append(animate)
 
 
