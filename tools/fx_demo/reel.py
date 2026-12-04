@@ -499,8 +499,14 @@ def far_world(band="#FF9E6E", power=0.55, tones=("#141233", "#1C1840", "#272050"
     glow.visible_glossy = False
     twinkle = None
     if sky:
-        _, twinkle = fx.sparkle_tiers("sky", (-9, 3.5, 1.4), (9, 14, 7.5), ["#FFE9C4", "#C8D8FF", "#FFD9F2", "#FFF4E4"],
-                                      far=46, fine=380, strength=3.2, seed=seed)
+        deep = fx.galaxy(low="#0C0F33", high="#03030D", band=(0.3, -0.35, 0.88), width=0.36, strength=0.8, seed=seed)
+        _, near = fx.sparkle_tiers("sky", (-9, 3.5, 1.4), (9, 14, 7.5), ["#FFE9C4", "#C8D8FF", "#FFD9F2", "#FFF4E4"],
+                                   far=46, fine=380, strength=3.2, seed=seed)
+
+        def twinkle(t, level=1.0, *more):                             # the far sky scintillates; the near sparkle drifts
+            deep["clock"].default_value = t
+            deep["level"].default_value = 0.8 * (0.35 + 0.65 * min(1.0, level))
+            near(t, level, *more)
     return socket, twinkle
 
 
@@ -784,56 +790,56 @@ def flakes(o):
 
 
 def flourish(o):
-    """A flourish draws itself under the word with a glint on its tip; filaments curl; dotted lines bend to a star | videos 20 (0:05), 19 (0:20, 3:07)"""
-    sc, cam = stage(o, "#0A0B08", samples=36)                         # the olive-black of video 20
-    lacquer("#0B0C0A", rough=0.18, flecks=0.35)                       # the gold lines are mirrored in it
-    look(cam, (0, -3.0, 0.85), (0, 0, 0.85), 40)
-    _, far_twinkle = fx.sparkle_tiers("far gold", (-5, 2.5, 0.2), (5, 9, 4.0), ["#FFE2A8", "#E8C06A", "#F4F0D0"], far=30,
-                                      fine=260, strength=2.6, seed=6)
-    hung = hang_stars(14, seed=3, keep_clear=1.9, near=4)
-    lamp("on the gold", (-1.6, -2.0, 2.6), (0, 0.4, 0.9), "#FFE2B0", 140, size=1.6, mirror=False)
-    back, _ = fx.glow_patch("olive glow", "#4A5522", 0.5, falloff=1.6)       # the dark has a colour and a centre
-    back.location, back.scale = (0.2, 4.0, 1.2), (4.5, 1, 2.6)
+    """Gold silk curls round a title as it rises, and a flourish of the same gold draws itself under it | videos 20 (0:05 to 0:33), 04 (1:15), 19 (3:07)"""
+    sc, cam = stage(o, "#090A06", samples=40)                         # the olive-black of video 20
+    lacquer("#0A0B08", rough=0.16, flecks=0.3)                        # the gold is mirrored, broken, in the floor
+    at = Vector((0, 0, 0.92))
+    look(cam, (0, -3.2, 0.9), at, 40)
+    for name, colour, power, loc, scale in (("olive glow", "#59601F", 0.5, (0.3, 6.0, 1.5), (5.5, 1, 2.8)),
+                                             ("aubergine glow", "#3A1238", 0.42, (-3.2, 5.0, 0.3), (3.6, 1, 2.0)),
+                                             ("amber glow", "#6A3A0C", 0.3, (3.4, 5.5, 2.4), (3.0, 1, 1.8))):
+        patch, _ = fx.glow_patch(name, colour, power, falloff=1.5)     # the dark has colours and a centre, never flat black
+        patch.location, patch.scale = loc, scale
+    lamp("on the gold", (-1.8, -2.2, 2.8), (0, 0.2, 0.9), "#FFE2B0", 150, size=1.4, mirror=False)
+    lamp("along the bevels", (2.6, -1.6, 0.5), (0, 0, 0.9), "#FFB86A", 60, size=0.5, mirror=False)
+    gold = ["#F2B544", "#E89A2C", "#FFD27A", "#D98A1E", "#FFE2A8"]
+    pale = ["#FFD27A", "#FFE2A8", "#F2B544", "#FFF0CC"]
+    ways = (((-3.0, 1.6, 0.05), (0.16, 0, 1.0), 5.0, 21, 0.24, gold),      # start, heading, length, seed, width, colours
+            ((2.5, 0.9, 0.2), (-0.5, 0, 1.0), 4.6, 27, 0.22, gold),
+            ((-2.4, 2.6, 2.05), (1, 0, -0.12), 4.8, 29, 0.26, pale),
+            ((2.6, 2.2, 1.75), (-1, 0, 0.18), 4.2, 23, 0.22, gold),
+            ((-2.0, -1.2, 0.1), (1, 0, 0.22), 2.2, 31, 0.08, pale),         # two close to the lens, soft with nearness
+            ((2.1, -1.3, 1.62), (-1, 0, -0.1), 2.0, 33, 0.08, gold),
+            ((-0.4, 3.6, 2.5), (1, 0, 0.1), 5.2, 35, 0.3, gold))
+    silks = [fx.Silk(f"silk{k}", fx.curl_path(start, heading, length=ln, curl=2.2, coil=2.6, seed=seed, steps=420), cols,
+                     count=36000 if ln > 3 else 9000, width=w, strength=22 if ln > 3 else 9, seed=seed)
+             for k, (start, heading, ln, seed, w, cols) in enumerate(ways)]
     italic = Path(o.fonts) / "cormorant-garamond-latin-500-italic.ttf"
-    word = fx.Line("word", "Everything will go well.", italic, 0.2, (0, 0, 0.8), core="#FFF4E4", accent=NINE[6], strength=3.0)
-    word.ob.hide_render = True
-    under = fx.Filament("flourish", fx.flourish_path((-0.9, -0.01, 0.66), (0.86, -0.01, 0.64)), "#FFD27A", width=0.0044,
-                        strength=7)
-    curls = [fx.Filament(f"curl{k}", fx.curl_path(start, heading, length=ln, curl=2.6, coil=4.5, seed=seed), col,
-                         width=0.0026, strength=4.5)
-             for k, (start, heading, ln, seed, col) in enumerate((
-                 ((-1.85, 0.3, 0.3), (0.45, 0, 1.0), 1.7, 20, "#FFD27A"), ((1.75, 0.4, 0.25), (-0.4, 0, 1.0), 1.6, 27, "#FFE2A8"),
-                 ((-1.3, 0.5, 1.55), (1, 0, -0.1), 1.4, 29, "#E8C06A"), ((1.7, 0.3, 1.2), (-1, 0, 0.2), 1.3, 23, "#FFD27A"),
-                 ((-0.6, 0.6, 0.2), (-1, 0, 0.4), 1.2, 22, "#E8C06A"), ((0.7, 0.6, 0.18), (1, 0, 0.5), 1.2, 30, "#FFE2A8")))]
-    star_at = Vector((0.55, 0.5, 1.5))
-    fan = []
-    for k in range(7):                                                # a fan of dotted lines that bend toward the star
-        a = Vector((-1.5 + 0.38 * k, 0.5, 0.12))
-        mid = a.lerp(star_at, 0.5) + Vector((-0.28 + 0.07 * k, 0, 0.22))
-        pts = [(1 - u) ** 2 * a + 2 * u * (1 - u) * mid + u * u * star_at for u in np.linspace(0, 0.93, 40)]
-        fan.append(fx.Dotted(f"fan{k}", pts, "#FFE9C4", count=34, size=0.0038, strength=6))
-    star = fx.Stars("star", [star_at], 0.16, fx.rgb("#DCE8FF"), cam, eight=True, strength=10)
-    tips = fx.Stars("tips", np.zeros((1 + len(curls), 3)), 0.05, fx.rgb("#FFF1DC"), cam, strength=9)
-    starts = fx.stagger(len(curls), 0.2, 0.3)
-    rises = fx.stagger(len(fan), 2.8, 0.12)
+    word = fx.Letters("title", "Everything will go well.", italic, 0.21, tuple(at), face="#F6D592", rim="#E9B566", depth=0.2, glow=0.5)
+    under = fx.Silk("flourish", fx.flourish_path((-0.86, -0.05, 0.69), (0.8, -0.05, 0.67)), pale, count=9000, width=0.022,
+                    strands=6, twist=0.5, knots=0, veil=0.3, size=0.0007, strength=9, seed=5)
+    tips = fx.Stars("tips", np.zeros((1 + len(silks), 3)), 0.07, fx.rgb("#FFF1DC"), cam, eight=True, strength=10)
+    motes = fx.Flakes("motes", ["#FFD27A", "#FFE2A8", "#E89A2C"], count=26, size=(0.012, 0.04), reach=1.5, strength=1.0, seed=4)
+    dust, dust_tw = fx.sparkle_tiers("gold dust", (-3.5, -1.5, 0.1), (3.5, 4.5, 2.6), gold, far=0, fine=520, strength=3.0, seed=6)
+    starts = [0.0, 0.35, 0.7, 1.0, 1.5, 1.9, 0.2]
 
     def frame(t):
-        look(cam, (0.3 * math.sin(0.3 * t) + 0.08 * t - 0.2, -3.0 + 0.05 * t, 0.85), (0, 0, 0.85), 40, fstop=3.2)
-        far_twinkle(t, 0.7)
-        hung(t)
-        word.write(t, 0.6, 1.5)
-        where, glow = [under.frame(fx.ss(1.7, 3.1, t))], [math.sin(math.pi * fx.ss(1.7, 3.1, t)) ** 0.4]
-        for f, s0 in zip(curls, starts):                               # each draws on, then lets go from its tail
-            head = fx.ss(s0, s0 + 2.2, t)
-            where.append(f.frame(head, tail=fx.ss(s0 + 2.6, s0 + 4.6, t)))
-            glow.append(math.sin(math.pi * head) ** 0.4 if 0 < head < 1 else 0.0)
+        push = fx.ss(0.0, 6.0, t)
+        look(cam, (0.34 * math.sin(0.32 * t) - 0.1, -3.2 + 0.42 * push, 0.9 + 0.05 * math.sin(0.4 * t)), at, 40, fstop=2.2)
+        dust_tw(t, 0.8)
+        motes.frame(t, cam, 0.55, drift=(0.02, 0.0, 0.012), clear=[tuple(at), (-0.7, 0, 0.92), (0.7, 0, 0.92)], radius=0.2)
+        where, glow = [], []
+        tip = under.frame(t, head=fx.ss(2.3, 3.7, t))
+        where.append(tip)
+        glow.append(math.sin(math.pi * fx.ss(2.3, 3.8, t)) ** 0.5)
+        for k, (f, s0) in enumerate(zip(silks, starts)):               # each draws itself on, one after another, and flows on
+            head = fx.ss(s0, s0 + 2.6, t)
+            where.append(f.frame(t, head=head, gain=0.85 + 0.25 * math.sin(0.7 * t + k)))
+            glow.append(math.sin(math.pi * head) ** 0.5 if 0 < head < 1 else 0.0)
         tips.face(cam, where)
         tips.gain(np.array(glow))
-        for f, s0 in zip(fan, rises):
-            f.frame(fx.ss(s0, s0 + 1.4, t))
-        star.face(cam)
-        star.gain(np.array([fx.ss(2.6, 4.2, t) * (0.8 + 0.2 * math.sin(3 * t))]))
-    return 5.4, frame
+        word.frame(t, 1.1, each=0.07, gain=0.75 + 0.35 * fx.ss(2.6, 4.4, t))     # it rises, then warms as the gold arrives under it
+    return 6.0, frame
 
 
 PLACES = dict(seoul=(127.0, 37.5), vegas=(-115.1, 36.2), sydney=(151.2, -33.9), lima=(-77.0, -12.0), manila=(121.0, 14.6),
@@ -848,15 +854,9 @@ def earth(o):
     sc, cam = stage(o, "#01020A", samples=40)
     look(cam, (0.9, -2.8, 1.1), (0, 0, 0.7), 40)
     globe = fx.Earth("earth", radius=1.0, at=(0, 0, 0), cam=cam)
+    space = fx.galaxy(sc.world, low="#03040F", high="#01020A", band=(0.5, 0.3, 0.8), width=0.34, strength=0.85)
     _, twinkle = fx.sparkle_tiers("stars", (-16, 6, -9), (16, 22, 9), ["#FFFFFF", "#C8D8FF", "#FFE9C4", "#FFD9F2"], far=0,
-                                  fine=900, strength=2.6, seed=3)
-    rng = np.random.default_rng(8)                                    # a band of fainter stars across the sky
-    along = rng.uniform(-18, 18, 1400)
-    band_p = np.stack([along, 16 + rng.normal(0, 2.5, 1400), 0.42 * along + 2.5 + rng.normal(0, 1.5, 1400)], axis=1)
-    band = fx.Lights("river of stars", band_p, rng.uniform(0.006, 0.014, 1400), strength=2.0)
-    band_col = np.array([fx.rgb(c) for c in ("#DCE8FF", "#FFE9C4", "#C8B6FF")])[rng.integers(0, 3, 1400)]
-    band_gain = rng.uniform(0.15, 0.6, 1400)
-    band.colour(band_col, band_gain)
+                                  fine=260, strength=2.6, seed=3)
     gold, cream, rose, sky = "#FFD27A", "#FFE9C4", "#FFB8C6", "#BFE0FF"
     trips = [("seoul", "vegas", gold, 0.3, 3.4), ("tokyo", "sydney", cream, 0.9, 2.8), ("manila", "honolulu", rose, 1.5, 3.0),
              ("delhi", "seoul", gold, 2.0, 2.4), ("singapore", "tokyo", sky, 2.6, 2.4), ("auckland", "santiago", cream, 3.2, 3.2),
@@ -904,6 +904,7 @@ def earth(o):
         away = (Vector(globe.edge) - eye).normalized()
         beams.frame(t, fx.ss(2.6, 4.6, t), source=Vector(globe.edge) * 0.985 + away * 0.12, toward=eye)
         twinkle(t, 0.9)
+        space["clock"].default_value = t
     return 9.0, frame
 
 
@@ -914,8 +915,9 @@ def night_lake(band="#FF9A78", power=0.4, tones=("#0C1030", "#12173C", "#1A2048"
     lake, sock = fx.water("lake", size=95.0, colour="#030612", ripple=1.0)
     band_power, _ = far_world(band=band, power=power, tones=tones, sky=False, far=5.0)
     bpy.data.objects["horizon band"].visible_glossy = True            # the water carries the last light of the sky
+    deep = fx.galaxy(low="#0A0E30", high="#02030C", band=(0.2, -0.3, 0.93), width=0.4, strength=0.8, seed=seed)
     rng = np.random.default_rng(seed)
-    n_sky = 900
+    n_sky = 160                                                       # the few great stars, which the water also carries
     sky = fx.Lights("sky", np.stack([rng.uniform(-120, 120, n_sky), rng.uniform(96, 118, n_sky), rng.uniform(5, 80, n_sky)], axis=1),
                     rng.uniform(0.04, 0.12, n_sky) * (1 + 1.5 * (rng.random(n_sky) < 0.04)), strength=3.0)
     sky_col = np.array([fx.rgb(c) for c in ("#FFE9C4", "#C8D8FF", "#FFD9F2", "#FFF4E4")])[rng.integers(0, 4, n_sky)]
@@ -926,6 +928,8 @@ def night_lake(band="#FF9A78", power=0.4, tones=("#0C1030", "#12173C", "#1A2048"
 
     def update(t, level=1.0):
         sky.colour(sky_col, level * sky_gain * (0.7 + 0.3 * np.sin(sky_rate * t + sky_phase)))
+        deep["clock"].default_value = t
+        deep["level"].default_value = 0.8 * (0.3 + 0.7 * min(1.0, level))
     return sock, band_power, update, rng
 
 

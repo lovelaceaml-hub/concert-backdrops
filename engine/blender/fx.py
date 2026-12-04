@@ -1888,6 +1888,119 @@ class Dotted:
         return self.at(head)
 
 
+def galaxy(world=None, low="#0B1030", high="#02030C", clouds=("#141A52", "#3A2A8C", "#2E62C8", "#C58AD6", "#FFE6D8"),
+           band=(0.25, -0.45, 0.85), width=0.38, strength=1.0, stars=1.0, seed=1.0):
+    """A night sky with depth, painted on the world itself so water and gold mirror it and it costs nothing to
+    render: a deep blue that lightens toward the horizon, a river of star cloud across it in violet, blue and
+    rose with dark lanes through it (video 24 at 5:10, video 20's night skies), thin wisps elsewhere, and
+    thousands of stars of two sizes, in warm and cool colours, thickest inside the river.
+    band is the direction the river's pole points (the river lies across the sky at right angles to it); width
+    is how broad it is. Returns sockets to set: level (the whole sky), cloud (the star cloud alone), stars,
+    clock (set it to the time in seconds: the stars scintillate), and turn (the mapping node: its rotation
+    turns the whole sky slowly)."""
+    world = world or bpy.context.scene.world
+    world.use_nodes = True
+    nodes, join = world.node_tree.nodes, world.node_tree.links.new
+    nodes.clear()
+    calc = lambda op, a=None, b=None, c=None: _calc(nodes, join, op, a, b, c)
+    val = lambda v: (lambda n: (setattr(n.outputs[0], "default_value", v), n.outputs[0])[1])(nodes.new("ShaderNodeValue"))
+    level, cloud, star_gain, clock = val(strength), val(1.0), val(stars), val(0.0)
+
+    def smooth(lo, hi, x):                                             # 0 below lo, 1 above hi, eased between
+        n = nodes.new("ShaderNodeMapRange")
+        n.interpolation_type = "SMOOTHSTEP"
+        for socket, v in ((n.inputs["Value"], x), (n.inputs["From Min"], lo), (n.inputs["From Max"], hi)):
+            if isinstance(v, (int, float)):
+                socket.default_value = v
+            else:
+                join(v, socket)
+        return n.outputs[0]
+    coord = nodes.new("ShaderNodeTexCoord")
+    turn = nodes.new("ShaderNodeMapping")
+    turn.vector_type = "VECTOR"
+    join(coord.outputs["Generated"], turn.inputs["Vector"])
+    way = _vec(nodes, join, "NORMALIZE", turn.outputs[0]).outputs[0]
+    part = nodes.new("ShaderNodeSeparateXYZ")
+    join(coord.outputs["Generated"], part.inputs[0])
+
+    def ramp(fac, stops):
+        r = nodes.new("ShaderNodeValToRGB")
+        while len(r.color_ramp.elements) < len(stops):
+            r.color_ramp.elements.new(0.5)
+        for e, (pos, col) in zip(r.color_ramp.elements, stops):
+            e.position, e.color = pos, (*(rgb(col) if isinstance(col, str) else np.array(col)), 1)
+        join(fac, r.inputs[0])
+        return r.outputs[0]
+
+    def noise(scale, detail, rough, warp, vector=None, w=None):
+        n = nodes.new("ShaderNodeTexNoise")
+        n.noise_dimensions = "4D"
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        n.inputs["Roughness"].default_value, n.inputs["Distortion"].default_value = rough, warp
+        join(vector or way, n.inputs["Vector"])
+        if w is None:
+            n.inputs["W"].default_value = seed * 7.31
+        else:
+            join(w, n.inputs["W"])
+        return n
+    # the deep blue, lighter toward the horizon
+    base = ramp(calc("ABSOLUTE", part.outputs["Z"]), [(0.0, low), (0.55, high)])
+    # the river of star cloud
+    pole = np.asarray(band, float)
+    pole = tuple(pole / np.linalg.norm(pole))
+    off = _vec(nodes, join, "DOT_PRODUCT", way, pole).outputs["Value"]
+    bend = noise(1.3, 3.0, 0.5, 0.0)                                   # the river wanders
+    off = calc("ADD", off, calc("MULTIPLY", calc("SUBTRACT", bend.outputs["Fac"], 0.5), 0.35))
+    inside = calc("EXPONENT", calc("MULTIPLY", calc("POWER", calc("DIVIDE", calc("ABSOLUTE", off), width), 2.0), -1.0))
+    billow = noise(2.1, 10.0, 0.66, 0.35)
+    fine = noise(6.0, 9.0, 0.72, 0.2)
+    lanes = noise(3.0, 8.0, 0.62, 0.5)                                 # dark dust lying across the light
+    body = calc("MULTIPLY", calc("ADD", calc("MULTIPLY", billow.outputs["Fac"], 0.75), calc("MULTIPLY", fine.outputs["Fac"], 0.25)), inside)
+    lane = smooth(0.42, 0.72, lanes.outputs["Fac"])
+    body = calc("MULTIPLY", body, calc("SUBTRACT", 1.0, calc("MULTIPLY", lane, 0.7)))
+    wisp = calc("MULTIPLY", smooth(0.45, 0.9, noise(1.6, 8.0, 0.62, 0.4).outputs["Fac"]), 0.22)   # thin cloud elsewhere
+    dense = calc("MAXIMUM", body, wisp)
+    cols = list(clouds)
+    glow = ramp(dense, [(0.06, (0, 0, 0)), (0.2, 0.1 * rgb(cols[0])), (0.36, 0.2 * rgb(cols[1])), (0.52, 0.3 * rgb(cols[2])),
+                        (0.68, 0.5 * rgb(cols[3])), (0.88, 1.0 * rgb(cols[4]))])
+    tint = noise(1.1, 2.0, 0.5, 0.0)                                   # parts of it lean rose, parts blue
+    hue = nodes.new("ShaderNodeHueSaturation")
+    join(calc("ADD", 0.4, calc("MULTIPLY", tint.outputs["Fac"], 0.2)), hue.inputs["Hue"])
+    hue.inputs["Saturation"].default_value = 0.95
+    join(glow, hue.inputs["Color"])
+    cloud_light = _vec(nodes, join, "SCALE", hue.outputs[0], scale=cloud).outputs[0]
+    # the stars: two sizes, the fine ones thicker where the cloud is
+    flick = noise(46.0, 1.0, 0.5, 0.0, w=calc("MULTIPLY", clock, 0.9))
+    scint = calc("ADD", 0.72, calc("MULTIPLY", flick.outputs["Fac"], 0.56))
+    star_light = None
+    for scale, lit, size, power in ((340.0, 0.2, 0.2, 0.5), (165.0, 0.6, 0.12, 1.5), (58.0, 0.22, 0.085, 4.0)):
+        cells = nodes.new("ShaderNodeTexVoronoi")
+        cells.voronoi_dimensions, cells.feature = "3D", "F1"
+        cells.inputs["Scale"].default_value, cells.inputs["Randomness"].default_value = scale, 1.0
+        join(way, cells.inputs["Vector"])
+        pick = nodes.new("ShaderNodeSeparateColor")
+        join(cells.outputs["Color"], pick.inputs[0])
+        chance = calc("ADD", lit, calc("MULTIPLY", dense, 0.9 if scale > 300 else 0.42))   # more of them inside the river
+        on = calc("LESS_THAN", pick.outputs[0], chance)
+        bright = calc("POWER", pick.outputs[1], 3.2)                    # many faint, few bright
+        spot = calc("SUBTRACT", 1.0, smooth(0.0, calc("MULTIPLY", size, calc("ADD", 0.45, calc("MULTIPLY", pick.outputs[1], 0.75))),
+                                      cells.outputs["Distance"]))
+        amount = calc("MULTIPLY", calc("MULTIPLY", calc("MULTIPLY", calc("POWER", spot, 2.0), on), calc("ADD", 0.05, bright)), power)
+        warmth = ramp(pick.outputs[2], [(0.0, "#9FC0FF"), (0.4, "#E8EEFF"), (0.7, "#FFF1DC"), (1.0, "#FFC890")])
+        one = _vec(nodes, join, "SCALE", warmth, scale=calc("MULTIPLY", amount, scint)).outputs[0]
+        star_light = one if star_light is None else _vec(nodes, join, "ADD", star_light, one).outputs[0]
+    star_light = _vec(nodes, join, "SCALE", star_light, scale=calc("MULTIPLY", star_gain, 9.0)).outputs[0]
+    veil = calc("SUBTRACT", 1.0, calc("MULTIPLY", lane, calc("MULTIPLY", inside, 0.6)))   # the dark lanes hide stars too
+    star_light = _vec(nodes, join, "SCALE", star_light, scale=veil).outputs[0]
+    total = _vec(nodes, join, "ADD", _vec(nodes, join, "ADD", base, cloud_light).outputs[0], star_light).outputs[0]
+    bg = nodes.new("ShaderNodeBackground")
+    join(total, bg.inputs["Color"])
+    join(level, bg.inputs["Strength"])
+    out = nodes.new("ShaderNodeOutputWorld")
+    join(bg.outputs[0], out.inputs["Surface"])
+    return dict(level=level, cloud=cloud, stars=star_gain, clock=clock, turn=turn)
+
+
 class Silk:
     """Glitter silk: tens of thousands of fine grains flowing along a curling path as one ribbon of many strands,
     which turns as it goes, so it is a wide faint veil where it faces you and a bright thread where it is seen
@@ -1926,6 +2039,7 @@ class Silk:
             pinch *= 1 - 0.86 * np.exp(-((u - at) / 0.035) ** 2)
         swell = width * (0.35 + 0.65 * np.sin(math.pi * u) ** 0.6) * pinch * (0.75 + 0.25 * np.sin(math.tau * (2.2 * u + rng.random())))
         self.way, self.side, self.out, self.turn, self.swell, self.flow = way, side, out, turn, swell, flow
+        self.hot = 1 + 1.6 * (1 - swell / max(1e-9, swell.max())) ** 2  # hottest where it is drawn tight (video 20)
         self.n = count
         n_veil = int(count * veil)
         lanes = rng.uniform(-1, 1, strands)
@@ -1956,6 +2070,7 @@ class Silk:
         mix = lambda a: a[i] * (1 - w) + a[i + 1] * w
         turn = self.turn[i] * (1 - w[:, 0]) + self.turn[i + 1] * w[:, 0]
         swell = self.swell[i] * (1 - w[:, 0]) + self.swell[i + 1] * w[:, 0]
+        self._hot = self.hot[i]
         return mix(self.way), mix(self.side), mix(self.out), turn, swell
 
     def frame(self, t, head=1.0, tail=0.0, gain=1.0):
@@ -1974,7 +2089,7 @@ class Silk:
         shown = np.clip((head - u) * 40, 0, 1) * np.clip((u - tail) * 14, 0, 1)
         lead = np.exp(-np.maximum(0, head - u) * 9) if head < 0.999 else 0.0   # the newest part is the brightest
         flash = np.where(self.spark, 1 + 7 * np.maximum(0, np.sin(self.rate * t + self.phase)) ** 10, 1.0)
-        g = gain * shown * self.base * flash * (0.55 + 1.6 * lead)
+        g = gain * shown * self.base * flash * (0.55 + 1.6 * lead) * self._hot
         self.lights.place(pos)
         self.lights.colour(self.col, g)
         return Vector(tip)
@@ -2058,10 +2173,14 @@ class Earth:
     where the sun stands: put fx.Rays there, with the globe as their blocker, for shafts that stand over the rim
     (video 19 at 1:02)."""
 
-    def __init__(self, name, radius=1.0, at=(0.0, 0.0, 0.0), cam=None, land=None, sparkle=9000, air=0.07, tilt=23.4,
+    def __init__(self, name, radius=1.0, at=(0.0, 0.0, 0.0), cam=None, land=None, sparkle=26000, air=0.07, tilt=23.4,
                  sea="#030916", ground="#12284E", land_glow=0.11, rim="#3F8DFF", gold="#FFD9A0", sun="#FFE2B0",
-                 rim_strength=2.4, sun_size=0.07, clouds=0.42, seed=5):
+                 rim_strength=2.4, sun_size=0.07, clouds=0.42, seed=5, real=True, city_lights=1.6):
         self.name, self.r, self.air, self.sun_size, self.rim_strength = name, radius, air, sun_size, rim_strength
+        maps = Path(__file__).resolve().parents[2] / "assets/earth"
+        real = real and (maps / "day_8192.jpg").exists()               # the true colours of land and sea, where the maps are
+        if real and land is None:
+            land = maps / "land_4096.png"
         self.tilt = math.radians(tilt)
         self.root = link(bpy.data.objects.new(name, None))
         self.root.location = at
@@ -2090,35 +2209,74 @@ class Earth:
         tex.image, tex.interpolation, tex.extension = image, "Cubic", "REPEAT"
         join(uv.outputs[0], tex.inputs["Vector"])
         shader = nodes.new("ShaderNodeBsdfPrincipled")
-        tone = nodes.new("ShaderNodeMix")
-        tone.data_type = "RGBA"
-        tone.inputs[6].default_value, tone.inputs[7].default_value = (*rgb(sea), 1), (*rgb(ground), 1)
-        join(tex.outputs["Color"], tone.inputs[0])
         relief = nodes.new("ShaderNodeTexNoise")                          # plains and ranges: the land is not one flat tone
         relief.inputs["Scale"].default_value, relief.inputs["Detail"].default_value = 9.0 / radius, 8.0
         join(coord.outputs["Object"], relief.inputs["Vector"])
-        shade = nodes.new("ShaderNodeMix")
-        shade.data_type, shade.blend_type = "RGBA", "MULTIPLY"
-        shade.inputs[0].default_value = 1.0
-        join(tone.outputs[2], shade.inputs[6])
-        vary = nodes.new("ShaderNodeMapRange")
-        vary.inputs["From Min"].default_value, vary.inputs["From Max"].default_value = 0.3, 0.7
-        vary.inputs["To Min"].default_value, vary.inputs["To Max"].default_value = 0.45, 1.7
-        join(relief.outputs["Fac"], vary.inputs["Value"])
-        land_only = nodes.new("ShaderNodeMix")                           # the sea keeps its one deep tone
-        land_only.inputs[2].default_value = 1.0
-        join(tex.outputs["Color"], land_only.inputs[0])
-        join(vary.outputs[0], land_only.inputs[3])
-        join(land_only.outputs[0], shade.inputs[7])
-        join(shade.outputs[2], shader.inputs["Base Color"])
+        self.sun_way = nodes.new("ShaderNodeCombineXYZ")                  # where the sun is (frame sets it): day and night
+        self.city_gain = None
+        if real:
+            day_tex = nodes.new("ShaderNodeTexImage")
+            day_tex.image = bpy.data.images.load(str(maps / "day_8192.jpg"), check_existing=True)
+            day_tex.interpolation, day_tex.extension = "Cubic", "REPEAT"
+            join(uv.outputs[0], day_tex.inputs["Vector"])
+            deeper = nodes.new("ShaderNodeGamma")                         # as seen from orbit: darker and richer than a map
+            deeper.inputs["Gamma"].default_value = 1.35
+            join(day_tex.outputs["Color"], deeper.inputs["Color"])
+            join(deeper.outputs[0], shader.inputs["Base Color"])
+            lit_side = _vec(nodes, join, "DOT_PRODUCT", nodes.new("ShaderNodeNewGeometry").outputs["Normal"],
+                            self.sun_way.outputs[0]).outputs["Value"]
+            dark = nodes.new("ShaderNodeMapRange")                        # 1 on the night side, easing to 0 across dusk
+            dark.interpolation_type = "SMOOTHSTEP"
+            dark.inputs["From Min"].default_value, dark.inputs["From Max"].default_value = -0.16, 0.12
+            dark.inputs["To Min"].default_value, dark.inputs["To Max"].default_value = 1.0, 0.0
+            join(lit_side, dark.inputs["Value"])
+            night_tex = nodes.new("ShaderNodeTexImage")
+            night_tex.image = bpy.data.images.load(str(maps / "night_4096.jpg"), check_existing=True)
+            night_tex.image.colorspace_settings.name = "Non-Color"
+            night_tex.interpolation, night_tex.extension = "Cubic", "REPEAT"
+            join(uv.outputs[0], night_tex.inputs["Vector"])
+            towns = _calc(nodes, join, "MULTIPLY", _calc(nodes, join, "MULTIPLY", night_tex.outputs["Color"], dark.outputs[0]), city_lights)
+            self.city_gain = towns.node.inputs[1]
+            warm = nodes.new("ShaderNodeMix")                              # towns are amber; the great cities burn paler
+            warm.data_type = "RGBA"
+            warm.inputs[6].default_value, warm.inputs[7].default_value = (*rgb("#FF9C3C"), 1), (*rgb("#FFE2B0"), 1)
+            join(night_tex.outputs["Color"], warm.inputs[0])
+            city = _vec(nodes, join, "SCALE", warm.outputs[2], scale=towns).outputs[0]
+            own = _calc(nodes, join, "MULTIPLY", tex.outputs["Color"], land_glow)
+            self.land_glow = own.node.inputs[1]
+            faint = _vec(nodes, join, "SCALE", deeper.outputs[0], scale=own).outputs[0]
+            join(_vec(nodes, join, "ADD", city, faint).outputs[0], shader.inputs["Emission Color"])
+            shader.inputs["Emission Strength"].default_value = 1.0
+            join(_calc(nodes, join, "MULTIPLY_ADD", tex.outputs["Color"], 0.5, 0.36), shader.inputs["Roughness"])
+            lift_by = 0.3
+        else:
+            tone = nodes.new("ShaderNodeMix")
+            tone.data_type = "RGBA"
+            tone.inputs[6].default_value, tone.inputs[7].default_value = (*rgb(sea), 1), (*rgb(ground), 1)
+            join(tex.outputs["Color"], tone.inputs[0])
+            shade = nodes.new("ShaderNodeMix")
+            shade.data_type, shade.blend_type = "RGBA", "MULTIPLY"
+            shade.inputs[0].default_value = 1.0
+            join(tone.outputs[2], shade.inputs[6])
+            vary = nodes.new("ShaderNodeMapRange")
+            vary.inputs["From Min"].default_value, vary.inputs["From Max"].default_value = 0.3, 0.7
+            vary.inputs["To Min"].default_value, vary.inputs["To Max"].default_value = 0.45, 1.7
+            join(relief.outputs["Fac"], vary.inputs["Value"])
+            land_only = nodes.new("ShaderNodeMix")                       # the sea keeps its one deep tone
+            land_only.inputs[2].default_value = 1.0
+            join(tex.outputs["Color"], land_only.inputs[0])
+            join(vary.outputs[0], land_only.inputs[3])
+            join(land_only.outputs[0], shade.inputs[7])
+            join(shade.outputs[2], shader.inputs["Base Color"])
+            join(_calc(nodes, join, "MULTIPLY_ADD", tex.outputs["Color"], 0.55, 0.3), shader.inputs["Roughness"])
+            shader.inputs["Emission Color"].default_value = (*rgb(ground), 1)
+            self.land_glow = _calc(nodes, join, "MULTIPLY", tex.outputs["Color"], land_glow).node.inputs[1]
+            join(self.land_glow.node.outputs[0], shader.inputs["Emission Strength"])
+            lift_by = 0.5
         lift = nodes.new("ShaderNodeBump")
-        lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0.5, 0.004 * radius
+        lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = lift_by, 0.004 * radius
         join(_calc(nodes, join, "MULTIPLY", relief.outputs["Fac"], tex.outputs["Color"]), lift.inputs["Height"])
         join(lift.outputs[0], shader.inputs["Normal"])
-        join(_calc(nodes, join, "MULTIPLY_ADD", tex.outputs["Color"], 0.55, 0.3), shader.inputs["Roughness"])
-        shader.inputs["Emission Color"].default_value = (*rgb(ground), 1)
-        self.land_glow = _calc(nodes, join, "MULTIPLY", tex.outputs["Color"], land_glow).node.inputs[1]
-        join(self.land_glow.node.outputs[0], shader.inputs["Emission Strength"])
         join(shader.outputs[0], out.inputs["Surface"])
         mesh = _globe_mesh(name + " globe", radius)
         mesh.materials.append(mat)
@@ -2194,18 +2352,32 @@ class Earth:
         keep = self.mask[row, col] & (rng.random(len(cand)) < 0.1 + 0.9 * field ** 2.5) \
             & ((lat > math.radians(-58)) | (rng.random(len(cand)) < 0.04))
         land_p = cand[keep][:sparkle]
+        if real and (maps / "cities.npy").exists():                      # most of it gathers where people live
+            towns_ = np.load(maps / "cities.npy")
+            share = towns_[:, 2] ** 0.5
+            n_town = int(sparkle * 0.72)
+            which = rng.choice(len(towns_), n_town, p=share / share.sum())
+            reach = np.radians(0.25 + 0.75 * (towns_[which, 2] / 1e6) ** 0.35) * np.abs(rng.normal(0, 1, n_town))
+            turn_ = rng.uniform(0, math.tau, n_town)
+            la = np.radians(towns_[which, 1]) + reach * np.sin(turn_)
+            lo = np.radians(towns_[which, 0]) + reach * np.cos(turn_) / np.maximum(0.2, np.cos(la))
+            at_town = np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=1)
+            tc = ((lo / math.tau + 0.5) * w).astype(int) % w
+            tr = np.clip(((la / math.pi + 0.5) * h).astype(int), 0, h - 1)
+            at_town = at_town[self.mask[tr, tc]]
+            land_p = np.vstack([at_town, land_p[:max(0, sparkle - len(at_town))]])
         self.n = len(land_p)
         bright = rng.random(self.n) < 0.035                               # a few great cities; the rest is fine dust
-        sizes = radius * np.where(bright, rng.uniform(0.003, 0.0044, self.n), rng.uniform(0.001, 0.0021, self.n))
-        tones = np.array([rgb(c) for c in ("#FFF1DC", "#FFDFA8", "#FFC978", "#DCE8FF")])
-        self.spark_col = tones[rng.choice(4, self.n, p=(0.34, 0.34, 0.22, 0.1))]
+        sizes = radius * np.where(bright, rng.uniform(0.0022, 0.0032, self.n), rng.uniform(0.0007, 0.0015, self.n))
+        tones = np.array([rgb(c) for c in ("#FFF6E8", "#FFE9C4", "#FFD9A0", "#E6EEFF")])
+        self.spark_col = tones[rng.choice(4, self.n, p=(0.4, 0.3, 0.14, 0.16))]
         self.spark_base = np.where(bright, 1.0, 0.1 + 0.7 * rng.random(self.n) ** 2.2)
         self.spark_rate, self.spark_phase = rng.uniform(0.6, 2.6, self.n), rng.random(self.n) * math.tau
         self.sparkle = Lights(name + " land sparkle", land_p * radius * 1.002, sizes, strength=7.0)
         self.sparkle.ob.parent = self.root
         # the sun: a ball of light far behind the globe, its soft glow, a glint on the lens side, and its daylight
         self.sun_col = rgb(sun)
-        self.sun = Lights(name + " sun", np.zeros((1, 3)), 1.0, strength=16.0, round=True, soft=5.0)
+        self.sun = Lights(name + " sun", np.zeros((1, 3)), 1.0, strength=22.0, round=True, soft=9.0)
         self.halo, self.halo_power = glow_patch(name + " sun glow", sun, 0.0, falloff=2.6)
         self.glint = Stars(name + " sun glint", np.zeros((1, 3)), 1.0, self.sun_col, cam, eight=True, strength=9.0,
                            width=0.012) if cam is not None else None
@@ -2369,18 +2541,20 @@ class Earth:
         sun_p = eye + line * away
         size = away * math.tan(disc)
         shown = ss(0.0, 0.25, peek)
-        self.sun.place([sun_p], [size * 1.7])                              # a small hot heart that melts into its glow
+        self.sun.place([sun_p], [size * 1.15])                             # a small hot heart that melts into its glow
         self.sun.colour(self.sun_col, np.array([1.0]))
         self.halo.location = sun_p + line * size * 0.5
         self.halo.rotation_euler = (-line).to_track_quat("-Y", "Z").to_euler()
         self.halo.scale = (size * 16, 1, size * 16)
-        self.halo_power.default_value = 0.55 * level * shown
+        self.halo_power.default_value = 0.8 * level * shown
         if self.glint is not None:
             near_p = eye + line * max(0.2, far - self.r * 1.5)
             self.glint.sizes[:] = (far - self.r * 1.5) * math.tan(disc) * 5.5 * (0.6 + 0.4 * shown)
             self.glint.face(cam, [near_p])
             self.glint.gain(np.array([0.5 * level * shown]))
         to_sun = (sun_p - centre).normalized()
+        for socket, value in zip(self.sun_way.inputs, to_sun):
+            socket.default_value = value
         self.day.rotation_euler = to_sun.to_track_quat("Z", "Y").to_euler()
         self.day.data.energy = daylight * level
         self.night.rotation_euler = (eye - centre).normalized().to_track_quat("Z", "Y").to_euler()
@@ -2397,9 +2571,20 @@ class Voyage:
     """One light crossing the Earth (made by Earth.voyage). frame(t, t0, seconds, gain) moves it and returns
     where its head is in the scene, for a glint. Before t0 and after it has arrived nothing shows."""
 
-    def __init__(self, earth, name, way, colour, head, trail, wake, seed):
+    def __init__(self, earth, name, way, colour, head, trail, wake, seed, strands=8, band=0.02):
         self.earth, self.way, self.trail = earth, way, trail
         r = earth.r
+        # behind the head, fine parallel strands: unbroken lines of light side by side, that thin toward the tail
+        # (video 19 at 1:50 to 2:45: a head, five to ten strands, then the broad soft wake)
+        rng = np.random.default_rng(seed + 40)
+        self.n_strand, self.seg = strands, 46
+        if strands:
+            self.lane = np.sort(rng.uniform(-1, 1, strands)) * band * r
+            self.lane_len = rng.uniform(0.55, 1.0, strands)              # each strand its own length
+            self.lane_gain = rng.uniform(0.45, 1.0, strands)
+            self.lines = Lights(name + " strands", np.zeros((strands * self.seg, 3)), 0.0011 * r, strength=9.0)
+            self.lines.ob.parent = earth.root
+            self.line_col = rgb(colour)
         self.comet = Comet(name, lambda u: Vector(way(u)), colour, head=head * r, tail=70, seconds=trail,
                            spread=0.007 * r, strength=14.0, seed=seed)
         self.comet.lights.ob.parent = earth.root
@@ -2415,6 +2600,26 @@ class Voyage:
         head = self.comet.frame(u, gain=g, widen=widen)
         if self.wake:
             self.wake.frame(u - 0.02, gain=g, widen=widen * 1.6)
+        if self.n_strand:
+            self.lines.ob.hide_render = g <= 0.001
+            if g > 0.001:
+                k = np.arange(self.seg + 1) / self.seg                    # 0 at the head, 1 at each strand's end
+                pos, pull, gains = [], [], []
+                for lane, far, lg in zip(self.lane, self.lane_len, self.lane_gain):
+                    back = self.trail * 2.6 * far
+                    us = np.clip(u - k * back, 0.0, 1.0)
+                    centre = np.array([self.way(float(x)) for x in us])
+                    along = np.gradient(centre, axis=0)
+                    along /= np.maximum(1e-12, np.linalg.norm(along, axis=1))[:, None]
+                    up = centre / np.linalg.norm(centre, axis=1)[:, None]
+                    across = np.cross(along, up)
+                    line = centre + across * (lane * widen * (0.35 + 0.65 * k ** 0.5))[:, None]   # they fan a little behind
+                    pos.append(0.5 * (line[:-1] + line[1:]))
+                    pull.append(0.5 * (line[1:] - line[:-1]))
+                    live = (us[:-1] > 0.0005) & (us[1:] < 0.9995)
+                    gains.append(lg * (1 - k[:-1]) ** 1.6 * live)
+                self.lines.place(np.vstack(pos), stretch=np.vstack(pull))
+                self.lines.colour(self.line_col, g * 0.6 * np.concatenate(gains))
         return self.earth.world(head)
 
 
