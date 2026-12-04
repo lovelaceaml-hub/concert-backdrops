@@ -1,5 +1,7 @@
 # Independent native model prototypes
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 These are original procedural models for the existing p3d language of points, lines and light. They are **prototypes awaiting owner review**. Their existence does not establish a new approved song design. They do not change the approved promo, the Song 11 beauty source, or the Consideration study.
 
 The current appearance pack is **v2**, with a narrower dove torso, smaller head, distinct neck and beak, reduced inner feather light and a three-quarter proof camera. Constructor API IDs remain at revision 1. The original **rig baseline v1** is separately preserved with its own source map, source archive and movie hash. Do not attach that older movie to the modified current sources. See [VERIFICATION.md](VERIFICATION.md) for both identities.

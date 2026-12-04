@@ -1,5 +1,7 @@
 # Almighty God Who Knows the Future: full recreation
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This is the requested full Song 11 music video: 260 seconds of its existing
 recording followed by the established 15 second closing hold. The original
 story, musical meaning, church models, emblem and on-screen wording come from

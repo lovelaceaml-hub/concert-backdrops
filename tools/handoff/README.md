@@ -1,5 +1,7 @@
 # Restore exact large Drive files
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The November 22, 2026 Claude handoff preserves large originals as numbered byte
 parts because the connected Drive upload route rejects files larger than
 104,857,600 bytes. Parts are at most 90,000,000 bytes. Splitting changes neither

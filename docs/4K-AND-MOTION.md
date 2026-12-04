@@ -1,5 +1,7 @@
 # Native 4K and smoother animation
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This extends the repeatable pipeline with actual 16-bit Blender PNGs, native
 3840 x 2160 delivery, reusable camera and character animation, baked motion blur,
 resumable frame rendering, and technical motion review. It does not revise the

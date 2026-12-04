@@ -1,5 +1,7 @@
 # Consideration proof: recorded verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The complete eighteen-second baseline is rendered and passed both pipeline and independent technical QA. The twelve-model atlas, native key frames and dense motion samples were inspected. This is a working study with two recorded acting/camera defects, not an owner-approved hero scene. A separate revision addresses them while this original source and movie remain preserved.
 
 ## Frozen picture identity

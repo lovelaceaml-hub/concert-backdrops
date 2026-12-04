@@ -1,5 +1,7 @@
 # Integration verification
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The latest owner priorities ([PR #114](https://github.com/lovelaceaml-hub/concert-backdrops/pull/114)) authorize: make the retained tools work and be reusable for every song; integrate proven quality gains into the existing engine; then simplify status, stale PRs and distributed rendering. Try permitted cloud routes first for browser/Remotion/live-Blender sandbox limits. Use the owner's Mac only if no cloud route works and explain why; retain the separate GPU/load/priority conditions. The current deliverable is the complete Claude handoff; these priorities guide continuation.
 
 ## Current cloud verification, November 23, 2026 UTC
@@ -36,7 +38,7 @@ The proof workflow now also runs the Workbench proof and a Song 7 draft fetched 
 
 ## This local handoff checkout
 
-Source, pins and configuration are preserved, but this host does not contain installed Node dependencies, the pinned `.tools/video-shotcraft` checkout or an isolated Blender MCP environment/profile. The two tracked Shotcraft skill symlinks are present but dangling because their `../../.tools/video-shotcraft` target is absent. Preserve these links during source extraction. This host's Blender 4.3.2 differs from the project's 5.2.4 LTS pin. Restore the intended versions before using this host. These are local installation gaps, not a current blanket cloud blocker. See [setup instructions](README.md) and [the complete handoff](../project-docs/production-system/CLAUDE-HANDOFF.md).
+Source, pins and configuration are preserved, but this host does not contain installed Node dependencies, the pinned `.tools/video-shotcraft` checkout or an isolated Blender MCP environment/profile. The two tracked Shotcraft skill symlinks are present but dangling because their `../../.tools/video-shotcraft` target is absent. Preserve these links during source extraction. This host's Blender 4.3.2 differs from the project's 5.2.4 LTS pin. Restore the intended versions before using this host. These are local installation gaps, not a current blanket cloud blocker. See [setup instructions](README.md) and [the complete handoff](../project-docs/archive/production-system/CLAUDE-HANDOFF.md).
 
 The completed full Song 11 p3d production retains its original producing source and Python 3.12.14 runtime contract; the newer tool-proof environment does not replace those pins. It has no unfinished render queue. CPU work remains in the cloud; needed GPU work uses the owner's Mac under [the current rules](../AGENTS.md).
 

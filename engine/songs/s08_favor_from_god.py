@@ -1,7 +1,7 @@
 """Song 08, Out of Heaven, Favor From God: 1 minute promo v2 ("The Embroidered Sky"), five painted scenes.
 
 The minute of the 2:38 sung guide recording from 1:01.5 to 2:01.5 (audio/promo/s08.mp3), rebuilt for phase 2
-(project-docs/PHASE2.md; design section 12 "Promo v2: scenes"):
+(project-docs/archive/PHASE2.md; design section 12 "Promo v2: scenes"):
   1. the royal lake with the olive tree: a swan of light gathers and drifts away; the Compliment's words form
      and star 9 shines again;
   2. the festival lake under crimson and gold embroidered aurora: the fragment "bridegroom and bride";
@@ -9,7 +9,7 @@ The minute of the 2:38 sung guide recording from 1:01.5 to 2:01.5 (audio/promo/s
      arch of nine is complete;
   4. the velvet path home: Heavenly Mother, only from behind, briefly opens her arms at the horizon;
   5. the seven-branched lampstand under the embroidered veil (reframed low), with the three-line end card.
-Design: project-docs/designs/08 Out of Heaven, Favor From God.md.
+Design: project-docs/archive/designs/08 Out of Heaven, Favor From God.md.
 
 Song features and the visual timeline for the backdrop.
 
