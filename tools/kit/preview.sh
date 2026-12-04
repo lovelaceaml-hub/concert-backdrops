@@ -63,15 +63,7 @@ if [ "$ENGINE" = blender ]; then
   [ -f "$FILM" ] || { log "$FILM is not in this checkout: check out the song's branch ($BRANCH)"; exit 1; }
   OCIO=$(kit_ocio)
   if [ "$COMPOSITE" = 1 ]; then
-    if [ -z "$FEATURES" ]; then
-      FEATURES=$ROOT/work/$BK/features.npz
-      if [ ! -f "$FEATURES" ]; then
-        audio=$(song_audio "$ID" "s$KEY")
-        mkdir -p "$ROOT/work/$BK"
-        ffmpeg -v error -y -ss "$S" -i "$audio" -af "$AF" -t "$D" -ac 1 -ar 22050 "$ROOT/work/$BK/audio.wav"
-        "$KIT_PY" engine/analyze.py "$ROOT/work/$BK/audio.wav" "$FEATURES" | tail -1
-      fi
-    fi
+    [ -n "$FEATURES" ] || FEATURES=$(song_features)   # made from the recording, per recording and settings
     export SONG=$BK OUT_FPS=$FPS FEATURES
   fi
   # bl_frames DIR FRAME...: Blender pictures named by frame number. A run of frames renders as a range; scattered

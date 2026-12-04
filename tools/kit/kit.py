@@ -105,7 +105,10 @@ def audio_filter(v: dict) -> str:
 
 
 def features(v: dict) -> str:
-    for p in (v.get("features"), f"engine/songs/s{v['key']}_film_data/features.npz", f"work/{v.get('song', '')}/features.npz"):
+    """Features given with the film (the request's "features", or the film's committed data). Empty when there are
+    none: then lib.sh song_features makes them from the recording, kept per recording and settings (a file left in
+    work/ by an earlier run is never taken, since it may come from another recording)."""
+    for p in (v.get("features"), f"engine/songs/s{v['key']}_film_data/features.npz"):
         if p and (ROOT / p).is_file():
             return str(ROOT / p)
     return ""

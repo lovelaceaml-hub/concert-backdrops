@@ -87,6 +87,33 @@ PYFC
   return 1
 }
 
+# The music's features (engine/analyze.py) that a composite film's titles and ending follow, made from the recording
+# exactly as the film uses it. Kept under a fingerprint of the recording (its Drive file ID, or the KIT_AUDIO file's
+# path, size and time), the start, the length and the audio filter, so a request that changes any of them makes them
+# again. Uses ID, KEY, BK, S, D and AF from kit.py vars. Prints the path.
+song_features() {
+  local tag dir=$ROOT/work/$BK f audio
+  tag=$(python3 - "$ID|$S|$D|$AF" "${KIT_AUDIO:-}" <<'PYFT'
+import hashlib, os, sys
+key = sys.argv[1]
+if sys.argv[2]:
+    st = os.stat(sys.argv[2]) if os.path.isfile(sys.argv[2]) else None
+    key += f"|{sys.argv[2]}|{st.st_size if st else ''}|{st.st_mtime_ns if st else ''}"
+print(hashlib.sha256(key.encode()).hexdigest()[:16])
+PYFT
+)
+  f=$dir/features-$tag.npz
+  if [ ! -f "$f" ]; then
+    audio=$(song_audio "$ID" "s$KEY") || return 1
+    mkdir -p "$dir"
+    # each step checked here: a command substitution does not stop on errors, and a missing file must not be printed
+    ffmpeg -v error -y -ss "$S" -i "$audio" -af "$AF" -t "$D" -ac 1 -ar 22050 "$dir/audio-$tag.wav" || return 1
+    { "$KIT_PY" engine/analyze.py "$dir/audio-$tag.wav" "$f.tmp.npz" | tail -1 >&2; } && [ -s "$f.tmp.npz" ] || return 1
+    mv "$f.tmp.npz" "$f" || return 1
+  fi
+  echo "$f"
+}
+
 # The song's recording, from Drive (when the sign-in is here) or a file given in KIT_AUDIO. Prints its path.
 # The download is kept under the Drive file ID, so a request that names a new recording fetches it afresh.
 song_audio() {

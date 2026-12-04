@@ -100,15 +100,8 @@ blender_part() {
   mkdir -p "$W/exr" "$W/frames"
   if [ "$COMPOSITE" = 1 ]; then
     OCIO=$(kit_ocio); [ -f "$OCIO" ] || { log "no Blender colour config"; exit 1; }
-    if [ -z "$FEATURES" ]; then     # the music's features for the titles and ending, made once from the recording
-      FEATURES=$ROOT/work/$BK/features.npz
-      if [ ! -f "$FEATURES" ]; then
-        local audio; audio=$(song_audio "$ID" "s$KEY")
-        mkdir -p "$ROOT/work/$BK"
-        ffmpeg -v error -y -ss "$S" -i "$audio" -af "$AF" -t "$D" -ac 1 -ar 22050 "$ROOT/work/$BK/audio.wav"
-        "$KIT_PY" engine/analyze.py "$ROOT/work/$BK/audio.wav" "$FEATURES" | tail -1
-      fi
-    fi
+    # the music's features for the titles and ending: made from the recording, per recording and settings
+    [ -n "$FEATURES" ] || FEATURES=$(song_features)
     export SONG=$BK OUT_FPS=$FPS FEATURES
   fi
   done_in() { find "$W/frames" -name '*.png' | awk -F/ -v s="$1" -v e="$2" '{f=$NF+0; if (f>=s && f<e) c++} END {print c+0}'; }
