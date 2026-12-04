@@ -12,19 +12,19 @@ to Be Grains". 1080p only; no 4K until Anthony approves (AGENTS.md); no phone ve
 
 ---
 
-## 0. One choice for Anthony before rendering: how the pieces reach Drive
+## 0. How the pieces reach Drive (decided: Route B, nothing for Anthony to do)
 
-Claude cloud sessions can render but cannot save a large file to Drive unless the Drive sign-in token is in their
-environment. On December 4 it was not (`GOOGLE_DRIVE_OAUTH` unset in the "Church media" environment).
+Claude cloud sessions can render but cannot save a large file to Drive: the Drive sign-in token is not in their
+environment, and a Claude session must not put a secret into environment settings. Anthony asked (December 4) for no
+setup work on his side, so the film uses the route Song 7 proved:
 
 | Route | What Anthony does | How parts travel | Who joins and saves |
 | --- | --- | --- | --- |
-| **A (recommended)** | Adds `GOOGLE_DRIVE_OAUTH` (one line of JSON) as an environment variable on the "Church media" cloud environment (environment menu, Edit). A desktop-session prompt to set this up was given in the planning chat | Each render session saves its silent part to Drive, `Status/Render/S06 parts` | A Claude cloud session (the finish session) |
-| B (fallback, proven on Song 7) | Nothing | Each session pushes its part in 45 MB pieces to a temporary branch `claude/s06-film-part-NN` (the repository is public, so silent video pieces are briefly public) | GitHub Actions job `s06-film.yml`, stage "finish" (join, music, checks, Drive), then the part branches are deleted |
+| **B (decided)** | Nothing | Each session pushes its part in 45 MB pieces to a temporary branch `claude/s06-film-part-NN` (the repository is public, so silent video pieces are briefly public) | GitHub Actions job `s06-film.yml`, stage "finish" (join, music, checks, Drive; it uses the `GOOGLE_DRIVE_OAUTH` Actions secret that is already set), then the part branches are deleted |
+| A (only if the variable is ever present) | Nothing now | Each render session saves its silent part to Drive, `Status/Render/S06 parts` | A Claude cloud session (the finish session) |
 
-The coordinator checks this first: start one session and run
-`python3 -c "import os; print('yes' if os.environ.get('GOOGLE_DRIVE_OAUTH') else 'no')"`. If yes, use Route A; if no,
-ask Anthony with two clickable options (A recommended) before launching the render sessions.
+`tools/s06_claude_part.sh` picks the route by itself: Route A only if `GOOGLE_DRIVE_OAUTH` is set in the session,
+otherwise Route B. The coordinator does not ask Anthony about this.
 
 ---
 
@@ -314,9 +314,8 @@ s06-plan.json (all numbers), on the branch of the pull request "Song 6 film plan
 something in the plan cannot be built as written, choose the closest thing that keeps its meaning and write down what
 you changed. Concert bible 0i: no full-song render until Anthony says so for Song 6, so step 3 waits for his yes.
 
-1. Check the Drive route (hand-off section 0). Start one Claude cloud session in the "Church media" environment and
-   check whether GOOGLE_DRIVE_OAUTH is set (names only, never print values). If it is not, ask Anthony with two
-   clickable options: "Route A: I will add the Drive variable (Recommended)" and "Route B: use the Song 7 branch route".
+1. Drive route: Route B (hand-off section 0) is decided; do not ask Anthony about it. Parts go to temporary branches
+   and the GitHub job s06-film.yml joins them and saves the film to Drive.
 2. Build session: start one Claude cloud session with the build brief (hand-off section 8, "Build session brief").
    Wait for its stills, camera and word checks and timing test. If the timing test is above 50 s a frame, split every
    slice in two before launching.
