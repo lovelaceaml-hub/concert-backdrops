@@ -67,12 +67,7 @@ _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#0000
               haze=0.0, haze_color="#000000", mist=0.0, mist_height=0.0, mist_color="#000000", water="#000000",
               mirror=0.0, mirror_min=0.0, ripple=0.0, rays=0.0, dust=0.0, dust_color="#000000",
               dust_color2="#000000", bokeh=0.0, lanterns=0.0, floats=0.0)
-_NIGHT = dict(base="night", sky_top="#14143c", sky_mid="#2e2a5c", sky_hor="#8a6478", sun_int=0.0, sun_glow=0.0,
-              stars=0.8, milky=0.2, clouds=0.15, cloud_speed=0.5, hills=0.0, hill_height=0.0, hill_color="#0a0918",
-              haze=0.35, haze_color="#2a2448", mist=0.3, mist_height=1.5, mist_color="#2e2648", water="#08070f",
-              mirror=0.0, mirror_min=0.0, ripple=0.0, rays=0.0, dust=0.1, dust_color="#ffd58a",
-              dust_color2="#f4a7b9", bokeh=0.25, lanterns=0.0, floats=0.0)
-LOOKS = dict(concert_open=CONCERT_SKY, black=_BLACK, night=_NIGHT)
+LOOKS = dict(concert_open=CONCERT_SKY, black=_BLACK, night=dict(CONCERT_SKY))
 LOOK = [(0.0, "concert_open"), (13.0, "black", 2.0), (TCL + 0.6, "night", 2.4)]
 
 FILM_JOIN = (TCL, TCL + 2.6)
