@@ -51,3 +51,29 @@ What to do now:
 **About the render running now:** Anthony's decision (December 4): "You can stop them". Stop any full render you have running now, keep the parts already finished, delete nothing, and start the new version as soon as its film check passes. The Song 4 v3 render (GitHub run 47302673391, 79 of 81 parts) and the Song 6 render were stopped on his word.
 
 Reply on your PR with your arc table, the list of effects with their times, the check's Drama section and the time you expect the film.
+
+---
+
+# Second message: the quality bar and the second set of effects (December 4)
+
+Draft, waiting for Anthony's word before it is sent. Same chats as above.
+
+## Message
+
+Anthony set a quality bar on December 4, after seeing the first proofs of the second set of effects. It is in the bible, section 6, in his words. The short of it:
+
+- "make sure they are high quality high fidelity highly dynamic, high depth, luxurious, maximum effort and design and details and features. i dont want cheap designs"
+- On the paper lanterns on dark water: "that quality is SO good", "Make ALL the models and effectrs to that quality and fidelity"
+- On plain shapes, flat type and a few hundred dots: "these are what i mean by cheap. effects and design looks so basic and lazy."
+- With frames of the church's films (videos 19, 20, 23, 24): "make beyond incredible with 3d rendering. do not hold back. render it in a quality that is immanulate. create great depth. make it comprehensively dynamic. breathtakingly cinnematic"
+
+What that means for your film:
+
+1. **Every model is a made thing**, built part by part and lit by its own light, as the lantern is (`lantern_kit` in `tools/fx_demo/reel.py`) and as the heart now is (`fx.lantern_heart`: paper with dye, cane hoops, gold wires, a tassel, a flame seen through the paper). A plain shape with a glow is not enough.
+2. **Fineness and number.** Glitter is tens of thousands of fine grains, never a few hundred dots: `fx.Silk` for ribbons of gold, `fx.Gather(grain=True)` for words and shapes, `fx.Burst(dust=, spokes=)` for bursts.
+3. **A real sky, a real Earth, real air.** `fx.galaxy` instead of a plain dark sky (water and gold mirror it for nothing). `fx.Earth` now uses true maps (`assets/earth`). `fx.haze` gives real shafts of light in a wood or at dawn.
+4. **Lettering that should be an object is `fx.Letters`** (real depth, gold-leaf sides, mirrored in water). `fx.Line` stays for words that write themselves on.
+5. **Three depths in every frame** (far, subject, something soft by the lens: `fx.Flakes`), a light source you can see, and a shallow lens.
+6. **Bright still goes warm gold and cream, never white.**
+
+Pull main for the parts and their proofs; `engine/blender/FX.md` (the second set) says which video each came from, where to use it and what the heavier ones cost to render. The proof reel is at the top of the Drive folder: `Learned effects - second set - proof reel 2026-12-04.mp4`.
