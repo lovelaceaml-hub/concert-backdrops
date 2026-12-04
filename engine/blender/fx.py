@@ -830,7 +830,7 @@ class LightFigure:
             cell = size * 3.2
             self.p = np.round(self.p / cell) * cell
             keep = np.unique(self.p, axis=0, return_index=True)[1]
-            self.p, self.nrm = self.p[keep], self.nrm[keep]
+            self.p, self.nrm, self.fixed = self.p[keep], self.nrm[keep], self.fixed[keep]
         self.n = len(self.p)
         self.rand = rng.random(self.n)
         self.phase = rng.random(self.n) * math.tau
