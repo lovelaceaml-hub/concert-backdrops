@@ -10,6 +10,13 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0i. No full-song renders until Anthony says so; finished videos in the top Drive folder (Anthony, 2026-12-03 evening)
+
+His words: "dont do full song renders until I say so". And: "I dont even know where you are putting these videos. put them in the top folder of the concert folder".
+
+- Do not start or restart a full-song render for any song until Anthony says so for that song. Short test stretches and samples are still fine. (Claude cancelled the Song 3 and Song 4 full runs that had just started.)
+- Every video made for Anthony to watch goes in the top of the Drive folder **Concert Backdrops - Songs** (with `tools/drive_sync.py put FILE` and no `--path`), not in `Videos/...` subfolders. Working files (parts, checks, contact sheets, cue files) can stay in the song's folder. On December 3 the newest version of each song was moved to the top folder; older versions stay in `Videos` as history.
+
 ## 0h. The reset: three main things, six rules, no people in Songs 1 to 9 (Anthony, 2026-12-03 afternoon, overrides everything below that disagrees; 0g and 0f still stand)
 
 Anthony, after reading the study of his "Effects" playlist and asking for the campaign website to be studied in full:
