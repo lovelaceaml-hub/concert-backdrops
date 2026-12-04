@@ -29,11 +29,12 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import kit  # noqa: E402
+import fx  # noqa: E402
 import passes  # noqa: E402
 from motion_pass import Shutter  # noqa: E402
 from p3d.words import EXPRESSIONS, NINE  # noqa: E402
@@ -146,6 +147,96 @@ def section_amount(t):
     return 0.3 + 0.3 * min(1.0, chorus) + 0.7 * final
 
 
+# --------------------------------------------------------------------------------------------- the emotional arc
+# Concert bible, sections 3 and 5 (Anthony, 2026-12-04): "It needs emotion. It needs to be dramatic. There needs to
+# be climax and low moments." Every music section with its energy from 0 to 1 (the table is in S06-FILM-PLAN.md,
+# section 0). The stage light, the sparkle, the camera's breath and the bursts all follow it. Two lows (the quiet
+# verse at 40.5 and the clearing at 100.5) and two climaxes (the sunrise, 58.14 to 66, and the final chorus, 118.16
+# to 126), the last the biggest.
+ARC = [(0.0, 0.22), (13.68, 0.38), (18.0, 0.28), (22.62, 0.30), (28.86, 0.36), (32.9, 0.42), (33.68, 0.55),
+       (36.5, 0.22), (40.5, 0.14), (44.84, 0.30), (52.0, 0.50), (56.0, 0.68), (58.14, 0.92), (62.5, 0.88),
+       (64.8, 0.90), (67.5, 0.62), (69.26, 0.42), (76.0, 0.30), (80.64, 0.38), (82.38, 0.66), (84.84, 0.45),
+       (90.0, 0.50), (94.5, 0.36), (97.0, 0.16), (100.5, 0.10), (103.8, 0.18), (104.88, 0.50), (110.0, 0.66),
+       (115.92, 0.82), (118.16, 1.00), (122.0, 0.95), (124.8, 0.97), (126.0, 1.00), (130.6, 0.55), (149.85, 0.30)]
+# the big hits (time, strength): a warm burst that rises in 0.12 s and dies away over about a second. Never two
+# within two seconds (the bible allows at most three flashes a second) and never white: the warmth goes into a
+# lamp, the sun's halo and the sparkle, not into the exposure
+HITS = [(33.68, 0.35), (58.14, 1.0), (64.8, 0.7), (82.38, 0.55), (104.88, 0.6), (118.16, 1.15), (126.0, 0.9)]
+
+
+def energy(t):
+    """The arc's energy at t, eased between the sections' marks."""
+    for (a, ea), (b, eb) in zip(ARC, ARC[1:]):
+        if t <= b:
+            return ea + (eb - ea) * ss(a, b, t)
+    return ARC[-1][1]
+
+
+def burst(t):
+    out = 0.0
+    for h, k in HITS:
+        u = t - h
+        if -0.12 < u < 4.0:
+            out += k * ss(-0.12, 0.0, u) * math.exp(-max(0.0, u) / 0.9)
+    return out
+
+
+def stage_light(t):
+    """The dimmer on every lamp, the sun, the sky and every glow but the words': low in the lows, full at the
+    climaxes (about 0.5 at the quietest, 1.0 at the last climax)."""
+    return 0.42 + 0.6 * energy(t)
+
+
+def veil(t):
+    """A thin cloud over the sun in the second low (96 to 104): the clearing in soft shadow, the words lit."""
+    return ss(95.0, 97.5, t) * (1 - ss(103.4, 105.0, t))
+
+
+class Dimmer:
+    """The stage light (concert bible, section 3). Every lamp's power and every glowing material's strength but the
+    lettering's (materials marked no_dim) is put back to its resting value before a frame is set and multiplied by
+    one level after it. The resting values are read once, before the first frame, so they never depend on where a
+    render part starts."""
+
+    def __init__(self, sc, extra=()):
+        self.items, seen = [], set()
+
+        def add(holder, attr):
+            key = (holder.as_pointer(), attr)
+            if key not in seen:
+                seen.add(key)
+                self.items.append((holder, attr, float(getattr(holder, attr))))
+        for ob in sc.objects:
+            if ob.type == "LIGHT":
+                add(ob.data, "energy")
+        for m in bpy.data.materials:
+            if not m.node_tree or m.get("no_dim"):
+                continue
+            for n in m.node_tree.nodes:
+                if n.type == "EMISSION":
+                    s = n.inputs["Strength"]
+                elif n.type == "BSDF_PRINCIPLED":
+                    s = n.inputs["Emission Strength"]
+                else:
+                    continue
+                if s.is_linked:
+                    src = s.links[0].from_node
+                    if src.type != "VALUE":
+                        continue
+                    s = src.outputs[0]
+                add(s, "default_value")
+        for s in extra:
+            add(s, "default_value")
+
+    def restore(self):
+        for holder, attr, base in self.items:
+            setattr(holder, attr, base)
+
+    def apply(self, level):
+        for holder, attr, _ in self.items:
+            setattr(holder, attr, getattr(holder, attr) * level)
+
+
 # --------------------------------------------------------------------------------------------- the words
 EXPR = {e["label"]: e for e in EXPRESSIONS}
 WORDS = []
@@ -160,6 +251,14 @@ CAM_KEYS = [(k["t"], k["pos"], k["target"], k["lens"], k["fstop"]) for k in PLAN
 # Likewise at 13.68 the plan's key (0.9, -9.2, 1.62) began the descent 0.3 m outside the furrow: x is now 0.45.
 MOVED_KEYS = {87.06: (3.95, 10.9, 1.62), 13.68: (0.45, -9.2, 1.62)}
 CAM_KEYS = [(t, MOVED_KEYS.get(t, pos), tgt, lens, fs) for t, pos, tgt, lens, fs in CAM_KEYS]
+# The final climax (concert bible, section 3: big eased moves at the climaxes, the last the biggest): the camera dives
+# low and wide to the left on the 118.16 hit, swings back over the field, then cranes up and right over the gathering
+# currents to the ending's own key at 124.8 (unchanged, so the emblem and the card are as before).
+CLIMAX_KEYS = {115.92: ((2.6, 3.2, 8.2), (0.0, 40.0, 6.5)), 118.16: ((-3.8, 5.0, 5.4), (0.0, 40.0, 8.5)),
+               122.6: ((1.8, 8.6, 12.4), (0.0, 60.0, 11.0))}
+CAM_KEYS = [(t, *CLIMAX_KEYS[t], lens, fs) if t in CLIMAX_KEYS else (t, pos, tgt, lens, fs)
+            for t, pos, tgt, lens, fs in CAM_KEYS]
+CAM_KEYS = sorted(CAM_KEYS + [(120.4, (-1.2, 6.2, 9.6), (0.0, 48.0, 10.0), 30, 5.6)], key=lambda k: k[0])
 STATIC_TARGETS = {"hero_head": (-0.35, 0.42, 0.88), "grain_land": tuple(G)}
 
 
@@ -1078,6 +1177,7 @@ class Film:
             return (-0.04 * math.exp(-((x - TRENCH_X) / 0.035) ** 4) + 0.006 * math.sin(y * 9.1 + x * 31)) * edge
 
         grid_mesh("Furrow", (-0.5, 0.5, -14, 12), 0.025, furrow_soil, height=furrow_z)
+        self.furrow_soil = furrow_soil
         grid_mesh("Tramline", (3.8, 4.3, 3.0, 13.2), 0.25, track_soil, height=lambda x, y: 0.003)
         grid_mesh("Valley", (-260, 260, 26, 262), 4.0, carpet)
         self.ridges = ridges()
@@ -1302,52 +1402,205 @@ class Film:
         for i in range(6):
             self.glints.append(kit.mesh_obj("Dew glint", star, sf, self.glint_mats[i % 9]))
 
-        # the words, written in the world in light (plan 5)
-        self.words = []
-        for w in WORDS:
-            base = Vector((w["at"][0], w["at"][1], 0.0))
-            cam = Vector(w["cam"])
-            yaw = math.atan2(cam.x - base.x, -(cam.y - base.y))
-            parts = []
-            for j, (body, font, spacing, t_in, dur) in enumerate((
-                    (w["key"].upper(), "jost-latin-500-normal.ttf", 1.25, w["name_in"], 1.4),
-                    ("\n".join(w["lines"]), "cormorant-garamond-latin-600-italic.ttf", 1.0, w["phrase"][0],
-                     w["phrase"][1] - w["phrase"][0]),
-                    (w["meaning"], "cormorant-garamond-latin-500-normal.ttf", 1.0, w["meaning_in"][0],
-                     w["meaning_in"][1] - w["meaning_in"][0]))):
-                ob, power, trace, mat = inscription(body, font, w["sizes"][j], w["hues"], spacing)
-                ob.name = "%s line %d" % (w["key"], j)
-                ob.location = (base.x, base.y, w["z"][j])
-                ob.rotation_euler = (math.radians(84), 0, yaw)
-                key = "word %s %d" % (w["key"], j)
-                self.power[key] = power
-                parts.append(dict(ob=ob, key=key, mat=mat, trace=trace, z=w["z"][j], t_in=t_in, dur=dur))
-            self.words.append(dict(w=w, parts=parts, base=base, yaw=yaw))
+        # the words (concert bible, section 5): every piece is an fx.Line, and each expression comes in its own way
+        self.words = [self.lettering(w) for w in WORDS]
+        self.build_fx()
+        self.dimmer = None                 # read before the first frame (Dimmer)
+
+    # ----------------------------------------------------------------------------------------------- lettering
+    # How each expression's three lines arrive (name, phrase, meaning). Concession gives way: the fallen grain's light
+    # writes it, and its meaning rises word by word. Respect bows: the name drops in with one soft overshoot, the
+    # phrase rises word by word like the bowed heads lifting, the meaning is written. Consideration notices: the name
+    # rises letter by letter, the phrase is handed down (drop), the meaning is written.
+    ENTRANCES = {"Concession": ("write", "write", "rise"), "Respect": ("drop", "rise", "write"),
+                 "Consideration": ("rise", "drop", "write")}
+
+    def lettering(self, w):
+        base = Vector((w["at"][0], w["at"][1], 0.0))
+        cam = Vector(w["cam"])
+        yaw = math.atan2(cam.x - base.x, -(cam.y - base.y))
+        rot = (math.radians(84), 0.0, yaw)
+        turn = Euler(rot).to_matrix()
+        across, up = turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0))
+        halo = w["key"] in ("Respect", "Consideration")
+        bodies = ((w["key"].upper(), "jost-latin-500-normal.ttf", 1.25, w["name_in"], 1.4),
+                  ("\n".join(w["lines"]), "cormorant-garamond-latin-600-italic.ttf", 1.0, w["phrase"][0],
+                   w["phrase"][1] - w["phrase"][0]),
+                  (w["meaning"], "cormorant-garamond-latin-500-normal.ttf", 1.0, w["meaning_in"][0],
+                   w["meaning_in"][1] - w["meaning_in"][0]))
+        parts = []
+        for j, ((body, font, spacing, t_in, dur), how) in enumerate(zip(bodies, self.ENTRANCES[w["key"]])):
+            size = w["sizes"][j]
+            rows = body.split("\n")
+            if how == "rise":                  # one Line per letter (the name) or per word, risen in turn
+                units = [(u, r) for r, row in enumerate(rows) for u in (list(row) if j == 0 else row.split())]
+            else:
+                units = [(body, 0)]
+            name = "%s line %d" % (w["key"], j)
+            lines = [fx.Line(name if len(units) == 1 else "%s %02d" % (name, k), u, kit.FONTS / font, size, (0, 0, 0),
+                             core=w["text_colour"], accent=w["hues"][1] if j else w["glow"], strength=(2.6, 2.4, 2.2)[j],
+                             rot=rot, spacing=spacing) for k, (u, _) in enumerate(units)]
+            for ln in lines:
+                ln.mat["no_dim"] = True
+            bpy.context.view_layer.update()
+            homes = []
+            centre = base + Vector((0, 0, w["z"][j]))
+            if len(units) == 1:
+                homes.append(centre)
+            else:                              # set the pieces side by side, row under row, centred like the whole
+                gap = (0.16 if j == 0 else 0.30) * size
+                for r in range(len(rows)):
+                    ks = [k for k, (_, rr) in enumerate(units) if rr == r]
+                    widths = [lines[k].ob.dimensions.x for k in ks]
+                    x = -0.5 * (sum(widths) + gap * (len(ks) - 1))
+                    row_up = (0.5 * (len(rows) - 1) - r) * 1.18 * size
+                    for k, wd in zip(ks, widths):
+                        homes.append((k, centre + across * (x + 0.5 * wd) + up * row_up))
+                        x += wd + gap
+                homes = [h for _, h in sorted(homes, key=lambda kh: kh[0])]
+            for ln, h in zip(lines, homes):
+                ln.home = h.copy()
+                ln.ob.location = h
+            n = len(lines)
+            gap_t = min(0.16, max(0.05, (dur - 0.6) / max(1, n - 1)))
+            starts = fx.stagger(n, t_in, gap_t) if n > 1 else [t_in]
+            halos = []
+            if halo:                           # the dark halo behind the pale letters (look fixes, 2026-12-04)
+                for ln in lines:
+                    hl = fx.Line("Halo " + ln.ob.name, ln.ob.data.body, kit.FONTS / font, size, (0, 0, 0),
+                                 core=HALO_HUES[0], accent=HALO_HUES[1], strength=0.15, rot=(0, 0, 0), spacing=spacing)
+                    hl.mat["no_dim"] = True
+                    hl.ob.data.offset = HALO_OFFSET[j] * size
+                    hl.ob.parent = ln.ob
+                    hl.ob.location = (0.0, 0.0, -0.007)
+                    hl.ob.visible_shadow = False
+                    hl.ob.hide_render = True
+                    halos.append(hl)
+            # ob and dims: the soil sparks and the pink-gold grains settle into the phrase's strokes (place_grains)
+            parts.append(dict(lines=lines, homes=homes, halos=halos, how=how, starts=starts, t_in=t_in, dur=dur,
+                              z=w["z"][j], strength=(2.6, 2.4, 2.2)[j], size=size, ob=lines[0].ob,
+                              dims=lines[0].ob.dimensions.copy()))
+        return dict(w=w, parts=parts, base=base, yaw=yaw)
+
+    # ----------------------------------------------------------------------------------------------- effects
+    def build_fx(self):
+        """The learned effects of concert bible section 4 and Song 6's own in section 8, each with its time
+        (S06-FILM-PLAN.md, section 0)."""
+        cam = self.cam
+        # S1/S2 sparkle in three sizes: over the furrow (14 to 60), round the clearing (84 to 106) and wide over the
+        # valley (55 to the ending); all follow the arc, and the big hits lift them
+        pal = ["#FFE9C4", "#FFD9A0", "#FFB8C6", "#C8B6FF", "#A9E5C0"]
+        self.sparkle = []
+        for name, lo, hi, far, fine, grow, seed, span in (
+                ("Dew sparkle over the furrow", (-1.6, -3.2, 0.08), (1.6, 3.0, 1.5), 40, 260, 1.0, 61, (14.0, 60.0)),
+                ("Dew sparkle round the clearing", (2.2, 10.6, 0.1), (6.0, 16.6, 2.0), 40, 260, 1.0, 62,
+                 (84.0, 106.0)),
+                ("Morning sparkle over the valley", (-14.0, 4.0, 1.0), (14.0, 46.0, 15.0), 90, 700, 7.0, 63,
+                 (55.0, TCL + 3.0))):
+            lights, update = fx.sparkle_tiers(name, lo, hi, pal, far=far, fine=fine, seed=seed, strength=5.0)
+            if grow != 1.0:
+                lights.place(sizes=lights.s * grow)
+            self.sparkle.append((lights, update, span))
+
+        # L1, Song 6's own: a comet that follows the falling grain (32.9 to 33.68) and a glint where it lands
+        self.grain_comet = fx.Comet("Comet with the falling grain", lambda s: tuple(self.grain_pos(s)[0]), "#FFD27A",
+                                    head=0.0045, tail=40, seconds=0.5, spread=0.004, strength=12.0, seed=6)
+        self.land_glint = fx.Stars("Glint where the grain lands", [tuple(G + Vector((0, 0, 0.012)))], 0.05,
+                                   fx.rgb("#FFE2A8"), cam, eight=True, strength=10.0)
+
+        # L1 at the sunrise (58.14): the first light runs down the valley toward the camera with the wave of wind
+        def sunrise(s):
+            u = ss(58.14, 60.9, s)
+            p = Vector((7.0, 140.0, 7.0)).lerp(Vector((1.4, 9.0, 1.3)), u)
+            p.z += 2.5 * math.sin(math.pi * u)
+            return tuple(p)
+        self.sun_comet = fx.Comet("Comet: the first light down the valley", sunrise, "#FFD9A0", head=0.07, tail=60,
+                                  seconds=1.3, spread=0.4, strength=14.0, seed=8)
+
+        # L1 in the bridge (104.88): a gold and a rose light spiral up out of the clearing and lift the currents
+        def lift(side, t0):
+            def path(s):
+                u = ss(t0, t0 + 3.6, s)
+                p = Vector((4.05, 14.3, 0.35)).lerp(Vector((4.0 * side, 30.0, 9.0)), u)
+                a = 9.0 * u * side + (0.0 if side > 0 else math.pi)
+                r = 0.25 + 0.8 * (1 - u)
+                return tuple(p + Vector((r * math.cos(a), r * math.sin(a), 0.0)))
+            return path
+        self.lift_comets = [(fx.Comet("Comet: the %s current lifts" % nm, lift(side, t0), col, head=0.03, tail=50,
+                                      seconds=1.0, spread=0.08, strength=13.0, seed=9 + k), t0)
+                            for k, (nm, side, col, t0) in enumerate((("gold", -1, "#FFD27A", 104.88),
+                                                                     ("rose", 1, "#FFB3CF", 105.62)))]
+
+        # L2 call and answer on the listening row (Respect, 70 to 80): a glint calls from one head; arcs of light reach
+        # its three nearest neighbours in turn (fx.nearest, fx.stagger) and each answers with its own glint, while the
+        # caller is kept bright and the others wait dimmer (fx.spotlight). Only heads clear of the words are used.
+        tops = {}
+        for r in self.row:
+            me = r["ob"].data
+            if me.name not in tops:
+                co = np.empty(len(me.vertices) * 3, np.float32)
+                me.vertices.foreach_get("co", co)
+                co = co.reshape(-1, 3)
+                tops[me.name] = Vector(co[int(np.argmax(co[:, 2]))])
+            r["top"] = tops[me.name]
+        rest = [Matrix.Translation(r["foot"]) @ Matrix.Rotation(r["yaw"], 4, "Z") @ Matrix.Scale(r["scale"], 4)
+                @ r["top"] for r in self.row]
+        word_x = next(w["at"][0] for w in WORDS if w["key"] == "Respect")
+        pool = [i for i in range(0, len(self.row), 3) if abs(rest[i].x - word_x) > 1.05]
+        bars = [b for b in DOWNBEATS if 70.0 <= b <= 79.8][::2][:4]
+        self.calls = []
+        for k, tc in enumerate(bars):
+            side = [i for i in pool if (rest[i].x < word_x) == (k % 2 == 0)]
+            src = side[len(side) // 2]
+            near = [side[i] for i in fx.nearest([rest[i] for i in side], rest[src], k=4) if side[i] != src][:3]
+            arcs = [fx.arc("Call and answer %d.%d" % (k, i), rest[src], rest[i], 0.22, "#97A5FA", width=0.0024,
+                           strength=5.0) for i in near]
+            starts = fx.stagger(3, tc + 0.3, 0.24)
+            self.calls.append(dict(t=tc, heads=[src] + near, arcs=arcs, starts=starts,
+                                   power=[a[0].data.materials[0].node_tree.nodes["Emission"].inputs["Strength"]
+                                          for a in arcs]))
+        n_glint = 4 * len(self.calls)
+        self.call_glints = fx.Stars("Call and answer glints", np.zeros((max(1, n_glint), 3)), 0.04,
+                                    fx.rgb("#C9D1FF"), cam, eight=True, strength=10.0)
+
+        # L3 and G3, warmth that stays: the furrow soil warms outward from where the grain fell (33.68 to 47), and the
+        # far valley turns gold as the sunrise's light rolls toward the camera (58.14 to 66)
+        self.warm_furrow = fx.add_sweep(self.furrow_soil, tuple(G), "#6E4A2C", soft=0.8)
+        self.warm_valley = fx.add_sweep(self.carpet, (0.0, 262.0, 0.0), "#E8B45E", soft=25.0)
+
+        # C3, Song 6's own: a ring of golden grains round the hero ear at the sunrise climax (55 to 65); the camera
+        # rises past it, so the near grains sweep by faster than the far ones
+        bead_mat = kit.emission("Grain of the ring round the ear", "#FFCF7A", 3.2)
+        self.ring_power = bead_mat.node_tree.nodes["Emission"].inputs["Strength"]
+        bead = kit.uv_sphere("Grain of the ring", 0.006, (0, 0, 0), bead_mat, seg=10, rings=6)
+        bead.scale = (0.65, 0.65, 1.0)
+        self.ring_hub = fx.link(bpy.data.objects.new("Ring round the hero ear", None))
+        self.ring_items, self.ring_spin = fx.ring_of(bead, 30, 0.42, seed=6, height=0.16, size=(0.7, 1.6))
+        for ob in self.ring_items:
+            ob.parent = self.ring_hub
+        bead.hide_render = True
+
+        # C4, one reveal: a wheat leaf crosses the lens (85.9 to 87.0) and uncovers the track to the clearing
+        self.leaf = fx.leaf("Wheat leaf across the lens", length=0.5, width=0.075, colour="#A98F4E")
+        self.leaf.hide_render = True
+
+        # S3/S5 and C5: at the last climax a heart of light gathers from the field up (glitter, 118.16 to 121.8),
+        # shines through the peak and gives its light to the emblem's two hearts as the currents gather (124.8 on)
+        shape = fx.paper_heart("Heart of light (shape)", size=4.1, fold=0.08)
+        shape.location = (0.0, 36.0, 8.4)
         bpy.context.view_layer.update()
-        for word in self.words:
-            for p in word["parts"]:
-                p["dims"] = p["ob"].dimensions.copy()
-        # a dark halo round the Respect and Consideration letters (look fixes, 2026-12-04): a thickened copy of each
-        # line in deep plum just behind it, written on with the letters, so the pale words read on the bright morning
-        # sky and the gold wheat and the stalks behind no longer run into their strokes. Opaque, so the depth pass
-        # stays clean (a see-through veil broke it into noise).
-        for word in self.words:
-            if word["w"]["key"] not in ("Respect", "Consideration"):
-                continue
-            for j, p in enumerate(word["parts"]):
-                body = p["ob"].data.body
-                font = ("jost-latin-500-normal.ttf", "cormorant-garamond-latin-600-italic.ttf",
-                        "cormorant-garamond-latin-500-normal.ttf")[j]
-                ob, power, trace, mat = inscription(body, font, word["w"]["sizes"][j], HALO_HUES,
-                                                    p["ob"].data.space_character)
-                ob.name = "Halo " + p["key"]
-                ob.data.offset = HALO_OFFSET[j] * word["w"]["sizes"][j]
-                ob.parent = p["ob"]
-                ob.location = (0.0, 0.0, -0.007)
-                ob.rotation_euler = (0.0, 0.0, 0.0)
-                ob.visible_shadow = False
-                ob.hide_render = True
-                p["halo"], p["halo_power"], p["halo_trace"] = ob, power, trace
+        self.heart_fig = fx.LightFigure("Heart of light", shape, "glitter", cam, count=2600, seed=12, size=0.03,
+                                        strength=7.0)
+        self.heart_power = []
+        for ob in (self.heart_fig.lights.ob, self.heart_fig.anchors.ob):
+            s = ob.data.materials[0].node_tree.nodes["Emission"].inputs["Strength"]
+            self.heart_power.append((s, float(s.default_value)))
+            ob.hide_render = True
+
+        # the bursts on the big hits: one warm lamp from the sun's side, aimed where the camera looks
+        self.burst_lamp = kit.area((0, 0, 6), (0, 1, 0), "#FFD7A0", 0, 8, "Burst of morning light")
+        self.burst_lamp.visible_camera = False
+        self.burst_lamp.visible_volume_scatter = False
 
     # ----------------------------------------------------------------------------------------------- builders
     def clods(self, rng, mat):
@@ -1475,6 +1728,7 @@ class Film:
         movers = [self.cam, self.grain, self.hero] + [p["ob"] for p in self.sparks + self.pinks + self.currents
                                                       + self.swirl]
         movers += [r["ob"] for r in self.row] + [r["ob"] for r in self.rim_stalks] + [self.planet]
+        movers += [self.leaf, self.ring_hub]
         return Shutter(self.sc, FPS, movers)
 
     def instance_particles(self):
@@ -1484,11 +1738,11 @@ class Film:
                      sizes=(0.002, 0.014), speed=(0.03, 0.12), kinds=("glitter",), seed=66, emission=1.6)
 
     def reading(self, t):
-        return max((ss(p["t_in"] - 0.2, p["t_in"] + 0.6, t) * (1 - ss(w["w"]["leave"][0], w["w"]["leave"][1], t))
+        return max((ss(p["t_in"] - 0.2, p["t_in"] + 0.6, t) * (1 - ss(w["w"]["leave"][0], w["w"]["leave"][1] + 0.5, t))
                     for w in self.words for p in w["parts"]), default=0.0)
 
     def update_particles(self, t, field):
-        amount = section_amount(t) * (1 - 0.6 * ss(PASTEL[0], PASTEL[1] + 2, t))
+        amount = (0.15 + 0.85 * energy(t) + 0.5 * burst(t)) * (1 - 0.6 * ss(PASTEL[0], PASTEL[1] + 2, t))
         field.set_amount(amount * (1 - 0.85 * self.reading(t)))
 
     def select_emitters(self):
@@ -1496,13 +1750,16 @@ class Film:
         strength and returns it: from now on the per-frame strengths are set there)."""
         moved = {}
         mats = [self.sun_mat, self.ring_mat, self.ring_fill_mat] + self.light_mats + self.glint_mats
-        mats += [p["mat"] for w in self.words for p in w["parts"]]
         for m in mats:
             tree = m.node_tree
             shader = next(n for n in tree.nodes if n.type in {"EMISSION", "BSDF_PRINCIPLED"})
             s = shader.inputs["Strength"] if shader.type == "EMISSION" else shader.inputs["Emission Strength"]
             moved[s.as_pointer()] = passes.emitter(m)
         moved[self.power["grain"].as_pointer()] = passes.emitter(self.grain_mat, hero=True)
+        for w in self.words:                 # the lettering's light is set on the glow pass's value from now on
+            for p in w["parts"]:
+                for ln in p["lines"]:
+                    ln.sock["power"] = passes.emitter(ln.mat)
         self.power = {k: moved.get(v.as_pointer(), v) for k, v in self.power.items()}
 
     # the hero ear
@@ -1555,6 +1812,12 @@ class Film:
 
     def frame(self, t):
         self.t = t
+        if self.dimmer is None:
+            self.dimmer = Dimmer(self.sc, extra=[self.sky_power])
+        self.dimmer.restore()
+        E = energy(t)
+        B = burst(t)
+        calm = 0.2 + 0.8 * E                   # nearly still in the lows (concert bible, section 3)
         L = loud(t)
         bt = beat(t)
         d = dawn(t)
@@ -1571,9 +1834,12 @@ class Film:
                 tgt = tgt.lerp(Vector((w["at"][0], w["at"][1], w["z"][1] - 0.04)), k)
         # a camera operator's breath: a few millimetres of slow drift and a fraction of a degree of roll, so no
         # move is mechanically smooth (pure sines of t, so every frame is still a function of t alone)
-        pos = pos + Vector((0.010 * math.sin(0.37 * t) + 0.005 * math.sin(0.91 * t + 1.0),
-                            0.007 * math.sin(0.29 * t + 2.0), 0.008 * math.sin(0.43 * t + 0.5)))
-        roll = math.radians(0.35) * math.sin(0.21 * t + 0.8) * (1 - ss(TCL - 1.0, TCL, t))
+        pos = pos + calm * Vector((0.010 * math.sin(0.37 * t) + 0.005 * math.sin(0.91 * t + 1.0),
+                                   0.007 * math.sin(0.29 * t + 2.0), 0.008 * math.sin(0.43 * t + 0.5)))
+        roll = calm * math.radians(0.35) * math.sin(0.21 * t + 0.8) * (1 - ss(TCL - 1.0, TCL, t))
+        # the climaxes bank: a gentle lean into the sunrise glide, a bigger one through the final dive and crane
+        roll += math.radians(3.5) * math.sin(math.pi * ss(57.5, 68.5, t))
+        roll -= math.radians(5.0) * math.sin(math.pi * ss(115.92, 124.8, t))
         cam = self.cam
         cam.location = pos
         quat = (tgt - pos).to_track_quat("-Z", "Y")
@@ -1608,15 +1874,18 @@ class Film:
             self.halo.default_value = tuple(c * (1 + 2.0 * rise) for c in warm[:3]) + (1,)
         self.sun_disc.scale = (1.0 + 1.6 * rise,) * 3
         self.sky_power.default_value = ((0.9 + 0.35 * d) * (1 + 0.15 * final) * (1 - 0.22 * rise)
-                                        + 1.4 * pastel)
+                                        * (1 - 0.25 * veil(t)) + 1.4 * pastel)
+        self.halo_gain.default_value += 1.4 * B             # the big hits flare the sun's halo, warm, never white
         self.sun.rotation_euler = (-sv).to_track_quat("-Z", "Y").to_euler()
-        self.sun.data.energy = (4.2 * ss(-0.5, 2.0, above) + 1.0 * d) * (1 + 0.15 * final + 0.6 * wave) + 2.0 * pastel
+        self.sun.data.energy = ((4.2 * ss(-0.5, 2.0, above) + 1.0 * d) * (1 + 0.15 * final + 0.6 * wave)
+                                * (1 - 0.5 * veil(t)) + 2.0 * pastel)
         self.fill.data.energy = 2600 * (1 - 0.7 * d) + 1200 * pastel * (1 - 0.75 * ss(LOOK_GATE, 61.0, t))
         # waves of light roll over the field once the camera rises above it (look fixes; 0 before, so unchanged)
         for amount, clock in self.waves:
             amount.default_value = ss(105.0, 109.0, t)
             clock.default_value = 0.11 * t
         self.mist_density.default_value = (0.012 - 0.001 * ss(34, 58, t) - 0.005 * ss(58, 70, t)) * (1 - 0.5 * pastel)
+        self.mist_density.default_value *= 1.0 + 0.5 * (1 - E)   # G2/G5/D1 depth by tone: more haze in the lows
         self.mist_color.default_value = mix(kit.hex_rgb("#E3D2E8"), kit.hex_rgb("#FFE6D2"), d)
         for k, (ob, mat) in enumerate(self.ridges):
             b = mat.node_tree.nodes["Principled BSDF"]
@@ -1710,7 +1979,9 @@ class Film:
         self.place_grains(t, pos, bt, d, pastel)
         self.place_glints(t, pos, d)
         self.assemble_emblem(t)
+        self.fx_frame(t, pos, tgt, sv, E, B)
         self.clear_view(t)
+        self.dimmer.apply(stage_light(t))
 
     # ----------------------------------------------------------------------------------------------- grains
     def place_grains(self, t, pos, bt, d, pastel):
@@ -1880,33 +2151,151 @@ class Film:
 
     # ----------------------------------------------------------------------------------------------- words
     def place_words(self, t, pos, bt, pastel):
+        """Each line arrives its own way (ENTRANCES) and leaves in order, the name first (fx.Line.leave). On the
+        bright morning a line is lit by writing it on, never by a fade up from dark."""
         for word in self.words:
             w = word["w"]
-            l0, l1 = w["leave"]
-            leave = ss(l0, l1, t)
+            dip = 0.0
+            if w["key"] == "Respect":
+                dip = sum(r.get("listen", 0.0) for r in self.row) / max(1, len(self.row))
             for j, p in enumerate(word["parts"]):
-                write = ss(p["t_in"], p["t_in"] + p["dur"], t)
-                amount = ss(p["t_in"] - 0.1, p["t_in"] + 0.4, t) * (1 - leave)
-                p["ob"].hide_render = amount < 0.002
-                p["trace"].default_value = 1.32 * write
-                # less glow once the sun is up: on the bright morning sky a glowing pale word bloomed into the sky
-                self.power[p["key"]].default_value = amount * (2.6 + 0.25 * bt) * (1 - 0.6 * ss(58.14, 66.0, t))
-                z = p["z"]
-                if w["key"] == "Concession":
-                    z -= 0.12 * leave                                  # they sink toward the soil
-                elif w["key"] == "Respect":
-                    dip = sum(r.get("listen", 0.0) for r in self.row) / max(1, len(self.row))
-                    z += -0.02 * dip + 0.15 * leave                    # they dip with the bow, lift on the title line
-                else:
-                    z += 0.15 * leave                                  # they rise as the stalks straighten
-                # each line rises 5 cm into place as it is written and then floats with a slow breath of its own
-                arrive = ss(p["t_in"] - 0.1, p["t_in"] + 1.4, t)
-                z += -0.05 * (1 - arrive) + 0.006 * math.sin(0.5 * math.pi * t + 1.7 * j) * arrive
-                p["ob"].location.z = z
-                if "halo" in p:
-                    p["halo"].hide_render = p["ob"].hide_render
-                    p["halo_trace"].default_value = 1.32 * write
-                    p["halo_power"].default_value = 0.15 * amount
+                strength = p["strength"] * (1 - 0.6 * ss(58.14, 66.0, t)) * (1 + 0.1 * bt)
+                lift = Vector((0, 0, -0.02 * dip + 0.006 * math.sin(0.5 * math.pi * t + 1.7 * j)))
+                leave_at = w["leave"][0] + 0.25 * j
+                for k, (ln, home, t0) in enumerate(zip(p["lines"], p["homes"], p["starts"])):
+                    ln.home = home + lift
+                    ln.ob.location = ln.home
+                    ln.strength = strength
+                    full = ln.sock["full"] * 1.02
+                    if p["how"] == "write":
+                        ln.write(t, t0, seconds=p["dur"])
+                        u = ss(t0, t0 + 0.05, t)
+                    elif p["how"] == "rise":
+                        ln.rise(t, t0, seconds=0.45 if j == 0 else 0.6, lift=0.8 if j == 0 else 0.6)
+                        u = ss(t0, t0 + (0.45 if j == 0 else 0.6), t)
+                        ln.sock["trace"].default_value = full * u
+                    else:
+                        ln.drop(t, t0, seconds=0.8, lift=1.2)
+                        u = ss(t0, t0 + 0.3, t)
+                        ln.sock["trace"].default_value = full * u
+                    ln.sock["power"].default_value = strength if u > 0 else 0.0
+                    ln.leave(t, leave_at)
+                    gone = ss(leave_at, leave_at + 0.9, t)
+                    if gone > 0:                       # it sinks and is unwritten, left to right, still lit
+                        ln.sock["power"].default_value = strength
+                        ln.sock["trace"].default_value = min(ln.sock["trace"].default_value, full * (1 - gone))
+                    if p["halos"]:
+                        hl = p["halos"][k]
+                        hl.ob.hide_render = ln.ob.hide_render
+                        hl.sock["trace"].default_value = ln.sock["trace"].default_value
+                        hl.sock["power"].default_value = 0.15 * (not ln.ob.hide_render)
+
+    # ----------------------------------------------------------------------------------------------- effects
+    def fx_frame(self, t, pos, tgt, sv, E, B):
+        cam = self.cam
+        bpy.context.view_layer.update()
+        # S1/S2 sparkle, following the arc and lifted by the hits
+        level = 0.12 + 0.88 * E ** 1.5 + 0.8 * B
+        for lights, update, (a, b) in self.sparkle:
+            on = ss(a, a + 2.0, t) * (1 - ss(b - 2.0, b, t))
+            lights.ob.hide_render = on < 0.003
+            if on >= 0.003:
+                update(t, level=level * on, drift=(0.0, 0.0, 0.015))
+
+        # L1: the comet with the falling grain, and the glint where it lands
+        g = ss(32.92, 33.05, t) * (1 - ss(33.68, 34.1, t))
+        if g > 0.001:
+            self.grain_comet.frame(t, gain=g, widen=1.0 + 2.0 * ss(33.4, 33.68, t))
+        else:
+            self.grain_comet.lights.ob.hide_render = True
+        land = ss(33.6, 33.72, t) * (1 - ss(33.95, 35.2, t))
+        self.land_glint.ob.hide_render = land < 0.002
+        if land >= 0.002:
+            self.land_glint.face(cam)
+            self.land_glint.gain(np.array([land]))
+        # L1: the first light down the valley at the sunrise, and the two lights that lift the currents
+        g = ss(58.0, 58.3, t) * (1 - ss(60.6, 61.5, t))
+        if g > 0.001:
+            self.sun_comet.frame(t, gain=g, widen=1.0 + 1.5 * ss(59.8, 60.9, t))
+        else:
+            self.sun_comet.lights.ob.hide_render = True
+        for comet, t0 in self.lift_comets:
+            g = ss(t0 - 0.1, t0 + 0.25, t) * (1 - ss(t0 + 3.3, t0 + 4.2, t))
+            if g > 0.001:
+                comet.frame(t, gain=g, widen=1.0 + ss(t0 + 2.4, t0 + 3.6, t))
+            else:
+                comet.lights.ob.hide_render = True
+
+        # L2: call and answer on the listening row (the arcs follow the heads as they bow)
+        live = [r["ob"].matrix_world @ r["top"] for r in self.row]
+        glint_p, glint_g = [], []
+        for c in self.calls:
+            src = live[c["heads"][0]]
+            arrived = []
+            for (ob, grow), i, st, power in zip(c["arcs"], c["heads"][1:], c["starts"], c["power"]):
+                fade = 1 - ss(st + 1.7, st + 2.7, t)
+                amount = ss(st, st + 0.7, t) * (fade > 0.002)
+                if amount > 0.001:
+                    end = live[i]
+                    for k, q in enumerate(ob.data.splines[0].points):
+                        u = k / (len(ob.data.splines[0].points) - 1)
+                        p = src.lerp(end, u)
+                        p.z += 0.22 * 4 * u * (1 - u)
+                        q.co = (*p, 1)
+                grow(amount)
+                power.default_value = 5.0 * fade
+                arrived.append(ss(st + 0.6, st + 0.75, t) * (1 - ss(st + 1.9, st + 2.9, t)))
+            call = ss(c["t"] - 0.1, c["t"] + 0.1, t) * (1 - ss(c["t"] + 2.4, c["t"] + 3.4, t))
+            waiting = call * (1 - max(arrived))
+            spot = fx.spotlight(4, 0, waiting, dim=0.35)
+            glint_g += [call * spot[0]] + [a * s for a, s in zip(arrived, spot[1:])]
+            glint_p += [live[i] + Vector((0, 0, 0.03)) for i in c["heads"]]
+        gains = np.array(glint_g)
+        self.call_glints.ob.hide_render = bool(not gains.size or gains.max() < 0.002)
+        if not self.call_glints.ob.hide_render:
+            self.call_glints.face(cam, np.array([tuple(p) for p in glint_p]))
+            self.call_glints.gain(gains)
+
+        # L3/G3: warmth that stays
+        self.warm_furrow["front"].default_value = 5.0 * ss(33.68, 47.0, t)
+        self.warm_furrow["amount"].default_value = 0.6
+        self.warm_valley["front"].default_value = 300.0 * ss(58.14, 66.0, t)
+        self.warm_valley["amount"].default_value = 0.55
+
+        # C3: the ring of grains round the hero ear at the sunrise climax
+        on = ss(55.0, 57.0, t) * (1 - ss(63.0, 65.5, t))
+        for ob in self.ring_items:
+            ob.hide_render = on < 0.003
+        if on >= 0.003:
+            self.ring_hub.location = self.hero_head(t)
+            self.ring_hub.rotation_euler = (0.0, 0.0, 0.3 * t)
+            self.ring_hub.scale = (0.55 + 0.45 * on,) * 3
+            self.ring_spin(t)
+        self.ring_power.default_value = 3.2 * on * (1 + 0.8 * B)
+
+        # C4: the leaf across the lens
+        u = (t - 85.9) / 1.1
+        self.leaf.hide_render = not 0.0 < u < 1.0
+        if 0.0 < u < 1.0:
+            p = fx.in_front(cam, 1.7 - 3.4 * ss(0.0, 1.0, u), -0.15 + 0.3 * math.sin(math.pi * u), 0.34)
+            turn = cam.matrix_world.to_3x3() @ Matrix.Rotation(0.5 - 0.35 * u, 3, "Z")
+            self.leaf.matrix_world = Matrix.Translation(p) @ turn.to_4x4()
+
+        # S3/S5 and C5: the heart of light at the last climax, given to the emblem's hearts
+        form = ss(118.16, 121.8, t)
+        give = ss(124.8, 126.8, t)
+        on = form > 0.001 and give < 0.999
+        self.heart_fig.lights.ob.hide_render = self.heart_fig.anchors.ob.hide_render = not on
+        if on:
+            self.heart_fig.frame(t, cam, form)
+        for s, full in self.heart_power:
+            s.default_value = full * (1 - give) * (1 + 0.5 * B)
+
+        # the burst lamp on the big hits, from the sun's side
+        at = pos + Vector((sv.x, sv.y, max(0.35, sv.z))).normalized() * 7.0
+        self.burst_lamp.location = at
+        self.burst_lamp.rotation_euler = (tgt - at).to_track_quat("-Z", "Y").to_euler()
+        self.burst_lamp.data.energy = 5000.0 * B
 
     # ----------------------------------------------------------------------------------------------- the emblem
     def assemble_emblem(self, t):
@@ -1918,8 +2307,9 @@ class Film:
         """Nothing near the lens; nothing between the camera and a word being read."""
         cam = self.cam.location
         reading = [Vector((w["base"].x, w["base"].y, w["w"]["z"][1])) for w in self.words
-                   if any(not p["ob"].hide_render for p in w["parts"])]
+                   if any(not ln.ob.hide_render for p in w["parts"] for ln in p["lines"])]
         movers = [p["ob"] for p in self.sparks + self.pinks + self.currents + self.swirl] + list(self.glints)
+        movers += self.ring_items
         for ob in movers:
             if ob.hide_render:
                 continue
