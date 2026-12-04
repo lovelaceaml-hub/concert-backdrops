@@ -144,12 +144,18 @@ uniform sampler2D tex; uniform float opacity; in vec2 uv; out vec4 c;
 void main(){c=texture(tex,vec2(uv.x,1.-uv.y));c.a*=opacity;if(c.a<.003)discard;}
 '''
 POINT_VERT='''#version 330
-in vec3 vertex; in vec3 tint; uniform mat4 vp; out vec3 rgb;
-void main(){gl_Position=vp*vec4(vertex,1.);gl_PointSize=clamp(57./max(1.,gl_Position.w),2.,12.);rgb=tint;}
+in vec3 vertex; in vec3 tint; uniform mat4 vp; uniform float emphasis; out vec3 rgb;
+void main(){gl_Position=vp*vec4(vertex,1.);gl_PointSize=clamp(57./max(1.,gl_Position.w),2.,12.)*(1.+.72*emphasis);rgb=tint;}
 '''
 POINT_FRAG='''#version 330
-in vec3 rgb; out vec4 c;
-void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;c=vec4(rgb,exp(-3.*r*r)*(1.-smoothstep(.56,1.,r)));}
+in vec3 rgb; uniform float emphasis; out vec4 c;
+void main(){
+ float r=length(gl_PointCoord-.5)*2.;
+ if(r>1.)discard;
+ float glow=exp(-3.*r*r)*(1.-smoothstep(.56,1.,r));
+ vec3 edge=mix(rgb,rgb*.45,smoothstep(.2,.65,r)*emphasis);
+ c=vec4(edge,mix(glow,1.-smoothstep(.35,1.,r),emphasis));
+}
 '''
 
 def font(name,size,korean):
@@ -315,10 +321,16 @@ class Film:
             heart_pos=focus+heart[:,0,None]*r*2.05+heart[:,1,None]*u*2.0+heart[:,2,None]*f
             settle=ease(144.0,149.2,t)
             motes[:520]=(1-morph)*motes[:520]+morph*(heart_pos*(1-settle)+(focus+(.8*heart[:,0,None]*r+.72*heart[:,1,None]*u))*settle)
-            color_array[:520]=np.where((heart[:,0]>0)[:,None], [1,.38,.55],[1,.74,.32])
+            color_array[:520]=np.where((heart[:,0]>0)[:,None], [.94,.25,.43],[.98,.57,.12])
         self.point['vp'].write(vp)
         self.pointbuf.write(np.column_stack((motes,color_array)).astype('f4').tobytes())
-        self.pointvao.render(gl.POINTS,vertices=len(motes))
+        self.point['emphasis'].value=0
+        if morph:
+            self.pointvao.render(gl.POINTS,vertices=len(motes)-520,first=520)
+            self.point['emphasis'].value=morph*(1-ease(145.2,149.5,t))
+            self.pointvao.render(gl.POINTS,vertices=520)
+        else:
+            self.pointvao.render(gl.POINTS,vertices=len(motes))
         ctx.disable(gl.DEPTH_TEST)
         self.card['vp'].write(vp)
         def local(x,y,depth):
@@ -345,10 +357,10 @@ class Film:
                     coords.extend(zip(.68*np.sin(theta)*np.cos(a),.68*np.cos(theta),.68*np.sin(theta)*np.sin(a)))
                 points=np.array(coords)*globe
                 globe_pos=focus+points[:,0,None]*r+points[:,1,None]*u+points[:,2,None]*f
-                self.pointbuf.write(np.column_stack((globe_pos,np.tile([.41,.72,.94],(len(points),1)))).astype('f4').tobytes())
+                self.pointbuf.write(np.column_stack((globe_pos,np.tile([.24,.47,.73],(len(points),1)))).astype('f4').tobytes())
                 self.pointvao.render(gl.POINTS,vertices=len(points))
-            self.plaque(self.logo,focus+u*(.95*ease(148,151.8,t)),r,u,(2.15,1.39),ease(146,149.5,t))
-            self.plaque(self.cards['end'],local(0,-.65,8.1),r,u,(7.02,3.12),ease(149.5,152.3,t))
+            self.plaque(self.logo,focus+u*(.95*ease(146,149.3,t)),r,u,(2.15,1.39),ease(146,149.5,t))
+            self.plaque(self.cards['end'],local(0,-.65,8.1),r,u,(7.02,3.12),ease(146.9,149.0,t))
         return self.fbo.read(components=3,alignment=1)
 
 def main():
