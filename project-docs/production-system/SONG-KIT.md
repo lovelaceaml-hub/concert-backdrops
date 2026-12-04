@@ -1,5 +1,7 @@
 # Song kit: full-length songs built from Almighty God Knows the Future
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Owner direction (Anthony, 2026-11-23): "Forget all of those previous plans. Starting new based on since almighty
 God knows the future." Build a reusable kit from the Song 11 recreation, "but expect to add more to the kit that
 represents mothers words of love closer". Then make Song 7, "May No One Ever Feel Lonely", on it, and check in.
@@ -67,7 +69,7 @@ holds anything only that song has (its own set).
 1. Kit core, light, words, cards, music, render and delivery, generalized from Song 11 (Song 11 itself is not
    moved). Check: the kit renders a short test song with stage, dancers and an expression.
 2. `love.py` version 1 (arch, words, Greeting and Consideration acts).
-3. Song 7 data and world from its design (`project-docs/designs/07 May No One Ever Feel Lonely.md`): blue dusk
+3. Song 7 data and world from its design (`project-docs/archive/designs/07 May No One Ever Feel Lonely.md`): blue dusk
    path home, lanterns, the lost lights found, Mother's lamp (as light), the gate and the bridge of light home.
 4. Song 7 review stills, then section drafts, then the native 1080p60 film in the cloud, saved to Drive.
 5. Check in with Anthony.

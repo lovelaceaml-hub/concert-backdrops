@@ -1,5 +1,7 @@
 # Native 4K60 and 10-bit SDR exports
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 The renderer supplies the detail and the motion. The finishing pipeline preserves the chosen frame clock, validates the source precision, and creates a specific delivery format. The same rendered PNG sequence can produce a compact viewing file and an editing master without rendering the 3D scene twice.
 
 ## Choose the output

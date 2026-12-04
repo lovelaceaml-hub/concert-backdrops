@@ -1,5 +1,7 @@
 # Song 11: parallel cloud pictures with encrypted delivery
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This isolated adapter renders the same frozen `s11_renewed` scene on GitHub's
 standard Ubuntu workers. It does not change the local full-song renderer.
 Only checked analysis maps are sent to the picture workers. The original MP3,

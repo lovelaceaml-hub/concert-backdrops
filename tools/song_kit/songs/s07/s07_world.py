@@ -1,5 +1,5 @@
 """Song 07 "May No One Ever Feel Lonely": its own world on the song kit ("No Light Left Alone", design:
-project-docs/designs/07 May No One Ever Feel Lonely.md). The kit gives the expressions, their words, the arch and
+project-docs/archive/designs/07 May No One Ever Feel Lonely.md). The kit gives the expressions, their words, the arch and
 the peace rings (kit_love); this set gives the lakeside path, the village of light, the bench under the lamp
 post, the traveler and the helper, the footprints of light, the lone lights, Mother's lamp, the river of
 lanterns and the reunions, the hush, the kingdom in the clouds, the bridge of light and the procession home,

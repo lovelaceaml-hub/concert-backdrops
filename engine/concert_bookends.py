@@ -44,6 +44,10 @@ from p3d.words import GLOWS, LABELS, Word, place
 
 TAGLINE = "The Words of Mother’s Love That Bring Peace"
 NINE = [GLOWS[n] for n in LABELS]          # the nine colours as light (dark ones in their lighter glow)
+CONCERT_SKY = dict(base="night", sky_top="#14143c", sky_mid="#30265e", sky_hor="#9a6489",
+                   stars=0.85, milky=0.25, clouds=0.16, hills=0.8, hill_height=1.15,
+                   hill_color="#211735", water="#17132c", mirror=0.78, mirror_min=0.39,
+                   dust=0.0, bokeh=0.0, mist=0.10, ripple=0.16)
 DEPTH = 40.0                                # metres ahead of the lens for everything pinned to the picture
 
 
@@ -67,10 +71,10 @@ class _CardSparkle:
     wants_camera = True
 
     def __init__(self, camera, t_in, t_full, t_leave, t_gone, beats=None, heart_y=0.75, rule_y=0.385, n=700,
-                 depth=DEPTH):
+                 depth=DEPTH, decoration=True):
         self.camera, self.t_in, self.t_full, self.t_leave, self.t_gone = camera, t_in, t_full, t_leave, t_gone
         self.depth, self.k = float(depth), float(depth) / DEPTH
-        self.heart_y, self.rule_y = heart_y, rule_y
+        self.heart_y, self.rule_y, self.decoration = heart_y, rule_y, decoration
         r = np.random.default_rng(31)
         self.hp = heart_points(n, fill=True, seed=4)
         self.scat = r.normal(0.0, 1.0, (2, n, 2))
@@ -97,7 +101,7 @@ class _CardSparkle:
         D, k = self.depth, self.k
         half_h = D * np.tan(np.radians(c.fov) / 2.0)
         size = 0.13 * 2.0 * half_h
-        for j, dx in enumerate((-0.022, 0.022)):
+        for j, dx in enumerate((-0.022, 0.022) if self.decoration else ()):
             g = self.hp * size
             spread = (1.0 - form) * 1.8 + go * 1.6
             xy = g + self.scat[j] * size * spread
@@ -112,7 +116,7 @@ class _CardSparkle:
         # the thin gold rule: it draws out from its middle, then goes to sparkles
         g = _ss(self.t_in + 1.2, self.t_full + 0.8, t)
         show = np.abs(self.rule_u) <= g
-        if show.any():
+        if self.decoration and show.any():
             r_, u_, _f = c.basis()
             o = place(c, t, 0.5, self.rule_y, D)
             w = 0.045 * 2.0 * half_h * c.aspect
@@ -150,7 +154,9 @@ class Bookends:
         self.title = " ".join(self.lines)
         self.subtitle = subtitle if len(self.lines) == 1 else self.lines[1]
         self.fin = None
+        self.fin_globe = True
         self.parts = []          # (name, point set) to add to the scene
+        self.promo_hearts = None
 
     def _add(self, name, ps):
         self.parts.append((name, ps))
@@ -158,7 +164,10 @@ class Bookends:
     def add_to(self, scene):
         """Adds every planned bookend piece to the scene (call from the song's setup)."""
         if self.fin is not None:
-            self.fin.add_to(scene, name="bookend finale")
+            self.fin.add_to(scene, name="bookend finale", reflect=self.fin_globe, globe=self.fin_globe)
+        if self.promo_hearts is not None:
+            from concert_cards import PastelHearts
+            scene.add("promo expression hearts", PastelHearts(self.camera, *self.promo_hearts), reflect=False)
         for name, ps in self.parts:
             m = ps.mask() if isinstance(ps, Word) else None
             scene.add(name, ps, reflect=False, mask=m)
@@ -182,6 +191,16 @@ class Bookends:
                                              halo=0.7, sparkle=0.6, n=30000, **common))
         self._add("bookend title sparkle", _CardSparkle(cam, t_in, t_read, t_leave, t_gone, beats=beats, depth=D))
 
+    def concert_opening(self, scene, beats, *, lake=True):
+        """Draw the title particles, with optional lights over a p3d lake."""
+        from concert_cards import LakeLights, TitleDust
+
+        scene.add("concert opening comets",
+                  _CardSparkle(self.camera, 0.0, 5.4, 12.0, 14.0, beats=beats, decoration=False), reflect=False)
+        scene.add("concert opening letters", TitleDust(self.camera, self.lines), reflect=False)
+        if lake:
+            scene.add("nine concert lake lights", LakeLights(), fog=False, depth_of_field=False)
+
     # ------------------------------------------------------------------ corner logo
     def corner(self, windows, depth=DEPTH):
         """The bottom-left signature in each (t0, t1) window (it forms over 1.2 s and leaves at t1). depth as
@@ -204,7 +223,8 @@ class Bookends:
 
     # ------------------------------------------------------------------ the ending and the end card
     def ending(self, t_world, t_burst, t_logo, t_card, t_settle=None, card="night", dist=300.0, height=0.62,
-               radius=None, hold_until=1e9, earth=None, screen=None):
+               radius=None, hold_until=1e9, earth=None, screen=None, promo=False, globe=True, swirl=True,
+               card_logo=(0.5, 0.76, 0.19)):
         """The Earth forms at t_world, the nine symbols circle it until t_burst, it becomes the emblem over
         t_logo (whole at t_logo[1]), and the end card's words form over t_card. card: "night" or "pastel".
 
@@ -214,6 +234,7 @@ class Bookends:
           screen=(x, y)       a place in the picture at t_world, as shares from the left and the bottom (0..1),
                               `dist` metres ahead of the lens; radius= as a share of the picture's height
           neither             where the camera looks at t_world, `height` of the picture up, `dist` metres away
+        card_logo=(x, y, size) sets the final emblem position and size as shares of the picture.
         """
         cam = self.camera
         c = cam.state(t_world)
@@ -233,14 +254,19 @@ class Bookends:
                 R = radius or 0.075 * 2.0 * half
         t_settle = t_settle or (t_logo[0] - 0.9, t_burst)
         bloom = dict(t=t_logo[1] + 0.3, dur=1.2) if card == "pastel" else False
+        x, y, size = card_logo
+        end = dict(t=(t_logo[1], t_card[1] - 0.5), ride=(x, y, 14.0), frac=size) if promo else False
+        timing = dict(heart_l=(0.0, 0.56), heart_r=(0.0, 0.56)) if promo else None
         fin = BR.Finale(pos=tuple(earth), radius=R, camera=cam, look="night", t_world=t_world, spin=6.0,
                         front=-110.0, shrink=0.78, hearts=False, t_settle=t_settle, t_logo=t_logo, bloom=bloom,
-                        end=False, n=50000)
+                        end=end, timing=timing, n=50000)
         self.fin = fin
-        self._add("bookend swirl", SymbolSwirl(tuple(earth), R, LABELS, [BR.EXPRESSION_COLORS[n] for n in LABELS],
-                                               t_world + 0.2, t_burst, cam, scale=fin.scale, size=0.52,
-                                               orbit=(2.6, 1.65), rise=(-0.2, 0.40), turns=1.5, n=700, life=0.85,
-                                               bright=0.85, glow_world=0.55))
+        self.fin_globe = globe
+        if swirl:
+            self._add("bookend swirl", SymbolSwirl(tuple(earth), R, LABELS, [BR.EXPRESSION_COLORS[n] for n in LABELS],
+                                                   t_world + 0.2, t_burst, cam, scale=fin.scale, size=0.52,
+                                                   orbit=(2.6, 1.65), rise=(-0.2, 0.40), turns=1.5, n=700, life=0.85,
+                                                   bright=0.85, glow_world=0.55))
         # the end card's words beneath the emblem (in the world, so they stay with it)
         dark = card == "pastel"
         col, glow = ("#3a2a5a", "#ffffff") if dark else ("#fff4e4", "#ffd9a0")
@@ -249,24 +275,33 @@ class Bookends:
         below2 = earth - u_ * R * 3.05
         common = dict(face="screen", camera=cam, arrive="stars", leave="stars", reflect=False, label="")
         # on the pastel day the words are painted in their true colour (light alone would vanish on a pale sky)
-        p1 = dict(paint=col, mask_grow=0.6) if dark else {}
-        p2 = dict(paint=col2, mask_grow=0.6) if dark else {}
-        self._add("bookend card title", Word(
-            lines=[self.title], font="title", pos=tuple(below), width=R * 6.2, t_in=t_card[0], t_read0=t_card[1],
-            t_read1=hold_until, t_out=hold_until + 3.0, color=col, glow=glow, bright=0.9, halo=0.6, sparkle=0.4,
-            n=26000, **common, **p1))
-        self._add("bookend card tag", Word(
-            lines=[TAGLINE], pos=tuple(below2), width=R * 6.6, t_in=t_card[0] + 0.5, t_read0=t_card[1] + 0.3,
-            t_read1=hold_until, t_out=hold_until + 3.0, color=col2, glow=glow, bright=0.8, halo=0.5, sparkle=0.4,
-            n=22000, **common, **p2))
-        self._add("bookend card hearts", BR.Hearts(
-            "sparkle", n=30, center=tuple(earth - u_ * R * 1.2 + f_ * (-0.2 * dist)), box=(R * 9.0, R * 2.5, R * 1.5),
-            size=(R * 0.03, R * 0.06), drift=(0.4, 1.2, 0.0), t0=t_logo[1] - 0.6, t1=hold_until + 1.0, fade=1.5,
-            dof=0.0))
+        if not promo:
+            p1 = dict(paint=col, mask_grow=0.6) if dark else {}
+            p2 = dict(paint=col2, mask_grow=0.6) if dark else {}
+            self._add("bookend card title", Word(
+                lines=[self.title], font="title", pos=tuple(below), width=R * 6.2, t_in=t_card[0], t_read0=t_card[1],
+                t_read1=hold_until, t_out=hold_until + 3.0, color=col, glow=glow, bright=0.9, halo=0.6, sparkle=0.4,
+                n=26000, **common, **p1))
+            self._add("bookend card tag", Word(
+                lines=[TAGLINE], pos=tuple(below2), width=R * 6.6, t_in=t_card[0] + 0.5, t_read0=t_card[1] + 0.3,
+                t_read1=hold_until, t_out=hold_until + 3.0, color=col2, glow=glow, bright=0.8, halo=0.5, sparkle=0.4,
+                n=22000, **common, **p2))
+        if promo:
+            self.promo_hearts = (t_logo[1] + 0.5, hold_until)
+        else:
+            self._add("bookend card hearts", BR.Hearts(
+                "sparkle", n=30, center=tuple(earth - u_ * R * 1.2 + f_ * (-0.2 * dist)),
+                box=(R * 9.0, R * 2.5, R * 1.5), size=(R * 0.03, R * 0.06), drift=(0.4, 1.2, 0.0),
+                t0=t_logo[1] - 0.6, t1=hold_until + 1.0, fade=1.5, dof=0.0))
         return fin
 
     def world(self, w):
         """The song's P3D world dict, with the pastel end card's look added when the ending uses it."""
         if self.fin is None:
             return w
-        return self.fin.world(w)
+        world = self.fin.world(w)
+        if self.promo_hearts is not None:
+            pastel = world["looks"]["pastel"]
+            pastel["water"] = 0.66 * pastel["water"] + 0.34 * lin("#D5A9DC")
+            pastel["sky_hor"] = 0.78 * pastel["sky_hor"] + 0.22 * lin("#FFD4A8")
+        return world

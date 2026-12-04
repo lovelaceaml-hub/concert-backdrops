@@ -1,5 +1,7 @@
 # Consideration: a hand that opens the world
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 An original eighteen-second scene built with the established native p3d renderer. Two warm gold men share an act of help beside a mirror lake. The complete paired captured action is followed by an authored acknowledgement, a pink light traveling into the shore, opening flowers and a willow canopy reveal. The ending resolves in the scene rather than stopping during a new shot.
 
 This is a bounded model and animation proof for the concert production system. It extends the model library in [MODEL-CATALOG.md](MODEL-CATALOG.md). [REVIEW-NOTES.md](REVIEW-NOTES.md) explains the artistic decisions; [VERIFICATION.md](VERIFICATION.md) records the actual model checks, native key frames, contact measurements and benchmark. It does not replace an approved promo or Song 11 and does not certify that every animation issue in the underlying engine has been fixed.

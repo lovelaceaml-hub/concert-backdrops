@@ -1,5 +1,7 @@
 # Exact fonts for the registered concert studies
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 In a fresh isolated checkout, after installing the documented host tools, run:
 
 ```bash

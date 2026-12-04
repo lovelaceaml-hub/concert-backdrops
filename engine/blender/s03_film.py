@@ -3,8 +3,8 @@
 The design (project-docs/concert-bible/songs/s03.md, approved by Anthony 2026-12-02): by one lamp, a mother's
 letters and keepsakes are remembered; each letter unfolds and folds itself into paper carnations and birds, until
 a heart folded from her letter glows in the light. Expressions (Apology, Inclusiveness, Gratitude, Consideration)
-are lit letters in the scene. The shared title card, corner logo and Earth-to-emblem ending are laid over this film
-from the p3d engine (engine/songs/s03_keep_bk.py), so they match every other song.
+are written on floating pages. The p3d title and emblem (engine/songs/s03_keep_bk.py) share the keepsake room
+through the depth composite.
 
 Music sync: numbers only from engine/songs/s03_rich_kit/react_s03.npz (beats, downbeats, loudness, hits).
 
@@ -16,7 +16,6 @@ import argparse
 import math
 import random
 import sys
-import time
 from pathlib import Path
 
 import bpy
@@ -24,9 +23,12 @@ import numpy as np
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import kit  # noqa: E402
+import passes  # noqa: E402
+from motion_pass import Shutter  # noqa: E402
 import s03_stills as ST  # noqa: E402
+from p3d.words import NINE  # noqa: E402
 
 FPS = 60
 TOTAL = 370.1
@@ -43,8 +45,11 @@ T = dict(swell=15.6, verse1=24.2, bore=37.1, gather=48.7, rise1=71.6, embrace=78
          everything=120.5, orch=147.8, settle1=159.8, storm=173.5, comfort=187.6, hands=197.8, prayer=220.4,
          chorus2=240.5, swell2=246.7, climax=314.6, emblem=320.77, love_end=328.38, pause=331.9, closing=333.9)
 TCL = T["closing"]
-FADE_END = TCL + 2.6          # the film is black from here; the shared ending (overlay) carries on
-NINE = ST.NINE
+FADE_END = TCL + 2.6          # legacy PNG render only
+PASTEL = (TCL + 0.45, TCL + 7.2)
+HEARTS_GIVE = (TCL + 1.35, TCL + 3.40)
+BIRDS_GIVE = (TCL + 1.10, TCL + 3.10)
+EMBLEM_DEPTH = 0.83
 
 
 def ss(a, b, x):
@@ -60,9 +65,7 @@ def loud(t):
     return float(LOUD[min(len(LOUD) - 1, max(0, int(t * 60)))])
 
 
-# How far the birds and pages have flown: always forward, faster when the music is fuller (Anthony, 2026-12-03:
-# "it should go in one direction and its speed can change based on the music"). Integrated, so a change in the
-# music changes the speed, never the direction.
+# Integrate the smoothed music envelope into a travel clock. Each flight path sets its own heading and sway.
 _LS = np.convolve(np.clip(LOUD, 0.0, 1.3), np.ones(120) / 120.0, mode="same")
 TRAVEL = np.concatenate([[0.0], np.cumsum(0.045 + 0.12 * _LS) / 60.0])
 
@@ -73,6 +76,11 @@ def travel(t):
     if x >= n:
         return float(TRAVEL[-1] + (x - n) / 60.0 * 0.1)
     return float(np.interp(max(0.0, x), np.arange(n + 1), TRAVEL))
+
+
+def flight(t, start, end):
+    """Ease through a local path while the music sets the pace."""
+    return ss(travel(start), travel(end), travel(t))
 
 
 def strings(t):
@@ -184,8 +192,8 @@ class Bird:
 # ------------------------------------------------------------------------------------------------ written pages
 # Anthony, 2026-12-03: "the expression texts needs to be more thoughtful - it can be written on the papers that are
 # floating and when theres a close up shot at that moment it can be read fully." Each expression is written by hand on
-# a floating page: the name in its colour, the official phrase in ink, line by line, then its meaning. The page drifts
-# in from the left (the same way the birds fly), the camera comes in close so it can be read fully, and it drifts on.
+# a floating page: the name in its colour, the official phrase in ink, line by line, then its meaning. The camera
+# follows each page to a reading position while the page eases in and out on its own heading.
 INK = "#3B2A20"
 EXPR = {  # label: colour, official phrase lines, official explanation (heavenlymotherslove.org checklist)
     "Apology": ("#F6CE46", ["“I’m sorry.", "It must have been hard on you.”"],
@@ -196,11 +204,11 @@ EXPR = {  # label: colour, official phrase lines, official explanation (heavenly
     "Consideration": ("#EE62A6", ["“Can I give you a hand", "with anything?”"],
                       "Consideration begins with paying attention to those around you."),
 }
-# (label, in, out, sideways place of the page in the close-up: + puts it right of centre)
-PAGE_TIMES = [("Apology", T["bore"] - 0.6, T["bore"] + 8.6, 0.0),
-              ("Inclusiveness", T["embrace"] - 0.6, T["embrace"] + 6.6, 0.0),
-              ("Gratitude", 120.5, 129.5, 0.0),
-              ("Consideration", T["hands"] + 6.0, T["hands"] + 14.0, 0.0)]
+# (label, in, out, direction of travel across the reading plane in radians)
+PAGE_TIMES = [("Apology", T["bore"] - 0.6, T["bore"] + 8.6, -0.4),
+              ("Inclusiveness", T["embrace"] - 0.6, T["embrace"] + 6.6, 2.55),
+              ("Gratitude", 120.5, 129.5, 0.64),
+              ("Consideration", T["hands"] + 6.0, T["hands"] + 14.0, 3.62)]
 PW, PH = 0.22, 0.135          # page size (m)
 CLOSE_LENS, CLOSE_FSTOP = 50, 7.0
 
@@ -223,9 +231,9 @@ def _ink_mat(name, color, emit=0.0):
 
 
 class WrittenPage:
-    def __init__(self, label, t_in, t_out, side, base_cam):
+    def __init__(self, label, t_in, t_out, heading, base_cam):
         col, lines, meaning = EXPR[label]
-        self.t_in, self.t_out, self.side, self.base_cam = t_in, t_out, side, base_cam
+        self.t_in, self.t_out, self.heading, self.base_cam = t_in, t_out, heading, base_cam
         self.paper = kit.paper_mat("wp_" + label, "#F7EBD6", lines=False, glow=0.0)
         bp = self.paper.node_tree.nodes["Principled BSDF"]
         bp.inputs["Emission Color"].default_value = kit.hex_rgb("#FFE2B0")
@@ -284,8 +292,8 @@ class WrittenPage:
         return ss(self.t_in - 1.8, self.t_in + 0.4, t) * (1 - ss(self.t_out - 0.2, self.t_out + 1.8, t))
 
     def update(self, t):
-        ein = ss(self.t_in - 2.0, self.t_in + 0.2, t)
-        eout = ss(self.t_out, self.t_out + 1.8, t)
+        ein = flight(t, self.t_in - 2.0, self.t_in + 0.2)
+        eout = flight(t, self.t_out, self.t_out + 1.8)
         if ein <= 0.0 or eout >= 1.0:
             self.ob.hide_render = True
             for o, _, _ in self.parts:
@@ -294,7 +302,8 @@ class WrittenPage:
         anchor, f, r, u, dc = self.frame_at()
         cam = anchor - f * dc
         bob = 0.004 * math.sin(t * 0.9)
-        pos = anchor + r * (-0.75 * (1 - ein) ** 2 + 1.1 * eout ** 1.5) + u * (bob + 0.05 * (1 - ein) - 0.03 * eout)
+        direction = r * math.cos(self.heading) + u * (0.55 * math.sin(self.heading))
+        pos = anchor + direction * (-0.75 * (1 - ein) ** 2 + 0.95 * eout ** 1.5) + u * bob
         q = (cam - pos).to_track_quat("Z", "Y")
         tumble = (1 - ein) + eout
         e = q.to_euler()
@@ -313,11 +322,10 @@ class WrittenPage:
         w = self.weight(t)
         if w <= 0.0:
             return pos, tgt, lens, fstop, None, 0.0
-        anchor, f, r, u, dc = self.frame_at()
+        anchor, f, _, _, dc = self.frame_at()
         cpos = anchor - f * dc + Vector((0.004 * math.sin(t * 0.21), 0.0, 0.003 * math.sin(t * 0.29)))
-        ctgt = anchor - r * self.side
         pos = Vector(pos).lerp(cpos, w)
-        tgt = Vector(tgt).lerp(ctgt, w)
+        tgt = Vector(tgt).lerp(anchor, w)
         return pos, tgt, lens + (CLOSE_LENS - lens) * w, fstop + (CLOSE_FSTOP - fstop) * w, dc, w
 
 
@@ -353,6 +361,9 @@ CAM_KEYS = [  # (time, position, target, lens, f-stop)
     (316.0, (0.12, -0.72, 0.26), (0.0, 0.3, 0.19), 50, 2.4),
     (331.9, (0.06, -0.56, 0.23), (0.0, 0.3, 0.2), 50, 2.4),
     (338.0, (0.02, -0.3, 0.21), (0.0, 0.3, 0.2), 50, 2.4),
+    (343.0, (0.015, -0.60, 0.34), (0.0, 0.36, 0.50), 43, 3.2),
+    (354.0, (0.008, -0.66, 0.36), (0.0, 0.38, 0.55), 43, 3.2),
+    (TOTAL, (-0.025, -0.73, 0.37), (0.0, 0.42, 0.57), 43, 3.2),
 ]
 
 
@@ -387,8 +398,10 @@ class Film:
         rng = random.Random(3)
         self.rng = rng
         sc = bpy.context.scene
+        self.depth_composite = False
         self.sc = sc
         self.room = ST.room(sc, 45)
+        self._setup_bookend_lighting()
         self.keep = ST.keepsakes(rng, kit.paper_mat("paper"))
         self.shade_emit = self.room["shade"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
         self.bulb = self.room["bulb"]
@@ -436,9 +449,9 @@ class Film:
                            fold=(0.5, rng.uniform(0.6, 1.6)), nx=10, ny=12)
             ob.hide_render = True
             self.pages.append(dict(ob=ob, seed=rng.random() * 100, t0=0.0))
-        bird_m = [kit.paper_mat(f"bird{i}", c, lines=False, glow=0.4)
-                  for i, c in enumerate(["#FFF4E4", "#F8D8D8", "#FBE3C4", "#F6E8CE"])]
-        self.birds = [Bird(f"bird{i}", rng.choice(bird_m), rng.uniform(0.04, 0.06)) for i in range(28)]
+        bird_m = [kit.paper_mat(f"bird{i}", c, lines=False, glow=0.21)
+                  for i, c in enumerate(NINE)]
+        self.birds = [Bird(f"bird{i}", bird_m[i % len(NINE)], rng.uniform(0.04, 0.06)) for i in range(28)]
         self.bird_seed = [(rng.random(), rng.random(), rng.random()) for _ in self.birds]
         bd = downs(99.0, 172.0)
         self.bird_born = [bd[i % len(bd)] + (i // len(bd)) * 0.7 for i in range(len(self.birds))]
@@ -449,6 +462,14 @@ class Film:
         self.wave = kit.point((-0.9, 0.3, 0.12), "#FFE2B0", 0.0, 0.08, "wave")
         # the heart folded from her letter, and the nine coloured birds
         self.heart = self._heart()
+        self.emblem_hearts = []
+        for name, color in (("Amber folded heart", "#F2B25E"), ("Rose folded heart", "#EE62A6")):
+            piece = self.heart.copy()
+            piece.name = name
+            piece.data = self.heart.data.copy()
+            piece.data.materials[0] = kit.paper_mat(name, color, lines=False, glow=0.40)
+            kit.link(piece)
+            self.emblem_hearts.append(piece)
         self.nine = []
         for k, col in enumerate(NINE):
             m = kit.principled(f"nine_m{k}", col, 0.7, sss=0.3, emit=col, emit_strength=1.6)
@@ -457,20 +478,23 @@ class Film:
             self.nine.append((b, light))
         self.heart_light = kit.point((0, 0.36, 0.2), "#FFD39A", 0.0, 0.05, "heart_light")
         # dust in the lamplight
-        dm = kit.emission("dustf", "#FFE7B8", 7)
-        self.dust_emit = dm.node_tree.nodes["Emission"].inputs["Strength"]
-        dot = kit.uv_sphere("dustf0", 0.0018, (0, 0, -5), dm, 6, 4)
+        self.dust_materials = [kit.emission(f"Dust in expression colour {i}", color, 7)
+                               for i, color in enumerate(NINE)]
+        self.dust_emit = [m.node_tree.nodes["Emission"].inputs["Strength"] for m in self.dust_materials]
+        dot = kit.uv_sphere("dustf0", 0.0018, (0, 0, -5), self.dust_materials[0], 6, 4)
         self.dust = []
         for i in range(240):
             d = dot.copy()
             kit.link(d)
+            d.material_slots[0].link = "OBJECT"
+            d.material_slots[0].material = self.dust_materials[i % len(NINE)]
             self.dust.append((d, np.array([rng.uniform(-0.9, 0.9), rng.uniform(-0.2, 0.9), rng.uniform(0.02, 0.8)]),
                               np.array([rng.uniform(-0.01, 0.01), rng.uniform(-0.01, 0.01), rng.uniform(0.004, 0.015)]),
                               rng.uniform(0.5, 1.6)))
         # the four expressions, written on floating pages (the old lit letters are kept below, unused)
         self.words = []
         self.base_cam = cam_at
-        self.wpages = [WrittenPage(lb, a, b, sd, lambda tm: self.base_cam(tm, tm)) for lb, a, b, sd in PAGE_TIMES]
+        self.wpages = [WrittenPage(lb, a, b, heading, lambda tm: self.base_cam(tm, tm)) for lb, a, b, heading in PAGE_TIMES]
         for label, lines, color, pos, size, t_in, t_out in [] and [
             ("Apology", ["“I’m sorry.", "It must have been hard on you.”"], "#F6CE46",
              (-0.34, 0.24, 0.27), 0.07, T["bore"] - 0.6, T["bore"] + 9.0),
@@ -486,6 +510,78 @@ class Film:
                      m.node_tree.nodes["Map Range"].inputs["To Max"].default_value) for m in mats]
             self.words.append(dict(obs=obs, base=base, light=light, power=light.data.energy, pos=Vector(pos),
                                    t_in=t_in, t_out=t_out, z0=[o.location.z for o in obs]))
+
+    def motion_blur(self):
+        birds = [bird.ob for bird in self.birds + [self.little] + [bird for bird, _ in self.nine]]
+        movers = [page["ob"] for page in self.pages] + [obj for obj, *_ in self.dust]
+        return Shutter(self.sc, FPS, birds + movers, deform=birds)
+
+    def instance_particles(self):
+        sys.path.insert(0, str(HERE.parent))
+        from particles import Field
+
+        return Field("Paper fragments in lamplight", count=2400,
+                     bounds=((-1.0, 0.14, 0.19), (1.0, 1.35, 0.8)),
+                     sizes=(0.0005, 0.0028), speed=(0.07, 0.22),
+                     kinds=("petal", "glitter", "heart"), seed=31, emission=0.85)
+
+    def update_particles(self, t, field):
+        on = ss(T["swell"], T["swell"] + 1.4, t)
+        reading = max(win(t, a, b, 0.6, 0.6) for _, a, b, _ in PAGE_TIMES)
+        field.set_amount(on * (0.42 + 0.45 * loud(t)) * (1 - 0.94 * reading))
+
+    def _setup_bookend_lighting(self):
+        """Keep the same wall, table and props as the room turns toward day."""
+        self.title_fill = kit.area((0.65, -0.45, 0.93), (0.0, 0.25, 0.02),
+                                  "#FFD8B8", 0.0, 0.87, "Warm opening bounce")
+        self.day_key = kit.area((0.8, -0.85, 1.10), (0.05, 0.38, 0.13),
+                                "#FFE5CD", 0.0, 1.85, "Peach afternoon key")
+        self.day_fill = kit.area((-1.1, 0.65, 1.55), (0.0, 0.45, 0.13),
+                                 "#B9DCFF", 0.0, 1.95, "Sky-blue afternoon fill")
+        world = self.sc.world.node_tree
+        self.sky_power = world.nodes.get("Background").inputs["Strength"]
+        self.sky_ramp = next(node.color_ramp for node in world.nodes if node.type == "VALTORGB")
+        self.night_colors = [tuple(element.color) for element in self.sky_ramp.elements]
+        self.day_colors = [kit.hex_rgb(color) for color in ("#FFE4C8", "#FFCDB4", "#A7CCF1")]
+
+        wall = bpy.data.objects["wall"].data.materials[0].node_tree
+        nodes, link = wall.nodes, wall.links.new
+        surface = nodes.get("Principled BSDF")
+        base = surface.inputs["Base Color"]
+        original = base.links[0].from_socket
+        coordinates = nodes.new("ShaderNodeTexCoord")
+        split = nodes.new("ShaderNodeSeparateXYZ")
+        link(coordinates.outputs["Generated"], split.inputs[0])
+        gradient = nodes.new("ShaderNodeValToRGB")
+        ramp = gradient.color_ramp
+        low, high = ramp.elements
+        low.position, low.color = 0.25, kit.hex_rgb("#FFEED2")
+        high.position, high.color = 0.56, kit.hex_rgb("#88B9E7")
+        ramp.elements.new(0.40).color = kit.hex_rgb("#F5BFAF")
+        link(split.outputs["Z"], gradient.inputs["Fac"])
+        blend = nodes.new("ShaderNodeMixRGB")
+        link(original, blend.inputs[1])
+        link(gradient.outputs["Color"], blend.inputs[2])
+        link(blend.outputs[0], base)
+        link(gradient.outputs["Color"], surface.inputs["Emission Color"])
+        self.wall_day = blend.inputs[0]
+        self.wall_light = surface.inputs["Emission Strength"]
+
+    def _bookend_lighting(self, seconds):
+        pastel = ss(*PASTEL, seconds) if self.depth_composite else 0.0
+        self.title_fill.data.energy = 11.0 * (1 - ss(12.8, 17.2, seconds))
+        self.day_key.data.energy = 62.0 * pastel
+        self.day_fill.data.energy = 34.0 * pastel
+        self.sky_power.default_value = 0.35 + 0.72 * pastel
+        self.wall_day.default_value = pastel
+        self.wall_light.default_value = 0.78 * pastel
+        for element, dark, light in zip(self.sky_ramp.elements, self.night_colors, self.day_colors):
+            element.color = tuple(a + (b - a) * pastel for a, b in zip(dark, light))
+        return pastel
+
+    def select_emitters(self):
+        self.shade_emit = passes.emitter(self.room["shade"], hero=True)
+        self.dust_emit = [passes.emitter(material) for material in self.dust_materials]
 
     def _heart(self):
         heart_p = kit.paper_mat("heart_paper_f", "#FFF1DC", lines=True, glow=0.35)
@@ -514,16 +610,23 @@ class Film:
     def frame(self, t_real):
         t = clock(t_real)
         L = loud(t)
+        pastel = self._bookend_lighting(t_real)
         # the lamp: dark until the swell, breathing with the music, flickering in the draught
         on = ss(T["swell"] - 0.4, T["swell"] + 1.4, t)
         storm = win(t, T["storm"], T["hands"] + 1.5, 0.6, 2.5)
         flick = 1.0 - storm * (0.25 + 0.2 * math.sin(t * 23.0) * math.sin(t * 7.3 + 1.0))
-        glow = on * (0.85 + 0.3 * L) * flick * (1 - ss(TCL + 0.5, FADE_END, t_real))
-        self.bulb.data.energy = 45.0 * glow
-        self.shade_emit.default_value = 3.0 * glow
+        handoff = 1.0 if self.depth_composite else 1 - ss(TCL + 0.5, FADE_END, t_real)
+        glow = on * (0.85 + 0.3 * L) * flick * handoff
+        first_lift = win(t, 96.8, 122.0, 12.0, 20.0)
+        second_lift = win(t, 240.5, 255.0, 13.0, 22.0)
+        final_lift = win(t_real, 314.6, 329.0, 20.0, 5.0)
+        lift = 1 + 0.16 * first_lift + 0.22 * second_lift + 0.52 * final_lift
+        self.bulb.data.energy = 45.0 * glow * lift * (1 - 0.8 * pastel)
+        self.shade_emit.default_value = 3.0 * glow * (1 + 0.4 * (lift - 1)) * (1 - 0.92 * pastel)
         self.bulb_glass.hide_render = glow < 0.01
         for b in self.bokeh:
-            b.hide_render = on < 0.05
+            b.hide_render = on < 0.05 or pastel > 0.997
+            b.scale = (1 - 0.88 * pastel,) * 3
         # camera
         pos, tgt, lens, fstop = cam_at(t, t_real)
         self.set_camera(t, pos, tgt, lens, fstop, (Vector(tgt) - Vector(pos)).length)
@@ -550,18 +653,26 @@ class Film:
         self._birds(t, L, storm)
         self._little(t)
         self._heart_frame(t)
+        self._assemble_emblem(t_real)
         self._words(t)
         self.clear_view(t)
         # dust: more, and brighter, when the music is fuller
-        self.dust_emit.default_value = on * (4.0 + 6.0 * L) * (1 - ss(TCL + 0.5, FADE_END, t_real))
+        for socket in self.dust_emit:
+            socket.default_value = on * (3.6 + 4.0 * L) * lift * handoff * (1 - 0.86 * pastel)
+        dust_travel = 10 * travel(t)
+        low, size = (-1.2, -0.35, 0.02), (2.4, 1.55, 0.85)
         for i, (d, p0, v, s) in enumerate(self.dust):
-            p = p0 + v * t + storm * np.array([0.05 * math.sin(t * 3 + i), 0.0, 0.0])
-            p[2] = 0.02 + (p[2] - 0.02) % 0.85
+            phase = ((p0 + v * dust_travel - low) / size) % 1.0
+            p = low + phase * size
+            p[0] += 0.025 * math.sin(t * 0.55 + i) * (1 + storm)
             d.location = tuple(p)
-            k = s * (0.6 + 0.6 * L)
+            edge = ss(0.0, 0.08, np.minimum(phase, 1 - phase).min())
+            k = s * edge * (0.6 + 0.6 * L) * (1 - 0.7 * pastel)
             d.scale = (k, k, k)
         # fade the 3D scene to black for the shared ending
-        self.sc.view_settings.exposure = math.log2(max(1e-4, 1 - ss(TCL + 0.4, FADE_END, t_real)))
+        if not self.depth_composite:
+            opening = ss(12.0, 14.0, t_real)
+            self.sc.view_settings.exposure = math.log2(max(1e-4, opening * (1 - ss(TCL + 0.4, FADE_END, t_real))))
 
     def set_camera(self, t, pos, tgt, lens, fstop, focus):
         """Place the camera; while a written page is being read the camera comes in close to it."""
@@ -600,49 +711,64 @@ class Film:
         c2 = win(t, T["chorus2"], T["climax"] + 1.0, 1.5, 3.0)
         show = max(c1, c2, storm * 0.8)
         tr = travel(t)
-        span = 2.4
         for i, pg in enumerate(self.pages):
             ob, sd = pg["ob"], pg["seed"]
-            # drifting one way on the warm air, left to right, faster when the music swells
-            x = -1.2 + ((i / len(self.pages)) * span + tr * (0.55 + 0.004 * (sd % 20))) % span
-            edge = ss(-1.2, -0.95, x) * (1 - ss(0.95, 1.2, x))
-            y = 0.25 + 0.5 * ((sd * 7.3) % 1.0) + 0.02 * math.sin(tr * 2.0 + sd)
-            z = 0.12 + 0.3 * ((sd * 3.1) % 1.0) + 0.04 * math.sin(tr * 2.6 + sd) + 0.15 * c2 + 0.12 * storm
-            ob.location = (x, y, z)
-            ob.rotation_euler = (0.35 * math.sin(tr * 1.6 + sd), 0.25 * math.sin(tr * 1.1 + sd * 2),
-                                 sd + 0.6 * tr)
-            s = edge * show * ss(0, 1, show * 3 - (i % 5) * 0.4)
-            ob.scale = (s, s, s)
-            ob.hide_render = s < 0.01
+            direction = -1 if i % 2 else 1
+            phase = sd + direction * tr * (0.55 + 0.004 * (sd % 20))
+            x = 0.88 * math.cos(phase)
+            y = 0.48 + 0.31 * math.sin(phase) + 0.03 * math.sin(phase * 0.7 + sd)
+            z = 0.12 + 0.3 * ((sd * 3.1) % 1.0) + 0.045 * math.sin(phase * 1.4 + sd)
+            ob.location = (x, y, z + 0.15 * c2 + 0.12 * storm)
+            ob.rotation_euler = (0.28 * math.sin(phase), 0.22 * math.sin(phase + sd),
+                                 sd + direction * 0.38 * tr)
+            size = show * ss(0, 1, show * 3 - (i % 5) * 0.4)
+            ob.scale = (size,) * 3
+            ob.hide_render = size < 0.01
 
     def _birds(self, t, L, storm):
         c1 = win(t, T["chorus1"], T["storm"] + 0.5, 1.0, 1.5)
         c2 = win(t, T["chorus2"], T["climax"] + 2.0, 1.0, 3.0)
+        reading = max(win(t, a, b, 0.6, 0.6) for _, a, b, _ in PAGE_TIMES)
+        quiet = win(t, 18.0, T["chorus1"] - 1.0, 2.0, 2.5) * (1 - reading)
         tr = travel(t)
-        span = 2.6
         for i, (b, (r1, r2, r3)) in enumerate(zip(self.birds, self.bird_seed)):
             born = self.bird_born[i]
             born2 = T["chorus2"] + 0.5 + i * 0.9
             g1 = ss(born, born + 0.8, t) * c1
             g2 = ss(born2, born2 + 0.8, t) * c2
-            g = max(g1, g2)
+            # The first folded birds pass in the back of the room a few at a time.
+            cycle = (t - 18.0 - 2.2 * i) % 23.0
+            glimpse = 0.68 * quiet * ss(0.0, 1.8, cycle) * (1 - ss(4.2, 6.0, cycle)) if i < len(NINE) else 0.0
+            g = max(g1, g2, glimpse)
             scatter = ss(T["storm"], T["storm"] + 2.5, t) * (1 - ss(T["chorus2"] - 1, T["chorus2"], t))
             if g < 0.001 and scatter < 0.001:
                 b.ob.hide_render = True
                 continue
-            # one direction, left to right past the lamp, gently rising; the music sets the pace
-            k = 0.85 + 0.3 * r1
-            x = -1.3 + (r2 * span + tr * k) % span
-            edge = ss(-1.3, -1.0, x) * (1 - ss(1.0, 1.3, x))
-            y = 0.25 + 0.55 * r3 + 0.02 * math.sin(tr * 2.2 + r1 * 9)
-            z = 0.22 + 0.38 * r1 + 0.1 * (x + 1.3) / span + 0.02 * math.sin(tr * 4.0 + r2 * 7) + 0.1 * c2
-            if scatter > 0:                        # the draught carries them on, the same way, and away
-                x += 1.2 * scatter
+            pace = 0.65 + 0.3 * r1
+            direction = -1 if i % 2 else 1
+            angle = math.tau * r2 + direction * pace * tr
+            width, reach = 0.76 + 0.32 * r3, 0.26 + 0.16 * r1
+            x = width * math.cos(angle)
+            y = 0.51 + reach * math.sin(angle)
+            z = 0.23 + 0.38 * r1 + 0.06 * math.sin(1.3 * angle + r3 * 5) + 0.1 * c2
+            # The early flights stay behind the table and ease into the main flight lanes.
+            early = 1 - ss(T["chorus1"] - 3.0, T["chorus1"], t)
+            y += 0.30 * early
+            z += 0.08 * early
+            vx, vy = -direction * width * math.sin(angle), direction * reach * math.cos(angle)
+            if scatter > 0:
+                angle_out = math.tau * r3
+                x += 1.0 * math.cos(angle_out) * scatter
+                y += 0.55 * math.sin(angle_out) * scatter
                 z += 0.25 * scatter
-                g = max(g, 1.0) * (1 - scatter)
-            f = 0.5 + 0.5 * math.sin(tr * 40.0 * k + r2 * 9)   # the wings beat faster as they fly faster
-            b.place(Vector((x, y, z)), math.pi / 2 + 0.06 * math.sin(tr * 1.5 + r3 * 5), f - 0.4, g * edge,
-                    bank=0.08 * math.sin(tr * 1.2 + r1 * 4))
+                g = max(g, scatter) * (1 - scatter)
+            wings = 0.5 + 0.5 * math.sin(tr * 40.0 * pace + r2 * 9)
+            heading = math.atan2(vx, -vy)
+            reference = angle - (math.pi if direction > 0 else 0.0)
+            # Keep the Euler turn continuous across the shutter at the atan2 branch.
+            heading += math.tau * round((reference - heading) / math.tau)
+            b.place(Vector((x, y, z)), heading, wings - 0.4, g,
+                    bank=0.08 * direction * math.sin(angle + r1 * 4))
 
     def _little(self, t):
         fall = ss(T["storm"] + 6.0, T["storm"] + 8.0, t)
@@ -685,22 +811,54 @@ class Film:
             p, arrive, show = self.nine_pos(k, t)
             flying = 1 - arrive
             f = (0.5 + 0.5 * math.sin(t * 9 + k)) * flying + (0.45 + 0.15 * math.sin(t * 2.5 + k)) * arrive
-            b.place(p, math.pi / 2, f - 0.2, show, bank=0.05 * math.sin(t * 0.8 + k))
+            heading = 0.82 * math.cos(math.pi * (0.08 + 0.84 * k / 8)) * flying
+            b.place(p, heading, f - 0.2, show, bank=0.05 * math.sin(t * 0.8 + k))
             l.location = p
             l.data.energy = 0.6 * show
 
+    def _assemble_emblem(self, t):
+        # The fold splits into two coloured hearts. The birds gather along the ring.
+        k = ss(TCL - 1.6, TCL + 1.65, t)
+        for piece in self.emblem_hearts:
+            piece.hide_render = k < 0.002
+        if k < 0.002 or self.heart.hide_render:
+            return
+        center = self.heart.location.copy()
+        depth = EMBLEM_DEPTH if self.depth_composite else max(
+            0.1, (center - self.cam.location).dot(self.cam.rotation_euler.to_matrix() @ Vector((0, 0, -1))))
+        self.heart.scale *= max(0.002, 1 - k)
+        give = ss(*HEARTS_GIVE, t) if self.depth_composite else 0.0
+        birds_give = ss(*BIRDS_GIVE, t) if self.depth_composite else 0.0
+        settle = 1 - 0.63 * ss(TCL - 0.65, TCL + 1.5, t)
+        for i, piece in enumerate(self.emblem_hearts):
+            side = 1 if i else -1
+            target = kit.camera_plane(self.sc, self.cam, (0.50 + side * 0.057, 0.57), depth)
+            piece.location = center.lerp(target, k)
+            piece.rotation_euler = (0.14 + 0.21 * k, side * 0.18 * k, side * 0.10 * k)
+            piece.scale = (k * settle * (1 - 0.06 * i) * (1 - 0.96 * give),) * 3
+            piece.hide_render = give > 0.995
+        for i, (bird, light) in enumerate(self.nine):
+            angle = math.tau * i / len(self.nine)
+            goal = kit.camera_plane(self.sc, self.cam, (0.50 + 0.115 * math.cos(angle),
+                                                        0.60 + 0.115 * math.sin(angle)), depth * 0.95)
+            bird.ob.location = bird.ob.location.lerp(goal, k)
+            bird.ob.scale *= (1 - 0.87 * k) * (1 - 0.99 * birds_give)
+            bird.ob.hide_render = bird.ob.hide_render or birds_give > 0.995
+            light.location = bird.ob.location
+            light.data.energy *= 1 - max(k, birds_give)
+        self.heart_light.data.energy *= 1 - give
+
     def nine_pos(self, k, t):
-        """The nine coloured birds fly in from the left, one after another, and come to rest in an arc round the
-        heart, hovering (no circling)."""
+        """The nine coloured birds glide into an arc round the heart and settle into a hover."""
         a = math.pi * (0.08 + 0.84 * k / 8)
         # as the closing words are written above the heart, the arc lowers and widens so no bird crosses them
         c = ss(T["pause"] - 2.6, T["pause"] - 0.6, t)
         rest = Vector((math.cos(a) * 0.36 * (1 + 0.15 * c), 0.3 + 0.03 * math.sin(a * 3),
                        0.2 + math.sin(a) * 0.24 * (1 - 0.42 * c)))
         t0 = T["climax"] + 1.2 + 0.28 * k
-        arrive = ss(t0, t0 + 3.2, t)
-        start = rest + Vector((-0.95, 0.05, 0.12))
-        p = start.lerp(rest, 1 - (1 - arrive) ** 2)
+        arrive = flight(t, t0, t0 + 3.6)
+        offset = Vector((0.95 * math.cos(a), 0.24 + 0.22 * math.sin(a * 2), 0.19 + 0.13 * math.sin(a)))
+        p = rest + offset * (1 - arrive) ** 2
         p = p + Vector((0, 0, 0.008 * math.sin(t * 1.6 + k) * arrive))
         return p, arrive, ss(t0 - 0.2, t0 + 0.6, t)
 
@@ -732,11 +890,14 @@ def args():
     p.add_argument("--scale", type=float, default=0.75)     # rendered at 1440x810, scaled to 1920x1080 on encode
     p.add_argument("--samples", type=int, default=6)
     p.add_argument("--times", default="", help="comma-separated seconds instead of a frame range (review stills)")
+    p.add_argument("--glow", action="store_true", help="export selected HDR emitters")
+    p.add_argument("--depth", action="store_true", help="export Z and leave the world handoff to the compositor")
+    p.add_argument("--motion-blur", action="store_true", help="enable a 180 degree Cycles shutter")
+    p.add_argument("--instances", action="store_true", help="enable the expression colour particle instances")
     return p.parse_args(a)
 
 
-def main():
-    a = args()
+def build(a):
     sc = kit.reset()
     kit.render_setup(sc, int(1920 * a.scale), int(1080 * a.scale), a.samples)
     cy = sc.cycles
@@ -744,33 +905,24 @@ def main():
     cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 3, 1, 1, 2
     cy.denoising_prefilter = "FAST"
     cy.denoising_quality = "FAST"
-    sc.render.use_persistent_data = True          # the scene is built once; only what moves is updated per frame
+    sc.render.fps = FPS
+    sc.render.use_persistent_data = not a.motion_blur
     sc.render.image_settings.color_depth = "8"
     film = Film()
-    film.room["air"].hide_render = True           # the lamplight glow comes from the bloom pass (engine/blender/post.py)
-    out = Path(a.outdir)
-    out.mkdir(parents=True, exist_ok=True)
-    if a.times:
-        jobs = [(f"t{float(x):07.2f}", float(x)) for x in a.times.split(",")]
-    else:
-        jobs = [(f"{f:06d}", f / FPS) for f in range(a.start, a.end)]
-    black = None
-    for name, t in jobs:
-        path = out / f"{name}.png"
-        if t >= FADE_END:
-            if black is None:
-                img = bpy.data.images.new("black", sc.render.resolution_x, sc.render.resolution_y)
-                img.pixels.foreach_set(np.tile([0, 0, 0, 1], img.size[0] * img.size[1]).astype(np.float32))
-                black = img
-            black.filepath_raw = str(path.resolve())
-            black.file_format = "PNG"
-            black.save()
-            continue
-        film.frame(t)
-        sc.render.filepath = str(path.resolve())
-        t0 = time.time()
-        bpy.ops.render.render(write_still=True)
-        print("FRAME", name, round(time.time() - t0, 1), flush=True)
+    film.room["air"].hide_render = True           # optical glow is added during finishing
+    film.depth_composite = a.depth
+    if a.glow or a.depth:
+        passes.setup(sc, glow=a.glow, depth=a.depth)
+    if a.glow:
+        film.select_emitters()
+    motion = film.motion_blur() if a.motion_blur else None
+    particles = film.instance_particles() if a.instances else None
+    return sc, film, motion, particles
+
+
+def main():
+    options = args()
+    passes.render_range(options, FPS, TOTAL + 1.0 if options.depth else FADE_END, build)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # How a song file uses the engine upgrade
 
+> Reference only. The rules for every concert film are in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Built 2026-11-13 for Anthony's request: "make sure the full expressions a created and used beyond only using current engine effects. Do not be lazy. Make these videos magnificint. They shouldnt just look like one scene but multiple things should go based on the theme".
 
 Everything below is optional. A song file that sets none of it renders exactly as before. The working example that uses every feature is `engine/songs/demo_upgrade.py` (60 seconds, rendered with the song 04 promo clip).
@@ -673,7 +675,7 @@ It uses the engine's own text layout (it imports the song file and engine/text.p
 - Static figures: a painted figure with one picture and no warp that moves across the screen is HIGH (it slides as one rigid picture); living figures (kind="rig") and warped ones (warp=True) are never called rigid. Frames inside each figure's box confirm it moves; a still painted figure frozen for 4 s or more is MEDIUM. Checked on the living figures test (run 43692681296): no rigid flags; the rigid walker of song 04 and the swan of song 08 are flagged.
 - Coloured words (`color=`, section I): legibility is measured either way (light letters on a darker sky, dark letters on a bright one). The report names each text's colour and animation; dark letters that are hard to read are flagged with the reminder that they need a bright sky, and dark letters that measure lighter than the sky round them get a LOW note.
 - The gathering crowd (section K) counts as people of light: it is left out of the calm check and is never called rigid. Figure boxes follow a camera move (section O) the way the engine moves the people.
-- Dashes: no em or en dash in the song file or its status file (project-docs/status/NN.md).
+- Dashes: no em or en dash in the song file or its status file (project-docs/archive/status/NN.md).
 - Length: the video is as long as the song file says.
 
 By hand (repository root, fonts from tools/setup_fonts.py, ffmpeg): `python tools/qa_check.py --song s08_favor_from_god --video "<file>.mp4" --out qa` (or `--stills <folder>`, or neither for the song-file checks only). It takes under half a minute.

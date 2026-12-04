@@ -1,7 +1,7 @@
 """Film 10 inspired light choreography, rebuilt for the updated independent film.
 
 The white core, saturated ribbon, soft sheath and shedding sparks follow the
-visual grammar documented in docs/handover/film_10.md. Paths and timings here
+visual grammar documented on the old docs/handover branch (film_10.md). Paths and timings here
 are original to this staging. All samples depend only on absolute film time.
 """
 import numpy as np

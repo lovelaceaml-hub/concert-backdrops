@@ -1,5 +1,7 @@
 # Film 10, Revision 3
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This isolated creative revision implements the owner's three requests after approving Revision 2:
 
 - The original nine colored comets flow into the luminous Earth. A continuous camera arc replaces the old finale cut. Each comet joins the path of its own expression symbol; the symbols orbit in three dimensions, pass behind the Earth, illuminate it and disperse as it becomes the logo.

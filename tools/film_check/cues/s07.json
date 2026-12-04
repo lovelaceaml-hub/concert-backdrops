@@ -1,0 +1,26 @@
+{
+  "about": "Moments in Song 7 (May No One Ever Feel Lonely) that the audience must be able to see. Points are metres on the lake, from engine/blender/s07_film.py.",
+  "moments": [
+    {
+      "name": "the lantern heart, seen whole",
+      "t": 209.23,
+      "point": [
+        0.0,
+        6.0,
+        0.0
+      ],
+      "hold": 3.0,
+      "note": "PEAK: the heart is complete, at its centre (HEART)"
+    },
+    {
+      "name": "the globe inside the heart",
+      "t": 215.0,
+      "point": [
+        0.0,
+        4.6,
+        1.15
+      ],
+      "note": "GLOBE"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Advanced Dance
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 Two complete 32-second dance performances for the existing luminous concert
 world. The solo revises Film 01, Silk in Light. The five-person ensemble revises
 Film 02, Petals in Motion. Their projects are `advanced-dance-solo` and
@@ -151,7 +153,7 @@ These integrity checks retain the geometry of valid snapshots.
 ## Deliberately reproduce a production round
 
 Start at the repository root with the current conversation directions and
-[production handoff](../../project-docs/production-system/AI-HANDOFF.md).
+[production handoff](../../project-docs/archive/production-system/AI-HANDOFF.md).
 The previous AGENTS.md instructions were withdrawn on November 22, 2026;
 that file now provides navigation. A separate checkout can reproduce the
 selected source without mixing it with ongoing maintenance. Install the locked

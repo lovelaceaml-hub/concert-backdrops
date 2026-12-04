@@ -286,7 +286,7 @@
           "git_blob_sha": "2ff7de7556a97c50d2c0a94f6d791c94865ba4b5",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/01.md",
+        "legacy_repo_status": "project-docs/archive/status/01.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -399,7 +399,7 @@
           "git_blob_sha": "7d1fb11fc8d6f3273f0fab82daff6bfaa01ffb25",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/02.md",
+        "legacy_repo_status": "project-docs/archive/status/02.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -523,7 +523,7 @@
           "git_blob_sha": "a56e48e007fdcc24e8982747cbe72802149419c1",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/03.md",
+        "legacy_repo_status": "project-docs/archive/status/03.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -648,7 +648,7 @@
           "git_blob_sha": "c60c86bc5222a880a44f558ae4ed7168c96d45f4",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/04.md",
+        "legacy_repo_status": "project-docs/archive/status/04.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -786,7 +786,7 @@
           "git_blob_sha": "e0b5a8abf2ca80b9ee0d11e7926f1a133f582d9f",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/05.md",
+        "legacy_repo_status": "project-docs/archive/status/05.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -919,7 +919,7 @@
           "git_blob_sha": "908a7d82a24971e8ca4a04e2a22e390c31d4b863",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/06.md",
+        "legacy_repo_status": "project-docs/archive/status/06.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -1054,7 +1054,7 @@
           "git_blob_sha": "72c333ffbc9aba09e1cea7508f37de368dea74d0",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/07.md",
+        "legacy_repo_status": "project-docs/archive/status/07.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -1256,7 +1256,7 @@
           "git_blob_sha": "2ddd1ed3c7362cdd9d2702266d1376b0b009729f",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/08.md",
+        "legacy_repo_status": "project-docs/archive/status/08.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -1398,7 +1398,7 @@
           "git_blob_sha": "ac39133bb62de2a5c81a872b4dab348b4f349db3",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/09.md",
+        "legacy_repo_status": "project-docs/archive/status/09.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -1530,7 +1530,7 @@
           "git_blob_sha": "2cab2fceada61e7724d9df53d72f7c5cb067335c",
           "ref_is_mutable": true
         },
-        "legacy_repo_status": "project-docs/status/10.md",
+        "legacy_repo_status": "project-docs/archive/status/10.md",
         "legacy_status_is_stale": true
       },
       "unresolved": [
@@ -1749,7 +1749,7 @@
           "authority": "superseded paused build; see later repo account"
         },
         "branch_timeline": null,
-        "legacy_repo_status": "project-docs/status/11.md",
+        "legacy_repo_status": "project-docs/archive/status/11.md",
         "legacy_status_is_stale": true,
         "authoritative_account": {
           "url": "https://github.com/lovelaceaml-hub/concert-backdrops/blob/34f835206dcb26cfa0bd7e321171d3d224e3aa7d/project-docs/backdrops/s11-full2/HOW-IT-WAS-MADE.md",

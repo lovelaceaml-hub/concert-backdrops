@@ -83,7 +83,7 @@
   "current_original_adaptation": {
     "project_id": "concert-fan-trio",
     "source_commit": "dffe8f165944c627ae39a8bb7d47bc5a9e703305",
-    "handoff": "project-docs/production-system/FAN-SILK-PERFORMANCE.md",
+    "handoff": "project-docs/archive/production-system/FAN-SILK-PERFORMANCE.md",
     "seconds": 20,
     "basis": "Distinct authored trio, held fan and finite silk informed by available poster details; not reconstructed source motion.",
     "scope": "Historical original fan adaptation; not a current unattended queue."
@@ -94,7 +94,7 @@
     "current_original_adaptation": {
       "project_id": "concert-fan-trio",
       "source_commit": "dffe8f165944c627ae39a8bb7d47bc5a9e703305",
-      "handoff": "project-docs/production-system/FAN-SILK-PERFORMANCE.md",
+      "handoff": "project-docs/archive/production-system/FAN-SILK-PERFORMANCE.md",
       "seconds": 20,
       "basis": "Distinct authored trio, held fan and finite silk informed by available poster details; not reconstructed source motion.",
       "scope": "Historical original fan adaptation; not a current unattended queue."

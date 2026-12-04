@@ -1,10 +1,4 @@
-"""Song 03, I Reminisce About Your Love: the shared bookends alone, on black, for "The Keepsake Table".
-
-The film itself is real 3D (engine/blender/s03_film.py). This module renders only the concert's shared opening title
-card, bottom-left corner logo and Earth-to-emblem ending with its night end card, on a black world, so they can be
-laid over the Blender film (screen blend) exactly as every other song shows them. From the ending on (the film has
-faded to black by then) the usual night world returns behind the Earth.
-"""
+"""Title particles and emblem for the Song 3 Keepsake Table film."""
 import numpy as np
 
 import songs.s03_original as _base
@@ -41,25 +35,25 @@ R = MusicReact(total=TOTAL)
 DOWNS = R.downbeats
 TCL = 333.9
 
-# a slow, always moving camera (only the ending's world is seen through it)
+# The Blender camera supplies the picture. The p3d rig registers the emblem to the folded heart.
 CAMERA = Rig([dolly((0.0, 2.0, 10.0), (0.6, 2.4, 8.0), 0.0, TCL, look=((0.0, 3.0, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, ease="smooth"),
-              dolly((0.6, 2.4, 8.0), (0.9, 2.9, 6.0), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.4, 4.4, -30.0)),
+              dolly((0.6, 2.4, 8.0), (0.6, 2.4, 7.98), TCL, TOTAL, look=((0.3, 3.4, -30.0), (0.3, 3.4, -30.0)),
                     fov=50.0, blend=3.0, ease="smooth")], blend=3.0)
 
-BK = Bookends(CAMERA, title="I Reminisce About Your Love")
-_bar = float(DOWNS[np.argmin(np.abs(DOWNS - 12.0))])
-BK.title_card(t_in=0.8, t_read=3.2, t_leave=_bar, t_gone=_bar + 1.6, beats=R.beats)
-# the corner logo, kept clear of the four expressions (Apology 36.5 to 47.7, Inclusiveness 78.3 to 88.1,
-# Gratitude 120 to 132.1, Consideration 197.4 to 208)
-BK.corner(windows=[(54.0, 64.0), (140.0, 150.0), (160.0, 170.0), (225.0, 235.0), (262.0, 272.0), (292.0, 302.0)],
-          depth=1.2)
-BK.ending(t_world=TCL + 0.3, t_burst=TCL + 9.4, t_logo=(TCL + 9.8, TCL + 11.8), t_card=(TCL + 11.8, TCL + 15.1),
-          card="night", hold_until=TOTAL)
+TITLE_LINES = ('I Reminisce', 'About Your Love')
+SIGNATURE_WINDOWS = [(54.0, 64.0), (140.0, 150.0), (160.0, 170.0), (225.0, 235.0), (262.0, 272.0), (292.0, 302.0)]
+FILM_CARDS = dict(lines=TITLE_LINES, windows=SIGNATURE_WINDOWS, pastel=(TCL + 5.8, TCL + 8.3))
+BK = Bookends(CAMERA, title=TITLE_LINES)
+BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
+          t_settle=(TCL + 1.4, TCL + 3.0), t_card=FILM_CARDS["pastel"], card="pastel",
+          hold_until=TOTAL, screen=(0.50, 0.60), radius=0.087, promo=True, globe=False, swirl=False,
+          card_logo=(0.5, 0.795, 0.165))
 
 
 def _setup(scene):
     BK.add_to(scene)
+    BK.concert_opening(scene, R.beats, lake=False)
 
 
 _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#000000", sun_int=0.0, sun_glow=0.0,
@@ -67,17 +61,15 @@ _BLACK = dict(base="night", sky_top="#000000", sky_mid="#000000", sky_hor="#0000
               haze=0.0, haze_color="#000000", mist=0.0, mist_height=0.0, mist_color="#000000", water="#000000",
               mirror=0.0, mirror_min=0.0, ripple=0.0, rays=0.0, dust=0.0, dust_color="#000000",
               dust_color2="#000000", bokeh=0.0, lanterns=0.0, floats=0.0)
-_NIGHT = dict(base="night", sky_top="#14143c", sky_mid="#2e2a5c", sky_hor="#8a6478", sun_int=0.0, sun_glow=0.0,
-              stars=0.8, milky=0.2, clouds=0.15, cloud_speed=0.5, hills=0.0, hill_height=0.0, hill_color="#0a0918",
-              haze=0.35, haze_color="#2a2448", mist=0.3, mist_height=1.5, mist_color="#2e2648", water="#08070f",
-              mirror=0.0, mirror_min=0.0, ripple=0.0, rays=0.0, dust=0.1, dust_color="#ffd58a",
-              dust_color2="#f4a7b9", bokeh=0.25, lanterns=0.0, floats=0.0)
-LOOKS = dict(black=_BLACK, night=_NIGHT)
-LOOK = [(0.0, "black"), (TCL + 0.6, "night", 2.4)]
+# Only the title particles, emblem and card dressings are composited over Blender.
+FILM_JOIN = (TOTAL + 10.0, TOTAL + 11.0)
+FILM_SKY_LOOK = None
+FILM_DEPTH_SCALE = 0.0025
 
-P3D = dict(camera=CAMERA, world=BK.world(dict(look=LOOK, looks=LOOKS, arch=None)), setup=_setup)
+P3D = dict(camera=CAMERA, world=dict(look="black", looks={"black": _BLACK}, arch=None),
+           setup=_setup, bursts=BK.fin.bursts())
 
-CUES = [("Title", 0.0, None), ("Intro: the lamp", 12.0, None), ("Verse 1: Apology", 24.2, None),
+CUES = [("Title over the keepsake table", 0.0, None), ("Intro: the lamp", 12.0, None), ("Verse 1: Apology", 24.2, None),
         ("Letters unfold", 48.7, None), ("Inclusiveness and the cleansing", 71.6, None),
         ("Chorus 1: letters take wing, Gratitude", 96.8, None), ("Verse 2: the draught", 173.5, None),
         ("Consideration", 197.8, None), ("Calm", 220.4, None), ("Chorus 2: the spiral", 240.5, None),
