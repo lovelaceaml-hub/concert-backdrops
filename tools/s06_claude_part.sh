@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 ROOT=$PWD
-K=$1
+K=$((10#$1))   # accepts 7 or 07 (a leading zero is not octal here)
 NN=$(printf %02d "$K")
 REQ=${S06_REQ:-style_tests/blender/s06_film.json}
 read -r A B BR < <(python3 -c "import json; v=json.load(open('$REQ')); a,b=v['slices'][$K]; print(a, b, v['branch_prefix'] + '%02d' % $K)")
