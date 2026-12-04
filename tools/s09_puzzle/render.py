@@ -75,7 +75,7 @@ HERO = {
 }
 
 
-def puzzle_mesh():
+def puzzle_mesh(hero=HERO):
     contour = profile()
     u, v = contour.T
     meshes = []
@@ -93,7 +93,7 @@ def puzzle_mesh():
                 ))
                 axis = unit(face_z + (col-1)*face_x*2/3 + (row-1)*face_y*2/3)
                 static = (0., 1., (row * 3 + col + face * 2) % 9, 0.)
-                motion = HERO.get((row, col), static) if face == 0 else static
+                motion = hero.get((row, col), static) if face == 0 else static
                 # The outer bevel and the inner wall share the same projected outline.
                 rings = []
                 for scale, radius, bevel, glazed in (

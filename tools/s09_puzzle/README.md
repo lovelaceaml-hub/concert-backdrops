@@ -38,3 +38,21 @@ The renderer uses the Natural Earth land mask already in the repository,
 the campaign emblem drawn by `engine/p3d/brand.py`, and exact campaign
 phrases from `engine/p3d/words.py`. The master and recording stay outside
 Git. There are no workflow changes.
+
+## Revised Concession scene
+
+The 20-second scene gives the action to two pieces. One rises and moves
+aside while the blue piece turns into the gap. As it seats on the piano
+accent, warm light follows the actual puzzle seams. The moving camera
+starts at the bevel and pulls back to reveal the globe on its turned brass
+pedestal. The original concert piano excerpt begins at 3:51.26.
+
+The glaze uses the Natural Earth land mask, marbled roughness, etched
+longitude and latitude, and warm metal bevels. The stage uses a cool
+ambient fill, a warm key, a reflected globe, and depth of field.
+
+```sh
+tools/s09_puzzle/render_review.sh --study /path/to/soloist.mp3 work/s09/revised
+```
+
+This renders the Concession passage for creative review at 1080p60.
