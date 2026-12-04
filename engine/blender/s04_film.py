@@ -49,7 +49,8 @@ FADE_END = TCL + 2.6           # without --depth the film fades to black here (t
 # ending card like how the promo does"): the dawn lake brightens into the promo's pastel day while the water hearts and
 # the Earth hand over to the emblem that forms on them (engine/songs/s04_rain_bk.py), and the camera keeps drifting.
 PASTEL = (TCL + 0.6, TCL + 5.6)
-PASTEL_SKY = [(2.10, 1.62, 1.18, 1), (1.45, 1.05, 0.98, 1), (0.82, 0.98, 1.34, 1), (0.42, 0.70, 1.18, 1)]
+PASTEL_SKY = [(3.6, 2.75, 2.0, 1), (2.9, 2.15, 1.95, 1), (1.85, 2.15, 2.75, 1), (1.05, 1.62, 2.55, 1)]
+RINGS_REST = (TCL + 1.5, TCL + 3.5)      # the rings of every colour settle into the water before the day comes
 HEARTS_GIVE = (TCL + 1.7, TCL + 3.8)     # the emblem's hearts sweep in over TCL+1.3 to TCL+3.7 and take their place
 EARTH_GIVE = (TCL + 3.7, TCL + 4.9)      # the emblem's globe spreads over the Earth from TCL+3.45 to TCL+4.65
 PLAN = json.loads((kit.ROOT / "project-docs/concert-bible/songs/s04-plan.json").read_text())
@@ -151,8 +152,8 @@ CAM_KEYS = [
     (198.0, (0.2, -2.3, 1.25), (0.0, 0.8, 0.55), 32, 3.6),         # the Earth rises inside the hearts
     (204.0, (0.0, -3.3, 2.4), (0.0, 1.0, 0.35), 30, 4.0),          # "one": rings of every colour cross the lake
     (211.0, (0.0, -3.6, 2.9), (0.0, 1.2, 0.45), 30, 4.0),
-    (221.0, (0.05, -3.85, 3.2), (0.0, 1.4, 0.55), 30, 4.0),         # the pastel day: a slow rise to the end
-    (234.5, (0.12, -4.1, 3.5), (0.02, 1.6, 0.65), 30, 4.0),
+    (218.0, (0.03, -3.75, 2.55), (0.0, 8.0, 2.05), 30, 5.6),         # the pastel day: the eyes lift to the bright sky
+    (234.5, (0.12, -3.3, 2.65), (0.05, 9.0, 2.3), 30, 5.6),          # the card rests on it; a slow glide to the end
 ]
 
 
@@ -420,14 +421,14 @@ class Film:
             for e, q in zip(self.ramp.elements, PASTEL_SKY):
                 c = tuple(e.color)
                 e.color = tuple(c[k] + (q[k] - c[k]) * pastel for k in range(4))
-            self.sky_bg.default_value += 0.75 * pastel
+            self.sky_bg.default_value += 1.4 * pastel
         if self.cloud_shade is not None:
             self.cloud_shade.default_value = 0.55 * (1 - 0.7 * pastel)
         moon_set = ss(100, 135, t)
         self.moon.location = (-13.5, 58, 8.5 - 9.5 * moon_set)
         self.moon_power.default_value = 6.0 * (1 - moon_set) * (1 - 0.4 * dawn)
-        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L + 150 * surge + 260 * pastel
-        self.sky_light.data.energy = 150 * (1 - 0.5 * dawn) + 220 * pastel
+        self.dawn_light.data.energy = 30 + 230 * dawn + 25 * bt + 40 * L + 150 * surge + 520 * pastel
+        self.sky_light.data.energy = 150 * (1 - 0.5 * dawn) + 480 * pastel
         self.rose_light.data.energy = 95 * ss(150, 182, t)
         self.lav_light.data.energy = 117 * ss(150, 182, t)
         self.mist_density.default_value = 0.058 - 0.032 * ss(80, 130, t)
@@ -457,6 +458,11 @@ class Film:
             rad = ring["grow"](age)
             ob.location = (ring["c"][0], ring["c"][1], 0.012)
             ob.scale = (rad, rad, 1)
+            if self.depth_composite:
+                on *= 1 - ss(*RINGS_REST, t)
+                ob.hide_render = on < 0.003
+                if ob.hide_render:
+                    continue
             ring["power"].default_value = on * (2.2 + 1.5 * bt + 1.2 * L)
             dist = np.hypot(x - ring["c"][0], y - ring["c"][1]) - rad
             z = z + 0.018 * on * np.cos(dist * 43) * np.exp(-(dist / 0.21) ** 2)

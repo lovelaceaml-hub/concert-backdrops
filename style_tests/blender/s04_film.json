@@ -7,9 +7,9 @@
   "mode": "video",
   "fps": 60,
   "res": "1080p",
-  "name": "04 I'm Sorry, Please Forgive Me - v2 new opening and ending test - 1080p60",
+  "name": "04 I'm Sorry, Please Forgive Me - v2 ending test 3 - 1080p60",
   "folder": "Videos/04 I'm Sorry, Please Forgive Me/Full song",
-  "rev": 8,
+  "rev": 9,
   "film_window": [
     0,
     14070
@@ -17,12 +17,8 @@
   "part_seconds": 1500,
   "ranges": [
     [
-      0,
-      900
-    ],
-    [
       12240,
-      13320
+      13500
     ]
   ]
 }
