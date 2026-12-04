@@ -71,6 +71,9 @@ SEEDLING = (4.0, 14.0)
 G = Vector((-0.22, 0.50, -0.0385))               # the grain lying on the trench floor
 HERO_FOOT = (-0.62, 0.30)
 REGROW = (108.0, 111.0)                          # the cuts fill with wheat once the camera has risen over the field
+HALO_HUES = ("#2A1631", "#3B2142")                # the dark halo behind the Respect and Consideration words
+HALO_OFFSET = (0.024, 0.028, 0.034)              # its thickness, as shares of each line's size
+LOOK_GATE = 60.0                                 # the look fixes of 2026-12-04 change nothing before this
 HERO_BEND = 1.5                                  # radians of bow at full ripeness, round the hinge near the top
 HERO_SCALE = 1.3                                 # the hero ear stands a little proud of the field (seen on the sky)
 RESPECT_ROW = (-6.0, -1.2, 24.6, 40)             # x from, x to, y, ears
@@ -97,7 +100,7 @@ N_SWIRL = 220                            # grains in the swirl that becomes the 
 
 # gusts that roll across the field: (start downbeat, heading in compass degrees, speed m/s, strength)
 GUSTS = [(0.36, 210, 4.5, 0.8), (9.26, 205, 4.5, 0.9), (18.08, 215, 4.0, 0.6),
-         (58.14, 200, 6.5, 1.3), (62.58, 195, 6.0, 1.2), (67.00, 205, 5.5, 1.0),
+         (58.14, 200, 6.5, 1.3), (62.58, 195, 7.0, 1.9), (67.00, 205, 6.0, 1.4),
          (104.88, 150, 5.0, 1.0), (109.28, 250, 5.0, 1.0), (113.70, 160, 5.5, 1.1),
          (118.16, 200, 6.0, 1.3), (122.60, 210, 6.0, 1.2)]
 GUST_R = 90.0                            # each front is a circle round a far centre, so it curves
@@ -456,6 +459,69 @@ def straw_material(name, ramp=("#C79A4E", "#DDB565", "#E9CB82"), transmission=0.
     nt.links.new(rr.outputs[0], sock(green.inputs, "A"))
     nt.links.new(sock(green.outputs, "Result"), b.inputs["Base Color"])
     return mat, ripe.outputs[0]
+
+
+def wind_waves(mat, fine=0.0):
+    """Rolling waves of light across the wheat seen from high above (look fixes, 2026-12-04): a slow 4D noise in
+    world space, stretched across the wind, darkens and brightens the base colour; `fine` adds row texture. Returns
+    the two sockets driven each frame: the amount (0 leaves the material exactly as it was) and the noise time."""
+    nt = mat.node_tree
+    N, L = nt.nodes, nt.links.new
+    b = N["Principled BSDF"]
+    src = b.inputs["Base Color"].links[0].from_socket if b.inputs["Base Color"].is_linked else None
+    geo = N.new("ShaderNodeNewGeometry")
+    stretch = N.new("ShaderNodeVectorMath")
+    stretch.operation = "MULTIPLY"
+    stretch.inputs[1].default_value = (0.045, 0.11, 0.0)
+    L(geo.outputs["Position"], stretch.inputs[0])
+    noise = N.new("ShaderNodeTexNoise")
+    noise.noise_dimensions = "4D"
+    noise.inputs["Scale"].default_value = 1.0
+    noise.inputs["Detail"].default_value = 2.0
+    L(stretch.outputs[0], noise.inputs["Vector"])
+    clock = N.new("ShaderNodeValue")
+    clock.outputs[0].default_value = 0.0
+    L(clock.outputs[0], noise.inputs["W"])
+    band = N.new("ShaderNodeMapRange")
+    band.interpolation_type = "SMOOTHSTEP"
+    band.inputs["From Min"].default_value = 0.36
+    band.inputs["From Max"].default_value = 0.64
+    band.inputs["To Min"].default_value = 0.62
+    band.inputs["To Max"].default_value = 1.30
+    L(noise.outputs["Fac"], band.inputs["Value"])
+    light = band.outputs[0]
+    if fine:
+        rows = N.new("ShaderNodeTexWave")
+        rows.inputs["Scale"].default_value = 0.9
+        rows.inputs["Distortion"].default_value = 6.0
+        rows.inputs["Detail"].default_value = 3.0
+        L(geo.outputs["Position"], rows.inputs["Vector"])
+        grain = N.new("ShaderNodeMapRange")
+        grain.inputs["To Min"].default_value = 1.0 - fine
+        grain.inputs["To Max"].default_value = 1.0 + fine
+        L(rows.outputs["Fac"], grain.inputs["Value"])
+        both = N.new("ShaderNodeMath")
+        both.operation = "MULTIPLY"
+        L(light, both.inputs[0])
+        L(grain.outputs[0], both.inputs[1])
+        light = both.outputs[0]
+    shade = N.new("ShaderNodeMix")
+    shade.data_type = "RGBA"
+    shade.blend_type = "MULTIPLY"
+    amount = N.new("ShaderNodeValue")
+    amount.outputs[0].default_value = 0.0
+    L(amount.outputs[0], sock(shade.inputs, "Factor"))
+    if src is not None:
+        L(src, sock(shade.inputs, "A"))
+    else:
+        sock(shade.inputs, "A").default_value = tuple(b.inputs["Base Color"].default_value)
+    tint = N.new("ShaderNodeCombineColor")
+    L(light, tint.inputs[0])
+    L(light, tint.inputs[1])
+    L(light, tint.inputs[2])
+    L(tint.outputs[0], sock(shade.inputs, "B"))
+    L(sock(shade.outputs, "Result"), b.inputs["Base Color"])
+    return amount.outputs[0], clock.outputs[0]
 
 
 def glass(name):
@@ -903,9 +969,25 @@ def sky(sc):
     glow.inputs["From Max"].default_value = 1.0
     glow.interpolation_type = "SMOOTHERSTEP"
     L.new(dot.outputs["Value"], glow.inputs["Value"])
+    # the sunrise halo (look fixes, 2026-12-04): a broad glow falling off as a cube, so the light gathers round the
+    # sun with a long soft tail; blended in by `sky.halo_shape`, which is 0 before then (the halo exactly as it was)
+    broad = N.new("ShaderNodeMapRange")
+    broad.inputs["From Min"].default_value = 0.55
+    broad.inputs["From Max"].default_value = 1.0
+    L.new(dot.outputs["Value"], broad.inputs["Value"])
+    cube = N.new("ShaderNodeMath")
+    cube.operation = "POWER"
+    cube.inputs[1].default_value = 3.0
+    L.new(broad.outputs[0], cube.inputs[0])
+    shape = N.new("ShaderNodeMix")
+    shape.data_type = "FLOAT"
+    sock(shape.inputs, "Factor").default_value = 0.0
+    L.new(glow.outputs[0], sock(shape.inputs, "A"))
+    L.new(cube.outputs[0], sock(shape.inputs, "B"))
+    sky.halo_shape = sock(shape.inputs, "Factor")
     gain = N.new("ShaderNodeMath")
     gain.operation = "MULTIPLY"
-    L.new(glow.outputs[0], gain.inputs[0])
+    L.new(sock(shape.outputs, "Result"), gain.inputs[0])
     halo = N.new("ShaderNodeMix")
     halo.data_type = "RGBA"
     halo.blend_type = "ADD"
@@ -914,6 +996,7 @@ def sky(sc):
     sock(halo.inputs, "B").default_value = kit.hex_rgb("#FFB878")
     bg = N["Background"]
     L.new(sock(halo.outputs, "Result"), bg.inputs["Color"])
+    sky.halo_width = glow.inputs["From Min"]
     return ramp.color_ramp, dot.inputs[1], sock(halo.inputs, "B"), gain.inputs[1], bg.inputs["Strength"]
 
 
@@ -969,6 +1052,8 @@ class Film:
         self.power = {}                  # per-frame emission strengths, keyed; select_emitters may move them
         self.sc = sc = bpy.context.scene
         self.ramp, self.sun_vec, self.halo, self.halo_gain, self.sky_power = sky(sc)
+        self.halo_width = sky.halo_width
+        self.halo_shape = sky.halo_shape
         self.cam = kit.camera((0, -5, 1.2), (0, 2, 0.8), lens=35, fstop=2.8)
 
         # the ground: field soil with the furrow left out, the furrow with its trench, the valley carpet beyond
@@ -1007,7 +1092,10 @@ class Film:
         self.dew_mat = glass("Dew")
         mats = [self.straw, self.awn, self.dew_mat]
         near_protos = [wheat_ear("Field ear %d" % i, rng, 0.7, mats=mats)[0] for i in range(4)]
-        far_protos = [wheat_ear("Far ear %d" % i, rng, 0.45, awns=False, mats=mats)[0] for i in range(3)]
+        self.far_straw, _ = straw_material("Ripe straw far")
+        far_protos = [wheat_ear("Far ear %d" % i, rng, 0.45, awns=False, mats=[self.far_straw] + mats[1:])[0]
+                      for i in range(3)]
+        self.waves = [wind_waves(self.far_straw), wind_waves(self.carpet, fine=0.22)]
         field_mesh = grid_mesh("Near field ground points", (-16, 16, -18, 32), 1.0, None)
         far_mesh = grid_mesh("Far field ground points", (-60, 60, 26, 100), 2.0, None)
         for ob in (field_mesh, far_mesh):
@@ -1239,6 +1327,27 @@ class Film:
         for word in self.words:
             for p in word["parts"]:
                 p["dims"] = p["ob"].dimensions.copy()
+        # a dark halo round the Respect and Consideration letters (look fixes, 2026-12-04): a thickened copy of each
+        # line in deep plum just behind it, written on with the letters, so the pale words read on the bright morning
+        # sky and the gold wheat and the stalks behind no longer run into their strokes. Opaque, so the depth pass
+        # stays clean (a see-through veil broke it into noise).
+        for word in self.words:
+            if word["w"]["key"] not in ("Respect", "Consideration"):
+                continue
+            for j, p in enumerate(word["parts"]):
+                body = p["ob"].data.body
+                font = ("jost-latin-500-normal.ttf", "cormorant-garamond-latin-600-italic.ttf",
+                        "cormorant-garamond-latin-500-normal.ttf")[j]
+                ob, power, trace, mat = inscription(body, font, word["w"]["sizes"][j], HALO_HUES,
+                                                    p["ob"].data.space_character)
+                ob.name = "Halo " + p["key"]
+                ob.data.offset = HALO_OFFSET[j] * word["w"]["sizes"][j]
+                ob.parent = p["ob"]
+                ob.location = (0.0, 0.0, -0.007)
+                ob.rotation_euler = (0.0, 0.0, 0.0)
+                ob.visible_shadow = False
+                ob.hide_render = True
+                p["halo"], p["halo_power"], p["halo_trace"] = ob, power, trace
 
     # ----------------------------------------------------------------------------------------------- builders
     def clods(self, rng, mat):
@@ -1488,11 +1597,25 @@ class Film:
         self.power["sun"].default_value = (3.5 + 3.0 * d) * (1 - ss(125.4, 129.0, t) * (1 if self.depth_composite
                                                                                       else 0))
         self.halo.default_value = mix((0.5, 0.22, 0.25, 1), kit.hex_rgb("#FFB070", 1), ss(-1.0, 1.0, above))
-        self.halo_gain.default_value = 0.6 + 0.8 * d
-        self.sky_power.default_value = (0.9 + 0.35 * d) * (1 + 0.15 * final) + 1.4 * pastel
+        # the sunrise wide (64.8): a broad, strong halo, a larger sun and a wave of light that rides the gust
+        rise = ss(LOOK_GATE, 64.0, t) * (1 - ss(76.0, 84.0, t))
+        wave = math.exp(-((t - 65.6) / 1.4) ** 2) * ss(LOOK_GATE, 62.0, t)
+        self.halo_gain.default_value = 0.6 + 0.8 * d + 2.4 * rise + 1.2 * wave
+        self.halo_shape.default_value = rise
+        if rise > 0:
+            # the mix factor stops at 1, so the halo grows by its colour: warmer and up to three times as bright
+            warm = mix(self.halo.default_value, kit.hex_rgb("#FF9A4A", 1), 0.6 * rise)
+            self.halo.default_value = tuple(c * (1 + 2.0 * rise) for c in warm[:3]) + (1,)
+        self.sun_disc.scale = (1.0 + 1.6 * rise,) * 3
+        self.sky_power.default_value = ((0.9 + 0.35 * d) * (1 + 0.15 * final) * (1 - 0.22 * rise)
+                                        + 1.4 * pastel)
         self.sun.rotation_euler = (-sv).to_track_quat("-Z", "Y").to_euler()
-        self.sun.data.energy = (4.2 * ss(-0.5, 2.0, above) + 1.0 * d) * (1 + 0.15 * final) + 2.0 * pastel
-        self.fill.data.energy = 2600 * (1 - 0.7 * d) + 1200 * pastel
+        self.sun.data.energy = (4.2 * ss(-0.5, 2.0, above) + 1.0 * d) * (1 + 0.15 * final + 0.6 * wave) + 2.0 * pastel
+        self.fill.data.energy = 2600 * (1 - 0.7 * d) + 1200 * pastel * (1 - 0.75 * ss(LOOK_GATE, 61.0, t))
+        # waves of light roll over the field once the camera rises above it (look fixes; 0 before, so unchanged)
+        for amount, clock in self.waves:
+            amount.default_value = ss(105.0, 109.0, t)
+            clock.default_value = 0.11 * t
         self.mist_density.default_value = (0.012 - 0.001 * ss(34, 58, t) - 0.005 * ss(58, 70, t)) * (1 - 0.5 * pastel)
         self.mist_color.default_value = mix(kit.hex_rgb("#E3D2E8"), kit.hex_rgb("#FFE6D2"), d)
         for k, (ob, mat) in enumerate(self.ridges):
@@ -1780,6 +1903,10 @@ class Film:
                 arrive = ss(p["t_in"] - 0.1, p["t_in"] + 1.4, t)
                 z += -0.05 * (1 - arrive) + 0.006 * math.sin(0.5 * math.pi * t + 1.7 * j) * arrive
                 p["ob"].location.z = z
+                if "halo" in p:
+                    p["halo"].hide_render = p["ob"].hide_render
+                    p["halo_trace"].default_value = 1.32 * write
+                    p["halo_power"].default_value = 0.15 * amount
 
     # ----------------------------------------------------------------------------------------------- the emblem
     def assemble_emblem(self, t):
