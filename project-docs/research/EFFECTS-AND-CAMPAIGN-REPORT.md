@@ -26,12 +26,15 @@ After the first edition of this report, Anthony gave new direction and asked for
 - The nine expression colours "need to be shown somehow throughout the video", for example Song 3's paper birds coloured the whole way through.
 - "The videos should grow brighter towards the climatical parts of the songs."
 
+**On the two tutorial families and the church's figures of light** (the same night, with nine pictures from videos 19, 20, 22 and 24): "What about these? I want them to be used and learned."
+
 **What that means for this report:**
 
 - The films he likes are Songs 3, 4, 7 and 11. They are the references. The current designs of Songs 1, 2, 5, 6, 8 and 9 are open to a fresh start.
 - The nine fixed "worlds", the ban on people, and the other detailed rules of the old bible are no longer rules. Six rules remain (section 8), plus his answer on people: Songs 1 to 9 show no people and no hands. The one exception is the campaign's own expression symbols, the nine small gesture pictures (section 5.4). Songs 10 and 11 keep their sparkle people.
 - Songs 10 and 11 may show a choir, an orchestra and people made of sparkle, may be grand, and may cut faster.
 - His four notes on the films agree with what the playlist and the website suggest, and section 6 now builds on them: the ending that grows out of the song ("keep one shape through the change"), colour all the way through, and light that rises with the music.
+- Every "take" in the tutorial families, whatever its score, and the church's figures of light and sand-picture openings, are now built as working parts with a rendered proof of each (section 4.9). The scores say how much a video adds to these films; they are not a list of what to skip.
 - The rule to make one version of a song and then wait for his review was a separate instruction and still stands.
 
 ---
@@ -321,6 +324,53 @@ The films are there to serve the music, and nothing else should be heard. From v
 - **No added sound effects** of any kind.
 - **Confirm cue times by ear.** Song 11's final chord is marked at 4:14.07 from data; someone should listen and confirm before the ending is built on it.
 - **Review by comparison.** Watch the same ten seconds twice at performance volume, once with and once without the new effect. If the phrase does not feel different, the effect is not earning its place.
+
+### 4.9 Built: the learned effects, ready to use
+
+Anthony asked that the tutorial lessons and the church's figures of light be "used and learned". So each one is now a working part in the project, in `engine/blender/fx.py`, with a few seconds of rendered proof. The guide `engine/blender/FX.md` lists every video, its lesson, the part that does it and where it belongs in the songs. A song's film script imports the file and calls the part.
+
+| Proof | What it shows | Learned from |
+| --- | --- | --- |
+| Comets | Two lights that go somewhere: bright heads, dim trails, one tail widening | 06 at 9:01, 04 at 0:40, 09 at 1:07, 18 at 2:33 |
+| Answer | One light asks, the three nearest answer with curved links, and they pass it on | 09 at 6:00, 07 at 0:09, 21 at 5:49 |
+| Shadow | Light across a folded paper heart, and one moving shadow that shows depth | 08 at 0:03 and its lighting plan |
+| Sweep | A colour spreads from one place and stays, while one shape keeps still | 14 at 4:57, 13 at 0:06, 23 |
+| Lettering | Words that drop with one overshoot, write on with colour trailing, rise in turn, and leave in order | 15 (all three), 07 at 4:14, 11 at 11:24 |
+| Ring | Thirty paper stars round one heart; the near ones sweep past faster | 16 at 0:05 and 2:03 |
+| Reveal | A leaf passes the lens and the scene behind it has changed | 17 at 0:07, 11 at 6:59 |
+| Horizon | A band of light pinched between two dark shapes, with dim blue in the dark | 18 at 0:13 to 2:37 |
+| Drawing | A line draws itself, takes one colour and becomes the real paper heart | 10 at 0:20 |
+| Sparkle | Sparkle in three sizes with a few eight-armed stars, in colours that agree | 03 at 2:58 |
+| Figures: constellation | A warm outline of lights, anchor stars and fine threads | 24 at 5:10 |
+| Figures: lit points | Blue-white points on an even grid | 19 from 2:50 |
+| Figures: glitter | Rose and gold glitter rising from the ground, one figure after the other | 20 at 5:10 |
+| Opening | Rough dark sand edges that frame a lit subject and open | 22 at 1:43 and 3:42 |
+
+Three things to know about the figures of light:
+
+- They are made from real 3D shapes, not from drawings, so they turn correctly when the camera moves, and no generated picture is involved.
+- The same part draws any shape. In Songs 1 to 9 it draws hearts, the emblem and the expression symbols. Robed figures are for Songs 10 and 11.
+- The proofs are tests of the parts on a small stage. They are not designs for any song.
+
+### 4.10 Built: the scene studio
+
+Anthony, on the sheets of Songs 3, 4 and 7: "What environments were set up to make these designs. That is what I want. Combine all of this, everything we talked about, into a real useable environment." The answer is on one page, `STUDIO.md` at the top of the repository, and in one command, `python3 tools/studio/studio.py`.
+
+What made those three films: each is a scene written as a script that builds a real 3D world in Blender and can show any second of the song; a shared kit of paper, glass, mist, lamps and lettering; the music's measured beats and loudness; the campaign's fonts and colours; many cloud machines that each render a few seconds; and the rules. What was missing was a fast way to look before rendering, the learned effects in one place, and a starting point for a new song. The studio adds those:
+
+| Command | What you get | Time on the Mac |
+| --- | --- | --- |
+| `doctor` | Everything the studio needs, marked ok or missing | seconds |
+| `rules` | Anthony's standing rules, from the concert bible | seconds |
+| `still 04 --at 65.2` | One frame of Song 4 | about 20 seconds |
+| `check 04` | Every word, camera move and key moment tested without rendering | about 5 minutes |
+| `sheet 04` | The whole film as small frames | about 2 minutes |
+| `clip 04 --from 60` | Ten moving seconds with the music | minutes |
+| `open 04 --at 65.2` | The real scene open in Blender to look around | seconds |
+| `new 05 "Title"` | A starter film that already passes the check | seconds |
+| `fx` | The proof reel of the learned effects | about half an hour |
+
+Full films still render on cloud machines, with the Concert kit (`tools/kit`). The studio is where a scene is designed, looked at and checked first, so those hours are spent only on a film that has already passed.
 
 ---
 
@@ -819,6 +869,8 @@ Other material: Song 7's sample frames (project pull request 159), the Song 11 i
 **Astra's review of the second edition.** Astra checked section 5 against the saved site material (more than fifteen claims) and the rest against the new direction. It confirmed the nine expressions, their colours and gestures, the numbers and the film lengths, and corrected these: the home page shows five speech bubbles, not six; the anniversary page shows seven coloured tokens, and the miniature Earth and the figures in national dress are in separate panels; I had cut one quotation short. It could not confirm my timecodes in the campaign song video because its copies of my screenshots carry no clock; those times are from my own sampling of the player and are marked so. It also caught three places where I had turned a good idea into a rule nobody asked for ("always two", "every film arrives in daylight", "objects only"); they are now advice. For Song 7 it read the sample's script and found the problem I had missed, that the kind words in the bubbles are on screen for less than four seconds. And it asked that the plan lead with making sure every song has something full-length to play, which is now the first item in sections 1 and 9.
 
 **His notes on the films.** While this edition was being written he watched Songs 3 and 4 in another chat and gave four notes (larger opening and corner logo to match Song 11, an ending that transforms into the logo and a bright final card, nine colours throughout, brighter at the climaxes). I found them in the concert bible when I went to file this report, and revised sections 0, 1, 6 and 9 to build on them. My earlier top repair, the seam at Song 3's ending, became part of rebuilding that ending the way he asked. Astra did not review these revisions.
+
+**"Used and learned."** Late on December 3 he sent nine pictures from the church's videos and the two tutorial families back to me and said he wanted them used and learned. I had scored several of those videos low and listed their figures under "leave". I built every take as a working part (section 4.9), with the church's three ways of drawing figures in light and the sand-picture opening, and rendered a proof of each. Astra did not review that work.
 
 **Anthony's decision on people.** I ended the second edition by asking whether Songs 1 to 9 may show hands. He first said hands and people could be used if they did not look weird, and then settled it: no people or hands, only the expression symbols. Section 5.4 and the notes in section 6 follow that final answer. I have taken it to apply to Songs 1 to 9, since that was the question, and left the sparkle people of Songs 10 and 11 as he first described them. Astra did not review this last change.
 
