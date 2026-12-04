@@ -52,7 +52,7 @@ CAMERA = Rig([dolly((0.0, 2.0, 10.0), (0.6, 2.4, 8.0), 0.0, TCL, look=((0.0, 3.0
                     fov=50.0, blend=3.0, ease="smooth")], blend=3.0)
 
 TITLE_LINES = ('I’m Sorry,', 'Please Forgive Me')
-SIGNATURE_WINDOWS = [(16.0, 26.0), (50.0, 56.0), (90.0, 100.0), (110.0, 120.0), (160.0, 170.0)]
+SIGNATURE_WINDOWS = [(16.0, 26.0), (50.0, 56.0), (90.0, 100.0), (110.0, 120.0), (170.5, 179.5)]   # v3: clear of the chorus 2 burst
 FILM_CARDS = dict(lines=TITLE_LINES, windows=SIGNATURE_WINDOWS, pastel=(TCL + 5.8, TCL + 8.3))
 BK = Bookends(CAMERA, title=TITLE_LINES)
 BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
