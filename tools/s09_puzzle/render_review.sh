@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 PATH_TO_CONCERT_AUDIO OUTPUT_DIRECTORY" >&2
+    exit 2
+fi
+
+audio=$(realpath "$1")
+output=$(realpath -m "$2")
+script=$(realpath "$(dirname "$0")/render.py")
+mkdir -p "$output"
+
+count=$(python -c '
+import runpy, sys
+print(runpy.run_path(sys.argv[1])["FRAME_COUNT"])
+' "$script")
+
+export LIBGL_ALWAYS_SOFTWARE=1
+export OPENBLAS_NUM_THREADS=1
+export LP_NUM_THREADS="${LP_NUM_THREADS:-1}"
+ranges=(0 900 1800 2670 "$count")
+pids=()
+for ((i=0; i<${#ranges[@]}-1; i++)); do
+    python "$script" --audio "$audio" --range "${ranges[i]}" "${ranges[i+1]}" \
+        --output "$output/part-$i.mp4" >"$output/part-$i.log" 2>&1 &
+    pids+=("$!")
+done
+
+failed=0
+for pid in "${pids[@]}"; do
+    if ! wait "$pid"; then
+        failed=1
+    fi
+done
+if (( failed )); then
+    echo "A render part failed. See the part logs in $output." >&2
+    exit 1
+fi
+
+printf "file 'part-%s.mp4'\n" 0 1 2 3 >"$output/concat.txt"
+name="09 Let's Save the World - Puzzle Earth - 1080p60 review"
+ffmpeg -v error -y -f concat -safe 0 -i "$output/concat.txt" -ss 231.26 -i "$audio" \
+    -map 0:v:0 -map 1:a:0 -af 'atrim=duration=44.452,afade=t=in:d=0.20,apad' \
+    -c:v copy -c:a aac -b:a 256k -t 59.45 -map_metadata -1 -movflags +faststart \
+    "$output/$name.partial.mp4"
+mv "$output/$name.partial.mp4" "$output/$name.mp4"
+printf '%s\n' "$output/$name.mp4"
