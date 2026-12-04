@@ -5,7 +5,7 @@ out vec4 outColor;
 void main(){
     float z=texture(depthMap,uv).r;
     float depth=.18/(1.006-(2.*z-1.));
-    float scatter=clamp(abs(depth-focus)*6.8,0.,7.);
+    float scatter=clamp(abs(depth-focus)*(6.8-5.2*world),0.,7.);
     if(z>.9999) scatter=2.3;
     vec3 c=texture(scene,uv).rgb*.45;
     for(int i=0;i<6;i++){

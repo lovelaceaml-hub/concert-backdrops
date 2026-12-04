@@ -1,12 +1,6 @@
 in vec2 uv;
 out vec4 outColor;
 uniform float floorLevel, warmth;
-float grain(vec2 p) {
-    vec2 i=floor(p), f=fract(p);
-    f=f*f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
 vec3 chamber(vec3 ray) {
     float warm=exp(-pow(length((ray.xy-vec2(.49,.24))*vec2(2.8,3.2)),2.));
     float blue=exp(-pow(length((ray.xy+vec2(.36,.18))*vec2(2.,3.2)),2.));
@@ -24,6 +18,10 @@ vec3 chamber(vec3 ray) {
 void main(){
     vec2 film=(uv-.5)*vec2(resolution.x/resolution.y,1.)*LENS;
     vec3 ray=normalize(forward+right*film.x+up*film.y);
+    if(world>.999){
+        outColor=vec4(orbitSky(ray),1.);
+        return;
+    }
     vec3 light=chamber(ray);
     float distance=(floorLevel-eye.y)/min(ray.y,-.0001);
     vec3 at=eye+distance*ray;
@@ -49,5 +47,5 @@ void main(){
         float etched=(thin+thin2*.6+outer*.32+tick*.65)*fall;
         light+=vec3(.27,.15,.075)*etched*(.32+.30*pool);
     }
-    outColor=vec4(light,1.);
+    outColor=vec4(world>.001?mix(light,orbitSky(ray),world):light,1.);
 }

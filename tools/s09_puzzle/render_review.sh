@@ -39,7 +39,7 @@ study = runpy.run_path(sys.argv[1])
 print(study["DURATION"], study["DURATION"] * study["FPS"])
 ' "$script")
     ranges=(0 "$((count/4))" "$((count/2))" "$((count*3/4))" "$count")
-    name="09 Let's Save the World - Concession and the Two Hearts - 1080p60"
+    name="09 Let's Save the World - From Concession to Dawn - 1080p60"
     audio_filter="afade=t=in:d=0.20,afade=t=out:st=$((duration-1)).50:d=0.50"
 fi
 pids=()

@@ -10,12 +10,12 @@ import numpy as np
 from PIL import Image
 
 from render import (
-    AUDIO_HASH, FPS, HERE, ROOT, Renderer, design, ease, encode, image_texture,
+    AUDIO_HASH, FACES, FPS, HERE, ROOT, Renderer, design, ease, encode, image_texture,
     profile, puzzle_mesh, ribbon_mesh, song_energy, unit,
 )
 
-DURATION = 30
-CHECKS = (0, 4, 8.5, 11.58, 14.5, 17.5, 20, 23.9, 26.2, 29.5)
+DURATION = 36
+CHECKS = (0, 4, 8.5, 11.58, 14.5, 17.5, 20, 23.9, 26.2, 29.5, 33, 35.5)
 FLOOR = -1.51
 HERO = {(1, 1): (6.4, 11.58, 22, 0.), (1, 2): (0., 1., 20, 0.)}
 POSES = np.array([
@@ -23,12 +23,14 @@ POSES = np.array([
     [.65, .64, 2.27,   .14, .33, .85],
     [.31, .63, 2.61,   .45, .34, .65],
     [-.34, .82, 3.00,   .12, .14, .63],
-    [-1.25, 1.13, 4.37,  -.04, -.22, .04],
-    [-1.58, 1.32, 4.88,  -.06, -.16, -.02],
-    [-1.43, 1.31, 4.90,  -.06, -.21, -.04],
-    [-1.06, 1.25, 4.94,  -.04, -.18, -.055],
+    [-.82, .96, 3.60,  -.05, -.21, .07],
+    [-1.15, .60, 3.65,   .015, .010, .015],
+    [-1.38, .43, 4.13,   .02, .035, -.09],
+    [-1.43, .31, 4.45,   .00, .010, -.21],
+    [-1.15, .24, 4.64,  -.025, -.03, -.21],
+    [-.77, .19, 4.77,  -.04, -.07, -.23],
 ])
-TIMES = (0., 4.8, 9.4, 13.0, 19.5, 22.5, 26., 30.)
+TIMES = (0., 4.8, 9.4, 13.0, 16.0, 19.75, 23.6, 26.6, 31.5, 36.)
 
 
 def glide(t):
@@ -123,12 +125,28 @@ def seam_paths():
     return np.array(rows, dtype="f4")
 
 
+def world_mesh(steps=32):
+    """An indexed cube sphere with uniform density at the poles."""
+    line = np.linspace(-1, 1, steps+1)
+    x, y = np.meshgrid(line, line)
+    ids = np.arange((steps+1)**2, dtype="i4").reshape(steps+1, steps+1)
+    a, b, c, d = ids[:-1,:-1], ids[:-1,1:], ids[1:,:-1], ids[1:,1:]
+    front = np.stack((a,b,c,c,b,d),axis=-1).ravel()
+    vertices, faces = [], []
+    for i, (axis, horizontal, vertical) in enumerate(np.asarray(FACES, float)):
+        directions = axis+x[...,None]*horizontal+y[...,None]*vertical
+        vertices.append(unit(directions).reshape(-1,3))
+        faces.append(front + i*ids.size)
+    return np.concatenate(vertices).astype("f4"), np.concatenate(faces)
+
+
 class Study(Renderer):
     def __init__(self, width, height):
         self.width, self.height = width, height
         ctx = self.ctx = gl.create_standalone_context(backend="egl")
         common = (HERE / "common.glsl").read_text().replace("LENS = .79", "LENS = .84")
-        self.common = "#version 330\n" + common + "\n"
+        world_source = (HERE / "study_world.glsl").read_text()
+        self.common = "#version 330\n" + common + "\n" + world_source + "\n"
         tex = ctx.texture((width, height), 4, dtype="f2")
         depth = self.depth = ctx.depth_texture((width, height))
         depth.compare_func = ""
@@ -136,12 +154,19 @@ class Study(Renderer):
         self.halo_x = self.target(width//4, height//4, "f2")
         self.halo = self.target(width//4, height//4, "f2")
         self.output = self.target(width, height, "f1")
+        shared = self.common
+        space = (HERE / "study_space.glsl").read_text()
+        self.common += space + "\n"
         self.sky = self.program("study_sky.glsl")
+        self.common = shared
         self.bloom = self.program("bloom.glsl")
         self.finish = self.program("study_finish.glsl")
         tiles, indices = puzzle_mesh(HERO)
         self.tile = self.program("study_tile.frag", "study_tile.vert", tiles, "3f 3f 3f 4f 2f",
                                  "position", "normal", "moveAxis", "movement", "detail", index=indices)
+        globe, globe_indices = world_mesh()
+        self.planet = self.program("study_planet.frag", "study_planet.vert", globe, "3f",
+                                   "normal", index=globe_indices)
         self.base = self.program("study_brass.frag", "study_brass.vert", np.concatenate((instrument(), armillary())), "3f 3f 1f",
                                  "position", "normal", "surfaceType")
         motes = np.random.default_rng(925).random((1100, 6)).astype("f4")
@@ -159,6 +184,19 @@ class Study(Renderer):
         land = Image.open(ROOT / "assets/p3d/brand/land_2048.png").convert("L")
         self.land = ctx.texture(land.size, 1, land.tobytes(), alignment=1)
         self.land.build_mipmaps()
+        textures = ROOT / "assets/p3d/song09"
+        self.planet_maps = {"landmap": self.land}
+        for name, path, mode in (
+            ("atlas", textures / "2_no_clouds_4k.jpg", "RGB"),
+            ("clouds", textures / "fair_clouds_4k.jpg", "L"),
+            ("elevation", textures / "elev_bump_4k.jpg", "L"),
+        ):
+            with Image.open(path) as source:
+                surface = source.convert(mode)
+            m = ctx.texture(surface.size, len(mode), surface.tobytes(), alignment=1)
+            m.build_mipmaps()
+            m.repeat_y = False
+            self.planet_maps[name] = m
         self.phrase = image_texture(ctx, design((1040, 380), [
             ("CONCESSION", 520, 130, 43, "jost-latin-500-normal", "#78C8F8", 10),
             ("“Please, after you.”", 520, 232, 105, "cormorant-garamond-latin-700-italic", "#FFF1D8", 0),
@@ -171,41 +209,60 @@ class Study(Renderer):
         forward = unit(pose[3:]-eye)
         right = unit(np.cross(forward, [0, 1, 0]))
         up = unit(np.cross(right, forward))
-        contact = math.exp(-((t - 11.58) / .94)**2)
-        swell = math.exp(-((t-24.)/1.25)**2)
-        warmth = .21+.55*ease(6.4, 15.6, t)+.41*contact+.45*swell
+        contact = math.exp(-((t - 11.58) / .84)**2)
+        swell = math.exp(-((t-24.7)/.91)**2)+.83*math.exp(-((t-26.2)/.90)**2)
+        warmth = .13+.39*ease(6.4, 14.6, t)+.51*contact+.33*swell
         center = (0., -.07, 0.)
+        world = ease(12.9, 22.9, t)
+        dawn = ease(19.4, 26.5, t)
+        light = unit(forward*.97-right*(.13+.121*dawn)+up*(.12+.073*dawn))
         focusAt = np.array([-.15, .27, 1.13])*(1-ease(11.5, 18.4, t))
+        focusAt += unit(eye)*world*.79
         focus = float(np.dot(focusAt-eye, forward))
         params = dict(resolution=(self.width, self.height), eye=tuple(eye), forward=tuple(forward),
                       right=tuple(right), up=tuple(up), center=center, time=t, radius=1.,
-                      finale=0., peak=.13+.37*contact+.27*ease(11., 17., t)+.22*swell,
-                      piano=float(piano), floorLevel=FLOOR, warmth=warmth)
+                      finale=0., peak=.12+.43*contact+.21*ease(11., 17., t)+.21*swell,
+                      piano=float(piano), floorLevel=FLOOR, warmth=warmth,
+                      world=world, dawn=dawn, sunrise=tuple(light))
         self.scene[0].use()
         self.scene[0].clear(depth=1.)
         ctx.disable(gl.BLEND | gl.DEPTH_TEST)
         self.draw(self.sky, params, vertices=3)
         ctx.enable(gl.DEPTH_TEST | gl.BLEND)
         ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
-        self.draw(self.base, dict(params, mirror=True))
-        self.draw(self.tile, dict(params, mirror=True), {"landmap": self.land})
-        if t > 12:
+        if 12.0 < t < 22.5:
+            self.draw(self.base, dict(params, mirror=True))
+            self.draw(self.tile, dict(params, mirror=True), {"landmap": self.land})
             ctx.enable(gl.PROGRAM_POINT_SIZE)
             ctx.blend_func = gl.ONE, gl.ONE
             self.draw(self.current, dict(params, mirror=True), mode=gl.POINTS)
-            if t > 17.3:
-                self.draw(self.filament, dict(params, mirror=True))
-        ctx.disable(gl.BLEND)
-        self.draw(self.base, dict(params, mirror=False))
-        self.draw(self.tile, dict(params, mirror=False), {"landmap": self.land})
+            ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
+        if world < .98:
+            self.draw(self.base, dict(params, mirror=False))
+        if t < 22.73:
+            ctx.disable(gl.BLEND)
+            ctx.enable(gl.CULL_FACE)
+            self.draw(self.tile, dict(params, mirror=False), {"landmap": self.land})
+            ctx.disable(gl.CULL_FACE)
+        if t > 14:
+            ctx.enable(gl.BLEND | gl.CULL_FACE)
+            ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
+            sphere = 1.008+world*.003
+            self.draw(self.planet, dict(params, shell=sphere), self.planet_maps)
+            ctx.disable(gl.CULL_FACE)
+            if t > 16.3:
+                ctx.blend_func = gl.ONE, gl.ONE
+                self.scene[0].depth_mask = False
+                self.draw(self.planet, dict(params, shell=1.073), self.planet_maps)
+                self.scene[0].depth_mask = True
         ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         ctx.blend_func = gl.ONE, gl.ONE
         self.draw(self.motes, params, mode=gl.POINTS)
-        if t > 10.8:
+        if 10.8 < t < 24.5:
             self.draw(self.seams, params, mode=gl.POINTS)
         if t > 12:
             self.draw(self.current, dict(params, mirror=False), mode=gl.POINTS)
-            if t > 17.3:
+            if t > 21.8:
                 self.draw(self.filament, dict(params, mirror=False))
         ctx.disable(gl.DEPTH_TEST | gl.BLEND)
         self.halo_x[0].use()

@@ -66,6 +66,6 @@ void main() {
     c+=rimColor*arrived*(.20+.21*grazing+.21*lift);
     if(mirror) {
         float fade=exp(-max(location.y+1.50,0.)*1.19);
-        outColor=vec4(c*.74,fade*.62);
+        outColor=vec4(c*.74,fade*.62*(1.-world));
     } else outColor=vec4(c,1.);
 }

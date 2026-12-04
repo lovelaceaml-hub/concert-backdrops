@@ -26,5 +26,6 @@ void main(){
     agate*=.82+.22*sin(radial*37.+sin(angle*7.)*.37)*sin(radial*14.+angle*.67);
     vec3 light=mix(agate,bronze,step(.5,kind));
     float fade=exp(-max(location.y-floorLevel,0.)*1.22);
-    outColor=mirror?vec4(light*.61,.48*fade):vec4(light,1.);
+    float pass=1.-smoothstep(.15+.10*sin(location.y*21.+location.x*13.),.82,world);
+    outColor=mirror?vec4(light*.61,.48*fade*pass):vec4(light,pass);
 }

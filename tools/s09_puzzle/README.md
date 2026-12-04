@@ -39,23 +39,24 @@ the campaign emblem drawn by `engine/p3d/brand.py`, and exact campaign
 phrases from `engine/p3d/words.py`. The master and recording stay outside
 Git. There are no workflow changes.
 
-## Revised Concession scene
+## Concession to dawn
 
-The 30-second scene gives the action to two pieces. One rises and moves
-aside while the blue piece turns into the gap. As it seats on the piano
-accent, warm light follows the actual puzzle seams. Two streams spill
-from the join, orbit the globe, and gather into rose and gold hearts on
-the lift at 4:15.26. Their light falls on the globe and reflects in the
-stage. The moving camera starts at the bevel and pulls back to reveal
-the globe on its engraved brass instrument. The original concert piano
-excerpt begins at 3:51.26.
+One 36-second camera move follows the Concession phrase from the original
+piano recording. The first pose keeps the blue piece near the camera while
+its neighbour makes room. The joining chord comes at 4:02.84 in the recording.
+As the phrase relaxes, coastlines, cloud cover and atmosphere develop over
+the same globe. The camera follows that surface out into orbit while the
+stand and room light recede. The rising sun and the rose and gold trails
+follow the later piano lift, then settle as the notes decay.
 
-The glaze uses the Natural Earth land mask, marbled roughness, etched
-longitude and latitude, and warm metal bevels. The stage uses a cool
-ambient fill, a warm key, a reflected globe, and depth of field.
+The macro glaze uses the Natural Earth land mask, marbled roughness,
+etched longitude and latitude, and warm metal bevels. The orbital world
+uses the [Natural Earth III maps](../../assets/p3d/song09/README.md) for
+land, elevation and a moving cloud deck.
 
 ```sh
-tools/s09_puzzle/render_review.sh --study /path/to/soloist.mp3 work/s09/revised
+tools/s09_puzzle/render_review.sh --study /path/to/soloist.mp3 work/s09/cinematic
 ```
 
-This renders the Concession passage for creative review at 1080p60.
+The sample is 2,160 native frames at 1080p60. It plays the original concert
+piano from 3:51.26 through 4:27.26.

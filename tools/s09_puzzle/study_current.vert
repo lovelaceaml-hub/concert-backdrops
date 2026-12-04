@@ -16,7 +16,7 @@ void main(){
                    cos(a)*1.12);
     float opening=smoothstep(0.,3.6,age);
     vec3 root=mix(seam,vec3(.30,.09,.96),halfIndex);
-    float heartTime=smoothstep(17.3,24.1,t);
+    float heartTime=smoothstep(20.4,27.2,t);
     float theta=grain.x*TAU+side*(t-23.)*.058;
     vec3 ending=heartPath(theta,halfIndex);
     float cloud=(grain.z-.5)*.19;
@@ -31,12 +31,13 @@ void main(){
     float show=smoothstep(launch,launch+.81,t);
     float sparkle=.42+.58*pow(.5+.5*cos(t*(.83+2.*grain.z)+grain.w*37.),3.);
     float rare=pow(grain.w,11.);
-    float frontPeak=exp(-pow((t-24.)/.92,2.));
+    float frontPeak=exp(-pow((t-26.2)/1.12,2.));
     float wave=pow(.5+.5*cos(theta+.66*t*side),13.);
     vec3 warm=goldRose(halfIndex);
     vec3 tint=mix(warm,campaign(int(grain.z*9.)),pow(grain.w,5.)*.67);
     float launchGlint=exp(-pow((t-14.4-halfIndex*1.5)/.68,2.))*pow(grain.w,8.)*1.38;
-    float brightness=show*sparkle*(.30+.69*heartTime+.63*frontPeak+.52*wave+launchGlint);
+    float settle=1.-.51*smoothstep(28.,35.3,t);
+    float brightness=settle*show*sparkle*(.30+.69*heartTime+.63*frontPeak+.52*wave+launchGlint);
     radiance=tint*brightness*(.43+.87*rare)*(mirror?.35:1.);
     appearance=vec2(rare,pow(grain.z,19.));
     if(mirror) {

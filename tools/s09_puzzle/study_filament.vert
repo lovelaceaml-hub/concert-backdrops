@@ -11,7 +11,7 @@ void main(){
     vec3 heart=heartPath(angle,halfIndex);
     vec3 tangent=normalize(heartPath(angle+.002,halfIndex)-heartPath(angle-.002,halfIndex));
     vec3 across=normalize(cross(tangent,normalize(eye)));
-    float drawn=clamp((time-17.3-halfIndex*.60)/5.1,0.,1.);
+    float drawn=clamp((time-21.8-halfIndex*.47)/4.36,0.,1.);
     float reveal=1.-smoothstep(drawn-.10,drawn+.025,fract(segment+.57));
     float wave=pow(.5+.5*cos(angle*2.0-time*.91*side),5.);
     float strand=mod(lane,2.);
@@ -22,7 +22,7 @@ void main(){
     gl_Position=project(p);
     ribbon=vec2(segment,strip.y);
     color=goldRose(halfIndex);
-    float climax=exp(-pow((time-24.)/1.2,2.));
-    strength=reveal*smoothstep(17.3,19.1,time)*(.40+.53*wave+.53*climax)*
+    float climax=exp(-pow((time-26.2)/1.3,2.));
+    strength=reveal*smoothstep(21.8,23.2,time)*(1.-.54*smoothstep(28.2,35.8,time))*(.40+.53*wave+.53*climax)*
              (1.-.38*strand)*(mirror?.24:1.);
 }
