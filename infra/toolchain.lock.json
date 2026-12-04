@@ -4,7 +4,7 @@
     "version": "5.2.5",
     "platform": "linux-x64",
     "archive": "blender-5.2.5-linux-x64.tar.xz",
-    "url": "https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz",
+    "url": "https://mirror.fcix.net/blender/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz",
     "sha256": "6a93f1316ea794dec3027129fbc05f48b368184be25a8f993dd0301a6020a204",
     "checksums_url": "https://download.blender.org/release/Blender5.2/blender-5.2.5.sha256"
   },
