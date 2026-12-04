@@ -26,7 +26,7 @@ from mathutils import Vector
 def options():
     p = argparse.ArgumentParser()
     p.add_argument("--film", required=True)
-    p.add_argument("--mode", choices=("scan", "repeat", "render"), required=True)
+    p.add_argument("--mode", choices=("scan", "repeat", "render", "open"), required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--fonts", default="")
     p.add_argument("--fps", type=float, default=10.0)
@@ -77,11 +77,10 @@ def probes(ob):
             continue
         for n in mat.node_tree.nodes:
             if n.type == "MATH" and n.operation == "SUBTRACT" and n.inputs[1].is_linked and not n.inputs[0].is_linked:
-                feather = 0.0
-                for link in n.outputs[0].links:
-                    if link.to_node.type == "MAP_RANGE":
-                        feather = link.to_node.inputs["From Max"].default_value
-                found.append(("reveal", n.inputs[0], 1.0 + feather))
+                # the soft edge of the writing; when the same trace also feeds a wider colour band, the edge is the narrower
+                edges = [link.to_node.inputs["From Max"].default_value for link in n.outputs[0].links
+                         if link.to_node.type == "MAP_RANGE"]
+                found.append(("reveal", n.inputs[0], 1.0 + (min(edges) if edges else 0.0)))
             elif n.type == "BSDF_PRINCIPLED":
                 if not n.inputs["Alpha"].is_linked:
                     found.append(("alpha", n.inputs["Alpha"], 1.0))
@@ -318,7 +317,7 @@ def render(o, mod):
     for t in times:
         began = time.perf_counter()
         show(mod, scene, film, t)
-        scene.render.filepath = str((out / f"t{t:07.2f}.png").resolve())
+        scene.render.filepath = str((out / (f"t{t:07.2f}.png" if round(t, 2) == t else f"t{t:09.4f}.png")).resolve())
         bpy.ops.render.render(write_still=True)
         took.append(round(time.perf_counter() - began, 2))
         print(f"FILMCHECK frame {t:.2f} s in {took[-1]} s", flush=True)
@@ -327,10 +326,28 @@ def render(o, mod):
                                                              device=scene.cycles.device)))
 
 
+def open_scene(o, mod):
+    """Build the film at one moment and leave it open in Blender to look around (start Blender without -b)."""
+    t = float(o.times.split(",")[0]) if o.times else 0.0
+    scene, film = build(mod, 0.5, 16, depth=False)
+    if hasattr(film, "depth_composite"):
+        film.depth_composite = True
+    show(mod, scene, film, t)
+    try:
+        for window in bpy.context.window_manager.windows:
+            for area in window.screen.areas:
+                if area.type == "VIEW_3D":
+                    area.spaces[0].region_3d.view_perspective = "CAMERA"
+                    area.spaces[0].shading.type = "MATERIAL"
+    except Exception as error:
+        print("FILMCHECK view not set:", error, flush=True)
+    print(f"FILMCHECK open at {t:.2f} s: {len(scene.objects)} objects", flush=True)
+
+
 def main():
     o = options()
     mod = load(o.film, o.fonts)
-    {"scan": scan, "repeat": repeat, "render": render}[o.mode](o, mod)
+    {"scan": scan, "repeat": repeat, "render": render, "open": open_scene}[o.mode](o, mod)
 
 
 if __name__ == "__main__":
