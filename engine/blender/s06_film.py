@@ -251,12 +251,15 @@ CAM_KEYS = [(k["t"], k["pos"], k["target"], k["lens"], k["fstop"]) for k in PLAN
 # Likewise at 13.68 the plan's key (0.9, -9.2, 1.62) began the descent 0.3 m outside the furrow: x is now 0.45.
 # And at 67.0 the plan's key (-1.6, 11.0, 2.3) left 9.4 m for the last 2.26 s to the listening row: the film check read
 # that rush as six cuts. The key now sits where an even glide from 64.8 to 69.26 puts it, so the move stays one shot.
-MOVED_KEYS = {87.06: (3.95, 10.9, 1.62), 13.68: (0.45, -9.2, 1.62), 67.0: (-1.78, 13.1, 2.17)}
+# For the same reason the 84.84 key sits 1.8 m further down the camera's own path toward the track's mouth, so the
+# glide behind the leaf reveal is never fast enough to read as a cut.
+MOVED_KEYS = {87.06: (3.95, 10.9, 1.62), 13.68: (0.45, -9.2, 1.62), 67.0: (-1.78, 13.1, 2.17),
+              84.84: (0.55, 16.45, 1.84)}
 CAM_KEYS = [(t, MOVED_KEYS.get(t, pos), tgt, lens, fs) for t, pos, tgt, lens, fs in CAM_KEYS]
 # The final climax (concert bible, section 3: big eased moves at the climaxes, the last the biggest): the camera dives
 # low and wide to the left on the 118.16 hit, swings back over the field, then cranes up and right over the gathering
 # currents to the ending's own key at 124.8 (unchanged, so the emblem and the card are as before).
-CLIMAX_KEYS = {115.92: ((2.6, 3.2, 8.2), (0.0, 40.0, 6.5)), 118.16: ((-3.8, 5.0, 5.4), (0.0, 40.0, 8.5)),
+CLIMAX_KEYS = {115.92: ((2.6, 3.2, 8.2), (0.0, 40.0, 6.5)), 118.16: ((-2.6, 4.8, 5.8), (0.0, 40.0, 8.5)),
                122.6: ((1.8, 8.6, 12.4), (0.0, 60.0, 11.0))}
 CAM_KEYS = [(t, *CLIMAX_KEYS[t], lens, fs) if t in CLIMAX_KEYS else (t, pos, tgt, lens, fs)
             for t, pos, tgt, lens, fs in CAM_KEYS]
