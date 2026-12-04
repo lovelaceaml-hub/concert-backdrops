@@ -1,5 +1,7 @@
 # Final source checkpoint
 
+> Reference only. The rules for every concert film are in the [concert bible](../concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 ## Final snapshot and verified baseline
 
 **Use the final snapshot for the complete handoff source.** The verified recovery baseline C contains **877 tracked entries** at `252e14145d535d8c8472c72144d85587967f3b2f`. It includes PR #116, but predates the owner updates in PRs #117–119. Preserve it as provenance; it is not the latest code.
@@ -15,7 +17,7 @@ Check their matching identity and verification status; this page does not substi
 
 ## Start Claude in the cloud
 
-Open the Git repository and read [AGENTS.md](../../AGENTS.md), [CLAUDE-HANDOFF.md](CLAUDE-HANDOFF.md) and [VIDEO-PIPELINE.md](../../docs/VIDEO-PIPELINE.md).
+Open the Git repository and read [AGENTS.md](../../AGENTS.md), [CLAUDE-HANDOFF.md](../archive/production-system/CLAUDE-HANDOFF.md) and [VIDEO-PIPELINE.md](../../docs/VIDEO-PIPELINE.md).
 
 PR #117 adds [the Claude startup hook](../../.claude/settings.json) and [cloud-session-setup.sh](../../scripts/cloud-session-setup.sh). In a remote Claude session it prepares the p3d runtime and reference fonts; it does not render or establish full-tool readiness. Setup is best effort and exits successfully even on failure: read `work/cloud-setup.log` for the actual outcome.
 

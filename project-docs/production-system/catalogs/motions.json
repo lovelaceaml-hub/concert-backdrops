@@ -2,7 +2,7 @@
   "schema_version": 1,
   "inventory_date": "2026-11-21",
   "scope": "Prepared motion inventory, provenance and review routing. Availability is not approval of a rendered performance.",
-  "document": "project-docs/production-system/MOTION-LIBRARY.md",
+  "document": "project-docs/archive/production-system/MOTION-LIBRARY.md",
   "review_authorities": [
     "project-docs/production-system/STATE.json",
     "project-docs/production-system/catalogs/deliveries.json",
@@ -306,7 +306,7 @@
         "project_id": "concert-dance-study",
         "status": "registered_study_in_review",
         "implementation_tests": "tests/test_concert_dance_performance.py",
-        "documentation": "project-docs/production-system/NATURAL-PERFORMANCE.md"
+        "documentation": "project-docs/archive/production-system/NATURAL-PERFORMANCE.md"
       }
     },
     {
@@ -622,7 +622,7 @@
   "authored_scores": {
     "inventory_date": "2026-11-22",
     "round_id": "cinematic-ten-authored-motion-2026-11-22",
-    "document": "project-docs/production-system/CINEMATIC-TEN-MOTION.md",
+    "document": "project-docs/archive/production-system/CINEMATIC-TEN-MOTION.md",
     "scope": "Reusable authored scores and integrations, with limited native QA. Existing prepared clips and historical statuses remain unchanged.",
     "source_sha256": {
       "tools/cinematic_ten/dancers_motion.py": "1bd69279ffc82bb7453715099ae45005ae4f676deb5fb31cb0aab8572023daa3",
@@ -1419,7 +1419,7 @@
   },
   "advanced_dance": {
     "source_commit": "254414bc0356171f7d5ad89361c75d45fd01a407",
-    "document": "project-docs/production-system/ADVANCED-DANCE.md",
+    "document": "project-docs/archive/production-system/ADVANCED-DANCE.md",
     "module_guide": "tools/advanced_dance/README.md",
     "scope": "Two complete original dance performances, based on inspected moving reference pace and gesture, with authored feet and finger articulation.",
     "entries": [

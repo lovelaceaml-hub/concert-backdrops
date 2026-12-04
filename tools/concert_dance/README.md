@@ -1,5 +1,7 @@
 # Natural dance performance study
 
+> Reference only. The rules for every concert film are in the [concert bible](../../project-docs/concert-bible/CONCERT-BIBLE.md); where this page disagrees, the bible wins.
+
 This isolated eighteen-second duet develops the approved promo's luminous
 people and sweeping motion. Its complete captured dance supplies the torso,
 arms, legs, turn and travel. The new performance layer conditions preparation,
@@ -150,5 +152,5 @@ The unchanged `assets/p3d/body_v1.npz` includes the prepared CMU 05_02 dance,
 Retain the asset's existing CMU/NSF and MakeHuman acknowledgement and terms.
 The original CMU catalog's 120 Hz capture rate differs from this prepared asset.
 Finger and thumb performance was not captured. Read the sourced
-`project-docs/production-system/NATURAL-PERFORMANCE-RESEARCH.md` before acquiring
+`project-docs/archive/production-system/NATURAL-PERFORMANCE-RESEARCH.md` before acquiring
 or adapting additional motion.
