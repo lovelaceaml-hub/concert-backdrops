@@ -30,6 +30,21 @@ def check_video(path, count):
         raise ValueError(f"{path}: expected 1920×1080 at 60 fps with {count} frames, found {found}")
 
 
+def audio_hash(path):
+    return subprocess.check_output(("ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0",
+                                    "-c:a", "copy", "-f", "hash", "-hash", "sha256", "-"))
+
+
+def check_cadence(path):
+    pts = subprocess.check_output(("ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "packet=pts", "-of", "csv=p=0", str(path)), text=True)
+    clock = probe(path, "v:0")["time_base"]
+    numerator, denominator = (int(n) for n in clock.split("/"))
+    ticks, residue = divmod(denominator, numerator*60)
+    if residue or sorted(int(n) for n in pts.splitlines()) != list(range(0, FRAMES*ticks, ticks)):
+        raise ValueError("The assembled picture does not advance at a constant native 60 fps")
+
+
 def main(work, recording):
     parts = []
     for frame in range(0, FRAMES, CHUNK):
@@ -41,17 +56,20 @@ def main(work, recording):
     movie = work/NAME
     if movie.exists():
         check_video(movie, FRAMES)
+        check_cadence(movie)
+        if audio_hash(movie) != audio_hash(recording):
+            raise ValueError("The output audio packets differ from the concert recording")
         return
     temporary = movie.with_suffix(".partial.mp4")
     original = probe(recording, "a:0")
     assert float(original["duration"]) > 212
     run("ffmpeg", "-v", "error", "-y", "-safe", "0", "-f", "concat", "-i", str(concat),
         "-i", str(recording), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "320k", "-af", "apad", "-t", f"{FRAMES/60:.5f}", "-movflags",
-        "+faststart", str(temporary))
+        "-c:a", "copy", "-movflags", "+faststart", str(temporary))
     check_video(temporary, FRAMES)
-    score = probe(temporary, "a:0")
-    assert abs(float(score["duration"])-FRAMES/60) < .05
+    check_cadence(temporary)
+    if audio_hash(temporary) != audio_hash(recording):
+        raise ValueError("The output audio packets differ from the concert recording")
     run("ffmpeg", "-v", "error", "-xerror", "-i", str(temporary), "-f", "null", "-")
     for sec in CHECK_SECONDS:
         run("ffmpeg", "-v", "error", "-y", "-ss", str(sec), "-i", str(temporary), "-frames:v", "1",
