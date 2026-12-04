@@ -10,6 +10,50 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0m. Emotion and drama: low moments, builds and climaxes (Anthony, 2026-12-04, overrides every "calm", "gentle", "slow" or "subtle" rule below)
+
+After watching the newest full films: "Visually it looks great but the video is really boring. It barely has any effects. It needs emotion. It needs to be dramatic. There needs to be climax and low moments. None of the typography or text effects were applied." He then asked for the calm rules below to be rewritten, for this emotional arc in every song, for the lettering library to be required and for a drama check.
+
+What went wrong: the bible said "calm", "gentle", "slow" and "subtle" again and again, the film check rewarded readable words and unbroken camera moves, nothing measured drama, and the learned effects library (`engine/blender/fx.py`) was finished after the films were built, so no film used it. Each builder read "enhance" through all that restraint and made small tweaks.
+
+### 1. Every song has an emotional arc
+
+Before building, write the song's arc as a table in its plan: for each section of the music (from the song's sync data, Drive Status/Sync), its time, its energy from 0 to 1, and what the light, camera, effects and words do. A typical song has at least two low moments and two climaxes, and the last climax is the biggest of the film.
+
+- **Low moments** (quiet verses, the hush before a chorus): dim and cool, few effects, the camera nearly still (a slow push or drift), lettering small and quiet. Let the audience feel the loneliness or longing of the story's first step (0c section 2). The low moments make the climaxes hit.
+- **Builds** (pre-chorus, rising lines): light gathers, colour warms, particles thicken, the camera starts to travel and rise, the music's beat starts to show in the picture.
+- **Climaxes** (each chorus downbeat, the key sung line, the last chorus most of all): a burst of light (bloom, rays, a wave of glow across the world), a big camera move (a soaring crane, a sweeping orbit, a reveal of the whole world), and the strongest effects all at once (glitter bursts, comets, hearts of light, confetti in the nine colours), with the expression's lettering at its largest and boldest. It should give the audience chills.
+- **Release** after each climax: the light settles, but not all the way back to the low.
+
+### 2. Camera and cuts (replaces rule 4 of 0h, Songs 1 to 9)
+
+- Graceful and dramatic, with real range: nearly still in the low moments, big sweeping moves in the builds and climaxes, always eased (no shaking or jitter). The camera still never stops (rule 3 of 0h).
+- Cuts are allowed when they land on a strong downbeat and change the view with purpose (close to wide, low to high). No rapid strings of cuts: every shot lasts at least 4 seconds.
+
+### 3. Light and effects
+
+- Bold accents on the big hits: blooms of light, glitter bursts and waves of colour that land on the beat. Bright glow, never a white-out, and never a strobe (no more than three flashes a second; a concert audience can include people with light sensitivity).
+- Effects in layers that grow with the song: few and soft in the lows, many and bold at the climaxes, all working as one piece.
+
+### 4. The lettering library is required
+
+- All of a film's lettering (expression names, phrases, meanings) is made with `fx.Line` from `engine/blender/fx.py`. It provides the learned entrances and exits: `write` (colour painted along the stroke as it writes), `rise` with `fx.stagger` (words rising one after another), `drop` (an arrival with one soft overshoot) and `leave` (the big line leaves first). The lessons behind each one are in `engine/blender/FX.md`. A film's own plain fade-in is not allowed.
+- Give each expression in a song a different entrance, and make the lettering's size and energy follow the arc: quiet and small in the lows, large and bold on the climaxes. The words still read for at least 4 seconds (rule 5 of 0h).
+- Use the other effects in FX.md as well (comets carrying a word, sparkle tiers, hearts of light, figures of light). Each film lists in its PR which ones it uses and where.
+
+### 5. The drama check
+
+`tools/film_check/filmcheck.py check` now ends with a **Drama** section and a **Lettering library** section, and the whole check fails when either fails:
+
+- **Drama:** it finds the quietest and the loudest 8 seconds of the music. It fails the film unless, at the loudest moment, the camera moves at least 3 times as much as at the quietest, and the scene's light (lamps, sun, sky and glowing materials together) is at least 2 times as strong. It also reports how closely the film's intensity follows the music across the whole song.
+- **Lettering library:** it fails the film if any lettering was not made with `fx.Line`.
+
+Run it before every render, as before. A film that fails does not go to the render machines.
+
+### 6. What this changes below
+
+Sections 0b, 0c, 0d, 0e, 0h and 2 had wording that pulled the films toward calm. Each of those lines now carries the new wording, and this section wins wherever anything below still disagrees. Rules that stay: no people or hands in Songs 1 to 9 except the expression symbols, real 3D only, the camera never stops, every word readable for 4 seconds, nine expressions in their own colours, smooth (not jittery) movement of drifting things (0k), and the bookends (0g, 0j).
+
 ## 0l. Finish every film, enhanced, without stopping (Anthony, 2026-12-03 night; lifts the waits in 0f and 0i for the songs in progress)
 
 Anthony, before sleeping: "Make sure that every video finishes its full complete video. do not let them stop, or stall. Go ahead with the full Song. Keep this look, but enhance it greatly, work on beautiful effects, and cinematic movements and shots, do not hold back. Make this into something glorious; far beyond what a professional can make. Make it cinematic shots and make it dynamic. Make the typography be so creative and smooth and truly fit the overall feel of the songs and the environment. Every single chat working on it must continue to finish it."
@@ -62,7 +106,7 @@ What this means for every builder:
 1. No AI images or video.
 2. Real 3D only: no flat layers, no stills with pans.
 3. The camera never stops.
-4. Slow, graceful, no fast cuts (Songs 1 to 9 only).
+4. Graceful and dramatic, no rapid cuts (Songs 1 to 9). Rewritten by 0m (Anthony, 2026-12-04): nearly still in the low moments, big sweeping moves at the builds and climaxes, cuts allowed on strong downbeats with every shot at least 4 seconds.
 5. Every word readable, in frame, for 4 seconds.
 6. Nine expressions, each with its own colour (the campaign site's: Greeting #FF4B5A, Gratitude #FFAF4C, Apology #FFCD01, Inclusiveness #28BB4A, Concession #3DB4FF, Respect #637AFF, Encouragement #A768FF, Consideration #FF56AA, Compliment #304D9B; `engine/p3d/words.py` holds the engine's close matches).
 
@@ -177,13 +221,13 @@ A 30-second sample is a short test of the film, not a film. Only Songs 3 and 4 m
 ### 3. Glorious, majestic, moved by the music
 
 - Leave people in awe: light that blooms and breaks through, depth that opens up, scale that grows, life in the air (light motes, mist, ripples, petals or stars that belong to this song's world).
-- Match the music, using the song's sync data (beats, downbeats, sections and hits from the Music sync job in Drive, Status/Sync): quiet verse, small slow motion; the lift, the light gathers; the downbeat of the chorus, the big reveal; soft accents on beats, never flashing. Hits land within one frame of the beat.
+- Match the music, using the song's sync data (beats, downbeats, sections and hits from the Music sync job in Drive, Status/Sync): quiet verse, dim and nearly still; the lift, the light gathers and the camera starts to travel; the downbeat of the chorus, the big reveal with a burst of light; bold accents on the big hits, bright glow but never a white-out or a strobe (rewritten by 0m, 2026-12-04). Hits land within one frame of the beat.
 - Tell the story from 0c inside the 30 seconds: apart, the word, warmth answers, peace spreads.
 
 ### 4. A magnificent, peaceful camera journey
 
-- One continuous, graceful move or two or three long shots with motivated cuts on downbeats: glide low over the world, rise as the music lifts, reveal the wide view on the big moment.
-- Slow, smooth and eased. No shaking, whip pans or fast cuts. Nothing feels like a slideshow.
+- One continuous move or several long shots with motivated cuts on strong downbeats: glide low over the world, rise as the music lifts, reveal the wide view on the big moment.
+- Eased and graceful, with real range (rewritten by 0m, 2026-12-04): nearly still in the low moments, big soaring or sweeping moves at the climaxes. No shaking, no jitter, no rapid strings of cuts (every shot at least 4 seconds). Nothing feels like a slideshow.
 
 ### 5. Words that explain the expression, theatrically
 
@@ -307,7 +351,7 @@ What makes them good (check every still against this list before it goes on the 
 4. **Surface and texture.** Rippled water with real reflections, translucent paper, wax, glazed clay. No plain untextured surfaces.
 5. **Life in the air.** Raindrops, motes and bokeh orbs at several depths.
 6. **Words that belong.** Crisp, glowing and designed for the moment (0c section 3), set in open space, fully inside the frame, never covered.
-7. **Rich but calm.** Many details, one clear subject, one harmonious palette. Never busy, never plain.
+7. **Rich and alive** (rewritten by 0m, 2026-12-04). Many details, one clear subject, one harmonious palette: sparse and hushed in the low moments, full and bold at the climaxes. Never cluttered, never plain.
 8. **Wide shots as full as close ones.** The lantern heart works because it is made of many detailed lanterns under layered mountains and a warm sky.
 
 What reads as cheap (never hand these in): plain primitive shapes (boxes, cones, discs, sticks); flat, even or grey light; a muddy palette; large empty areas of flat ground, water or sky; a subject lost in empty space; floating flat cards or planes; words that are small, flat, cut off or covered.
@@ -318,7 +362,7 @@ After seeing Song 9's boats: "what the hell does boats of light have anything to
 
 **The campaign** (read https://heavenlymotherslove.org/en and /en/about before designing): Mother's Love and Peace Day (November 1, since 2024, with the UN International Day for Tolerance). Theme: "Beginning of Peace: The Words of Mother's Love." Its message: "Communicate with heartwarming words of understanding and consideration, through the 'Words of Mother's Love.' Where a mother's love reaches, peace settles." Its hope: that a mother's love spreads worldwide and brings lasting peace. People practise nine simple everyday expressions with family, neighbours, schools and workplaces, in many languages, in 134 countries, and peace grows from small daily kindness into a wave around the world.
 
-**What every film must show:** the campaign's feeling (a mother's love, kind words, peace settling) inside this song's OWN world. Warm, gentle, hopeful, never grand for its own sake. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
+**What every film must show:** the campaign's feeling (a mother's love, kind words, peace settling) inside this song's OWN world. Warm and hopeful, with real emotion (rewritten by 0m, 2026-12-04): tender and hushed in the low moments, grand and overwhelming at the climaxes. Someone in the audience should feel "this is the Mother's Love and Peace campaign" in any few seconds of any song.
 
 **Nine different worlds (Anthony, 2026-12-02: "oh my god why are they all making the same scenes? this is ridiculous").** All nine designs had become the same film: one glowing home, kind words passing to neighbours, the street, the village, the world. That is banned. Homes, windows, houses, streets, villages and towns are not used in any song (Song 2's garden may have a garden wall or gate). The "out to the whole world" journey happens only in the shared ending (Earth to emblem), and in Song 9, which owns the whole Earth. Each song uses its world below and nothing from another song's world:
 
@@ -384,8 +428,8 @@ Start from the campaign (section 0): how does a mother's love reach this song's 
 2. **The expression words.** Your song's 3 to 4 expressions from section 0, where the story naturally calls for them, in exact wording and colour, readable for at least 4 s. There is NO row or arch of nine lights growing across the concert (Anthony, 2026-12-02: "I dont want that"). Do not show one.
 3. **Typography**: Cormorant Garamond (titles, expression words) and Jost (small capitals), as on the cards; the expression words are designed per 0c section 3.
 4. **Bookends**: the same opening title card style, the same bottom-left corner logo, the same Earth-to-emblem ending and end card (section 3).
-5. **A gentle, luminous, hopeful tone.** No people. Love is shown through light, nature, symbols and the words.
-6. **Motion language**: the camera always moves (slow drift or push-in at rest, bigger moves on builds, moves that start and land on the music). Effects follow the music as a whole, not every little sound (Anthony, 2026-12-02: "There doesn't need to be an effect for every single little sound, but it just needs to be cohesive and have effects based on the music."). Let the beat and phrasing carry the motion, let the main instruments and loudness shape the picture, change the scene with the sections, and save the big effects for the real musical moments (builds, climaxes, key sung lines). Fewer, well chosen effects that feel like one piece beat many small reactions.
+5. **A luminous, hopeful, emotional tone** (rewritten by 0m, 2026-12-04): hushed lows and overwhelming climaxes. No people. Love is shown through light, nature, symbols and the words.
+6. **Motion language**: the camera always moves (slow drift or push-in at rest, bigger moves on builds, moves that start and land on the music). Effects follow the music as a whole, not every little sound (Anthony, 2026-12-02: "There doesn't need to be an effect for every single little sound, but it just needs to be cohesive and have effects based on the music."). Let the beat and phrasing carry the motion, let the main instruments and loudness shape the picture, change the scene with the sections, and save the big effects for the real musical moments (builds, climaxes, key sung lines). Effects come in layers that grow with the song (rewritten by 0m, 2026-12-04): few and soft in the low moments, many and bold at the climaxes, all working as one piece rather than many small reactions.
 
 ## 3. Bookends (identical behaviour in every song)
 

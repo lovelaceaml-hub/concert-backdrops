@@ -29,6 +29,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 READ_SECONDS = 4.0                # Anthony, 2026-12-03: "Every word readable, in frame, for 4 seconds"
 EDGE = 0.03                       # lettering should stay this far inside the picture (3 % of its width and height)
+# Anthony, 2026-12-04: "It needs emotion. It needs to be dramatic. There needs to be climax and low moments." (bible 0m)
+DRAMA_WINDOW = 8.0                # seconds of the quietest and the loudest music that are compared
+DRAMA_MOVE = 3.0                  # at the loudest the camera moves at least this many times as much as at the quietest
+DRAMA_LIGHT = 2.0                 # and the scene's light is at least this many times as strong
 # The campaign site's colours (heavenlymotherslove.org, style.css) with each expression's exact wording.
 NINE = {
     "Greeting": ("#FF4B5A", "How are you?"),
@@ -245,10 +249,107 @@ def study(scan, repeat):
         report["colours"].append(dict(text=w["text"], expression=label, wanted=NINE[label][0],
                                       has_colour=bool(sat), degrees_off=None if gap is None else round(gap)))
 
+    # drama: the loudest moment must look and move very differently from the quietest (bible 0m)
+    report["drama"] = drama(meta, rows, steps, turns, dt)
+
+    # the lettering library: every piece of lettering made with fx.Line (bible 0m)
+    plain_made = [plain(i["body"]) for i in meta["texts"].values() if not i.get("fx")]
+    report["library"] = dict(pieces=len(meta["texts"]), not_fx=plain_made,
+                             passed=bool(meta["texts"]) and not plain_made)
+
     if repeat:
         report["repeat"] = repeat["checks"]
         report["part_seconds"] = repeat["part_seconds"]
+    report["passed"] = report["drama"]["passed"] and report["library"]["passed"]
     return report
+
+
+def rank_match(a, b):
+    """Spearman's rank match of two lists: +1 together, 0 unrelated, -1 opposite."""
+    def rank(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0] * len(v)
+        for k, i in enumerate(order):
+            r[i] = k
+        return r
+    n = len(a)
+    if n < 6:
+        return None
+    ra, rb = rank(a), rank(b)
+    return 1 - 6 * sum((x - y) ** 2 for x, y in zip(ra, rb)) / (n * (n * n - 1))
+
+
+def drama(meta, rows, steps, turns, dt):
+    """Compare the quietest and the loudest DRAMA_WINDOW seconds of the music: camera movement and the scene's light."""
+    out = dict(passed=False, reason="", quiet=None, loud=None, move_ratio=None, light_ratio=None, channels={},
+               follows_music=None, shown_ratio=None)
+    if not rows or "loud" not in rows[0]:
+        out["reason"] = "the film script has no loud(t), so the music's quiet and loud moments are unknown"
+        return out
+    if "scene" not in rows[0]:
+        out["reason"] = "the scan is from an older film check; run check again without --reuse"
+        return out
+    times = [r["t"] for r in rows]
+    n = len(rows)
+    # movement per step: distance and turn, each measured against its own typical value in this film
+    mv = [0.0] + steps
+    tn = [0.0] + turns
+    med_mv = sorted(mv)[n // 2] or max(mv) or 1.0
+    med_tn = sorted(tn)[n // 2] or max(tn) or 1.0
+    move = [0.5 * (m / med_mv + r / med_tn) for m, r in zip(mv, tn)]
+    # light: every channel that changes during the film, each measured against its own average, then averaged
+    keys = ("lamps", "sun", "sky", "glow", "points")
+    chans = {}
+    for k in keys:
+        v = [r["scene"][k] for r in rows]
+        mean = sum(v) / n
+        if mean > 1e-9 and (max(v) - min(v)) / mean > 0.1:
+            chans[k] = [x / mean for x in v]
+    light = [sum(c[i] for c in chans.values()) / len(chans) if chans else 1.0 for i in range(n)]
+    shown = [r["scene"]["shown"] for r in rows]
+    # the music's loudness, smoothed over the window, inside the song (not the opening title or the ending card)
+    half = int(round(DRAMA_WINDOW / 2 / dt))
+    loud = [r["loud"] for r in rows]
+    lo_t, hi_t = 12.0, meta.get("fade_end", meta["total"]) - 12.0
+    best_q = best_l = None
+    for i in range(half, n - half):
+        if not lo_t <= times[i] <= hi_t:
+            continue
+        m = sum(loud[i - half:i + half + 1]) / (2 * half + 1)
+        if best_q is None or m < best_q[0]:
+            best_q = (m, i)
+        if best_l is None or m > best_l[0]:
+            best_l = (m, i)
+    if best_q is None or best_q[1] == best_l[1]:
+        out["reason"] = "the film is too short to compare a quiet and a loud moment"
+        return out
+
+    def avg(v, i):
+        part = v[i - half:i + half + 1]
+        return sum(part) / len(part)
+
+    q, l = best_q[1], best_l[1]
+    out["quiet"] = dict(t=times[q], loudness=round(best_q[0], 3), move=round(avg(move, q), 3), light=round(avg(light, q), 3),
+                        speed=round(avg(mv, q) / dt, 3), turn=round(avg(tn, q) / dt, 2), shown=round(avg(shown, q), 1))
+    out["loud"] = dict(t=times[l], loudness=round(best_l[0], 3), move=round(avg(move, l), 3), light=round(avg(light, l), 3),
+                       speed=round(avg(mv, l) / dt, 3), turn=round(avg(tn, l) / dt, 2), shown=round(avg(shown, l), 1))
+    out["move_ratio"] = round(out["loud"]["move"] / max(out["quiet"]["move"], 1e-6), 2)
+    out["light_ratio"] = round(out["loud"]["light"] / max(out["quiet"]["light"], 1e-6), 2)
+    out["shown_ratio"] = round(out["loud"]["shown"] / max(out["quiet"]["shown"], 1e-6), 2)
+    out["channels"] = {k: round(avg(c, l) / max(avg(c, q), 1e-6), 2) for k, c in chans.items()}
+    # does the film's intensity follow the music across the whole song (one sample a second)
+    every = max(1, int(round(1 / dt)))
+    idx = [i for i in range(0, n, every) if lo_t <= times[i] <= hi_t]
+    match = rank_match([loud[i] for i in idx], [move[i] + light[i] for i in idx])
+    out["follows_music"] = None if match is None else round(match, 2)
+    fails = []
+    if out["move_ratio"] < DRAMA_MOVE:
+        fails.append(f"the camera moves only {out['move_ratio']:g} times as much (needs {DRAMA_MOVE:g})")
+    if out["light_ratio"] < DRAMA_LIGHT:
+        fails.append(f"the light is only {out['light_ratio']:g} times as strong (needs {DRAMA_LIGHT:g})")
+    out["passed"] = not fails
+    out["reason"] = "; ".join(fails)
+    return out
 
 
 def words_table(report):
@@ -308,6 +409,19 @@ def write_report(report, out):
             "; ".join(f"{c['expression']} lettering " + ("has no colour of its own" if not c["has_colour"]
                                                          else f"is {c['degrees_off']} degrees of hue from {c['wanted']}")
                       for c in no_col) if no_col else "every expression's lettering carries its colour") + ".")
+    d, lib = report["drama"], report["library"]
+    if d["quiet"]:
+        L.append(f"- **Drama (bible 0m): {'PASS' if d['passed'] else 'FAIL'}.** From the quietest moment "
+                 f"({clock(d['quiet']['t'])}) to the loudest ({clock(d['loud']['t'])}) the camera moves "
+                 f"{d['move_ratio']:g} times as much (needs {DRAMA_MOVE:g}) and the light is {d['light_ratio']:g} times "
+                 f"as strong (needs {DRAMA_LIGHT:g}).")
+    else:
+        L.append(f"- **Drama (bible 0m): FAIL.** Not measured: {d['reason']}.")
+    L.append(f"- **Lettering library (bible 0m): {'PASS' if lib['passed'] else 'FAIL'}.** " + (
+        f"all {lib['pieces']} pieces of lettering are made with fx.Line" if lib["passed"] else
+        "no lettering was found" if not lib["pieces"] else
+        f"{len(lib['not_fx'])} of {lib['pieces']} pieces are not made with fx.Line: "
+        + "; ".join(t[:40] for t in lib["not_fx"][:6])) + ".")
     if report["lens"]["nearest"] is not None:
         c = report["lens"]["closest"][0]
         L.append(f"- **Nearest thing to the lens:** {c['metres']:.2f} m ({c['object']}) at {clock(c['t'])}.")
@@ -342,6 +456,31 @@ def write_report(report, out):
             L.append(f"| {c['text'][:40]} | {c['expression']} | {c['wanted']} | {got} |")
         L += ["", "Only the lettering's own material is read here. A colour carried by a glow or by light on the "
               "scene does not show in this table; look at the sheet.", ""]
+    if d["quiet"]:
+        L += ["## Drama", "",
+              "Bible 0m (Anthony, 2026-12-04): \"It needs emotion. It needs to be dramatic. There needs to be climax and low "
+              "moments.\" The quietest and the loudest " + f"{DRAMA_WINDOW:g} seconds of the music are compared.", "",
+              "| | Quietest | Loudest | Loudest / quietest | Needs |", "| --- | ---: | ---: | ---: | ---: |",
+              f"| When | {clock(d['quiet']['t'])} | {clock(d['loud']['t'])} | | |",
+              f"| Music loudness | {d['quiet']['loudness']:.2f} | {d['loud']['loudness']:.2f} | | |",
+              f"| Camera speed (m/s) | {d['quiet']['speed']:.3f} | {d['loud']['speed']:.3f} | | |",
+              f"| Camera turn (degrees a second) | {d['quiet']['turn']:.2f} | {d['loud']['turn']:.2f} | | |",
+              f"| Camera movement (speed and turn together) | {d['quiet']['move']:.2f} | {d['loud']['move']:.2f} | "
+              f"{d['move_ratio']:g} | {DRAMA_MOVE:g} |",
+              f"| Scene light | {d['quiet']['light']:.2f} | {d['loud']['light']:.2f} | {d['light_ratio']:g} | {DRAMA_LIGHT:g} |",
+              f"| Things shown | {d['quiet']['shown']:.0f} | {d['loud']['shown']:.0f} | {d['shown_ratio']:g} | |", ""]
+        if d["channels"]:
+            names = dict(lamps="lamps", sun="sun", sky="sky", glow="glowing materials", points="glowing points")
+            L.append("Light at the loudest moment against the quietest, by kind: "
+                     + ", ".join(f"{names[k]} {v:g} times" for k, v in d["channels"].items()) + ".")
+        else:
+            L.append("No light in the scene changes during the film.")
+        if d["follows_music"] is not None:
+            L.append(f"Across the whole song, the film's intensity (camera movement plus light) follows the music's loudness "
+                     f"with a rank match of {d['follows_music']:+.2f} (+1 is perfectly together, 0 is unrelated).")
+        L += ["", "Speed and turn are each measured against their typical value in this film. The light counts only "
+              "what the scene sets (lamp power, sky strength, glow of shown materials, glowing points), not the finished "
+              "picture: the sheet's brightness column shows that.", ""]
     L += ["## Camera and lens", "", f"- Typical speed {cam['median_speed']} m/s."]
     for c in report["lens"]["closest"]:
         L.append(f"- {c['metres']:.2f} m from {c['object']} at {clock(c['t'])}.")
@@ -385,6 +524,7 @@ def do_check(a):
     report = study(scan, repeat)
     lines = write_report(report, out)
     print("\n".join(lines[: lines.index("## Lettering") if "## Lettering" in lines else 12]))
+    print("RESULT: " + ("PASS" if report["passed"] else "FAIL (bible 0m: drama or lettering library)"))
     print(f"Full report: {out / 'CHECK.md'}")
     return report
 
@@ -551,6 +691,8 @@ def main():
     report = do_check(a) if a.what in ("check", "all") else None
     if a.what in ("sheet", "all"):
         do_sheet(a, report)
+    if report is not None and not report["passed"]:
+        sys.exit(2)                                  # a film that fails does not go to the render machines (bible 0m)
 
 
 if __name__ == "__main__":

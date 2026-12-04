@@ -92,11 +92,14 @@ cloud. The studio and the Concert kit read the same song list, so a song set up 
 
 ## Rules the studio keeps in front of you
 
-From the concert bible, section 0h (Anthony, 2026-12-03). Run `studio.py rules` for the current words.
+From the concert bible, sections 0m (Anthony, 2026-12-04) and 0h (2026-12-03). Run `studio.py rules` for the current words.
 
 - Songs 1 to 9 are about the campaign. Songs 10 and 11 are about the Church of God and can be epic.
 - No still images. No AI images or video. Real 3D only, no flat layers.
-- The camera never stops. Slow and graceful in Songs 1 to 9.
+- Every song has an emotional arc: dim, nearly still low moments, builds, and climaxes with a burst of light, a big
+  camera move and the strongest effects. The last climax is the biggest. The camera never stops.
+- All lettering is made with `fx.Line` (write, rise, drop, leave). `check` fails a film without real drama or with
+  lettering made any other way.
 - Every word readable, in frame, for 4 seconds. Nine expressions, each in its own colour.
 - No people or hands in Songs 1 to 9, only the expression symbols.
 
