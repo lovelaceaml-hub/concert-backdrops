@@ -20,8 +20,9 @@
 # KIT_CLIMAXES (2), KIT_PREVIEW_RANGE="A B" (one test stretch at every frame instead of the climax clips),
 # KIT_STILLS=0 (no stills), KIT_FILMCHECK=0 (skip the 5-minute word check), KIT_UPLOAD=0 (keep it here).
 #
-# Ends with PREVIEW DONE (exit 0), or PREVIEW FAIL (exit 2, after writing the sheet and report) when the source scan
-# or the word and camera check fails or the check cannot finish: then no part of the film may be rendered.
+# Ends with PREVIEW DONE (exit 0), or PREVIEW FAIL (exit 2, after writing the sheet and report) when the source scan,
+# a clip's frozen-frame or flash check, or the word and camera check fails, or that check cannot finish: then no
+# part of the film may be rendered.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 eval "$(python3 "$KIT_DIR/kit.py" vars "${1:?usage: preview.sh SONG}")"
@@ -208,7 +209,9 @@ R=$P/PREVIEW.md
   for c in "$P"/clips/*.mp4; do
     echo "--- $(basename "$c")"
     r=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$c" | cut -d/ -f1)
-    "$KIT_PY" "$KIT_DIR/kit.py" frames "$c" "${r:-$FPS}" "" | tail -2 || true
+    fr=0; "$KIT_PY" "$KIT_DIR/kit.py" frames "$c" "${r:-$FPS}" "" > "$P/tmp/frames.txt" 2>&1 || fr=$?
+    tail -2 "$P/tmp/frames.txt"
+    [ "$fr" = 0 ] || basename "$c" >> "$P/tmp/clips-failed"
   done
   echo '```'
 } > "$R" 2>&1
@@ -230,6 +233,7 @@ elif [ "$ENGINE" != blender ]; then
   { echo; echo "## Words"; echo; echo "The automatic word check reads Blender films only. Judge the lettering on the sheet: every word whole, in frame and still for 4 seconds."; } >> "$R"
 fi
 [ -f "$P/tmp/scan-failed" ] && GATE+=("the source scan failed (people modules or long dashes, see Checks)")
+[ -f "$P/tmp/clips-failed" ] && GATE+=("frozen frames or a flash in $(paste -sd, "$P/tmp/clips-failed") (see Checks)")
 if [ ${#GATE[@]} -gt 0 ]; then
   { echo; echo "## PREVIEW FAIL: do not start a render"; echo; printf -- '- %s\n' "${GATE[@]}"; } >> "$R"
 fi
