@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 READ_SECONDS = 4.0                # Anthony, 2026-12-03: "Every word readable, in frame, for 4 seconds"
 EDGE = 0.03                       # lettering should stay this far inside the picture (3 % of its width and height)
-# Anthony, 2026-12-04: "It needs emotion. It needs to be dramatic. There needs to be climax and low moments." (bible 0m)
+# Anthony, 2026-12-04: "It needs emotion. It needs to be dramatic. There needs to be climax and low moments." (concert bible, sections 3 and 5)
 DRAMA_WINDOW = 8.0                # seconds of the quietest and the loudest music that are compared
 DRAMA_MOVE = 3.0                  # at the loudest the camera moves at least this many times as much as at the quietest
 DRAMA_LIGHT = 2.0                 # and the scene's light is at least this many times as strong
@@ -249,10 +249,10 @@ def study(scan, repeat):
         report["colours"].append(dict(text=w["text"], expression=label, wanted=NINE[label][0],
                                       has_colour=bool(sat), degrees_off=None if gap is None else round(gap)))
 
-    # drama: the loudest moment must look and move very differently from the quietest (bible 0m)
+    # drama: the loudest moment must look and move very differently from the quietest (concert bible, sections 3 and 5)
     report["drama"] = drama(meta, rows, steps, turns, dt)
 
-    # the lettering library: every piece of lettering made with fx.Line (bible 0m)
+    # the lettering library: every piece of lettering made with fx.Line (concert bible, sections 3 and 5)
     plain_made = [plain(i["body"]) for i in meta["texts"].values() if not i.get("fx")]
     report["library"] = dict(pieces=len(meta["texts"]), not_fx=plain_made,
                              passed=bool(meta["texts"]) and not plain_made)
@@ -411,13 +411,13 @@ def write_report(report, out):
                       for c in no_col) if no_col else "every expression's lettering carries its colour") + ".")
     d, lib = report["drama"], report["library"]
     if d["quiet"]:
-        L.append(f"- **Drama (bible 0m): {'PASS' if d['passed'] else 'FAIL'}.** From the quietest moment "
+        L.append(f"- **Drama (concert bible, sections 3 and 5): {'PASS' if d['passed'] else 'FAIL'}.** From the quietest moment "
                  f"({clock(d['quiet']['t'])}) to the loudest ({clock(d['loud']['t'])}) the camera moves "
                  f"{d['move_ratio']:g} times as much (needs {DRAMA_MOVE:g}) and the light is {d['light_ratio']:g} times "
                  f"as strong (needs {DRAMA_LIGHT:g}).")
     else:
-        L.append(f"- **Drama (bible 0m): FAIL.** Not measured: {d['reason']}.")
-    L.append(f"- **Lettering library (bible 0m): {'PASS' if lib['passed'] else 'FAIL'}.** " + (
+        L.append(f"- **Drama (concert bible, sections 3 and 5): FAIL.** Not measured: {d['reason']}.")
+    L.append(f"- **Lettering library (concert bible, sections 3 and 5): {'PASS' if lib['passed'] else 'FAIL'}.** " + (
         f"all {lib['pieces']} pieces of lettering are made with fx.Line" if lib["passed"] else
         "no lettering was found" if not lib["pieces"] else
         f"{len(lib['not_fx'])} of {lib['pieces']} pieces are not made with fx.Line: "
@@ -458,7 +458,7 @@ def write_report(report, out):
               "scene does not show in this table; look at the sheet.", ""]
     if d["quiet"]:
         L += ["## Drama", "",
-              "Bible 0m (Anthony, 2026-12-04): \"It needs emotion. It needs to be dramatic. There needs to be climax and low "
+              "Concert bible (Anthony, 2026-12-04): \"It needs emotion. It needs to be dramatic. There needs to be climax and low "
               "moments.\" The quietest and the loudest " + f"{DRAMA_WINDOW:g} seconds of the music are compared.", "",
               "| | Quietest | Loudest | Loudest / quietest | Needs |", "| --- | ---: | ---: | ---: | ---: |",
               f"| When | {clock(d['quiet']['t'])} | {clock(d['loud']['t'])} | | |",
@@ -524,7 +524,7 @@ def do_check(a):
     report = study(scan, repeat)
     lines = write_report(report, out)
     print("\n".join(lines[: lines.index("## Lettering") if "## Lettering" in lines else 12]))
-    print("RESULT: " + ("PASS" if report["passed"] else "FAIL (bible 0m: drama or lettering library)"))
+    print("RESULT: " + ("PASS" if report["passed"] else "FAIL (concert bible: drama or lettering library)"))
     print(f"Full report: {out / 'CHECK.md'}")
     return report
 
@@ -692,7 +692,7 @@ def main():
     if a.what in ("sheet", "all"):
         do_sheet(a, report)
     if report is not None and not report["passed"]:
-        sys.exit(2)                                  # a film that fails does not go to the render machines (bible 0m)
+        sys.exit(2)                                  # a film that fails does not go to the render machines (concert bible, sections 3 and 5)
 
 
 if __name__ == "__main__":

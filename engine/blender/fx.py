@@ -732,7 +732,7 @@ class Line:
                  spacing=1.0):
         self.mat, self.sock = reveal_material(name, core, accent, strength)
         self.ob = text(name, body, font, size, self.mat, loc, rot, spacing=spacing)
-        self.ob["fx_line"] = True                    # the film check's lettering-library test looks for this (bible 0m)
+        self.ob["fx_line"] = True                    # the film check's lettering-library test looks for this (concert bible, section 5)
         self.home = Vector(loc)
         self.size, self.strength = size, strength
         self.sock["trace"].default_value = self.sock["full"]

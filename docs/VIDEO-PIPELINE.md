@@ -184,7 +184,7 @@ already be available.
 
 The doctor checks dependencies; it does not create an EGL context or prove that
 a frame can render. After restoring the private audio input, run one selected
-frame through the commands in [PIPELINE-INTEGRATION.md](PIPELINE-INTEGRATION.md)
+frame through the commands in [PIPELINE-INTEGRATION.md](../project-docs/archive/docs/PIPELINE-INTEGRATION.md)
 and inspect the result. Do not rerun font setup during a frozen render round.
 
 The manual GitHub workflow `Video pipeline checks (manual CPU only)` validates the core workflow. Its optional render test uses runner minutes and must be started deliberately. It was not dispatched during setup. It does not run on pushes and it does not replace the existing concert Render workflow.

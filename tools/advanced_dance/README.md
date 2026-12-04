@@ -151,7 +151,7 @@ These integrity checks retain the geometry of valid snapshots.
 ## Deliberately reproduce a production round
 
 Start at the repository root with the current conversation directions and
-[production handoff](../../project-docs/production-system/AI-HANDOFF.md).
+[production handoff](../../project-docs/archive/production-system/AI-HANDOFF.md).
 The previous AGENTS.md instructions were withdrawn on November 22, 2026;
 that file now provides navigation. A separate checkout can reproduce the
 selected source without mixing it with ongoing maintenance. Install the locked

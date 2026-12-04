@@ -6,7 +6,7 @@ The complete 275-second native 1080p60 review passed frame-timestamp, decode, so
 
 ## Whole-project Claude handoff — November 22, 2026
 
-Use [CLAUDE-HANDOFF.md](CLAUDE-HANDOFF.md) with the
+Use [CLAUDE-HANDOFF.md](../archive/production-system/CLAUDE-HANDOFF.md) with the
 [Drive handoff folder](https://drive.google.com/drive/folders/1lxcic8BcSzNgPtEY_Yg_2TBAbNam72dZ).
 The [media inventory](catalogs/handoff-media.json) and
 [completion receipts](evidence/claude-drive-completion.json) distinguish exact
@@ -86,7 +86,7 @@ visual review and owner approval. No exact-output owner approval is recorded.
 
 Use [the delivery workflow](../../tools/s11_delivery/README.md),
 [the scene workflow](../../tools/s11_renewed/README.md),
-[creative rules](CREATIVE-RULES.md) and [the current handoff](AI-HANDOFF.md).
+[creative rules](../archive/production-system/CREATIVE-RULES.md) and [the current handoff](../archive/production-system/AI-HANDOFF.md).
 Recover the finished files before any deliberate new render. The rejected fan
 study remains superseded; PR #111 is closed unmerged.
 
@@ -115,7 +115,7 @@ Both revised dance films are complete, technically passed, reviewed within the r
 at `5a602349f90f50d79968bab77dd08db1a20c4339` on `2026-11-22T10:23:55Z`.
 Frozen picture source remains `254414bc0356171f7d5ad89361c75d45fd01a407`.
 See [the exact final delivery evidence](evidence/advanced-dance-final-delivery.json)
-and [the repair workflow](ADVANCED-DANCE.md). Numeric validation, sampled visual
+and [the repair workflow](../archive/production-system/ADVANCED-DANCE.md). Numeric validation, sampled visual
 review, desktop playback and owner approval remain separate.
 
 There are nine saved artifacts: two revised movies and seven support files.
@@ -184,7 +184,7 @@ Both technical audits passed with no errors or warnings: 1,200 decoded frames, e
 
 The independent visual reviewer inspected 37 exact encoded frames, including seven consecutive render-boundary pairs, fan banking and nine ending samples. The coordinator inspected nine final movie samples and the native 4K image. No blocking flaw was found in the covered samples. Silk sometimes overlaps the head or upper torso and mostly reads as a long draped panel. Long skirts conceal much of the foot articulation. This was ordered-frame review, not real-time playback or owner approval.
 
-This is an original best-effort ceremonial performance informed by the first two accessible reference posters and the approved promo. No moving reference footage was decoded; none of the three source choreographies was reconstructed. The next work is a stronger complete whole-body phrase, readable weight transfer and turns, followed by more expressive skirt and silk response. Read [FAN-SILK-PERFORMANCE.md](FAN-SILK-PERFORMANCE.md), [the reproduction commands](../../tools/concert_fan/README.md), [technical QA](evidence/fan-trio-independent-qa.json), [visual review](evidence/fan-trio-visual-review.json) and [the next upgrades](NEXT-PERFORMANCE-UPGRADES.md).
+This is an original best-effort ceremonial performance informed by the first two accessible reference posters and the approved promo. No moving reference footage was decoded; none of the three source choreographies was reconstructed. The next work is a stronger complete whole-body phrase, readable weight transfer and turns, followed by more expressive skirt and silk response. Read [FAN-SILK-PERFORMANCE.md](../archive/production-system/FAN-SILK-PERFORMANCE.md), [the reproduction commands](../../tools/concert_fan/README.md), [technical QA](evidence/fan-trio-independent-qa.json), [visual review](evidence/fan-trio-visual-review.json) and [the next upgrades](../archive/production-system/NEXT-PERFORMANCE-UPGRADES.md).
 
 The standalone [fan and silk production guide](https://docs.google.com/document/d/1I-7hrmx6lKv5RAvS3gzXoZZFMgSYnfvQ/edit?usp=drivesdk&ouid=113038373524763352759&rtpof=true&sd=true) is uploaded to Production System and verified by raw-byte readback. The shared Drive AGENTS and VIDEO-HANDOFF files received append-only updates. Exactly one new event was appended to the existing production log, preserving its 109 entries and producing 110. See [instruction evidence](evidence/fan-trio-drive-instructions.json), [guide evidence](evidence/fan-trio-drive-guide.json) and [log evidence](evidence/fan-trio-drive-log.json).
 
@@ -202,7 +202,7 @@ Both technical audits passed without errors or warnings. All 1,080 frames decode
 
 The independent final-film review inspected 89 exact decoded samples through the return, settlement and ending. An earlier silent nine-second proof received 62 targeted samples, and the coordinator inspected a separate 15-frame final overview. The [visual review](evidence/natural-dance-visual-review.json) found no confirmed sampled blocker but records slow opening preparation, a prolonged raised-foot settle and a substantially held ending. This was ordered-frame review, not real-time playback or owner approval. Both figures reuse the same existing 30 Hz capture with a 0.6-second offset, so complementary choreography and authored hands remain concrete next work.
 
-The 4K image is one native 3840 x 2160 RGB8 SDR frame. The separate three-worker full-4K project is configured but its complete movie remains unrendered. Current reproduction commands, resources and capture limitations are in [NATURAL-PERFORMANCE.md](NATURAL-PERFORMANCE.md).
+The 4K image is one native 3840 x 2160 RGB8 SDR frame. The separate three-worker full-4K project is configured but its complete movie remains unrendered. Current reproduction commands, resources and capture limitations are in [NATURAL-PERFORMANCE.md](../archive/production-system/NATURAL-PERFORMANCE.md).
 
 ## Previous Consideration and model delivery
 
