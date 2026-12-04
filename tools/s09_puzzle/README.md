@@ -86,3 +86,6 @@ tools/s09_puzzle/render_review.sh --finale /path/to/soloist.mp3 work/s09/finale
 The finale renders 2,221 native frames at 1080p60, with 900 frames in the
 closing hold. Frame ranges are independent and joined without re-encoding
 the picture. The song recording and finished film stay outside Git.
+
+The [Codex Cloud setup](CODEX-CLOUD-SETUP.md) covers starting a new review
+and rendering other songs with the same frame-range worker contract.

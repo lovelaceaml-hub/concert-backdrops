@@ -163,7 +163,10 @@ class Finale(Renderer):
         branch_ink = ease(12.3, 16.28, t)
         settle = ease(20.1, 24.1, t)
         orbital = (1-rise)*(-.23+.52*ease(0.,12.4,t)) + rise*.21
-        d = 4.26+.81*ease(0,14.5,t)+.15*rise
+        # Follow the first current over the limb before revealing the world.
+        near = 1.-ease(.75,5.95,t)
+        d = 4.26+.81*ease(0,14.5,t)+.15*rise-1.95*near
+        orbital -= .20*near
         eye = np.array([math.sin(orbital)*d + .055*math.sin(t*.17), .16+.39*rise,
                         math.cos(orbital)*d+.044*math.cos(t*.12)])
         aim = np.array([0., -.10+.37*rise+.018*math.sin(t*.15), 0.])
@@ -179,6 +182,7 @@ class Finale(Renderer):
             .518-.018*rise+.010*math.sin(t*.31)*(1.-rise),
             (.53-.025*ease(3.8,10,t))*(1.-rise)+(.794+brand.GLOBE_CENTER[1]*logo_height)*rise,
         ])
+        screen = screen*(1.-near)+np.array([.64,.28])*near
         center = aim+((screen[0]-.5)*self.width/self.height*right+(screen[1]-.5)*up)*depth*LENS
         mark_box = (screen[0]-brand.GLOBE_CENTER[0]*logo_height*self.height/self.width,
                     screen[1]-brand.GLOBE_CENTER[1]*logo_height, logo_width, logo_height)
