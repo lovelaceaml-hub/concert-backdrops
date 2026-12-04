@@ -1,11 +1,11 @@
-# Draft: the drama message to every song chat (bible 0m)
+# Draft: the message to every song chat (new concert bible, December 4)
 
 Not sent yet. Anthony reviews it first.
 
 **Who gets it:** each chat building a film for Songs 1 to 9:
 
 - Song 3 (Codex, Render upgrades)
-- Song 4 v3 (Claude, on this Mac)
+- Song 4 v3 (Claude)
 - Song 6 (the build session in Claude cloud, and its coordinator)
 - Song 7 (Claude cloud)
 - Song 9 (Codex)
@@ -19,29 +19,40 @@ The render-slice sessions only render what they are given, so they get nothing.
 
 ## Message
 
-Anthony's new direction (2026-12-04), now concert bible section 0m on main. It overrides every "calm", "gentle", "slow" and "subtle" rule in the bible.
+The concert bible on main has been rewritten (December 4). It is now one short rulebook, `project-docs/concert-bible/CONCERT-BIBLE.md`, in nine sections. Everything older is in `project-docs/archive` and is no longer a rule. Pull main and read the bible before you change anything.
 
-His words, after watching the newest full films: "Visually it looks great but the video is really boring. It barely has any effects. It needs emotion. It needs to be dramatic. There needs to be climax and low moments. None of the typography or text effects were applied."
+Anthony's words, after watching the newest full films: "Visually it looks great but the video is really boring. It barely has any effects. It needs emotion. It needs to be dramatic. There needs to be climax and low moments. None of the typography or text effects were applied."
 
-What went wrong: the bible kept asking for calm, the film check rewarded readable words and unbroken camera moves, nothing measured drama, and no film used the lettering and effects library. "Enhance" came out as tiny tweaks: a few millimetres of drift, letters rising 5 cm.
+What went wrong: the old bible kept asking for calm, the effects study of his "Effects" playlist was only linked, never required, the film check measured no drama, and no film used the lettering and effects library. "Enhance" came out as tiny tweaks.
 
 What to do now:
 
-1. **Pull main.** Read bible section 0m, then run `python3 tools/studio/studio.py rules`, which now prints 0m first.
-2. **Write your song's emotional arc before you change the film.** List every section of the music (sync data in Drive, Status/Sync) with its time, its energy from 0 to 1, and what the light, camera, effects and words do there. Plan at least two low moments and two climaxes, with the last climax the biggest of the film.
+1. **Pull main and read the bible.** `python3 tools/studio/studio.py rules` prints sections 1 to 3.
+2. **Write your song's emotional arc before you change the film** (section 3). List every section of the music (sync data in Drive, Status/Sync) with its time, its energy from 0 to 1, and what the light, camera, effects and words do there. At least two low moments and two climaxes, the last climax the biggest.
    - **Low moments:** dim and cool, few effects, the camera nearly still, the lettering small and quiet.
-   - **Builds:** the light gathers, colours warm, particles thicken, and the camera starts to travel and rise.
-   - **Climaxes:** a burst of light, a big camera move (a soaring crane, a sweeping orbit, a reveal of the whole world) and the strongest effects all at once, with the lettering at its largest. It should give the audience chills.
-3. **Use the lettering library for all lettering.** Make every name, phrase and meaning with `fx.Line` from `engine/blender/fx.py`, using `write`, `rise` with `fx.stagger`, `drop` and `leave`. Give each expression its own entrance. A film's own plain fade-in is no longer allowed. Use the other effects in `engine/blender/FX.md` too (comets, sparkle tiers, hearts and figures of light), and list in your PR which ones you used and where.
-4. **Camera:** nearly still in the low moments, big eased moves in the builds and climaxes, never jittery, and it never stops. Cuts are allowed on strong downbeats, but every shot lasts at least 4 seconds.
-5. **Light:** bold bursts on the big hits. Bright glow, but never a white-out and never a strobe (no more than three flashes a second).
-6. **Run the film check until it passes:** `python3 tools/film_check/filmcheck.py check --film engine/blender/sNN_film.py`. It now fails a film unless the loudest 8 seconds move at least 3 times as much and are lit at least 2 times as strongly as the quietest 8 seconds, and it fails any lettering not made with `fx.Line`. Paste its Drama section into your PR. A film that fails does not go to the render machines.
-7. **Before the full render,** put a sheet (`studio.py sheet NN`) and one clip of the biggest climax (`studio.py clip NN --from <climax time>`) in the PR, and look at them yourself against 0m.
-8. **Render on your song's own route,** as before (Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud). Keep every render moving until the film is in the top Drive folder (bible 0l). The words still read for 4 seconds, the nine colours stay, and there are still no people or hands.
+   - **Builds:** the light gathers, colours warm, sparkle thickens, the camera starts to travel and rise.
+   - **Climaxes:** a burst of light, a big camera move (a soaring crane, a sweeping orbit, a reveal of the whole world) and the strongest effects all at once, with the lettering at its largest.
+3. **Use the required effects from the study** (section 4). Every film uses at least these, from `engine/blender/fx.py`, and the PR lists the time of each:
+   - three-size sparkle that follows the arc (`sparkle_tiers`, `Stars`);
+   - a comet carrying each kind word from giver to receiver (`Comet`);
+   - call and answer between lights (`nearest`, `arc`, `stagger`, `spotlight`);
+   - warmth that spreads from where a word lands and stays (`add_sweep`);
+   - small, then wide after each word (camera);
+   - parallax round one subject at a climax (`ring_of` with an arcing camera);
+   - one reveal behind a passing object (`in_front`, `leaf`);
+   - glitter or lights gathering into a heart or the emblem at the last climax (`LightFigure`, `outline`);
+   - depth by tone and brighter means warmer in every shot;
+   - one shape kept through the ending into the emblem.
+4. **Add your song's own "must add" list** from section 8 of the bible. For example: Song 3, the heart and nine birds become the emblem and a coral flower-sealed envelope on a gold thread; Song 4, warm water spreading from where the rings meet at 1:04.6 and the Earth framed through the water hearts; Song 6, a comet following the falling grain and parallax round the hero ear; Song 7, one lantern yielding so another passes ("Please, after you") and the heart as the emblem's two hearts; Song 9, light filling the puzzle seams and the view through the missing piece.
+5. **All lettering is `fx.Line`** (section 5): `write`, `rise` with `fx.stagger`, `drop`, `leave`. Each expression gets its own entrance. A plain fade-in is not allowed.
+6. **Camera and light** (section 2): nearly still in the lows, big eased moves at the climaxes, never jittery, never stopped; cuts only on strong downbeats with every shot at least 4 seconds. Bold bursts on the big hits, but never a white-out and never a strobe.
+7. **Run the film check until it passes:** `python3 tools/film_check/filmcheck.py check --film engine/blender/sNN_film.py`. It fails a film unless the loudest 8 seconds move at least 3 times as much and are lit at least 2 times as strongly as the quietest 8 seconds, and it fails any lettering not made with `fx.Line`. Paste its Drama section into your PR. A film that fails does not go to the render machines.
+8. **Before the full render,** put a sheet (`studio.py sheet NN`) and one clip of the biggest climax (`studio.py clip NN --from <climax time>`) in the PR, and look at them yourself against the bible.
+9. **Render on your song's own route** (section 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The words still read for 4 seconds, the nine colours stay, and there are still no people or hands.
 
 **About the render running now (one of these will be kept):**
 
-- (A) Stop your current full render now and start the 0m version as soon as its check passes.
-- (B) Let your current full render finish as the safety copy, and start the 0m version right after.
+- (A) Stop your current full render now and start the new version as soon as its check passes.
+- (B) Let your current full render finish as the safety copy, and start the new version right after.
 
-Reply on your PR with your arc table, the check's Drama section and the time you expect the film.
+Reply on your PR with your arc table, the list of effects with their times, the check's Drama section and the time you expect the film.
