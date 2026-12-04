@@ -31,7 +31,8 @@ def counts(path):
             y, x = np.unravel_index(np.argmax(m), m.shape)
             out.append((int((m > STEP).sum()), int(x * 1920 // W), int(y * 1080 // H)))
             last.pop(0)
-    p.wait()
+    if p.wait() != 0:
+        raise SystemExit("FAIL: the clip could not be read to the end, so it was not checked")
     return out          # entry i is frame i + 1
 
 

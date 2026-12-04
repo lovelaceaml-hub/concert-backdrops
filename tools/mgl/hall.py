@@ -632,7 +632,8 @@ class Hall:
         for vao, count in self.lamps:
             if count:
                 vao.render(instances=count)
-        C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); C.depth_mask = False
+        C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
+        target = C.fbo; target.depth_mask = False      # light adds on top and hides nothing behind it
         kit.put(self.p_halo, haloGain=self.cfg["hall"]["halo"], **v, **lv)
         self.halos.render(gl.TRIANGLES, vertices=6, instances=self.count)
         if mirror > 0:
@@ -640,7 +641,7 @@ class Hall:
             kit.put(self.p_mote, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5,
                     pxScale=stage.H / (2 * lens.tan), zNear=3.0, zFar=-42.0, **v, **lv)
             self.motes.render(gl.POINTS, vertices=self.n_motes)
-        C.depth_mask = True; C.disable(gl.BLEND)
+        target.depth_mask = True; C.disable(gl.BLEND)
 
     def air(self, stage, lens, t):
         stage.hdr.use(0); self.lamp_tex.use(1)
