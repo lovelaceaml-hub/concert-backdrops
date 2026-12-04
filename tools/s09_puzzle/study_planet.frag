@@ -2,6 +2,7 @@ in vec3 surface, place;
 out vec4 light;
 uniform sampler2D atlas, clouds, landmap, elevation;
 uniform float shell;
+uniform float atmosphereOpacity;
 void main(){
     vec3 n=normalize(surface);
     vec3 view=normalize(eye-place);
@@ -25,7 +26,7 @@ void main(){
         float halo=pow(max(dot(view,-source),0.),21.)*dawn;
         vec3 air=mix(cold,warm,sunlight)*edge*(.51+.30*ray+.61*halo);
         float fade=appearance*smoothstep(16.3,22.,time);
-        light=vec4(air*fade,0.);
+        light=vec4(air*fade*atmosphereOpacity,0.);
         return;
     }
 

@@ -253,7 +253,7 @@ class Study(Renderer):
             if t > 16.3:
                 ctx.blend_func = gl.ONE, gl.ONE
                 self.scene[0].depth_mask = False
-                self.draw(self.planet, dict(params, shell=1.073), self.planet_maps)
+                self.draw(self.planet, dict(params, shell=1.073, atmosphereOpacity=1.), self.planet_maps)
                 self.scene[0].depth_mask = True
         ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         ctx.blend_func = gl.ONE, gl.ONE
