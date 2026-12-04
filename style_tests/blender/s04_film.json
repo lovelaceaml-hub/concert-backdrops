@@ -7,37 +7,13 @@
   "mode": "video",
   "fps": 60,
   "res": "1080p",
-  "name": "04 I'm Sorry, Please Forgive Me - v3 climax clips test - 1080p60",
+  "name": "04 I'm Sorry, Please Forgive Me - v3 - 1080p60",
   "folder": "Videos/04 I'm Sorry, Please Forgive Me/Full song",
-  "rev": 12,
+  "rev": 13,
   "film_window": [
     0,
     14070
   ],
-  "part_seconds": 1200,
-  "ranges": [
-    [
-      1800,
-      1980
-    ],
-    [
-      3780,
-      4020
-    ],
-    [
-      4980,
-      5220
-    ],
-    [
-      9600,
-      9840
-    ],
-    [
-      10740,
-      10980
-    ]
-  ],
-  "samples": 4,
-  "scale": 0.5,
-  "cost": 20.0
+  "cost": 40.0,
+  "part_seconds": 7040
 }
