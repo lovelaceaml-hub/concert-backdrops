@@ -10,6 +10,13 @@ The shared plan every song builder follows, so the nine films feel like one even
 - Later the same day he approved all designs and dropped the approval step: "approve all the designs. no longer require to wait for my approval. have everythign in the concert planner and from there I will communicate and see samples, and videos".
 - That evening (about 23:20 UTC) he stopped the full-song renders. His words: "No song should be rendering a full song right now. The only one that I've approved is song three." A full-song film now needs his approval for that song; designs, stills and short tests still go ahead without waiting.
 
+## 0j. Openings and endings fit each song's own world (Anthony, 2026-12-03 night, clarifies 0g sections 1 and 3)
+
+After watching the Song 4 ending test, with a screen recording of the promo's ending. His words on the opening: "for the intro I did not literally mean it has to look exactly like song 11. What I meant was how the camera traveled the scene, the time it spent showing the concert title, then words transitioning to show the song name. It needs to be done to fit the actual video its for." On the ending: "Why is it showing the exact same thing? That makes no sense. Also why is it transitioning into having earth with purple above and black beneath, then showing the ending card? None of that makes sense. It needs to match the song and then transform into the ending card like how the promo does. Do not put exactly how the promo transitions because its a different video. But it needs to transition smoothly into the logo and the bright ending card."
+
+- **Opening:** take Song 11's way of opening, not its look. The camera already travels through the song's own world from the first frame; the concert title holds over it for a while, then its words dissolve and gather into the song title. No borrowed starry lake or other separate stage.
+- **Ending:** stay in the song's own world to the last frame. The song's own things (Song 4: the water hearts and the Earth) become the logo where they stand, while the scene itself brightens into the promo's bright pastel day; then the logo rises into the pastel card. Never show the same thing twice, never cut to a different stage (no night sky over a black lake), never a hard switch to the card. The promo's method for reference: `tools/nine_colours_minor/finale.py` (the world turns to day while the logo builds on the globe, then rides to the card's place).
+
 ## 0i. No full-song renders until Anthony says so; finished videos in the top Drive folder (Anthony, 2026-12-03 evening)
 
 His words: "dont do full song renders until I say so". And: "I dont even know where you are putting these videos. put them in the top folder of the concert folder".
