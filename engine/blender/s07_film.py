@@ -51,6 +51,7 @@ TIMING = json.loads((HERE.parent / "songs" / "s07_film_data" / "timing.json").re
 DOWNBEATS = np.asarray(TIMING["downbeats"], float)
 LOUD = np.asarray(TIMING["loudness"], float)
 PEAK = 209.23                  # the song's peak: the heart is complete
+MOTE_LO, MOTE_SPAN = (-9.0, -8.0, 0.1), (18.0, 24.0, 3.2)   # the box the motes drift through, wrapping softly
 
 # The emblem as it forms (measured from the p3d bookends at 1920x1080, engine/songs/s07_lantern_bk.py): two hearts,
 # each 0.192 of the picture wide and 0.313 high, tips at x 0.463 (gold, left) and 0.543 (rose, right), 0.333 up.
@@ -176,8 +177,9 @@ CAM_KEYS = [
     (216.0, (-0.1, -12.4, 9.0), (0.0, 5.0, 0.35), 26, 5.0),
     (224.0, (-0.3, -13.0, 9.5), (0.0, 5.0, 0.5), 26, 5.0),
     (232.0, (-0.15, -13.6, 9.0), (0.0, 5.0, 0.9), 26, 5.0),         # the ending: the heart lifts into the emblem
-    (245.0, (0.15, -14.4, 8.3), (0.0, 5.2, 1.4), 26, 5.0),          # the pastel day: a slow drift to the end
-    (TOTAL, (0.4, -15.1, 7.7), (0.0, 5.4, 1.7), 26, 5.0),
+    (240.0, (0.05, -14.2, 8.6), (0.05, 24.0, 19.0), 26, 5.0),       # the pastel day: the eyes lift to the bright
+    (250.0, (0.2, -14.6, 8.5), (0.1, 25.0, 19.4), 26, 5.0),         # sky, so the card rests on clean pastel
+    (TOTAL, (0.4, -15.0, 8.4), (0.15, 26.0, 19.8), 26, 5.0),
 ]
 
 
@@ -505,8 +507,8 @@ class Film:
         order = sorted(range(5), key=lambda k: self.ramp.elements[k].position)
         dusk = {0.0: (1.65, 0.62, 0.20, 1), 0.055: kit.hex_rgb("#FFC18B"), 0.20: kit.hex_rgb("#D491AC"),
                 0.42: kit.hex_rgb("#8063A6"), 1.0: kit.hex_rgb("#3C5684")}
-        pastel = {0.0: (2.2, 1.65, 1.15, 1), 0.055: (2.0, 1.55, 1.15, 1), 0.20: (1.55, 1.25, 1.45, 1),
-                  0.42: (0.95, 1.15, 1.6, 1), 1.0: (0.55, 0.85, 1.45, 1)}
+        pastel = {0.0: (3.6, 2.75, 2.0, 1), 0.055: (3.3, 2.5, 2.0, 1), 0.20: (2.9, 2.2, 2.2, 1),
+                  0.42: (1.85, 2.15, 2.75, 1), 1.0: (1.05, 1.62, 2.55, 1)}   # bright, never slate blue
         self.sky_keys = []
         for k in order:
             e = self.ramp.elements[k]
@@ -601,7 +603,11 @@ class Film:
             else:
                 ob = kit.mesh_obj("Confetti of light", diamond, dfaces, glitter[i % 10])
                 ob.scale = (1.6,) * 3
-            self.motes.append((ob, p, rng.random(), ob.scale.copy()))
+            # bible 0k: each mote keeps its own gentle heading (mostly level, a little climb) with a slow sway
+            az, climb = rng.uniform(0, math.tau), rng.uniform(-0.2, 0.35)
+            heading = Vector((math.cos(az), math.sin(az), climb)).normalized() * rng.uniform(0.05, 0.15)
+            sway = (rng.uniform(0.25, 0.6), [rng.uniform(0, math.tau) for _ in range(3)])
+            self.motes.append((ob, p, rng.random(), ob.scale.copy(), heading, sway))
 
         # the globe that rises inside the heart
         self.planet = earth()
@@ -687,7 +693,7 @@ class Film:
         for e, dusk, day in self.sky_keys:
             lit = tuple(dusk[k] * (0.72 + 0.6 * bright + 0.25 * peak) for k in range(3)) + (1,)
             e.color = tuple(lit[k] + (day[k] - lit[k]) * pastel for k in range(4))
-        self.sky_bg.default_value = 0.75 + 0.35 * bright + 0.05 * L + 0.45 * peak + 0.35 * pastel
+        self.sky_bg.default_value = 0.75 + 0.35 * bright + 0.05 * L + 0.45 * peak + 1.0 * pastel
         self.sun.data.energy = 0.3 + 0.35 * bright + 0.25 * peak + 1.4 * pastel
         self.sun_power.default_value = 3.0 + 2.5 * bright + 2 * peak
         self.sun_disk.location.z = 3.6 + 1.5 * ss(200, 232, t) + 6 * pastel
@@ -808,19 +814,23 @@ class Film:
             ring["ob"].scale = (rad, rad, 1)
             ring["power"].default_value = on * (ring["k"] + 1.2 * bt)
 
-        # motes rise slowly in the nine colours; on the peak they burst out from the heart
+        # motes drift slowly in the nine colours, each on its own heading with a slow sway (bible 0k); on the peak they
+        # spread out from the heart and stay spread (never pulled back)
         for power in self.mote_power:
             power.default_value = (3.0 + 3.0 * bright + 5.0 * peak) * (1 - 0.4 * pastel)
-        burst = ss(PEAK - 0.1, PEAK + 0.5, t) * (1 - ss(PEAK + 5, PEAK + 11, t))
+        burst = ss(PEAK - 0.1, PEAK + 2.5, t)
+        flare = 1 + 0.6 * ss(PEAK - 0.1, PEAK + 0.5, t) * (1 - ss(PEAK + 5, PEAK + 11, t))
         shown = 0.18 + 0.82 * min(1.0, bright + peak)
-        for n, (ob, (px, py, pz), ph, base) in enumerate(self.motes):
-            rise = (0.06 + 0.05 * bright) * t + ph * 3.2
-            z = pz + (rise % 3.2)
-            out = Vector((px - GLOBE.x, py - GLOBE.y, 0)) * (0.6 * burst)
-            ob.location = (px + 0.2 * math.sin(t * 0.3 + ph * 20) + out.x, py + out.y, z % 3.3 + 0.05)
-            ob.rotation_euler = (t * 0.9 + ph * 7, ph * 5, t * 0.6)
-            k = (1 + 0.6 * burst) * min(1.0, 3 * math.sin(math.pi * ((rise % 3.2) / 3.2)))
-            ob.scale = base * max(0.001, k)
+        for n, (ob, p0, ph, base, heading, (rate, seeds)) in enumerate(self.motes):
+            loc, edge = [], 1.0
+            for k in range(3):
+                u = ((p0[k] - MOTE_LO[k]) / MOTE_SPAN[k] + heading[k] * t / MOTE_SPAN[k]) % 1.0
+                edge = min(edge, u, 1 - u)
+                loc.append(MOTE_LO[k] + u * MOTE_SPAN[k] + 0.07 * math.sin(rate * t + seeds[k]))
+            out = Vector((loc[0] - GLOBE.x, loc[1] - GLOBE.y, 0)) * (0.5 * burst)
+            ob.location = (loc[0] + out.x, loc[1] + out.y, loc[2])
+            ob.rotation_euler = (0.35 * t + ph * 7, ph * 5 + 0.2 * math.sin(rate * t), 0.25 * t)
+            ob.scale = base * max(0.001, flare * min(1.0, 12 * edge))
             ob.hide_render = ph > shown
 
         # the words: written stroke by stroke, held to be read, then they sink back into the water

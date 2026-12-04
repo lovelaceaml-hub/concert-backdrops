@@ -64,7 +64,8 @@ EMBLEM_RADIUS = 0.122
 EMBLEM_DIST = 280.0
 BK.ending(t_world=TCL, t_burst=TCL + 3.0, t_logo=(TCL + 1.3, TCL + 5.6),
           t_settle=(TCL + 1.4, TCL + 3.0), t_card=FILM_CARDS["pastel"], card="pastel",
-          hold_until=TOTAL, screen=EMBLEM_SCREEN, radius=EMBLEM_RADIUS, promo=True, dist=EMBLEM_DIST, globe=False)
+          hold_until=TOTAL, screen=EMBLEM_SCREEN, radius=EMBLEM_RADIUS, promo=True, dist=EMBLEM_DIST, globe=False,
+          card_logo=(0.5, 0.795, 0.165))     # a little higher and smaller: clear of the HEALING CONCERT line
 # dist 280 at FILM_DEPTH_SCALE 0.018 is 5.04 m ahead of the Blender lens: the film lifts its lantern heart to just
 # behind that (engine/blender/s07_film.py, EMBLEM_DEPTH), so the emblem forms over the lanterns and its globe over the
 # film's own globe, and the nine symbols pass behind the globe

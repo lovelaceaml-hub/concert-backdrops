@@ -1,0 +1,15 @@
+{
+ "stage": "prep",
+ "song": "s07_lantern_bk",
+ "audio_id": "1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA",
+ "start": 0,
+ "seconds": 261.55,
+ "fade": false,
+ "fps": 60,
+ "res": "1080p",
+ "name": "07 May No One Ever Feel Lonely - v2 - 1080p60",
+ "folder": "Videos/07 May No One Ever Feel Lonely",
+ "rev": 1,
+ "branch_prefix": "claude/s07-film-part-",
+ "slices": [[0, 1340], [1340, 2680], [2680, 4020], [4020, 5360], [5360, 6700], [6700, 8040], [8040, 9380], [9380, 10720], [10720, 12060], [12060, 13400], [13400, 15693]]
+}

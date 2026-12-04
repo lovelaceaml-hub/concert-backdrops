@@ -225,7 +225,8 @@ class Bookends:
 
     # ------------------------------------------------------------------ the ending and the end card
     def ending(self, t_world, t_burst, t_logo, t_card, t_settle=None, card="night", dist=300.0, height=0.62,
-               radius=None, hold_until=1e9, earth=None, screen=None, promo=False, globe=True):
+               radius=None, hold_until=1e9, earth=None, screen=None, promo=False, globe=True,
+               card_logo=(0.5, 0.76, 0.19)):
         """The Earth forms at t_world, the nine symbols circle it until t_burst, it becomes the emblem over
         t_logo (whole at t_logo[1]), and the end card's words form over t_card. card: "night" or "pastel".
 
@@ -236,6 +237,7 @@ class Bookends:
                               `dist` metres ahead of the lens; radius= as a share of the picture's height
           neither             where the camera looks at t_world, `height` of the picture up, `dist` metres away
         globe=False leaves out the p3d Earth: the film's own Earth stands where the emblem's globe forms.
+        card_logo=(x, y, size): where the emblem rests on the promo card (shares of the picture; y from the bottom).
         """
         cam = self.camera
         c = cam.state(t_world)
@@ -255,7 +257,8 @@ class Bookends:
                 R = radius or 0.075 * 2.0 * half
         t_settle = t_settle or (t_logo[0] - 0.9, t_burst)
         bloom = dict(t=t_logo[1] + 0.3, dur=1.2) if card == "pastel" else False
-        end = (dict(t=(t_logo[1], t_card[1] - 0.5), ride=(0.5, 0.76, 14.0), frac=0.19) if promo else False)
+        end = (dict(t=(t_logo[1], t_card[1] - 0.5), ride=(card_logo[0], card_logo[1], 14.0), frac=card_logo[2])
+               if promo else False)
         timing = dict(heart_l=(0.0, 0.56), heart_r=(0.0, 0.56)) if promo else None
         fin = BR.Finale(pos=tuple(earth), radius=R, camera=cam, look="night", t_world=t_world, spin=6.0,
                         front=-110.0, shrink=0.78, hearts=False, t_settle=t_settle, t_logo=t_logo, bloom=bloom,
