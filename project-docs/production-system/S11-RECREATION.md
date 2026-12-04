@@ -20,7 +20,7 @@ visible nipples, breast outlines, buttock clefts or exposed cheeks.
 
 - Baseline source: main commit `e8022e51ae859a683b83ce24d5ae3810a4c5488d`.
 - Full existing story source: `tools/s11_full2` and its as-built design in
-  `project-docs/backdrops/s11-full2/DESIGN.md`.
+  `project-docs/archive/backdrops/s11-full2/DESIGN.md`.
 - Clarity reference: the previously approved `Song11-Beauty-Study-30s-1080p60.mp4`.
 - Full recording: Drive ID `108zDtdB4X189DOwsZn-K9p548nERubLG`, 9,073,677 bytes,
   SHA256 `70464dff370f7187d12029970c1fa1ef3e91c6957180aa685b64cead830f7004`.

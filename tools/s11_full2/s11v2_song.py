@@ -1,5 +1,5 @@
 """Song 11, Almighty God Who Knows the Future (the finale): the full-length concert backdrop, VERSION 2
-("The Morning That Was Foretold", design: project-docs/designs/11 Almighty God Who Knows the Future.md).
+("The Morning That Was Foretold", design: project-docs/archive/designs/11 Almighty God Who Knows the Future.md).
 
 Built on the approved Nine Colours Revision 3 craft (pinned Film 10 engine d928ff9 for the world, the camera and
 the renderer; Claude Final v1, commit f43f451, for the serif words with coloured capsule labels and the warm gold
@@ -11,7 +11,7 @@ left signature, the call to action and the official end card with the closing ta
 CLOCK. Every time in this file is REFERENCE time in seconds: 0 is the first sample of the church choir upload
 (268.224 s file; first sound 0.60 s, last chord rung out 262.60 s). The stage video plays 0.60 to 262.60 in exactly
 the live length, 260.0 s (tools/s11_full2/render.py: ref = 0.60 + v * 262 / 260), then holds 15 s (ref 262.6 to
-277.6), calm and alive, never black. Timeline and cues: project-docs/backdrops/s11-full2/TIMELINE.md and CUES.md.
+277.6), calm and alive, never black. Timeline and cues: project-docs/archive/backdrops/s11-full2/TIMELINE.md and CUES.md.
 
 SIGNATURE EFFECTS (design sections 5 to 8; none used in another song)
   THE PROMISE FULFILLED  a heavenly city drawn ahead of time in faint silver lines on the far shore (terraces,

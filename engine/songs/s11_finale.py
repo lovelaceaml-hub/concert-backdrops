@@ -1,6 +1,6 @@
 """Song 11, Almighty God Who Knows the Future (the finale): the 1 minute promo, version 2 (five scenes).
 
-Design: project-docs/designs/11 Almighty God Who Knows the Future.md, section 13 "Promo v2: scenes"
+Design: project-docs/archive/designs/11 Almighty God Who Knows the Future.md, section 13 "Promo v2: scenes"
 ("The Gate of Mother's Love"). Promo audio: audio/promo/s11.mp3 (1:59 to 2:59 of the studio recording).
 
 A clip of the real finale backdrop (Anthony, round 3: people rare and always moving). Five painted scenes

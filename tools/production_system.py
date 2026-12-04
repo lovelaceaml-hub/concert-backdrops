@@ -280,7 +280,7 @@ def export_handoff(output):
              ROOT / "project-docs/AGENTS.md", ROOT / "apps/README.md",
              ROOT / "tools/production_system.py", ROOT / "scripts/concert"]
     files += list((ROOT / "docs").rglob("*.md"))
-    for directory in ("tools/concert_kit", "tools/concert_addons", "tools/concert_motion_revision", "tools/concert_dance", "tools/concert_review", "tools/promo_beauty_example"):
+    for directory in ("tools/concert_kit", "tools/concert_addons", "tools/concert_motion_revision", "tools/concert_dance", "tools/promo_beauty_example"):
         files += list((ROOT / directory).glob("*.md"))
     for project in ("approved-light-s11", "concert-kit-consideration", "concert-kit-consideration-v2", "concert-dance-study", "concert-dance-study-4k"):
         files.append(ROOT / "projects" / project / "project.json")

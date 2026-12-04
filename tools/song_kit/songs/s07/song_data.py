@@ -1,4 +1,4 @@
-"""Song 07 "May No One Ever Feel Lonely" on the song kit (design: project-docs/designs/07 May No One Ever Feel
+"""Song 07 "May No One Ever Feel Lonely" on the song kit (design: project-docs/archive/designs/07 May No One Ever Feel
 Lonely.md, "No Light Left Alone"). The recording is the catalog's chosen one (church upload, Drive file
 1wL9dyLETDn3q9ECkIXKrDb3UIt_eAgEA, 246.5 s, silent from about 243.5 s), used unstretched as for Song 11.
 Times are recording seconds. Measured on this recording (2026-11-23, loudness every 2 s and the music map):

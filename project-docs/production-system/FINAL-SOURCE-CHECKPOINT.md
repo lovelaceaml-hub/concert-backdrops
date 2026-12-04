@@ -15,7 +15,7 @@ Check their matching identity and verification status; this page does not substi
 
 ## Start Claude in the cloud
 
-Open the Git repository and read [AGENTS.md](../../AGENTS.md), [CLAUDE-HANDOFF.md](CLAUDE-HANDOFF.md) and [VIDEO-PIPELINE.md](../../docs/VIDEO-PIPELINE.md).
+Open the Git repository and read [AGENTS.md](../../AGENTS.md), [CLAUDE-HANDOFF.md](../archive/production-system/CLAUDE-HANDOFF.md) and [VIDEO-PIPELINE.md](../../docs/VIDEO-PIPELINE.md).
 
 PR #117 adds [the Claude startup hook](../../.claude/settings.json) and [cloud-session-setup.sh](../../scripts/cloud-session-setup.sh). In a remote Claude session it prepares the p3d runtime and reference fonts; it does not render or establish full-tool readiness. Setup is best effort and exits successfully even on failure: read `work/cloud-setup.log` for the actual outcome.
 
