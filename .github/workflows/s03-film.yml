@@ -256,7 +256,7 @@ jobs:
           ffmpeg -v error -y -i "final/$NAME.mp4" -vf "fps=$(python3 -c "print(48/$LEN)"),scale=480:-2,tile=6x8" -frames:v 1 \
             -q:v 4 "final/$NAME contact sheet.jpg"
           python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
-          python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER" | tee -a report.txt
+          python tools/drive_sync.py put "final/$NAME.mp4" | tee -a report.txt
           cp report.txt "final/$NAME check.txt" && python tools/drive_sync.py put "final/$NAME check.txt" --path "$FOLDER"
           if [ -z "$(python3 -c "import json,os; print(json.loads(os.environ['REQ']).get('ranges') or '')")" ]; then
             for f in style_tests/cues/s03_keepsake/*; do
