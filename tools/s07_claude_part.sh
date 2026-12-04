@@ -19,8 +19,17 @@ mkdir -p "$W/exr" "$W/frames"
 log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$W/progress.txt"; }
 log "slice $NN: frames $A to $B ($((B - A)) frames), branch $BR"
 
-# 1. tools: Blender, the Python packages, the fonts
+# 1. tools: Blender, the Python packages, the fonts, and headless OpenGL (EGL, Mesa) for the bookends' compositor
 [ -x .tools/blender-5.2.4-linux-x64/blender ] || python3 scripts/install-blender.py
+if ! ldconfig -p | grep -q "libEGL.so.1 " || ! ldconfig -p | grep -q "libEGL_mesa.so.0 "; then
+  SUDO=$([ "$(id -u)" = 0 ] || echo sudo)
+  for attempt in 1 2 3; do
+    $SUDO apt-get update -qq >/dev/null 2>&1
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 \
+      >/dev/null 2>&1 && break
+    [ $attempt = 3 ] && { echo "could not install the EGL libraries"; exit 1; }; sleep 20
+  done
+fi
 if [ ! -x .venv-s07/bin/python ]; then
   uv venv -q --python 3.13 .venv-s07 || uv venv -q .venv-s07
   for attempt in 1 2 3; do
@@ -49,10 +58,13 @@ done_in() { find "$W/frames" -name '*.png' | awk -F/ -v s="$1" -v e="$2" '{f=$NF
 chunk() {
   local s=$1 e=$2
   [ "$(done_in "$s" "$e")" = $((e - s)) ] && return 0
-  rm -rf "$W/exr/$s" && mkdir -p "$W/exr/$s"
-  .tools/blender-5.2.4-linux-x64/blender -b --python-exit-code 1 -P engine/blender/s07_film.py -- \
-    --start "$s" --end "$e" --outdir "$W/exr/$s" --depth --glow --motion-blur --instances \
-    > "$W/exr/$s.log" 2>&1 || { tail -20 "$W/exr/$s.log"; return 1; }
+  # a chunk whose Blender frames all finished (only its compositing failed) keeps them
+  if [ "$(ls "$W/exr/$s"/*.exr 2>/dev/null | wc -l)" != $((e - s)) ]; then
+    rm -rf "$W/exr/$s" && mkdir -p "$W/exr/$s"
+    .tools/blender-5.2.4-linux-x64/blender -b --python-exit-code 1 -P engine/blender/s07_film.py -- \
+      --start "$s" --end "$e" --outdir "$W/exr/$s" --depth --glow --motion-blur --instances \
+      > "$W/exr/$s.log" 2>&1 || { tail -20 "$W/exr/$s.log"; return 1; }
+  fi
   [ "$(ls "$W/exr/$s"/*.exr | wc -l)" = $((e - s)) ] || { echo "chunk $s: missing Blender frames"; return 1; }
   .venv-s07/bin/python engine/blender/composite_film.py --exr "$W/exr/$s" --ocio "$OCIO" --out "$W/frames" \
     --range "$s" "$e" > "$W/exr/$s.finish.log" 2>&1 || { tail -20 "$W/exr/$s.finish.log"; return 1; }
