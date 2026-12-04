@@ -7,18 +7,12 @@
   "mode": "video",
   "fps": 60,
   "res": "1080p",
-  "name": "04 I'm Sorry, Please Forgive Me - v2 ending test - 1080p60",
+  "name": "04 I'm Sorry, Please Forgive Me - Rain on the Still Lake v2 - 1080p60 preview",
   "folder": "Videos/04 I'm Sorry, Please Forgive Me/Full song",
-  "rev": 4,
+  "rev": 5,
   "film_window": [
     720,
     12606
   ],
-  "part_seconds": 900,
-  "ranges": [
-    [
-      12500,
-      12900
-    ]
-  ]
+  "part_seconds": 3900
 }

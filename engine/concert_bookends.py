@@ -163,7 +163,8 @@ class Bookends:
     def add_to(self, scene):
         """Adds every planned bookend piece to the scene (call from the song's setup)."""
         if self.fin is not None:
-            self.fin.add_to(scene, name="bookend finale")
+            # the emblem forms on the horizon over the mirror lake: no reflection, or it shows doubled
+            self.fin.add_to(scene, name="bookend finale", reflect=False)
         if self.promo_hearts is not None:
             from concert_cards import PastelHearts
             scene.add("promo expression hearts", PastelHearts(self.camera, *self.promo_hearts), reflect=False)
