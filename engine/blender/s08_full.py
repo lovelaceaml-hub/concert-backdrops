@@ -176,6 +176,24 @@ def place(root, camera, rotation, x, y, scale=1, depth=8):
 
 
 def geography(globe):
+    """Map the official equirectangular mask with north up and Greenwich at -Y."""
+    mesh = globe.data
+    uv = mesh.uv_layers.new(name="Earth latitude and longitude")
+    for face in mesh.polygons:
+        longitudes = {}
+        latitudes = {}
+        for index in face.loop_indices:
+            vertex = mesh.vertices[mesh.loops[index].vertex_index].co
+            radial = math.hypot(vertex.x, vertex.y)
+            latitudes[index] = 0.5 + math.atan2(vertex.z, radial) / math.pi
+            if radial > 1e-6:
+                longitudes[index] = 0.5 + math.atan2(vertex.x, -vertex.y) / math.tau
+        crosses_seam = max(longitudes.values()) - min(longitudes.values()) > 0.5
+        if crosses_seam:
+            longitudes = {i: u + (u < 0.5) for i, u in longitudes.items()}
+        pole = sum(longitudes.values()) / len(longitudes)
+        for index in face.loop_indices:
+            uv.uv[index].vector = (longitudes.get(index, pole), latitudes[index])
     mat = globe.data.materials[0]
     nt = mat.node_tree
     shader = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -183,6 +201,7 @@ def geography(globe):
     map_node = nt.nodes.new("ShaderNodeTexImage")
     map_node.image = bpy.data.images.load(str(kit.ROOT / "assets/p3d/brand/land_2048.png"))
     map_node.image.colorspace_settings.name = "Non-Color"
+    map_node.extension = "REPEAT"
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].color = kit.hex_rgb("#2679AC")
     ramp.color_ramp.elements[1].color = kit.hex_rgb("#B0DD9E")
