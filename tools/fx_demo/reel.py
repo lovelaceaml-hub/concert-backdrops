@@ -588,13 +588,13 @@ def burst(o):
     band, twinkle = far_world()
     stars = hang_stars()
     _hero(cam)
-    behind = fx.Burst("behind", ["#FFD27A", "#FFE9C4", "#FF9FB8", "#FFB36B"], cam, count=900, speed=2.0, glints=16,
-                      size=0.0052, seed=8)
-    dust = fx.Burst("fine dust", ["#FFE9C4", "#FFD9A0"], cam, count=1400, speed=1.1, drag=1.6, life=4.2, size=0.0022,
-                    glints=0, sink=0.03, strength=7, seed=5)
-    across = fx.Burst("across", ["#FFE9C4", "#FFD27A", "#FFB8C6"], cam, count=1500, speed=3.0, drag=0.3,
-                      direction=(1, 0.16, 0.05), spread=14, life=2.6, glints=14, sink=0.02, size=0.0026, soft=1.0,
-                      over=0.9, swirl=0.1, wide=0.15, shutter=0.012, strength=22, seed=21)
+    behind = fx.Burst("behind", ["#FFB84A", "#FFD27A", "#E8962C", "#FFA880"], cam, count=2600, speed=2.1, glints=22,
+                      size=0.0036, seed=8, dust=14000, spokes=44, strength=7)
+    dust = fx.Burst("fine dust", ["#FFE2A8", "#F6C46A"], cam, count=5000, speed=1.1, drag=1.6, life=4.2, size=0.0011,
+                    glints=0, sink=0.03, strength=9, seed=5, grain=True)
+    across = fx.Burst("across", ["#FFE2A8", "#FFC860", "#FFB8C6"], cam, count=2200, speed=3.0, drag=0.3,
+                      direction=(1, 0.16, 0.05), spread=14, life=2.6, glints=14, sink=0.02, size=0.0022, soft=1.0,
+                      over=0.9, swirl=0.1, wide=0.15, shutter=0.012, strength=22, seed=21, dust=7000)
     flash, power = fx.glow_patch("flash", "#FFB870", 0.0, falloff=3.2)
     flash.location, flash.scale = (0, 1.2, 0.7), (1.5, 1, 1.5)
     pop = pool("the burst's light", (0, 0.6, 0.8), "#FFC27A", 0.0, soft=0.3)
@@ -617,55 +617,89 @@ def burst(o):
 
 
 def wave(o):
-    """A wave of glow rolls out from where the word lands, and the place stays warmer | bible section 3; videos 14 (4:57), 23"""
-    sc, cam = stage(o, samples=40)
-    ground = land("#1B1836", height=0.14)
-    band, twinkle = far_world(band="#6F7CE8", power=0.3, tones=("#11112E", "#17173A", "#1F1F4A"))
+    """A wave of glow rolls out over a dark lake from under the heart: every lantern it reaches kindles, and the lake stays warmer | bible section 3; videos 14 (4:57), 23"""
+    sc, cam = stage(o, "#050818", samples=44)
+    sock, cool_band, sky, rng = night_lake(band="#5868D8", power=0.3, tones=("#0B0D2A", "#111436", "#181B44"), moon=0.01)
+    lake_mat = bpy.data.objects["lake"].data.materials[0]
+    at = Vector((0, 0, 0.8))
+    _hero(cam, at=at, size=0.26, key=30, side=22)
     warm_band, warm_power = fx.glow_patch("warm band", "#FF9E6E", 0.0, falloff=1.7)
-    warm_band.location, warm_band.scale = (0, 15.9, 1.6), (20, 1, 2.6)
-    hung = hang_stars(22, seed=5, near=4)
-    at = Vector((0, 0, 0.5))
-    _hero(cam, at=at, size=0.24, key=120)
-    moon = fx.link(bpy.data.objects.new("low moon", bpy.data.lights.new("low moon", "SUN")))
-    moon.data.energy, moon.data.color, moon.data.angle = 0.9, tuple(fx.rgb("#8E9BE8")), math.radians(6)
-    moon.rotation_euler = (math.radians(78), 0, math.radians(-115))
-    # paper stars strewn on the ground, one in six of them gold leaf: the wave crosses both and leaves both warmer
-    star_mats = [fx.paper("stars", "#6A62A8", rough=0.5, fibre=0.5), fx.gold("gold stars", "#B89A6A", rough=0.3)]
-    rng = np.random.default_rng(5)
-    bpy.context.view_layer.update()
-    for i in range(170):
-        r, a = 0.55 + 4.6 * rng.random() ** 0.8, rng.random() * math.tau
-        x, y = r * math.cos(a), r * math.sin(a) * 0.9 + 0.6
-        if i >= 150:                                                  # a few lie close to the lens, soft and large
-            x, y = rng.uniform(-1.3, 1.6), rng.uniform(-2.9, -1.9)
-        hit, where, normal, _ = ground.ray_cast((x, y, 3.0), (0, 0, -1))
-        st = fx.paper_star(f"star{i}", size=rng.uniform(0.05, 0.11), mat=star_mats[int(rng.random() < 0.17)])
-        st.location = (x, y, (where.z if hit else 0.0) + 0.02)
-        st.rotation_euler = (math.pi / 2 + rng.uniform(-0.45, 0.45), rng.uniform(-0.35, 0.35), rng.uniform(0, math.tau))
-    drive = []
-    for m, warm, amount, power in ((ground.data.materials[0], "#5A3040", 0.55, 0.55), (star_mats[0], "#FFC98A", 0.9, 1.4),
-                                   (star_mats[1], "#FFD08A", 0.5, 1.1)):
-        drive.append((fx.add_sweep(m, (0, 0, 0), warm, soft=1.2), fx.add_wave(m, (0, 0, 0), "#FFB45E", strength=power), amount))
-    glow = pool("the wave's own light", (0, 0.2, 0.5), "#FFB870", 0.0, soft=0.4)
+    warm_band.location, warm_band.scale = (0, 79.5, 8.0), (100, 1, 14)   # mirrored in the lake, as the cool band is
+    hung = hang_stars(20, seed=5, near=4)
+    kits = [lantern_kit(c, glow=0.0) for c in ("#FFA94D", "#FFBE6A", "#FF9A5A")]
+    spots = []
+    while len(spots) < 64:                                            # unlit paper lanterns afloat, thinning with distance
+        r, a = 1.1 + 8.5 * rng.random() ** 1.2, rng.uniform(0, math.tau)
+        x, y = r * math.cos(a), r * math.sin(a)
+        if all(math.hypot(x - a_, y - b_) > 0.5 for a_, b_ in spots) and not (abs(x - 0.4) < 0.8 and y < -1.6):
+            spots.append((x, y))
+    row = []
+    for k, (x, y) in enumerate(spots):
+        holder, flame = lantern(kits[k % 3], f"lantern {k:02d}", (x, y, 0.0), turn=rng.uniform(0, math.tau), watts=0.0)
+        row.append((holder, flame, rng.uniform(0, math.tau), rng.uniform(0.7, 1.3), math.hypot(x, y)))
+    n_far = 700                                                       # and hundreds more, out to the far shore
+    fx_, fy = rng.uniform(-34, 34, n_far), -2.0 + 42.0 * rng.random(n_far) ** 0.8
+    far_r = np.hypot(fx_, fy)
+    keep = far_r > 9.5
+    fx_, fy, far_r, n_far = fx_[keep], fy[keep], far_r[keep], int(keep.sum())
+    far_lights = fx.Lights("far lanterns", np.stack([fx_, fy, np.full(n_far, 0.1)], axis=1), rng.uniform(0.045, 0.062, n_far),
+                           strength=1.15)
+    far_col = np.array([fx.rgb(c) for c in ("#FF9440", "#FFA552", "#FF8648", "#FFB060")])[rng.integers(0, 4, n_far)]
+    far_base, far_rate, far_phase = rng.uniform(0.55, 1.0, n_far), rng.uniform(4.0, 9.0, n_far), rng.uniform(0, math.tau, n_far)
+    # paper hearts and gold-leaf stars afloat: the wave crosses them and leaves them warmer
+    afloat = [fx.paper("afloat paper", "#6C6498", rough=0.5, fibre=0.5), fx.gold("afloat gold", "#B89A6A", rough=0.3)]
+    for i in range(260):
+        r, a = 0.6 + 6.5 * rng.random() ** 0.9, rng.uniform(0, math.tau)
+        if rng.random() < 0.35:
+            ob = fx.paper_star(f"afloat {i}", size=rng.uniform(0.035, 0.075), mat=afloat[1])
+        else:
+            ob = fx.paper_heart(f"afloat {i}", rng.uniform(0.03, 0.06), fold=0.12, mat=afloat[0])
+        ob.location = (r * math.cos(a), r * math.sin(a), 0.005)
+        ob.rotation_euler = (math.pi / 2 + rng.uniform(-0.05, 0.05), 0, rng.uniform(0, math.tau))
+    drive = [(fx.add_sweep(m, (0, 0, 0), warm, soft=1.2), fx.add_wave(m, (0, 0, 0), "#FFB45E", strength=power), amount)
+             for m, warm, amount, power in ((afloat[0], "#FFC98A", 0.9, 1.5), (afloat[1], "#FFD08A", 0.5, 1.1))]
+    ring = fx.add_wave(lake_mat, (0, 0, 0), "#FFA850", width=2.4, front=0.7, crest=0.3, strength=0.55, grain=30.0)
+    glow = pool("the wave's own light", (0, 0.1, 0.35), "#FFB870", 0.0, soft=0.3)
+    near = fx.Flakes("near", ["#BFD0FF", "#FFE2B0", "#FFC8E0"], count=20)
+    t0 = 1.1
 
     def frame(t):
-        up = fx.ss(0.7, 4.8, t)                                         # low among the stars, then up and back as the wave opens
-        eye = Vector((0.75 - 0.2 * up, -3.3 - 1.3 * up, 0.42 + 2.0 * up))
-        look(cam, eye, (0, 0.5 * up, 0.42 - 0.15 * up), 36 - 6 * up, fstop=2.0 + 3.0 * up)
+        up = fx.ss(0.8, 6.0, t)                                         # low over the water, then up and back as the wave opens
+        eye = Vector((0.8 - 0.3 * up, -3.3 - 2.3 * up, 0.5 + 1.9 * up))
+        look(cam, eye, (0, 0.6 * up, 0.72 - 0.3 * up), 40 - 8 * up, fstop=2.0 + 2.6 * up)
         cam.data.dof.focus_distance = (at - eye).length
-        radius = max(0.0, 2.1 * (t - 0.9))
-        after = fx.ss(0.9, 3.2, t)
+        since = max(0.0, t - t0)
+        reach = 2.6 * since + 0.75 * since * since if t > t0 else -10.0
+        after = fx.ss(t0, t0 + 2.4, t)
+        hit = fx.swell(t, t0, 0.1, 1.6)
+        _hero.shine(1.1 + 1.3 * hit + 0.9 * after)
+        for data, base in _hero.lamps:
+            data.energy = base * (0.8 + 0.4 * after)
+        sock["clock"].default_value = t
+        sock["ripple"].default_value = 0.5 + 0.8 * fx.swell(t, t0 + 0.15, 0.25, 2.4)
+        ring["radius"].default_value = reach
+        ring["gain"].default_value = fx.ss(t0, t0 + 0.25, t) * (1.0 - fx.ss(t0 + 3.4, t0 + 4.8, t))
         for sweep, wav, amount in drive:
-            wav["radius"].default_value = radius - 0.05 if t > 0.9 else -10.0
-            wav["gain"].default_value = fx.ss(0.9, 1.2, t) * (1.0 - fx.ss(3.0, 4.4, t))
-            sweep["front"].default_value = radius - 0.4
+            wav["radius"].default_value = reach
+            wav["gain"].default_value = fx.ss(t0, t0 + 0.25, t) * (1.0 - fx.ss(t0 + 3.0, t0 + 4.4, t))
+            sweep["front"].default_value = reach - 0.4
             sweep["amount"].default_value = amount
-        glow.data.energy = 260 * fx.swell(t, 0.92, 0.1, 1.4) + 40 * after
-        band.default_value = 0.3 * (1 - after)
-        warm_power.default_value = 0.55 * after
-        twinkle(t, 0.5 + 0.4 * after)
+        for holder, flame, phase, pace, r in row:
+            holder.location.z = 0.006 * math.sin(pace * 1.1 * t + phase)
+            holder.rotation_euler.x = 0.02 * math.sin(pace * 0.9 * t + phase)
+            lit = fx.ss(r - 0.5, r + 0.3, reach)
+            flare = max(0.0, 1.0 - abs(reach - r) / 1.5)
+            flame.energy = 6.0 * (lit * (0.86 + 0.14 * math.sin(pace * 7.0 * t + phase) * math.sin(pace * 2.3 * t)) + 1.3 * flare)
+        far_lit = np.clip((reach - far_r + 1.0) / 2.0, 0, 1)
+        far_lights.colour(far_col, far_lit * far_base * (0.88 + 0.12 * np.sin(far_rate * t + far_phase))
+                          + 0.8 * np.clip(1.0 - np.abs(reach - far_r) / 2.5, 0, 1))
+        glow.data.energy = 200 * hit + 30 * after
+        cool_band.default_value = 0.3 * (1 - after)
+        warm_power.default_value = 0.6 * after
+        sky(t, 0.45 + 0.4 * after)
         hung(t)
-    return 4.8, frame
+        near.frame(t, cam, 0.3, clear=[tuple(at)], radius=0.24)
+    return 6.0, frame
 
 
 def confetti(o):
@@ -674,23 +708,27 @@ def confetti(o):
     lacquer("#12102A", rough=0.3)
     band, twinkle = far_world()
     stars = hang_stars(26, seed=6)
-    _hero(cam, at=(0, 0.3, 0.55), size=0.26)
-    lamp("above", (0.6, -1.4, 3.4), (0, 0.2, 1.2), "#FFE6C8", 190, size=2.6, mirror=False)
-    lamp("back", (-1.8, 2.6, 1.9), (0, 0, 0.9), "#C8B6FF", 260, size=1.5, mirror=False)
-    lamp("gold side", (2.6, -0.6, 1.2), (0, 0, 1.0), "#FFC27A", 160, size=0.8, mirror=False)
-    a = fx.Confetti("left", NINE, count=420, size=0.05, seed=12, foil=0.22)
-    b = fx.Confetti("right", NINE, count=420, size=0.05, seed=31, foil=0.22)
-    c = fx.Confetti("near", NINE, count=60, size=0.035, seed=44, foil=0.3)         # a few pass close to the lens
-    ribbons = [fx.Streamers("ribbons left", NINE, count=24, seed=17), fx.Streamers("ribbons right", NINE, count=24, seed=23)]
+    shell = _hero(cam, at=(0, 0.3, 0.55), size=0.26)
+    no_paper = bpy.data.collections.new("on the confetti: all but the heart's paper")
+    no_paper.objects.link(shell)
+    no_paper.collection_objects[0].light_linking.link_state = "EXCLUDE"
+    for ob in (lamp("above", (0.6, -1.4, 3.4), (0, 0.2, 1.2), "#FFE6C8", 260, size=2.6, mirror=False),
+               lamp("back", (-1.8, 2.6, 1.9), (0, 0, 0.9), "#C8B6FF", 300, size=1.5, mirror=False),
+               lamp("gold side", (2.6, -0.6, 1.2), (0, 0, 1.0), "#FFC27A", 220, size=0.8, mirror=False)):
+        ob.light_linking.receiver_collection = no_paper                # the heart stays lit from within
+    a = fx.Confetti("left", NINE, count=700, size=0.062, seed=12, foil=0.36)
+    b = fx.Confetti("right", NINE, count=700, size=0.062, seed=31, foil=0.36)
+    c = fx.Confetti("near", NINE, count=130, size=0.045, seed=44, foil=0.4)        # some pass close to the lens, soft and large
+    ribbons = [fx.Streamers("ribbons left", NINE, count=30, seed=17), fx.Streamers("ribbons right", NINE, count=30, seed=23)]
 
     def frame(t):
         up = fx.ss(0.3, 2.4, t)                                         # the camera rises with the throw, then settles
         ang = math.radians(-12 + 24 * fx.ss(0.0, 6.0, t))
         look(cam, (3.3 * math.sin(ang), -3.3 * math.cos(ang) - 0.5 * up, 0.75 + 0.75 * up - 0.3 * fx.ss(3.2, 6.0, t)),
-             (0, 0.1, 0.62 + 0.35 * up - 0.2 * fx.ss(3.2, 6.0, t)), 32, fstop=2.8)
+             (0, 0.1, 0.62 + 0.35 * up - 0.2 * fx.ss(3.2, 6.0, t)), 32, fstop=1.8)
         a.release(t, 0.5, (-1.7, -0.2, 0.05), direction=(0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
         b.release(t, 0.66, (1.7, -0.2, 0.05), direction=(-0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
-        c.release(t, 0.6, (0.0, -2.3, 0.0), direction=(0, 0.05, 1), spread=22, speed=4.0, floor=0.0)
+        c.release(t, 0.6, (0.0, -2.1, 0.0), direction=(0, 0.05, 1), spread=30, speed=4.0, floor=0.0)
         ribbons[0].release(t, 0.48, (-1.7, -0.2, 0.05), direction=(0.55, 0.1, 1), spread=24, speed=5.6, floor=0.0)
         ribbons[1].release(t, 0.62, (1.7, -0.2, 0.05), direction=(-0.55, 0.1, 1), spread=24, speed=5.6, floor=0.0)
         twinkle(t, 0.8)
@@ -698,66 +736,290 @@ def confetti(o):
     return 6.0, frame
 
 
+def _woods(rng, path=lambda y: 0.9 * np.sin(0.16 * y), count=130):
+    """A stand of tall bare-trunked trees with dead side branches, dark clumps of leaf high up, a rolling mossy
+    floor with a clear way through it, and three mossy rocks close to the lens. Real shapes, for light to be cut by."""
+    verts, faces = [], []
+
+    def tube(points, radii, sides):
+        base = len(verts)
+        for k, (p, r) in enumerate(zip(points, radii)):
+            ahead = Vector(points[min(k + 1, len(points) - 1)]) - Vector(points[max(k - 1, 0)])
+            ahead.normalize()
+            e1 = ahead.cross(Vector((0.3, 0.9, 0.1))).normalized()
+            e2 = ahead.cross(e1)
+            for j in range(sides):
+                a = math.tau * j / sides
+                verts.append(tuple(Vector(p) + (math.cos(a) * e1 + math.sin(a) * e2) * r))
+        for k in range(len(points) - 1):
+            for j in range(sides):
+                a, b = base + k * sides + j, base + k * sides + (j + 1) % sides
+                faces.append((a, b, b + sides, a + sides))
+    tops = []
+    for i in range(count):
+        for _ in range(60):
+            y = rng.uniform(-3.0, 66.0) if i > 5 else rng.uniform(-4.0, 1.0)
+            x = rng.uniform(-19, 19) * (0.45 + 0.55 * min(1.0, (y + 4) / 50))
+            if abs(x - path(y)) > 1.5 + 0.05 * max(0.0, y):
+                break
+        tall, r0 = rng.uniform(15, 24), rng.uniform(0.14, 0.38)
+        tops.append((x, y, tall))
+        lean, wave, ph = rng.normal(0, 0.02, 2), rng.uniform(0.05, 0.2), rng.uniform(0, math.tau)
+        zs = np.concatenate([[-0.4, 0.0, 0.25, 0.7], np.linspace(1.6, tall, 11)])
+        pts = [(x + lean[0] * z + wave * math.sin(0.25 * z + ph), y + lean[1] * z + wave * math.cos(0.21 * z + ph), z) for z in zs]
+        rad = [r0 * (1 - 0.55 * max(0.0, z) / tall) * (1 + 0.7 * math.exp(-max(0.0, z) / 0.35)) for z in zs]
+        tube(pts, rad, 10)
+        for _ in range(int(rng.integers(3, 9))):                       # dead side branches: they droop and thin
+            z0, turn_, far = rng.uniform(2.6, tall * 0.8), rng.uniform(0, math.tau), rng.uniform(0.7, 2.8)
+            k0 = int(np.searchsorted(zs, z0)) - 1
+            root = Vector(pts[k0]) + (Vector(pts[k0 + 1]) - Vector(pts[k0])) * ((z0 - zs[k0]) / (zs[k0 + 1] - zs[k0]))
+            way = Vector((math.cos(turn_), math.sin(turn_), rng.uniform(-0.1, 0.35)))
+            bp = [tuple(root + way * (far * u) + Vector((0, 0, -0.35 * far * u * u))) for u in (0, 0.3, 0.65, 1.0)]
+            tube(bp, [0.035, 0.026, 0.016, 0.004], 5)
+    mesh = bpy.data.meshes.new("trees")
+    mesh.from_pydata(verts, [], faces)
+    for p_ in mesh.polygons:
+        p_.use_smooth = True
+    bark = fx.paper("bark", "#4A3C34", rough=0.9)
+    nodes, join = bark.node_tree.nodes, bark.node_tree.links.new
+    coord = nodes.new("ShaderNodeTexCoord")
+    tall_ = nodes.new("ShaderNodeMapping")
+    tall_.inputs["Scale"].default_value = (9.0, 9.0, 0.9)
+    join(coord.outputs["Object"], tall_.inputs["Vector"])
+    furrow = nodes.new("ShaderNodeTexNoise")
+    furrow.inputs["Scale"].default_value, furrow.inputs["Detail"].default_value = 3.0, 6.0
+    join(tall_.outputs[0], furrow.inputs["Vector"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1.0, 0.09
+    join(furrow.outputs["Fac"], bump.inputs["Height"])
+    shader = nodes["Principled BSDF"]
+    join(bump.outputs[0], shader.inputs["Normal"])
+    part = nodes.new("ShaderNodeSeparateXYZ")                          # moss climbs the foot of each trunk
+    join(coord.outputs["Object"], part.inputs[0])
+    low_ = nodes.new("ShaderNodeMapRange")
+    low_.inputs["From Min"].default_value, low_.inputs["From Max"].default_value = 0.2, 2.6
+    low_.inputs["To Min"].default_value, low_.inputs["To Max"].default_value = 0.9, 0.0
+    join(part.outputs["Z"], low_.inputs["Value"])
+    patch = nodes.new("ShaderNodeTexNoise")
+    patch.inputs["Scale"].default_value = 2.2
+    join(coord.outputs["Object"], patch.inputs["Vector"])
+    grown = nodes.new("ShaderNodeMath")
+    grown.operation = "MULTIPLY"
+    join(low_.outputs[0], grown.inputs[0])
+    join(patch.outputs["Fac"], grown.inputs[1])
+    tone = nodes.new("ShaderNodeMix")
+    tone.data_type = "RGBA"
+    tone.inputs[6].default_value, tone.inputs[7].default_value = (*fx.rgb("#4A3C34"), 1), (*fx.rgb("#4E6A1C"), 1)
+    join(grown.outputs[0], tone.inputs[0])
+    join(tone.outputs[2], shader.inputs["Base Color"])
+    mesh.materials.append(bark)
+    fx.link(bpy.data.objects.new("trees", mesh))
+    # leaf high up: seventy thousand small leaves in clumps, so the sun comes through in a thousand gaps
+    import bmesh
+    from mathutils import noise as mn
+    clumps, each = 360, 620
+    tops = np.array(tops)                                              # every bough belongs to a tree: none hangs in the open
+    own = rng.integers(0, len(tops), clumps)
+    mid = np.stack([tops[own, 0] + rng.normal(0, 2.4, clumps), tops[own, 1] + rng.normal(0, 2.4, clumps),
+                    tops[own, 2] * rng.uniform(0.7, 1.04, clumps)], axis=1)
+    reach = np.stack([rng.uniform(1.8, 4.6, clumps), rng.uniform(1.8, 4.6, clumps), rng.uniform(0.9, 2.0, clumps)], axis=1)
+    c = (mid[:, None, :] + rng.normal(0, 1, (clumps, each, 3)) * reach[:, None, :]).reshape(-1, 3)
+    u = rng.normal(size=(len(c), 3))
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    v = np.cross(u, rng.normal(size=(len(c), 3)))
+    v /= np.linalg.norm(v, axis=1)[:, None]
+    half = rng.uniform(0.035, 0.085, len(c))[:, None]                   # a pointed leaf, twice as long as it is wide
+    quad = np.stack([c - u * half * 2.0, c - v * half * 0.8, c + u * half * 2.0, c + v * half * 0.8], axis=1).reshape(-1, 3)
+    leaf_mesh = bpy.data.meshes.new("leaf")
+    leaf_mesh.from_pydata(quad.tolist(), [], np.arange(len(quad)).reshape(-1, 4).tolist())
+    leaf_mesh.materials.append(fx.paper("leaf", "#2A3D10", rough=0.6, through=0.35))
+    fx.link(bpy.data.objects.new("leaf", leaf_mesh))
+    bm = bmesh.new()                                                   # the heart of each bough is dense: light comes
+    for at_, size_ in zip(mid, reach):                                 # through the gaps between boughs, in shafts
+        for _ in range(7):                                             # each bough is a cluster of lumps, never one smooth shape
+            made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+            seed_ = Vector(rng.uniform(0, 50, 3))
+            lump = rng.uniform(0.3, 0.52) * Vector((size_[0], size_[1], 0.5 * (size_[0] + size_[1]) * rng.uniform(0.45, 0.8)))
+            off = Vector(rng.normal(0, 0.42, 3))
+            centre = Vector(at_) + Vector((off.x * size_[0], off.y * size_[1], off.z * size_[2] * 1.6))
+            for v_ in made["verts"]:
+                q = v_.co * (0.8 + 0.45 * mn.noise(v_.co * 1.9 + seed_))
+                v_.co = Vector((q.x * lump.x, q.y * lump.y, q.z * lump.z)) + centre
+    bough = bpy.data.meshes.new("boughs")
+    bm.to_mesh(bough)
+    bm.free()
+    for p_ in bough.polygons:
+        p_.use_smooth = True
+    bough.materials.append(fx.paper("bough", "#0C1206", rough=0.9))
+    fx.link(bpy.data.objects.new("boughs", bough))
+    # the floor: rolling, mossy, with a mound the light lands on
+    n = 240
+    gx, gy = np.meshgrid(np.linspace(-40, 40, n), np.linspace(-12, 78, n), indexing="ij")
+    rolls = [(rng.normal(0, 0.55), rng.normal(0, 0.55), rng.uniform(0, math.tau)) for _ in range(9)]
+
+    def height(x, y):
+        z = sum(0.13 * np.sin(kx * x + ky * y + ph_) / (0.6 + math.hypot(kx, ky)) for kx, ky, ph_ in rolls)
+        z = z + 0.42 * np.exp(-((x - 0.6) ** 2 + (y - 5.5) ** 2) / 3.2) + 0.25 * np.exp(-((x + 2.6) ** 2 + (y - 1.0) ** 2) / 1.6)
+        return z - 0.12 * np.exp(-((x - path(y)) ** 2) / 1.4)   # the way through lies a little lower
+    gz = height(gx, gy)
+    floor = bpy.data.meshes.new("moss")
+    idx = np.arange(n * n).reshape(n, n)
+    floor.from_pydata(np.stack([gx, gy, gz], axis=2).reshape(-1, 3).tolist(), [],
+                      np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], axis=2).reshape(-1, 4).tolist())
+    for p_ in floor.polygons:
+        p_.use_smooth = True
+    moss = fx.paper("moss", "#2C3D12", rough=0.85)
+    nodes, join = moss.node_tree.nodes, moss.node_tree.links.new
+    coord = nodes.new("ShaderNodeTexCoord")
+    big = nodes.new("ShaderNodeTexNoise")
+    big.inputs["Scale"].default_value, big.inputs["Detail"].default_value = 0.35, 6.0
+    join(coord.outputs["Object"], big.inputs["Vector"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.32, (*fx.rgb("#161B0C"), 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.7, (*fx.rgb("#5C7A1E"), 1)
+    mid = ramp.color_ramp.elements.new(0.5)
+    mid.color = (*fx.rgb("#33491A"), 1)
+    join(big.outputs["Fac"], ramp.inputs[0])
+    shader = nodes["Principled BSDF"]
+    join(ramp.outputs[0], shader.inputs["Base Color"])
+    tuft = nodes.new("ShaderNodeTexNoise")
+    tuft.inputs["Scale"].default_value, tuft.inputs["Detail"].default_value = 26.0, 8.0
+    join(coord.outputs["Object"], tuft.inputs["Vector"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1.0, 0.05
+    join(tuft.outputs["Fac"], bump.inputs["Height"])
+    join(bump.outputs[0], shader.inputs["Normal"])
+    shader.inputs["Sheen Weight"].default_value = 0.6
+    floor.materials.append(moss)
+    fx.link(bpy.data.objects.new("moss", floor))
+    # grass and fern on the floor near the lens: thin blades the low sun shines through
+    blades = 26000
+    bx, by = rng.uniform(-7, 7, blades), -8.5 + 20 * rng.random(blades) ** 1.3
+    tall = rng.uniform(0.08, 0.34, blades) * (0.6 + 0.8 * (np.sin(0.9 * bx + 1.3) * np.sin(0.7 * by) > -0.2))
+    turn_ = rng.uniform(0, math.tau, blades)
+    lean = np.stack([np.cos(turn_), np.sin(turn_), np.zeros(blades)], axis=1) * (tall * rng.uniform(0.2, 0.7, blades))[:, None]
+    wide = np.stack([-np.sin(turn_), np.cos(turn_), np.zeros(blades)], axis=1) * rng.uniform(0.004, 0.011, blades)[:, None]
+    foot = np.stack([bx, by, height(bx, by) - 0.01], axis=1)
+    up = np.array([0, 0, 1.0]) * tall[:, None]
+    strip = np.stack([foot - wide, foot + wide, foot + 0.5 * up + 0.25 * lean + 0.7 * wide, foot + 0.5 * up + 0.25 * lean - 0.7 * wide,
+                      foot + up + lean], axis=1).reshape(-1, 3)
+    k = np.arange(blades)[:, None] * 5
+    grass = bpy.data.meshes.new("grass")
+    grass.from_pydata(strip.tolist(), [], (k + np.array([[0, 1, 2, 3]])).tolist() + (k + np.array([[3, 2, 4]])).tolist())
+    grass.materials.append(fx.paper("grass", "#55741C", rough=0.5, through=0.7))
+    fx.link(bpy.data.objects.new("grass", grass))
+    bm = bmesh.new()                                                   # rocks close to the lens: the near layer
+    for at, size in (((-2.3, -4.3, 0.0), 0.75), ((2.5, -4.6, -0.1), 0.95), ((3.6, -1.2, 0.0), 0.6)):
+        made = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+        seed_ = Vector(rng.uniform(0, 50, 3))
+        for v in made["verts"]:
+            v.co = v.co * (0.8 + 0.5 * mn.noise(v.co * 1.3 + seed_))
+            v.co = Vector((v.co.x * size * 1.3, v.co.y * size, v.co.z * size * 0.7)) + Vector(at)
+    rock = bpy.data.meshes.new("rocks")
+    bm.to_mesh(rock)
+    bm.free()
+    for p_ in rock.polygons:
+        p_.use_smooth = True
+    rock.materials.append(moss)
+    fx.link(bpy.data.objects.new("rocks", rock))
+
+
 def rays(o):
-    """Light breaks through behind the heart: soft shafts that the heart itself cuts | videos 19 (1:02), 23 (0:17)"""
-    sc, cam = stage(o, samples=40)
-    lacquer(rough=0.4)
-    band, twinkle = far_world(power=0.3)
-    stars = hang_stars(30, seed=9)
-    heart = _hero(cam, key=40, side=30)
-    source = (0.05, 1.5, 0.74)
-    beams = fx.Rays("dawn", source, (0, -3.2, 0.9), length=3.8, count=24, colour="#FFC673", blockers=[heart], size=0.1)
-    sun, power = fx.glow_patch("sun", "#FFCF8A", 0.0, falloff=2.0)
-    sun.location, sun.scale = (0.05, 1.55, 0.74), (0.9, 1, 0.9)
-    sun.visible_glossy = False
-    behind = bpy.data.lights.new("the light behind", "POINT")         # the same light, falling on the heart's back and the floor
-    behind.color, behind.shadow_soft_size = tuple(fx.rgb("#FFC27A")), 0.12
-    back_light = fx.link(bpy.data.objects.new("the light behind", behind))
-    back_light.location, back_light.visible_glossy = (0.05, 1.1, 0.78), False     # no hot mirror spot in the floor
-    motes, drift = fx.sparkle_tiers("motes", (-1.8, -1.5, 0.1), (1.8, 1.2, 1.8), ["#FFE9C4", "#FFD27A"], far=0, fine=110)
+    """Light comes through the trees: true shafts in the air, cut into bands by the trunks, that warm from mauve to gold and leave the wood changed | video 23 (0:17, 1:15, 2:49, 3:25)"""
+    sc, cam = stage(o, "#0A080D", samples=56)
+    sc.cycles.volume_bounces, sc.cycles.max_bounces = 0, 3
+    rng = np.random.default_rng(11)
+    _woods(rng)
+    world = sc.world.node_tree.nodes["Background"]
+    sun_at = Vector((-5.0, 70.0, 27.0))
+    aim = Vector((1.2, 3.0, 0.0))
+    sun = fx.link(bpy.data.objects.new("the low sun", bpy.data.lights.new("the low sun", "SUN")))
+    sun.data.angle = math.radians(2.2)
+    sun.rotation_euler = (sun_at - aim).to_track_quat("Z", "Y").to_euler()
+    disc = fx.Lights("sun disc", [tuple(sun_at)], 1.7, strength=60.0, round=True, soft=1.5)
+    halo, halo_power = fx.glow_patch("sun halo", "#FFE2C0", 0.0, falloff=2.2)
+    halo.location = sun_at + Vector((0, -2, 0))
+    fog, air = fx.haze("air", (-40, -14, -2), (40, 76, 34), density=0.016, forward=0.62)
+    fill = fx.link(bpy.data.objects.new("violet in the shadows", bpy.data.lights.new("violet in the shadows", "SUN")))
+    fill.data.color, fill.data.angle = tuple(fx.rgb("#7460B4")), math.radians(50)   # shadows stay violet, never grey
+    fill.rotation_euler = Vector((0.3, -0.8, 0.5)).to_track_quat("Z", "Y").to_euler()
+    rim = fx.link(bpy.data.objects.new("gold along the trunks", bpy.data.lights.new("gold along the trunks", "SUN")))
+    rim.data.angle = math.radians(8)
+    rim.rotation_euler = Vector((-0.8, 0.5, 0.32)).to_track_quat("Z", "Y").to_euler()   # from behind and to the left
+    solid_only = bpy.data.collections.new("lit by the fill and the rim: everything but the air")
+    solid_only.objects.link(fog)                                       # these two shape the trees; only the sun shows in the air
+    solid_only.collection_objects[0].light_linking.link_state = "EXCLUDE"
+    fill.light_linking.receiver_collection = rim.light_linking.receiver_collection = solid_only
+    _, specks = fx.sparkle_tiers("specks", (-6, -4, 0.2), (6, 12, 6.5), ["#FFF1DC", "#FFE2B0", "#FFD9F2"], far=0, fine=900,
+                                 strength=2.4, seed=5)
+    discs = fx.Flakes("discs", ["#FFE2B0", "#FFD08C", "#F6E2B4"], count=44, size=(0.02, 0.085), reach=2.2, strength=0.9, seed=8)
+    stops = [(0.0, "#6A4F6E", 1.0), (2.6, "#B88298", 1.8), (4.6, "#F0A9A0", 2.6), (6.0, "#F9BE86", 3.4), (7.2, "#FFCB8E", 4.2),
+             (9.0, "#FFDCA8", 5.0)]
+
+    def story(t):                                                      # the colour and strength of the light over the song
+        for (t0, c0, e0), (t1, c1, e1) in zip(stops, stops[1:]):
+            if t <= t1:
+                u = fx.ss(t0, t1, t)
+                return fx.rgb(c0) * (1 - u) + fx.rgb(c1) * u, e0 + (e1 - e0) * u
+        return fx.rgb(stops[-1][1]), stops[-1][2]
 
     def frame(t):
-        ang = math.radians(-20 + 36 * fx.ss(0.0, 5.0, t))               # the camera arcs round, so the shafts turn in depth
-        look(cam, (3.2 * math.sin(ang), -3.2 * math.cos(ang), 0.78 + 0.12 * t), (0, 0, 0.66), 35, fstop=2.8)
-        up = fx.ss(0.5, 2.0, t)
-        beams.frame(t, 1.0 * up, toward=cam.location)
-        power.default_value = 3.0 * up
-        behind.energy = 15 + 150 * up
-        band.default_value = 0.3 + 0.5 * up
-        drift(t, 0.3 + 0.7 * up, drift=(0.01, 0.0, 0.012))
-        twinkle(t, 0.6)
-        stars(t)
-    return 5.0, frame
+        u = fx.ss(0.0, 9.5, t)
+        eye = Vector((0.9 - 0.5 * u, -8.2 + 2.3 * u, 1.25 + 0.3 * u))
+        look(cam, eye, (-0.5 - 0.3 * u, 14.0, 5.2 - 0.6 * u), 30, fstop=2.8)
+        cam.data.dof.focus_distance = 9.0
+        colour, power = story(t)
+        sun.data.color, sun.data.energy = tuple(colour), 4.0 * power
+        disc.colour(colour, np.array([1.0]))
+        halo.rotation_euler = (eye - halo.location).to_track_quat("Y", "Z").to_euler()
+        grow = 3.0 + 9.0 * fx.ss(1.0, 9.0, t)                          # the halo grows from a small disc to a third of the frame
+        halo.scale = (grow, 1, grow)
+        halo_power.default_value = 0.5 + 1.3 * fx.ss(0.5, 9.0, t)
+        world.inputs["Color"].default_value = (*(0.25 * colour + 0.75 * fx.rgb("#3A2A78")), 1)   # the shadowed air is violet
+        world.inputs["Strength"].default_value = 0.05 + 0.07 * fx.ss(2.0, 9.0, t)
+        air.default_value = 0.010 + 0.006 * fx.ss(0.0, 5.0, t)
+        fill.data.energy = 1.5 + 1.3 * fx.ss(3.0, 9.0, t)
+        rim.data.color, rim.data.energy = tuple(colour), 0.8 * power
+        specks(t, 0.25 + 0.75 * fx.ss(1.0, 5.0, t), (0.02, 0.0, 0.012))
+        discs.frame(t, cam, fx.ss(6.4, 8.2, t), drift=(0.03, 0.0, 0.02))      # the big soft discs arrive only at the peak
+    return 9.5, frame
 
 
 def gather(o):
-    """Flecks drift, gather into the words, let go and gather into a heart | videos 26 (5:21), 24 (5:10), 20 (0:10)"""
+    """Twenty-six thousand grains of gold drift, gather over real letters, let go and gather into a heart | videos 26 (5:21), 24 (5:10), 20 (0:10)"""
     sc, cam = stage(o, "#080A22", samples=36)
-    lacquer("#0A0B20", rough=0.2)                                     # the flecks are mirrored in it as they gather
+    lacquer("#0A0B20", rough=0.16)                                    # the gold is mirrored in it as it gathers
     look(cam, (0, -3.0, 0.8), (0, 0, 0.8), 40)
     pool("blue pool", (-2.2, 2.6, 2.2), "#3C5CFF", 500)               # shape in the dark (video 18)
     pool("violet pool", (2.6, 1.2, 1.6), "#7A4CFF", 160)
+    lamp("on the gold", (-1.6, -2.4, 2.6), (0, 0, 0.82), "#FFE2B0", 120, size=1.2, mirror=False)
+    lamp("along the bevels", (2.4, -1.4, 0.45), (0, 0, 0.82), "#FFB86A", 50, size=0.5, mirror=False)
     band, twinkle = far_world(band="#8A6CE8", power=0.35, tones=("#10123A", "#161846", "#1E2056"))
     hung = hang_stars(18, seed=7, keep_clear=1.5, near=4)
     italic = Path(o.fonts) / "cormorant-garamond-latin-600-italic.ttf"
-    words = fx.text_points("Thank you", italic, 0.36, (0, 0, 0.82), count=3000)
-    solid = fx.Line("solid", "Thank you", italic, 0.36, (0, 0.004, 0.82), core="#FFF1DC", accent=NINE[1], strength=2.2)
-    shape = fx.paper_heart("shape", 0.42, fold=0.22)
-    shape.location = (0, 0, 0.85)
-    bpy.context.view_layer.update()
-    heart = fx.shape_points(shape, 3000, edge=0.4, hug=0.8)
-    shape.hide_render = True
-    flecks = fx.Gather("flecks", [words, heart], ("#FFE9C4", "#FFC46B", "#FF9FB8", "#FFD9A0"), cam,
-                       scatter=((-2.2, -0.6, 0.15), (2.2, 1.4, 1.7)), glints=7)
+    count = 26000
+    solid = fx.Letters("solid", "Thank you", italic, 0.36, (0, 0.0, 0.82), face="#A87A2A", rim="#E9B566", depth=0.16, glow=0.1)
+    pts, on_edge = fx.text_points("Thank you", italic, 0.36, (0, -solid.front - 0.008, 0.82), count=count)
+    hr = np.random.default_rng(3)
+    words = (pts + np.array([0, 1.0, 0]) * hr.normal(0, 0.005, count)[:, None], on_edge)   # a skin of glitter with some depth
+    dirs = hr.normal(size=(count, 3))                                 # then a round heart: the grains lie all over its
+    dirs /= np.linalg.norm(dirs, axis=1)[:, None]                     # body, so you see through the near side to the far
+    body = dirs * (fx._heart_body(dirs) * 0.35 * (1 - 0.06 * hr.random(count) ** 3))[:, None]
+    heart = (body + np.array([0, 0.1, 0.78]), hr.random(count) < 0.1)
+    inner = pool("the heart's own light", (0, 0.1, 0.82), "#FFB45E", 0.0, soft=0.2)
+    flecks = fx.Gather("flecks", [words, heart], ("#FFE6B4", "#F2B544", "#E89A2C", "#FFD27A", "#D98A1E"), cam,
+                       scatter=((-2.4, -0.8, 0.12), (2.4, 1.6, 1.8)), size=0.0011, strength=17, glints=18, grain=True)
+    motes = fx.Flakes("motes", ["#FFD27A", "#FFE2A8", "#C8B6FF"], count=22, size=(0.012, 0.04), reach=1.5, strength=0.9, seed=4)
 
     def frame(t):
         a = 0.1 * math.sin(0.3 * t) + 0.3 * fx.ss(4.2, 7.2, t) - 0.12        # the camera swings round the heart: it has depth
-        look(cam, (3.0 * math.sin(a), -3.0 * math.cos(a) + 0.04 * t, 0.8), (0, 0, 0.8), 40, fstop=2.8)
+        look(cam, (3.0 * math.sin(a), -3.0 * math.cos(a) + 0.06 * t, 0.74 + 0.02 * t), (0, 0, 0.8), 40, fstop=2.4)
         hung(t)
         stage_ = fx.ss(0.3, 2.3, t) + fx.ss(4.3, 6.2, t)
-        flecks.frame(t, stage_, cam)
-        solid.rise(t, 1.9, seconds=0.7, lift=0.0)                      # the solid letters come up under the flecks
-        solid.leave(t, 4.1, seconds=0.5)
+        flecks.frame(t, stage_, cam, adrift=0.5)
+        solid.frame(t, 1.7, leave=3.9, each=0.06, seconds=0.8, away=0.6)      # the letters come up under the gold
+        inner.data.energy = 26 * fx.ss(5.2, 6.4, t)
+        motes.frame(t, cam, 0.5, drift=(0.02, 0.0, 0.01), clear=[(0, 0, 0.82), (-0.5, 0, 0.82), (0.5, 0, 0.82)], radius=0.22)
         twinkle(t, 0.7)
     return 7.2, frame
 
@@ -772,19 +1034,19 @@ def flakes(o):
     pool("blue pool", (-2.6, 3.0, 2.4), "#3C5CFF", 500)
     italic = Path(o.fonts) / "cormorant-garamond-latin-500-italic.ttf"
     word_at = (-0.72, 0.0, 0.78)
-    word = fx.Line("word", "It’s okay.", italic, 0.3, word_at, core="#FFF4E4", accent=NINE[3], strength=3.0)
-    word.ob.hide_render = True
-    paper_fall = fx.Confetti("falling paper", ["#F7EBD6", "#FFD9A0", "#BFE8C8", "#FFC8D8"], count=190, size=0.05,
-                             shapes=("slip", "heart"), glow=0.12, seed=4, foil=0.15)
-    near = fx.Flakes("near", ["#FFE2B0", "#FFC8E0", "#BFDCFF", "#FFD890"])
-    lamp("on the paper", (-1.0, -1.6, 2.6), (0, 0.6, 1.0), "#FFE6C8", 220, size=2.0, mirror=False)
+    word = fx.Letters("word", "It’s okay.", italic, 0.3, word_at, depth=0.14, glow=1.1)   # cream faces, gold sides
+    paper_fall = fx.Confetti("falling paper", ["#F7EBD6", "#FFD9A0", "#BFE8C8", "#FFC8D8"], count=420, size=0.05,
+                             shapes=("slip", "heart"), glow=0.12, seed=4, foil=0.2)
+    near = fx.Flakes("near", ["#FFE2B0", "#FFC8E0", "#BFDCFF", "#FFD890"], count=46, size=(0.02, 0.07))
+    lamp("on the paper", (-1.0, -1.6, 2.6), (0, 0.6, 1.0), "#FFE6C8", 260, size=2.0, mirror=False)
+    lamp("gold side", (-2.6, -1.2, 0.6), word_at, "#FFC27A", 70, size=0.5, mirror=False)
 
     def frame(t):
-        look(cam, (-1.1 + 0.44 * t, -3.3 + 0.12 * t, 0.8 + 0.04 * t), (0, 0.1, 0.72), 38, fstop=3.2)
-        word.write(t, 0.7, 1.3)
+        look(cam, (-1.1 + 0.44 * t, -3.3 + 0.12 * t, 0.8 + 0.04 * t), (0, 0.1, 0.72), 38, fstop=2.8)
+        word.frame(t, 0.6, each=0.07)
         twinkle(t, 0.8)
         stars(t)
-        paper_fall.fall(t, (-2.4, 0.6, 0.0), (2.4, 2.6, 2.4), level=0.25 + 0.75 * fx.ss(0.5, 3.5, t))
+        paper_fall.fall(t, (-2.6, 0.4, 0.0), (2.6, 3.0, 2.6), level=0.25 + 0.75 * fx.ss(0.5, 3.5, t))
         near.frame(t, cam, 0.35 + 0.65 * fx.ss(0.0, 1.5, t), clear=[word_at, (-1.05, 0, 0.78), (-0.4, 0, 0.78)])
     return 5.2, frame
 
@@ -1125,14 +1387,18 @@ def climax(o):
     sun, sun_power = fx.glow_patch("sun", "#FFCF8A", 0.0, falloff=2.0)
     sun.location, sun.scale, sun.visible_glossy = source + Vector((0, 0.05, 0)), (1.0, 1, 1.0), False
     ember = pool("the one warm light", (0.05, 1.0, 1.0), "#FFB86A", 0.0, soft=0.12)
+    no_paper = bpy.data.collections.new("the light behind the heart: all but its paper")
+    no_paper.objects.link(heart)                                      # so the heart keeps its own glow and its hoops
+    no_paper.collection_objects[0].light_linking.link_state = "EXCLUDE"   # when the light breaks through behind it
+    ember.light_linking.receiver_collection = sun.light_linking.receiver_collection = no_paper
     # the burst, its dust, the sweep that comes last, and the confetti
-    burst_ = fx.Burst("burst", ["#FFD27A", "#FFE9C4", "#FF9FB8", "#FFB36B"], cam, count=1000, speed=2.4, glints=18, size=0.0055,
-                      life=3.4, seed=8)
-    dust = fx.Burst("dust", ["#FFE9C4", "#FFD9A0"], cam, count=1500, speed=1.4, drag=1.5, life=4.6, size=0.0024, glints=0,
-                    sink=0.03, strength=7, seed=5)
-    across = fx.Burst("across", ["#FFE9C4", "#FFD27A", "#FFB8C6"], cam, count=1500, speed=3.2, drag=0.3,
-                      direction=(1, 0.2, 0.08), spread=15, life=2.8, glints=14, sink=0.02, size=0.003, soft=1.0, over=1.0,
-                      swirl=0.12, wide=0.2, shutter=0.012, strength=22, seed=21)
+    burst_ = fx.Burst("burst", ["#FFB84A", "#FFD27A", "#E8962C", "#FFA880"], cam, count=3000, speed=2.5, glints=22, size=0.0038,
+                      life=3.4, seed=8, dust=16000, spokes=48, strength=6.5)
+    dust = fx.Burst("dust", ["#FFE2A8", "#F6C46A"], cam, count=6000, speed=1.4, drag=1.5, life=4.6, size=0.0012, glints=0,
+                    sink=0.03, strength=9, seed=5, grain=True)
+    across = fx.Burst("across", ["#FFE2A8", "#FFC860", "#FFB8C6"], cam, count=2200, speed=3.2, drag=0.3,
+                      direction=(1, 0.2, 0.08), spread=15, life=2.8, glints=14, sink=0.02, size=0.0024, soft=1.0, over=1.0,
+                      swirl=0.12, wide=0.2, shutter=0.012, strength=22, seed=21, dust=7000)
     left = fx.Confetti("left", NINE, count=420, size=0.055, seed=12, foil=0.22)
     right = fx.Confetti("right", NINE, count=420, size=0.055, seed=31, foil=0.22)
     ribbons = [fx.Streamers("ribbons left", NINE, count=26, seed=17), fx.Streamers("ribbons right", NINE, count=26, seed=23)]
@@ -1175,7 +1441,7 @@ def climax(o):
         dawn.data.energy = 0.02 * warm + 0.03 * hit
         for data, base in hero_lamps:
             data.energy = base * (0.7 + 0.5 * build * hush + 0.45 * hit + 0.35 * warm)
-        _hero.shine((0.7 + 3.0 * build) * hush + 5.0 * hit + 3.4 * warm * (0.5 + 0.5 * e))   # the one warm light
+        _hero.shine((0.7 + 1.9 * build) * hush + 0.7 * hit + 1.7 * warm * (0.5 + 0.5 * e))   # the one warm light
         heart_root.rotation_euler = (0, 0, 0.1 * math.sin(0.5 * t) + 0.3 * fx.swell(t, beat + 0.2, 0.3, 2.5))
         ember.data.energy = (4 + 40 * build) * hush + 240 * hit + 70 * warm * e
         sun_power.default_value = (0.18 + 1.0 * build) * hush + 3.0 * (0.25 * warm + 0.75 * hit) * (0.5 + 0.5 * e)

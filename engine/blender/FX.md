@@ -78,17 +78,31 @@ luxurious, maximum effort and design and details and features. i dont want cheap
 lanterns on dark water (proof `lamps`): "Make ALL the models and effectrs to that quality and fidelity". So each of
 these is a real thing built part by part, lit by its own light and mirrored in a real surface where it can be.
 
+Later the same day, after seeing the first proofs: "these are what i mean by cheap. effects and design looks so basic
+and lazy", then "go over the research and videos and learn the effects in great detail. then make them to the highest
+possible fidelity", and, with frames of videos 19, 20, 23 and 24: "make beyond incredible with 3d rendering ... create
+great depth. make it comprehensively dynamic. breathtakingly cinnematic". What those frames have that the cheap ones
+lacked, and what every part below now does: fineness and number (tens of thousands of fine grains, never a few
+hundred dots), a real sky, a real Earth, real air, a light source you can see, three depths in every frame, and soft
+discs from a shallow lens. Bible section 6 has the full list.
+
 | Video | The lesson | The part | Use it for |
 | --- | --- | --- | --- |
 | 23 (the picture changes with the song's sections); bible section 3 | A film has lows, builds, climaxes and releases, and everything follows them | `fx.Arc` (`energy`, `mix`, `climaxes`), `fx.swell` for the hit on a downbeat (proof: `climax`) | Every film: drive light, camera range, sparkle and word size from one curve. Read the proof's script as the worked example |
-| 20 (5:18 to 5:22), 23 (3:03, kept warm) | A burst of glitter on the downbeat, and a sweep across the foreground that comes last | `fx.Burst` (give `direction` and `spread` for the sweep). Fast grains are drawn out into unbroken streaks (`fx.Lights.place(stretch=)`) (proof: `burst`) | Chorus downbeats. Song 1's stars, Song 8's overflow, the last chorus of any song |
+| 20 (5:18 to 5:22), 23 (3:03, kept warm) | A burst of glitter on the downbeat, and a sweep across the foreground that comes last | `fx.Burst` (give `direction` and `spread` for the sweep; `dust=` adds many times as many fine grains that fill it in, `spokes=` puts rays in it as a firework has). Fast grains are drawn out into unbroken streaks (`fx.Lights.place(stretch=)`) (proof: `burst`) | Chorus downbeats. Song 1's stars, Song 8's overflow, the last chorus of any song |
 | Bible section 3; the reverse of 14 (4:57) | A wave of glow rolls out over a surface and the place stays warmer | `fx.add_wave` with `fx.add_sweep` behind it; works on ground, paper, gold and water (proof: `wave`) | The moment a word lands. Song 4: over the lake. Song 6: over the field |
 | Bible sections 3 and 6 | Confetti in the nine colours that falls the way paper falls and comes to rest | `fx.Confetti` (`release` for a throw, `fall` for a steady fall; `foil` for gold-leaf pieces) (proofs: `confetti`, `flakes`) | Climaxes of the bright songs (5, 8, 9); a quiet fall of slips and hearts in a low |
-| 19 (1:02 to 1:50), 23 (from 0:17) | Light breaks through: soft shafts that the subject cuts into bands | `fx.Rays` (name the `blockers`) (proof: `rays`) | Behind a heart, a lantern, a rose; over the Earth's rim |
-| 26 (5:21 to 5:27), 24 (5:10), 20 (0:10) | Flecks drift, gather into words, let go and gather into a shape | `fx.Gather` with `fx.text_points` and `fx.shape_points`, solid `fx.Line` underneath (proof: `gather`) | The title into a song's name; a phrase into a heart; a halo that forms in a build |
+| 19 (1:02 to 1:50), 23 (from 0:17) | Light breaks through: soft shafts that the subject cuts into bands | `fx.Rays` (name the `blockers`): the quick way, for one source and one subject (proofs: `climax`, `earth`) | Behind a heart, a lantern, a rose; over the Earth's rim |
+| 23 (0:17, 1:15, 2:49, 3:25) | Real light in real air: shafts cut into bands by whatever stands in the way, a visible sun, violet shadows, and a light that warms from mauve to gold and leaves the place changed | `fx.haze` (a box of thin air; any strong lamp that crosses it shows), with the fill lamps kept out of the air by light linking (proof: `rays`, a wood built by `_woods` in the proof script: 130 trunks, 220,000 leaves, backlit grass) | Song 2's wood, Song 6's field at sunrise, any dawn. Slower than `fx.Rays`; see the costs below |
+| 26 (5:21 to 5:27), 24 (5:10), 20 (0:10) | Flecks drift, gather into words, let go and gather into a shape | `fx.Gather` with `fx.text_points` and `fx.shape_points` (`grain=True` and a count of 20,000 or more for dense glitter), solid `fx.Letters` underneath (proof: `gather`) | The title into a song's name; a phrase into a heart; a halo that forms in a build |
 | 24 (1:50, 2:08), 23 (1:44) | One large soft flake near the lens gives depth at once | `fx.Flakes` (name words in `clear`) (proof: `flakes`) | Any shot that feels flat; snow, petals out of focus, dust in lamp light |
-| 20 (0:05 to 0:33), 19 (0:20, 3:07) | Fine gold lines that curl, a flourish under a word, dotted lines bending to a star | `fx.curl_path`, `fx.flourish_path`, `fx.Filament`, `fx.Dotted` (proof: `flourish`) | The hand-drawn rule under a title; curls round a word at a climax |
-| 19 (1:02, 1:52 to 2:45), 20 (2:30 to 2:37, 4:14) | The lit Earth: a narrow blue rim of air, the sun peeking over the edge, sparkle on the land only, lights crossing the sea | `fx.Earth` with `voyage`, `thread` and `pillar`; `fx.Rays` at `earth.edge` (proof: `earth`) | Songs 9, 10 and 11. Kind words crossing oceans; the world receiving light |
+| 20 (0:05 to 0:33), 19 (0:20, 3:07) | Fine gold lines that curl, a flourish under a word, dotted lines bending to a star | `fx.curl_path`, `fx.flourish_path`, `fx.Filament`, `fx.Dotted` | The hand-drawn rule under a title; curls round a word at a climax |
+| 20 (0:05 to 0:33), 04 (1:15), 19 (3:07) | A ribbon of glitter is not a line: it is tens of thousands of grains that keep to strands, with a brighter core, a loose veil of dust round it, twists, knots and dark gaps, and it flashes where it bends | `fx.Silk` along any path (`fx.curl_path`, `fx.flourish_path`); `frame(t, head=)` draws it on and returns the head's place for a star glint (proof: `flourish`) | Gold round a title; the ribbon that carries a word; the Earth's crossing lights seen close |
+| 16 (8:16), 20 (0:10), 26 (5:21) | Lettering as a made thing: real depth, a lit face that reads in the dark, gold-leaf sides that catch the lamps, mirrored in water or lacquer | `fx.Letters` (letters rise one after another and sink away) (proofs: `flourish`, `gather`, `flakes`, `climax`) | A phrase that should be an object in the world. Keep `fx.Line` where a word writes itself on in its expression's colour |
+| 08 (lighting), 24 (2:32) | The hero is a real object lit from inside: a round paper heart lantern with dye that deepens to the tip, cane hoops, gold wires, turned gold fittings, a silk tassel, and a flame you can see through the paper | `fx.lantern_heart` (returns `shine(watts)` for the flame; keep stage lamps off its paper with light linking, as `_hero` does) (every proof with a heart) | The heart of Songs 1 to 9 |
+| 19, 20, 24 (every night frame) | A sky is never plain black: a band of cloud in deep colours and stars in three sizes, slowly alive | `fx.galaxy` (it is the world itself, so water, gold and lacquer mirror it for nothing) (all night proofs) | Every night scene; space behind the Earth |
+| Bible sections 3 and 6 | Ribbons thrown with the confetti, that unspool behind their leading end | `fx.Streamers` (proofs: `confetti`, `climax`) | Climaxes of the bright songs |
+| 19 (1:02, 1:52 to 2:45), 20 (2:30 to 2:37, 4:14) | The lit Earth: a narrow blue rim of air, the sun peeking over the edge, sparkle on the land only, lights crossing the sea | `fx.Earth` with `voyage`, `thread` and `pillar`; `fx.Rays` at `earth.edge`. With the maps in `assets/earth` it is the real Earth: true continents and seas, city lights that come on across the night side, and sparkle gathered where people live (proof: `earth`) | Songs 9, 10 and 11. Kind words crossing oceans; the world receiving light |
 | 24 (0:36, 4:38 to 4:49), 01 (0:27) | Still dark water draws each warm light out into a broken path | `fx.water` (`ripple` can ease to calm; `clock`) (proofs: `lamps`, `climax`) | Song 4's lake, Song 7's lanterns, any reflection |
 | 24 (2:32) | Paper held against a light glows in its own colour | `fx.paper(through=, fibre=)`; `fx.gold` for gold leaf | Lanterns, backlit hearts and petals; gilded rims, foil |
 
@@ -97,7 +111,10 @@ wooden frame with a gold-leaf top rim, a paper heart pasted on each side, a wood
 inside (`lantern_kit` and `lantern` in [tools/fx_demo/reel.py](../../tools/fx_demo/reel.py)). The stage those proofs
 share is there too: `lacquer` (a dark mirror floor with gold dust under it), `far_world` (ridges that pale with
 distance, a band of last light, a sky), `hang_stars` (paper and gold-leaf stars on threads at many depths),
-`night_lake`, and `_hero` (a two-layer paper heart with gilded rims).
+`night_lake` (dark water, a far shore, the galaxy and a low moon), and `_hero` (the heart lantern with its own lamps).
+
+The Earth's maps in `assets/earth` are made from Natural Earth (naturalearthdata.com, public domain): the day map
+and land mask from Natural Earth II, the city lights and the sparkle from its list of populated places.
 
 What the heavier parts cost to render is in the pull request that added them (rays, the Earth's air, water).
 

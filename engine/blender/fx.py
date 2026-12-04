@@ -1085,17 +1085,27 @@ class Burst:
 
     def __init__(self, name, palette, cam, count=420, speed=1.5, drag=2.2, life=3.0, direction=None, spread=180.0,
                  size=0.006, strength=9.0, glints=10, shutter=0.035, sink=0.05, soft=0.0, over=0.0, swirl=0.0,
-                 wide=0.0, seed=8):
+                 wide=0.0, seed=8, dust=0, spokes=0, grain=False):
         rng = np.random.default_rng(seed)
         self.n, self.drag, self.sink, self.shutter = count, drag, sink, shutter
         self.dir = _cone(rng, count, direction, spread)
+        if spokes:                                                       # half the grains leave along a few dozen lines,
+            lines = _cone(rng, spokes, direction, spread)                # so the burst has rays in it, as a firework has
+            on_line = rng.random(count) < 0.5
+            pulled = lines[rng.integers(0, spokes, count)] + rng.normal(0, 0.022, (count, 3))
+            self.dir = np.where(on_line[:, None], pulled / np.linalg.norm(pulled, axis=1)[:, None], self.dir)
         self.v = speed * (0.2 + 0.8 * rng.random(count) ** 0.7)
+        # dust: many times as many grains a third the size, a little slower, that fill the burst in and outlast it
+        self.fine = Burst(name + " dust", palette, cam, count=dust, speed=speed * 0.85, drag=drag * 1.15, life=life * 1.25,
+                          direction=direction, spread=spread, size=size * 0.3, strength=strength * 1.15, glints=0,
+                          shutter=shutter, sink=sink * 0.6, over=over, swirl=swirl, wide=wide, seed=seed + 101,
+                          spokes=spokes, grain=True) if dust else None
         self.life = life * rng.uniform(0.5, 1.0, count)
         self.born = over * rng.random(count) ** 1.3                      # most leave early, the last trail after
         self.from_ = _cone(rng, count, None, 0) * (wide * rng.random(count) ** 0.5)[:, None]
         big = rng.random(count) < 0.12
         self.big = big
-        self.size = size * np.where(big, rng.uniform(1.8, 2.8, count), rng.uniform(0.55, 1.1, count))
+        self.size = size * np.where(big, rng.uniform(1.8, 2.8, count), 0.3 + 0.8 * rng.random(count) ** 1.8)
         self.base = np.where(big, 0.3, 1.0) * rng.uniform(0.55, 1.0, count)
         self.col = np.array([rgb(palette[i]) for i in rng.integers(0, len(palette), count)])
         self.phase, self.rate = rng.random(count) * math.tau, rng.uniform(5.0, 13.0, count)
@@ -1104,7 +1114,7 @@ class Burst:
         self.side = side / np.maximum(1e-9, np.linalg.norm(side, axis=1))[:, None]
         self.weave = swirl * rng.uniform(0.3, 1.0, count)
         self.bend = rng.uniform(1.2, 3.2, count)
-        self.lights = Lights(name, np.zeros((count, 3)), size, strength, round=soft > 0, soft=soft)
+        self.lights = Lights(name, np.zeros((count, 3)), size, strength, round=soft > 0, soft=soft, grain=grain)
         self.pick = rng.choice(count, min(glints, count), replace=False)
         self.star_size = size * rng.uniform(6, 11, len(self.pick))
         self.stars = Stars(name + " glints", np.zeros((len(self.pick), 3)), self.star_size, self.col[self.pick], cam,
@@ -1124,6 +1134,8 @@ class Burst:
         return p + self.from_
 
     def frame(self, t, t0, origin, cam, gain=1.0):
+        if self.fine:
+            self.fine.frame(t, t0, origin, cam, gain)
         tau = t - t0 - self.born
         on = 0.0 <= t - t0 <= self.life.max() + self.born.max() and gain > 0.001
         self.lights.ob.hide_render = not on
@@ -1669,7 +1681,9 @@ class Gather:
         flecks.frame(t, stage, cam)      # stage 0 adrift, 1 the word, 2 the heart; 1.5 is halfway between them
     """
 
-    def __init__(self, name, shapes, colours, cam, scatter, size=0.0036, strength=8.0, glints=5, seed=9):
+    def __init__(self, name, shapes, colours, cam, scatter, size=0.0036, strength=8.0, glints=5, seed=9, grain=False):
+        """grain=True draws each fleck as a tiny cut grain: for tens of thousands of them (dense glitter, as in
+        video 26), where size is about a third of the default."""
         rng = np.random.default_rng(seed)
         self.n = n = max(len(s[0]) for s in shapes)
         lo, hi = np.asarray(scatter[0], float), np.asarray(scatter[1], float)
@@ -1687,10 +1701,10 @@ class Gather:
         self.rate = rng.uniform(1.2, 3.4, n)
         self.swirl = rng.normal(size=(n, 3)) * 0.5
         self.roam = rng.random((n, 3)) * math.tau
-        grain = np.clip(rng.lognormal(-0.3, 0.55, n), 0.3, 3.2)           # fine dust, with a few larger grains among it
-        self.size = size * grain
-        self.weight = np.clip(grain ** -0.8, 0.3, 1.5)                    # the large ones are softer, the fine ones keen
-        self.lights = Lights(name, self.places[0], self.size, strength)
+        big = np.clip(rng.lognormal(-0.3, 0.55, n), 0.3, 3.2)             # fine dust, with a few larger grains among it
+        self.size = size * big
+        self.weight = np.clip(big ** -0.8, 0.3, 1.5)                      # the large ones are softer, the fine ones keen
+        self.lights = Lights(name, self.places[0], self.size, strength, grain=grain)
         self.pick = rng.choice(n, min(glints, n), replace=False) if glints else np.zeros(0, int)
         self.stars = Stars(name + " glints", self.places[0][self.pick], size * rng.uniform(7, 11, len(self.pick)),
                            self.edge, cam, strength=strength * 1.4) if glints else None
@@ -1886,6 +1900,27 @@ class Dotted:
         self.lights.colour(self.col, gain * shown * (0.45 + 0.55 * lead))
         self.lights.ob.hide_render = head - tail <= 0.001 or gain <= 0.001
         return self.at(head)
+
+
+def haze(name, low, high, density=0.02, colour="#FFFFFF", forward=0.6):
+    """Real air for light to show in: a box of thin haze. Any strong light that crosses it becomes a visible
+    shaft, and whatever stands in its way (trunks, branches, a lantern) cuts the shaft into bands, as in video 23
+    from 0:17. forward above 0 makes the haze glow most when you look toward the light. This is the true, slow
+    way (see FX.md for what it costs); fx.Rays is the quick way for one source and one blocker.
+    Returns the object and the density socket (set it per frame to thicken or clear the air)."""
+    low, high = np.asarray(low, float), np.asarray(high, float)
+    mesh = bpy.data.meshes.new(name)
+    corners = [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+    mesh.from_pydata(corners, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    mat, nodes, join, out = _clear(name)
+    air = nodes.new("ShaderNodeVolumeScatter")
+    air.inputs["Color"].default_value = (*rgb(colour), 1)
+    air.inputs["Density"].default_value, air.inputs["Anisotropy"].default_value = density, forward
+    join(air.outputs[0], out.inputs["Volume"])
+    mesh.materials.append(mat)
+    ob = link(bpy.data.objects.new(name, mesh))
+    ob.visible_shadow = False
+    return ob, air.inputs["Density"]
 
 
 def galaxy(world=None, low="#0B1030", high="#02030C", clouds=("#141A52", "#3A2A8C", "#2E62C8", "#C58AD6", "#FFE6D8"),
@@ -3058,7 +3093,7 @@ class Streamers:
         ribbons.release(t, t0, origin, direction=(0.4, 0, 1), floor=0.0)     # every frame
     """
 
-    def __init__(self, name, palette, count=34, length=0.85, width=0.012, foil=0.4,
+    def __init__(self, name, palette, count=34, length=1.15, width=0.019, foil=0.4,
                  foil_colours=("#F2C46A", "#F5E2B8", "#F2A58C"), glow=0.2, steps=46, seed=17):
         rng = np.random.default_rng(seed)
         self.n, self.steps = count, steps
@@ -3084,8 +3119,8 @@ class Streamers:
         self.span = length * rng.uniform(0.55, 1.2, count)               # seconds of its flight each ribbon covers
         self.width = width * rng.uniform(0.7, 1.35, count)
         self.aim, self.start = rng.random(count), rng.random(count)
-        self.coil = rng.uniform(0.018, 0.06, count)                      # how wide its spiral is (metres)
-        self.turns = rng.uniform(2.0, 6.0, count) * math.tau             # how many turns the spiral has along it
+        self.coil = rng.uniform(0.03, 0.11, count)                       # how wide its spiral is (metres)
+        self.turns = rng.uniform(0.8, 2.6, count) * math.tau             # a ribbon makes a few slow turns, not a spring's
         self.spin = rng.uniform(1.2, 3.4, count) * rng.choice((-1, 1), count)
         self.twist = rng.uniform(1.0, 3.5, count) * math.tau
         self.phase = rng.random(count) * math.tau

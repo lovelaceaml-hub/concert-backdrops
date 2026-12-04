@@ -62,14 +62,20 @@ Anthony's 26-video "Effects" playlist and the church's films were studied in [EF
 | G2, G5, D1 | Paler with distance, warmer (not whiter) when brighter, near, subject and far layers | materials, lights | every shot |
 | C5 | One shape kept through a change (same place and size) | camera and object keys | the ending into the emblem |
 | M1 | The song's lows, builds, climaxes and releases as one curve that light, camera, sparkle and word size follow | `Arc`, `swell` | every film (section 3); the `climax` proof is the worked example |
-| S5 | A burst of glitter on the downbeat, then a sweep across the foreground | `Burst` | chorus downbeats |
+| S5 | A burst of glitter on the downbeat with fine dust and rays in it, then a sweep across the foreground | `Burst` (`dust`, `spokes`) | chorus downbeats |
 | Wave | A wave of glow rolls out from where a word lands and leaves the place warmer | `add_wave` with `add_sweep` | a climax; after a key word |
 | Confetti | Paper confetti in the nine colours with gold leaf among it, thrown or falling | `Confetti` (`release`, `fall`) | climaxes of the bright songs; a quiet fall in a low |
 | L8 | Light breaks through: soft shafts cut by the subject | `Rays` | behind the hero object at a climax; over the Earth's rim |
-| S3 | Flecks gather into a word, let go and gather into a shape | `Gather`, `text_points`, `shape_points` | titles, phrases, the halo of a build |
+| L8 | Real light in real air: shafts cut into bands by trees or any object, a sun you can see, violet shadows, a light that warms from mauve to gold | `haze` | a wood, a field at sunrise, any dawn (the `rays` proof) |
+| S3 | Tens of thousands of gold grains gather over real letters, let go and gather into a shape | `Gather` (`grain`), `text_points`, `shape_points`, `Letters` | titles, phrases, the halo of a build |
+| Silk | A ribbon of glitter: strands, a bright core, a loose veil of dust, knots, flashes on the bends | `Silk` | gold round a title; a ribbon that carries a word |
+| Letters | Lettering as an object: real depth, a lit face, gold-leaf sides, mirrored in water | `Letters` | a phrase that stands in the world |
+| Hero | A round paper heart lantern lit from inside: dye, cane hoops, gold wires and fittings, a silk tassel, a flame seen through the paper | `lantern_heart` | the heart of Songs 1 to 9 |
+| Sky | A night sky that is never plain black: a band of cloud in deep colours, stars in three sizes | `galaxy` | every night scene; space behind the Earth |
+| Streamers | Ribbons thrown with the confetti | `Streamers` | climaxes of the bright songs |
 | S6 | Large soft flakes near the lens | `Flakes` | depth in any shot |
 | Flourish | A flourish under a word, curling gold lines, dotted lines bending to a star | `flourish_path`, `curl_path`, `Filament`, `Dotted` | titles and key phrases |
-| L6 | The lit Earth: blue rim of air, the sun over its edge, sparkle on the land, lights crossing the sea | `Earth` (`voyage`, `thread`, `pillar`) | Songs 9, 10 and 11 |
+| L6 | The real Earth, lit: true continents, city lights on the night side, a blue rim of air, the sun over its edge, sparkle where people live, lights crossing the sea | `Earth` (`voyage`, `thread`, `pillar`) with the maps in `assets/earth` | Songs 9, 10 and 11 |
 | L9 | Still dark water that draws each light into a broken path | `water` | lakes, lanterns, reflections |
 | D2 | Paper that lets light through; gold leaf | `paper(through, fibre)`, `gold` | lanterns, backlit hearts, gilded rims, foil |
 
