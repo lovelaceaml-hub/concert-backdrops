@@ -33,18 +33,23 @@ jobs:
           uv --version
           ffmpeg -version | sed -n '1p'
       - name: Bootstrap with reference fonts
+        id: bootstrap
         run: python3 scripts/bootstrap.py --reference-fonts
       - name: Studio doctor
-        run: python3 tools/studio/studio.py doctor
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
+        run: uv run --frozen --extra legacy python3 tools/studio/studio.py doctor
       - name: Python suite
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: uv run --frozen --extra legacy --with pytest==9.0.2 python -m pytest -q
       - name: JavaScript and browser capture
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: |
           npm run typecheck
           npm run build
           npm run test:motion
           npm run test:browser
       - name: Live Blender MCP
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: |
           python3 integrations/blender/smoke.py
           xvfb-run --auto-servernum bash -e <<'LIVE'
@@ -55,12 +60,15 @@ jobs:
           python3 integrations/blender/smoke.py --live
           LIVE
       - name: Workbench playback and export
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: node scripts/prove-workbench.mjs --out work/proofs/workbench
       - name: Short Blender and ModernGL renders
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: |
           ./scripts/video preview cpu-demo --quality draft
           ./scripts/video preview legacy-p3d --quality draft
       - name: Direct Remotion with synthetic audio and a timed caption
+        if: ${ !cancelled() && steps.bootstrap.outcome == 'success' }
         run: |
           mkdir -p work/proofs/remotion
           cd work/proofs/remotion
