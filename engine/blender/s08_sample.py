@@ -5,6 +5,7 @@ import math
 import random
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import bpy
 from mathutils import Vector
@@ -302,6 +303,9 @@ def build(scene, rng, downbeats, peak):
             emission_strength(mat, opacity * 2.35)
 
     bpy.app.handlers.frame_change_pre.append(animate)
+    return SimpleNamespace(camera=cam, key=key, flowers=flowers, rain=rain, drift=drift,
+                           hearts=heart_dots, globe=globe, titles=titles, bubbles=bubbles,
+                           sample_animation=animate, summit=z)
 
 
 def main():
