@@ -71,7 +71,7 @@ with the eased parameter `u*u*(3-2u)*0.5 + u*0.5`, plus Song 4's small sine drif
 and a drift distance integrated from loudness (`DRIFT_SPEED = 0.05 + 0.16 * loud`). Units are metres; +y runs up the
 valley toward the sunrise side; the ground near the furrow is at about z = 0. Named targets: `hero_head` is the highest
 point of the hero ear's head, computed every frame; `grain_land` follows the falling grain and then rests on its
-landing point G = (-0.22, 0.50, 0.012).
+landing point G = (-0.22, 0.50, -0.0385), the grain lying on the trench floor.
 
 | Time s | Camera position | Target | Lens mm | f-stop |
 | ---: | --- | --- | ---: | ---: |
@@ -142,13 +142,14 @@ with `kit.hex_rgb`.
 
 | Thing | Where |
 | --- | --- |
-| Near field | Instanced ears over x -16 to 16, y -18 to 32, about 120 ears per square metre (Poisson), on a gently rolling ground (`ground(x, y)` in the look-dev script) |
+| Ground datum | Every height in this plan is metres above a flat datum z = 0. The ground is exactly flat at z = 0 over the work area x -8 to 8, y -16 to 27 (furrow, Concession words, Respect row, track, clearing), and blends over 3 m into the gentle roll and the valley beyond (`ground(x, y)` in `s06/s06_lookdev.py`). The trench is carved 4 cm below the datum |
+| Near field | Instanced ears over x -16 to 16, y -18 to 32, about 120 ears per square metre (Poisson), on the ground described above |
 | Far field | Lower-detail ears over x -60 to 60, y 30 to 100, about 15 per square metre, scale 1.0 to 1.35 |
 | Valley floor beyond | Displaced terrain with a wheat-carpet shader (warm straw with fine stripes along the wind), y 30 to 260, falling 3.2 m into a basin |
 | Far ridges | Three layered ridges at 210, 380 and 620 m, heights 16, 30, 46 m, paler and bluer with distance (aerial haze via emission tint, see 4.4) |
 | Furrow | Bare soil corridor x -0.55 to 0.55, y -14 to 12; clods and a shallow trench 4 cm deep along x = -0.22; bay of radius 1.2 m at (0.2, 1.8) |
 | Hero ear | Foot at (-0.62, 0.30); head bowed over the furrow at about (-0.35, 0.42, 0.88) |
-| Grain landing point G | (-0.22, 0.50, 0.012) in the trench |
+| Grain landing point G | (-0.22, 0.50, -0.0385): the 5 mm grain lying on the trench floor (z = -0.04); the soil-glow ring sits on that floor and spreads up onto the furrow surface (z = 0) |
 | Concession words | Centre (0.20, 1.55), facing the camera key at 35.92 |
 | Respect row | A row of 40 hero-detail ears along y = 24.6, x -6 to -1.2 (the "listening row"), words at (-3.6, 24.0) |
 | Tramline track | x 3.8 to 4.3, y 3 to 13.2, bare and slightly lighter soil |

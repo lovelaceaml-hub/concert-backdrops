@@ -305,9 +305,16 @@ def field(name, protos, region, density, seed, camera, scale=(0.9, 1.1), cut=Tru
     return obj, dict(wind=wind_value.outputs[0], gust=gust_value.outputs[0], front=gust_front.outputs[0])
 
 
+FLAT = (-8.0, 8.0, -16.0, 27.0)   # the work area (furrow, words, Respect row, track, clearing) is flat at z = 0
+
+
 def ground(x, y):
-    """The rolling valley: near field gentle, falling to a basin beyond y=40, hills beyond."""
+    """The rolling valley: flat at z = 0 over the work area (every height in the plan is above this datum), gently
+    rolling around it over a 3 m blend, falling to a basin beyond y = 30, hills beyond."""
+    x0, x1, y0, y1 = FLAT
+    out = max(x0 - x, x - x1, y0 - y, y - y1, 0.0)
     z = 0.18 * math.sin(x * 0.21 + 0.4) + 0.14 * math.sin(y * 0.17 + x * 0.05)
+    z *= ss(0.0, 3.0, out)
     z -= 3.2 * ss(30, 90, y) * (1 - 0.3 * math.sin(x * 0.04))
     return z
 

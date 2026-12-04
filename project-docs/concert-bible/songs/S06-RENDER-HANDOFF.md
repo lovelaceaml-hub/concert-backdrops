@@ -124,7 +124,7 @@ Functions and classes (names are suggestions; behaviour is the requirement):
 | --- | --- | --- |
 | `ss, loud, beat, dawn, sun_elevation, ripeness` | Smoothstep; loudness from timing.json; beat pulse; the light curves of plan 4.4 | `s07_film.py`, look-dev |
 | `cam_at(t)` | Catmull-Rom through CAM_KEYS with the eased u, sine drift, loudness drift; resolves `hero_head` (max vertex of the hero ear head, world space) and `grain_land` (the falling grain's position, then G) | `s07_film.py cam_at` |
-| `ground(x, y)` | The rolling valley | look-dev |
+| `ground(x, y)` | Flat at z = 0 over the work area (x -8 to 8, y -16 to 27) with a 3 m blend into the rolling valley; every height in the plan is above this datum; the trench is carved to z = -0.04 and the grain rests at G = (-0.22, 0.50, -0.0385) | look-dev |
 | `wheat_ear(name, rng, detail, awns)` | The ear mesh: culm, two rows of spikelets, awns, leaf blade; a vertex group `head` for the bow | look-dev `ear_mesh`, improved per plan 4.2 (nodes, glumes, twist) |
 | `straw_material(...)` | Plan 4.3, with a shared `Ripeness` value node | look-dev |
 | `field(name, protos, region, density, seed, camera, cut)` | GN instancing with Poisson spacing; cuts the furrow, word bay, track and clearing; deletes ears within 0.55 m of the camera; wind = 4D noise sway + travelling curved gust fronts (each gust its own heading); exposes Wind, Gust, Front sockets per gust. Fade the density across y 26 to 34 so the far field has no seam | look-dev `field` |

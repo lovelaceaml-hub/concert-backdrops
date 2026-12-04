@@ -1827,7 +1827,7 @@
  ],
  "camera_named_targets": {
   "hero_head": "the highest vertex of the hero ear's head (computed per frame)",
-  "grain_land": "the falling grain until it lands, then G = (-0.22, 0.50, 0.012)"
+  "grain_land": "the falling grain until it lands, then G = (-0.22, 0.50, -0.0385), lying on the trench floor (z = -0.04); all heights are above the flat datum z = 0 of the work area x -8 to 8, y -16 to 27"
  },
  "words": [
   {
