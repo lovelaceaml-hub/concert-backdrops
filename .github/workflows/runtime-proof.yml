@@ -3,7 +3,7 @@ name: Clean Linux media runtime proof
 on:
   workflow_dispatch:
   push:
-    branches: [maintenance/cloud-runtime-proof]
+    branches: [maintenance/cloud-runtime-proof, maintenance/blender-lts-candidate]
 
 permissions:
   contents: read
