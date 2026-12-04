@@ -15,6 +15,7 @@ import math
 import random
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -1683,7 +1684,9 @@ class Gather:
         self.rate = rng.uniform(1.2, 3.4, n)
         self.swirl = rng.normal(size=(n, 3)) * 0.5
         self.roam = rng.random((n, 3)) * math.tau
-        self.size = size * rng.uniform(0.6, 1.25, n)
+        grain = np.clip(rng.lognormal(-0.3, 0.55, n), 0.3, 3.2)           # fine dust, with a few larger grains among it
+        self.size = size * grain
+        self.weight = np.clip(grain ** -0.8, 0.3, 1.5)                    # the large ones are softer, the fine ones keen
         self.lights = Lights(name, self.places[0], self.size, strength)
         self.pick = rng.choice(n, min(glints, n), replace=False) if glints else np.zeros(0, int)
         self.stars = Stars(name + " glints", self.places[0][self.pick], size * rng.uniform(7, 11, len(self.pick)),
@@ -1705,7 +1708,7 @@ class Gather:
         pos += 0.035 * loose[:, None] * np.sin(0.31 * t * (0.7 + 0.6 * self.rand[:, None]) + self.roam)
         rim = np.where(u > 0.5, self.rim[k + 1], self.rim[k])
         twinkle = 1 - (0.18 + 0.5 * loose) * (0.5 + 0.5 * np.sin(self.rate * t + self.phase))
-        g = gain * twinkle * (adrift + (1 - adrift) * formed) * np.where(rim, 1.0, 0.55 + 0.45 * loose)
+        g = gain * self.weight * twinkle * (adrift + (1 - adrift) * formed) * np.where(rim, 1.0, 0.55 + 0.45 * loose)
         cols = np.where(rim[:, None], self.edge, self.inner)
         self.lights.place(pos, self.size * (0.7 + 0.3 * formed))
         self.lights.colour(cols, g)
@@ -2378,3 +2381,292 @@ def water(name, size=40.0, colour="#040814", ripple=1.0, fine=22.0, broad=2.6, r
     mesh.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [], [(0, 1, 2, 3)])
     mesh.materials.append(mat)
     return link(bpy.data.objects.new(name, mesh)), dict(ripple=amount.outputs[0], clock=clock.outputs[0])
+
+
+# ------------------------------------------------------------------------------------------------ crafted things
+# Anthony, 2026-12-04, on the paper lanterns afloat (proof `lamps`): "that quality is SO good", "Make ALL the models
+# and effectrs to that quality and fidelity"; and on flat hearts, flat glowing type and plain dots: "these are what i
+# mean by cheap". So the hero things are built the way a maker would build them, part by part, with a light inside.
+def lantern_heart(name, size=0.3, colour="#EC7F68", depth=0.5, ribs=12, watts=6.0, flame="#FFB25A", gilt="#E9B566",
+                  tassel="#C83C52", thread=3.0):
+    """A heart-shaped paper lantern: a rounded shell of paper over a frame of gold wire (a rim, hoops and ribs, as
+    a real lantern is made), a flame inside that shows through the paper, a gold bead and a silk tassel below, and
+    a fine thread to hang it by. It is the same heart shape as paper_heart, in the round.
+    Returns dict(root, shell, flame, parts): move and turn root; give shell to fx.Rays as a blocker; flame is the
+    light inside (set its energy from the song's arc)."""
+    n, rings, k_size = 112, 12, size / 0.3
+    c = np.array([0.0, -0.05 * size])
+    rim = np.array(heart_points(n, size)) - c
+    half = depth * size * 0.5
+    verts = []
+
+    def ring(k, side):                                                 # where ring k is: the rim (0) in to the middle
+        th = (k / rings) * math.pi / 2
+        s, y = math.cos(th), -side * half * math.sin(th)
+        return [(c[0] + x * s, y, c[1] + z * s) for x, z in rim]
+    index = {}
+    for side in (1, -1):
+        for k in range(rings):
+            if k == 0 and side == -1:
+                index[side, 0] = index[1, 0]                           # both halves share the rim
+                continue
+            index[side, k] = len(verts)
+            verts += ring(k, side)
+        index[side, rings] = len(verts)
+        verts.append((c[0], -side * half, c[1]))
+    faces = []
+    for side in (1, -1):
+        for k in range(rings - 1):
+            a, b = index[side, k], index[side, k + 1]
+            faces += [(a + j, a + (j + 1) % n, b + (j + 1) % n, b + j) for j in range(n)]
+        a, top = index[side, rings - 1], index[side, rings]
+        faces += [(a + j, a + (j + 1) % n, top) for j in range(n)]
+    mesh = bpy.data.meshes.new(name + " paper")
+    mesh.from_pydata(verts, [], faces)
+    _face_out(mesh)
+    for p in mesh.polygons:
+        p.use_smooth = True
+    mesh.materials.append(paper(name + " paper", colour, glow=0.04, rough=0.75, through=0.72, fibre=0.7))
+    root = link(bpy.data.objects.new(name, None))
+    shell = link(bpy.data.objects.new(name + " paper", mesh))
+    # the frame: gold wire lying on the paper
+    wire = bpy.data.curves.new(name + " frame", "CURVE")
+    wire.dimensions, wire.bevel_depth, wire.bevel_resolution = "3D", 0.0026 * k_size, 2
+
+    def run(points, closed):
+        sp = wire.splines.new("POLY")
+        sp.points.add(len(points) - 1)
+        for q, p in zip(sp.points, points):
+            q.co = (*p, 1)
+        sp.use_cyclic_u = closed
+    out = 1.004
+    run([(x * out, y, z * out) for x, y, z in ring(0, 1)], True)
+    for side in (1, -1):
+        run([(x, y * out, z) for x, y, z in ring(6, side)], True)      # one hoop: a smaller heart inside the heart
+    every = max(1, n // ribs)
+    for j in range(0, n, every):                                       # each rib runs from the front's middle to the back's
+        way = [(c[0], -half * out, c[1])] + [ring(k, 1)[j] for k in range(rings - 1, -1, -1)] \
+            + [ring(k, -1)[j] for k in range(1, rings)] + [(c[0], half * out, c[1])]
+        run(way, False)
+    wire.materials.append(gold(name + " frame", gilt, rough=0.26, glow=0.08))
+    frame = link(bpy.data.objects.new(name + " frame", wire))
+    # what it hangs by, and what hangs from it
+    top_z, low_z = rim[0][1] + c[1], rim[n // 2][1] + c[1]
+    fine = bpy.data.curves.new(name + " thread", "CURVE")
+    fine.dimensions, fine.bevel_depth = "3D", 0.0006 * k_size
+    sp = fine.splines.new("POLY")
+    sp.points.add(1)
+    sp.points[0].co, sp.points[1].co = (0, 0, top_z, 1), (0, 0, top_z + thread, 1)
+    fine.materials.append(paper(name + " thread", "#4A3F3A", rough=0.8))
+    hang = link(bpy.data.objects.new(name + " thread", fine))
+    silk = bpy.data.curves.new(name + " tassel", "CURVE")
+    silk.dimensions, silk.bevel_depth = "3D", 0.0011 * k_size
+    rng = np.random.default_rng(3)
+    long = 0.42 * size
+    for i in range(46):                                                # fine strands, a little spread, uneven ends
+        a, r = rng.uniform(0, math.tau), 0.02 * size * math.sqrt(rng.random())
+        end = long * rng.uniform(0.86, 1.0)
+        sp = silk.splines.new("POLY")
+        sp.points.add(3)
+        for q, u in zip(sp.points, (0.0, 0.2, 0.6, 1.0)):
+            w = r * (0.5 + 1.6 * u)
+            q.co = (w * math.cos(a), w * math.sin(a), low_z - 0.07 * size - end * u, 1)
+    silk.materials.append(paper(name + " tassel", tassel, rough=0.45, fibre=0.3))
+    tas = link(bpy.data.objects.new(name + " tassel", silk))
+    beads = bpy.data.meshes.new(name + " beads")
+    bm = bmesh.new()
+    for z, r in ((top_z + 0.012 * size, 0.022 * size), (low_z - 0.03 * size, 0.03 * size), (low_z - 0.075 * size, 0.019 * size)):
+        made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
+        bmesh.ops.translate(bm, verts=made["verts"], vec=(0, 0, z))
+    bm.to_mesh(beads)
+    bm.free()
+    for p in beads.polygons:
+        p.use_smooth = True
+    beads.materials.append(gold(name + " beads", gilt, rough=0.2, glow=0.08))
+    bead = link(bpy.data.objects.new(name + " beads", beads))
+    lamp = bpy.data.lights.new(name + " flame", "POINT")
+    lamp.energy, lamp.color, lamp.shadow_soft_size = watts, tuple(rgb(flame)), 0.03 * k_size
+    fire = link(bpy.data.objects.new(name + " flame", lamp))
+    fire.location = (c[0], 0, c[1] - 0.12 * size)
+    parts = [shell, frame, hang, tas, bead, fire]
+    for ob in parts:
+        ob.parent = root
+    return dict(root=root, shell=shell, flame=lamp, parts=parts)
+
+
+class Letters:
+    """Lettering as a made thing: each letter stands in the scene with real depth, a lit cream face that reads in
+    the dark (W4: a solid middle) and sides of gold leaf that catch the scene's lights, so it is mirrored in water
+    or lacquer and passes in front of and behind other things as the camera moves. The letters arrive one after
+    another, rising with one soft overshoot (out of the water, if they stand on water), and sink away the same way.
+
+        words = fx.Letters("phrase", "Thank you.", font, 0.5, (0, -1, 0.36))
+        words.frame(t, t0, leave=t1)          # every frame
+        words.front                            # how far the faces stand in front of loc (place flecks just beyond)
+
+    Use fx.Line where a word must write itself on with its expression's colour; use this where a word should be
+    an object in the world."""
+
+    def __init__(self, name, body, font, size, loc, face="#FFF1DC", rim="#E9B566", depth=0.2, glow=1.5, spacing=1.0,
+                 rot=(math.pi / 2, 0, 0)):
+        from mathutils import Euler, Matrix
+        cu = bpy.data.curves.new(name + " type", "FONT")
+        cu.body = body
+        cu.font = bpy.data.fonts.load(str(font), check_existing=True)
+        cu.size, cu.space_character = size, spacing
+        cu.align_x, cu.align_y = "CENTER", "CENTER"
+        cu.extrude, cu.bevel_depth, cu.bevel_resolution = depth * size * 0.5, 0.012 * size, 2
+        tmp = link(bpy.data.objects.new(name + " type", cu))
+        bpy.context.view_layer.update()
+        mesh = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(tmp)
+        bpy.data.curves.remove(cu)
+        self.front = depth * size * 0.5 + 0.012 * size
+        v = np.empty(len(mesh.vertices) * 3)
+        mesh.vertices.foreach_get("co", v)
+        v = v.reshape(-1, 3)
+        # which letter each point belongs to: joined pieces, and pieces that stand over one another (the dot of an i)
+        group = np.arange(len(v))
+
+        def find(i):
+            while group[i] != i:
+                group[i] = group[group[i]]
+                i = group[i]
+            return i
+        for e in mesh.edges:
+            a, b = find(e.vertices[0]), find(e.vertices[1])
+            if a != b:
+                group[b] = a
+        piece = np.array([find(i) for i in range(len(v))])
+        spans = sorted(((v[piece == g, 0].min(), v[piece == g, 0].max(), g) for g in np.unique(piece)))
+        glyphs = []
+        for lo, hi, g in spans:
+            if glyphs and min(hi, glyphs[-1][1]) - lo > 0.5 * min(hi - lo, glyphs[-1][1] - glyphs[-1][0]):
+                glyphs[-1][1] = max(hi, glyphs[-1][1])
+                glyphs[-1][2].append(g)
+            else:
+                glyphs.append([lo, hi, [g]])
+        face_mat, nodes, join, out = _clear(name + " face")
+        lit = nodes.new("ShaderNodeBsdfPrincipled")
+        lit.inputs["Base Color"].default_value = (*rgb(face), 1)
+        lit.inputs["Roughness"].default_value = 0.55
+        lit.inputs["Emission Color"].default_value = (*rgb(face), 1)
+        info = nodes.new("ShaderNodeObjectInfo")                       # each letter's own brightness
+        join(_calc(nodes, join, "MULTIPLY", _vec(nodes, join, "LENGTH", info.outputs["Color"]).outputs["Value"],
+                   glow / math.sqrt(3)), lit.inputs["Emission Strength"])
+        join(lit.outputs[0], out.inputs["Surface"])
+        side_mat = gold(name + " sides", rim, rough=0.28, glow=0.1)
+        world = Matrix.Translation(Vector(loc)) @ Euler(rot).to_matrix().to_4x4()
+        self.root = link(bpy.data.objects.new(name, None))
+        self.items, self.height = [], float(v[:, 1].max() - v[:, 1].min())
+        normals = [p.normal.z for p in mesh.polygons]
+        for lo, hi, members in glyphs:
+            mine = np.isin(piece, members)
+            ids = np.nonzero(mine)[0]
+            remap = {int(i): k for k, i in enumerate(ids)}
+            base = Vector(((lo + hi) / 2, float(v[:, 1].min()), 0.0))
+            polys = [p for p in mesh.polygons if mine[p.vertices[0]]]
+            m = bpy.data.meshes.new(name + " letter")
+            m.from_pydata([tuple(Vector(v[i]) - base) for i in ids], [], [[remap[i] for i in p.vertices] for p in polys])
+            m.materials.append(face_mat)
+            m.materials.append(side_mat)
+            for q, p in zip(m.polygons, polys):
+                front = normals[p.index] > 0.92
+                q.material_index, q.use_smooth = (0 if front else 1), not front and abs(normals[p.index]) < 0.92
+            ob = link(bpy.data.objects.new(name + " letter", m))
+            ob.parent = self.root
+            ob.rotation_euler = rot
+            ob.color = (1, 1, 1, 1)
+            self.items.append((ob, world @ base))
+        bpy.data.meshes.remove(mesh)
+        self.frame(0.0, 1e9)
+
+    def frame(self, t, t0, leave=None, seconds=0.9, each=0.05, gain=1.0, away=0.8):
+        """Arrives from t0, letter after letter (each: the gap between them); sinks away from `leave`."""
+        lift = self.height * 1.15
+        for i, (ob, home) in enumerate(self.items):
+            u = (t - t0 - i * each) / seconds
+            v = 0.0 if leave is None else min(max((t - leave - i * each * 0.5) / away, 0.0), 1.0)
+            ob.hide_render = u <= 0.0 or v >= 1.0
+            up = settle(u, 0.9) - v * v
+            ob.location = home + Vector((0, 0, -lift * (1 - up)))
+            g = gain * ss(0.0, 0.45, u) * (1 - ss(0.3, 1.0, v))
+            ob.color = (g, g, g, 1)
+
+
+class Streamers:
+    """Paper and foil streamers: long narrow ribbons thrown on a downbeat that unspool behind their leading end,
+    curl into loose spirals as the air slows them, twist so both faces catch the light, and come down slowly
+    (the long curling ribbons among a throw of confetti; concert bible, sections 3 and 6). Each has its own
+    heading, length, curl and pace. Use a few with fx.Confetti: the small pieces fill the air, these draw the
+    big lines through it.
+
+        ribbons = fx.Streamers("ribbons", NINE)
+        ribbons.release(t, t0, origin, direction=(0.4, 0, 1), floor=0.0)     # every frame
+    """
+
+    def __init__(self, name, palette, count=34, length=0.85, width=0.012, foil=0.4,
+                 foil_colours=("#F2C46A", "#F5E2B8", "#F2A58C"), glow=0.2, steps=46, seed=17):
+        rng = np.random.default_rng(seed)
+        self.n, self.steps = count, steps
+        per = (steps + 1) * 2
+        faces = [(i * per + 2 * s, i * per + 2 * s + 1, i * per + 2 * s + 3, i * per + 2 * s + 2)
+                 for i in range(count) for s in range(steps)]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([(0.0, 0.0, 0.0)] * (count * per), [], faces)
+        mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
+        cols = np.array([rgb(palette[i % len(palette)]) for i in rng.permutation(count)])
+        metal = rng.random(count) < foil
+        leaves = np.array([rgb(c) for c in foil_colours])
+        cols[metal] = leaves[rng.integers(0, len(leaves), int(metal.sum()))]
+        tint = np.ones((count, per, 4))
+        tint[:, :, :3] = cols[:, None, :]
+        tint[:, :, 3] = np.where(metal, 0.0, 1.0)[:, None]
+        mesh.color_attributes["tint"].data.foreach_set("color", tint.ravel())
+        mesh.materials.append(confetti_material(name, glow))
+        for p in mesh.polygons:
+            p.use_smooth = True
+        self.ob = link(bpy.data.objects.new(name, mesh))
+        self.ob.hide_render = True
+        self.span = length * rng.uniform(0.55, 1.2, count)               # seconds of its flight each ribbon covers
+        self.width = width * rng.uniform(0.7, 1.35, count)
+        self.aim, self.start = rng.random(count), rng.random(count)
+        self.coil = rng.uniform(0.018, 0.06, count)                      # how wide its spiral is (metres)
+        self.turns = rng.uniform(2.0, 6.0, count) * math.tau             # how many turns the spiral has along it
+        self.spin = rng.uniform(1.2, 3.4, count) * rng.choice((-1, 1), count)
+        self.twist = rng.uniform(1.0, 3.5, count) * math.tau
+        self.phase = rng.random(count) * math.tau
+        self.sink = rng.uniform(0.8, 1.25, count)
+        self.s = np.linspace(0.0, 1.0, steps + 1)
+        self._thrown = None
+
+    def release(self, t, t0, origin, direction=(0.0, 0.0, 1.0), spread=26.0, speed=4.6, drag=1.9, fall=0.5, over=0.3,
+                floor=None, gain=1.0):
+        key = (t0, tuple(origin), tuple(direction), spread, speed)
+        if self._thrown is None or self._thrown[0] != key:
+            rng = np.random.default_rng(3 + int(abs(t0) * 1000) % 100000)
+            way = _cone(rng, self.n, direction, spread)
+            side = np.cross(way, (0.0, 0.0, 1.0)) + 1e-6
+            side /= np.linalg.norm(side, axis=1)[:, None]
+            self._thrown = (key, way * (speed * (0.5 + 0.5 * self.aim))[:, None], side, np.cross(way, side))
+        _, v0, e1, e2 = self._thrown
+        self.ob.hide_render = t < t0 or gain <= 0.001
+        if self.ob.hide_render:
+            return
+        head = t - (t0 + over * self.start)
+        tau = np.maximum(head[:, None] - self.s[None, :] * self.span[:, None], 0.0)      # the tail is where the head was
+        reach = (1 - np.exp(-drag * tau)) / drag
+        loose = 1 - np.exp(-drag * tau)
+        mid = np.asarray(origin, float) + v0[:, None, :] * reach[:, :, None]
+        mid[:, :, 2] -= (fall * self.sink)[:, None] * (tau - reach)
+        turn = self.phase[:, None] + self.turns[:, None] * self.s[None, :] + self.spin[:, None] * t
+        mid += (self.coil[:, None] * loose)[:, :, None] * (np.cos(turn)[:, :, None] * e1[:, None, :]
+                                                            + np.sin(turn)[:, :, None] * e2[:, None, :])
+        roll = self.twist[:, None] * self.s[None, :] + 1.7 * self.spin[:, None] * t
+        across = np.cos(roll)[:, :, None] * e1[:, None, :] + np.sin(roll)[:, :, None] * e2[:, None, :]
+        across *= (0.5 * self.width[:, None] * np.sin(math.pi * np.clip(self.s * 0.94 + 0.03, 0, 1))[None, :] ** 0.35)[:, :, None]
+        if floor is not None:
+            mid[:, :, 2] = np.maximum(mid[:, :, 2], floor + 0.003)
+        pts = np.stack([mid - across, mid + across], axis=2)             # (ribbon, step, edge, xyz)
+        self.ob.data.vertices.foreach_set("co", pts.ravel())
+        self.ob.data.update()

@@ -546,40 +546,26 @@ def hang_stars(count=34, seed=2, keep_clear=0.85, near=6):
     return update
 
 
-def _hero(cam, colour="#F4C4B2", size=0.3, at=(0, 0, 0.62), key=170.0, side=90.0, gilt=True):
-    """The heart every proof of the second set is built round: two layers of folded paper (it shows its grain and
-    lets a light behind it glow through) with a rim of gold leaf, lit low from one side so the fold reads
-    (video 08). Returns the back layer (the one that blocks light)."""
+def _hero(cam, colour="#EC7F68", size=0.3, at=(0, 0, 0.62), key=170.0, side=90.0, watts=6.0):
+    """The heart every proof of the second set is built round: fx.lantern_heart, a paper lantern with a flame
+    inside, gold ribs and a tassel, lit low from one side as well so the gold catches (video 08).
+    Returns its paper shell (the part that blocks light). _hero.flame is the light inside; _hero.root moves it."""
     at = Vector(at)
-    heart = fx.paper_heart("heart", size, fold=0.3, mat=fx.paper("heart", colour, glow=0.03, through=0.3, fibre=0.5))
-    heart.location = at
-    parts = [heart]
-    inner = fx.paper_heart("heart, inner layer", size * 0.66, fold=0.3,
-                           mat=fx.paper("heart inner", "#FBE4D2", glow=0.1, through=0.35, fibre=0.5))
-    inner.location = at + Vector((0, -0.022 * size / 0.3, 0.012 * size / 0.3))
-    parts.append(inner)
-    if gilt:
-        for ob_size, y, width in ((size, -0.0045, 0.0042), (size * 0.66, -0.0265, 0.0026)):
-            scale = size / 0.3
-            pts = [(x, (y - 0.004) * scale - 0.3 * abs(x), z) for x, z in fx.heart_points(140, ob_size)]
-            rim, draw = fx.outline(f"gilt rim {ob_size:.2f}", pts, "#E9B566", width=width * scale, strength=0.0)
-            rim.data.materials[0] = fx.gold("gilt", "#EDBB6C", rough=0.24, glow=0.12)
-            rim.location = at if ob_size == size else inner.location - Vector((0, -0.022 * scale, 0)) + Vector((0, 0, 0))
-            if ob_size != size:
-                rim.location = Vector((at.x, at.y, inner.location.z))
-            draw(1.0)
-            parts.append(rim)
+    made = fx.lantern_heart("heart", size, colour, watts=watts)
+    made["root"].location = at
     look(cam, (0, -3.2, 0.9), at, 35)
-    high, fill, _ = fx.three_light(at, cam, key=key)
+    high, fill, _ = fx.three_light(at, cam, key=key * 0.45)
     high.visible_glossy = False                                       # the key lights the floor but is not mirrored in it
     only = bpy.data.collections.new("lit by the heart's own lamps")   # these lamps shape the heart and nothing else
-    for ob in parts:
-        only.objects.link(ob)
-    for ob in (fill, lamp("across the fold", at + Vector((-1.7, -0.8, 0.35)), at, "#FFC890", side, size=0.35),
-               lamp("in the shadow", at + Vector((1.8, -1.5, -0.1)), at, "#8E7BD6", side * 0.12, size=1.2)):
+    for ob in made["parts"]:
+        if ob.type != "LIGHT":
+            only.objects.link(ob)
+    for ob in (fill, lamp("across the heart", at + Vector((-1.7, -0.8, 0.35)), at, "#FFC890", side * 0.5, size=0.35),
+               lamp("in the shadow", at + Vector((1.8, -1.5, -0.1)), at, "#8E7BD6", side * 0.1, size=1.2)):
         ob.light_linking.receiver_collection = only
-    _hero.lamps = [(ob.data, ob.data.energy) for ob in bpy.data.objects if ob.type == "LIGHT"]   # for a proof that swells them
-    return heart
+    _hero.lamps = [(ob.data, ob.data.energy) for ob in bpy.data.objects if ob.type == "LIGHT" and ob.data is not made["flame"]]
+    _hero.flame, _hero.root = made["flame"], made["root"]
+    return made["shell"]
 
 
 def burst(o):
@@ -682,6 +668,7 @@ def confetti(o):
     a = fx.Confetti("left", NINE, count=420, size=0.05, seed=12, foil=0.22)
     b = fx.Confetti("right", NINE, count=420, size=0.05, seed=31, foil=0.22)
     c = fx.Confetti("near", NINE, count=60, size=0.035, seed=44, foil=0.3)         # a few pass close to the lens
+    ribbons = [fx.Streamers("ribbons left", NINE, count=24, seed=17), fx.Streamers("ribbons right", NINE, count=24, seed=23)]
 
     def frame(t):
         up = fx.ss(0.3, 2.4, t)                                         # the camera rises with the throw, then settles
@@ -691,6 +678,8 @@ def confetti(o):
         a.release(t, 0.5, (-1.7, -0.2, 0.05), direction=(0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
         b.release(t, 0.66, (1.7, -0.2, 0.05), direction=(-0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
         c.release(t, 0.6, (0.0, -2.3, 0.0), direction=(0, 0.05, 1), spread=22, speed=4.0, floor=0.0)
+        ribbons[0].release(t, 0.48, (-1.7, -0.2, 0.05), direction=(0.55, 0.1, 1), spread=24, speed=5.6, floor=0.0)
+        ribbons[1].release(t, 0.62, (1.7, -0.2, 0.05), direction=(-0.55, 0.1, 1), spread=24, speed=5.6, floor=0.0)
         twinkle(t, 0.8)
         stars(t)
     return 6.0, frame
@@ -1070,7 +1059,7 @@ def climax(o):
     lake_mat = bpy.data.objects["lake"].data.materials[0]
     at = Vector((0, 0, 0.92))
     heart = _hero(cam, at=at, size=0.3, key=30, side=22)
-    hero_lamps = list(_hero.lamps)
+    hero_lamps, heart_flame, heart_root = list(_hero.lamps), _hero.flame, _hero.root
     warm_band, warm_power = fx.glow_patch("warm band", "#FF9E6E", 0.0, falloff=1.7)
     warm_band.location, warm_band.scale = (0, 79.5, 8.0), (100, 1, 14)   # mirrored in the lake, as the cool band is
     hung = hang_stars(22, seed=11)
@@ -1135,6 +1124,7 @@ def climax(o):
                       swirl=0.12, wide=0.2, shutter=0.012, strength=22, seed=21)
     left = fx.Confetti("left", NINE, count=420, size=0.055, seed=12, foil=0.22)
     right = fx.Confetti("right", NINE, count=420, size=0.055, seed=31, foil=0.22)
+    ribbons = [fx.Streamers("ribbons left", NINE, count=26, seed=17), fx.Streamers("ribbons right", NINE, count=26, seed=23)]
     lamp("on the confetti", (0.4, -2.4, 4.0), (0, 0.2, 1.4), "#FFE6C8", 0.0, size=3.0, mirror=False)
     on_paper = bpy.data.objects["on the confetti"].data
     near = fx.Flakes("near", ["#BFD0FF", "#FFE2B0", "#FFC8E0"], count=22)
@@ -1144,8 +1134,8 @@ def climax(o):
     italic = Path(o.fonts) / "cormorant-garamond-latin-600-italic.ttf"
     name = fx.Line("name", "GRATITUDE", caps, 0.045, (0, -0.25, 0.47), core="#D8D4F0", accent=NINE[1], strength=1.6, spacing=1.7)
     word_at = (0, -1.0, 0.36)
-    phrase = fx.Line("phrase", "Thank you.", italic, 0.5, word_at, core="#FFF1DC", accent=NINE[1], strength=3.6)
-    points = fx.text_points("Thank you.", italic, 0.5, (0, -1.004, 0.36), count=3200)
+    phrase = fx.Letters("phrase", "Thank you.", italic, 0.5, word_at)   # real letters that rise out of the lake
+    points = fx.text_points("Thank you.", italic, 0.5, (0, -1.004 - phrase.front, 0.36), count=3200)
     hrng = np.random.default_rng(14)                                  # a halo in the heart's own shape, for the build
     rim_pts = np.array(fx.heart_points(500, 0.3))[hrng.integers(0, 500, 3200)]
     grow = hrng.uniform(1.42, 1.8, 3200)
@@ -1153,8 +1143,7 @@ def climax(o):
                      at.z + (rim_pts[:, 1] + 0.045) * grow - 0.045 + hrng.normal(0, 0.006, 3200)], axis=1)
     flecks = fx.Gather("flecks", [(halo, grow < 1.52), points], ("#FFE9C4", "#FFC46B", "#FFD9A0"), cam,
                        scatter=((-2.6, -1.6, 0.15), (2.6, 1.2, 1.9)), size=0.004, glints=8)
-    for ln in (name, phrase):
-        ln.ob.hide_render = True
+    name.ob.hide_render = True
 
     def frame(t):
         e = arc.energy(t)
@@ -1175,7 +1164,9 @@ def climax(o):
         dawn.data.energy = 0.02 * warm + 0.03 * hit
         for data, base in hero_lamps:
             data.energy = base * (0.7 + 0.5 * build * hush + 0.45 * hit + 0.35 * warm)
-        ember.data.energy = (14 + 60 * build) * hush + 240 * hit + 70 * warm * e
+        heart_flame.energy = (0.9 + 4.5 * build) * hush + 8.0 * hit + 5.0 * warm * (0.5 + 0.5 * e)   # the one warm light
+        heart_root.rotation_euler = (0, 0, 0.1 * math.sin(0.5 * t) + 0.3 * fx.swell(t, beat + 0.2, 0.3, 2.5))
+        ember.data.energy = (4 + 40 * build) * hush + 240 * hit + 70 * warm * e
         sun_power.default_value = (0.18 + 1.0 * build) * hush + 3.0 * (0.25 * warm + 0.75 * hit) * (0.5 + 0.5 * e)
         cool_band.default_value = 0.3 * (1 - warm)
         warm_power.default_value = 0.3 * build * hush + 0.75 * warm * (0.45 + 0.55 * e) + 0.4 * hit
@@ -1215,14 +1206,15 @@ def climax(o):
         across.frame(t, beat + 1.5, eye + Vector((-2.1, 1.6, -0.7)), cam)   # the sweep comes last (video 20)
         left.release(t, beat + 0.05, (-2.0, -0.4, 0.05), direction=(0.45, 0.1, 1), spread=30, speed=5.6, floor=0.004)
         right.release(t, beat + 0.2, (2.0, -0.4, 0.05), direction=(-0.45, 0.1, 1), spread=30, speed=5.6, floor=0.004)
+        ribbons[0].release(t, beat + 0.02, (-2.0, -0.4, 0.05), direction=(0.5, 0.15, 1), spread=24, speed=6.4, floor=0.0)
+        ribbons[1].release(t, beat + 0.14, (2.0, -0.4, 0.05), direction=(-0.5, 0.15, 1), spread=24, speed=6.4, floor=0.0)
         on_paper.energy = 420 * fx.ss(beat, beat + 0.4, t)
         # the words
         name.rise(t, 0.9, seconds=1.2, lift=0.4)
         name.leave(t, beat - 1.9, seconds=0.8)
         flecks.frame(t, fx.ss(beat - 2.5, beat - 0.45, t) + fx.ss(beat - 0.05, beat + 1.25, t), cam, adrift=0.2,
                      gain=(0.12 + 0.88 * fx.ss(beat - 2.7, beat - 1.2, t)) * (1.0 - 0.6 * fx.ss(beat + 1.8, beat + 3.4, t)))
-        phrase.drop(t, beat + 0.18, seconds=0.7, lift=0.5)             # the burst first, then the word
-        phrase.leave(t, beat + 4.6, seconds=0.9)
+        phrase.frame(t, beat + 0.15, leave=beat + 4.5)                  # the burst first, then the word
     return 10.5, frame
 
 
