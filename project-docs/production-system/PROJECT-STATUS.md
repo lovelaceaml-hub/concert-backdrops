@@ -12,15 +12,17 @@ The live dashboard is the [concert planner](https://claude.ai/artifact/1SAvCedZL
 |---|---|---|---|---|
 | 1 All You Stars of Zion | Codex | 30-second sample v3 | In Drive. Anthony's section 0g notes sent to its chat on December 3; making one new version with them | #157 |
 | 2 The Rose | Codex | 30-second sample | In Drive. Section 0g notes sent to its chat on December 3; making one new version with them | #163 |
-| 3 I Reminisce About Your Love | Claude | Full film v4, 6:10, 1080p60 | [In Drive](https://drive.google.com/file/d/1mLdG1xtvI7rO5R0kY5eWh4Pc2VoR9pXa/view), checks passed, waiting for review | #149 |
-| 4 I'm Sorry, Please Forgive Me | Claude | Full film, 3:54, 1080p60 | Finished on GitHub ([run 47161890079](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47161890079), success, December 3, 20:34 UTC), saved to Drive. Anthony watched it; his notes are bible section 0g | #170 |
+| 3 I Reminisce About Your Love | Codex (Render upgrades chat) | v2 full film rendering | Anthony's go on December 3 night. Opening and ending in Song 3's own keepsake world (bible 0j), smooth drift (0k). Renders on the GitHub Actions pool; delivered to the top Drive folder | #176 |
+| 4 I'm Sorry, Please Forgive Me | Claude | v2 full film rendering | Anthony's go on December 3 night. The rainy lake from first frame to last, the pastel ending (0j), smooth drift (0k). [Run 47249739888](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47249739888) on GitHub Actions, branch `claude/s04-film-v2`; delivered to the top Drive folder | #170 |
 | 5 God Bless You! | Codex | 30-second sample v1 | In Drive, waiting for review | #164 |
 | 6 Heavenly Mother Tells Us to Be Grains | Codex | 30-second sample | In Drive, waiting for review | #162 |
-| 7 May No One Ever Feel Lonely | Codex | 30-second sample v3 | In Drive. Section 0g notes sent to its chat on December 3; making one new version with them | #159 |
+| 7 May No One Ever Feel Lonely | Claude cloud session "Song 7 preview" | v2 full film in progress | Anthony's go on December 3 night: the whole song in Claude cloud. Builds on the Codex samples (PR #159) | #159 |
 | 8 Out of Heaven, Favor From God | Codex | 30-second sample v2 | In Drive, waiting for review | #160 |
 | 9 Let's Save the World | Codex | 1:30 sample | In Drive, waiting for review | #156 |
 
 **Direction as of December 3 afternoon** (bible section 0h): Songs 1 to 9 are about the campaign, Songs 10 and 11 are about the Church of God, no still images; six rules remain; no people or hands in Songs 1 to 9 except the nine expression symbols. Anthony favours Songs 3, 4, 7 and 11 and has given notes on the Song 3 and 4 films (section 0g). Song 10 has no film yet. The study and proposals for every song are in the [effects and campaign report](../research/EFFECTS-AND-CAMPAIGN-REPORT.md).
+
+**Full songs in progress (December 3 night, Anthony: "Complete the whole song for these songs: Song 3 in Codex cloud, Song 4 in Github, Song 7 in Claude Cloud"):** Songs 3 and 4 share the GitHub Actions pool (40 machines; Blender Cycles about 27 s a frame; parts now about two hours each so less time goes on setup, and each setup download is timed out and retried). Song 7 renders on its own cloud machine where the p3d engine allows, or on the same pool with a lower parallel cap. Every finished film goes in the top of Concert Backdrops - Songs.
 
 **Also running (December 3 evening):**
 - Section 0g reached the Song 1, 2 and 7 Codex chats directly. Anthony paused the sending before Songs 4, 5, 6, 8 and 9 and chose to leave 1, 2 and 7 working; the other chats have the section 0h note on their PRs. Songs 3 and 4 wait for Anthony before their next version.
