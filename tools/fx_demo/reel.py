@@ -75,6 +75,33 @@ def floor(colour="#0D0B1C", rough=0.2, size=30):
     return fx.link(bpy.data.objects.new("floor", mesh))
 
 
+def land(colour="#15122B", rough=0.7, size=14.0, steps=140, height=0.05, seed=3):
+    """Ground with gentle relief and fine grain, so light that crosses it has something to show."""
+    rng = np.random.default_rng(seed)
+    waves = [(rng.uniform(0.5, 2.4), rng.uniform(0, math.tau), rng.uniform(0, math.tau), rng.uniform(0.3, 1.0)) for _ in range(9)]
+    xs = np.linspace(-size, size, steps + 1)
+    gx, gy = np.meshgrid(xs, xs, indexing="ij")
+    gz = sum(a * np.sin(f * gx * math.cos(d) + f * gy * math.sin(d) + ph) for f, d, ph, a in waves) * height / 3
+    verts = np.stack([gx, gy, gz], axis=-1).reshape(-1, 3)
+    n = steps + 1
+    faces = [(i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1) for i in range(steps) for j in range(steps)]
+    mesh = bpy.data.meshes.new("land")
+    mesh.from_pydata(verts.tolist(), [], faces)
+    mat = fx.paper("land", colour, rough=rough)
+    nodes, join = mat.node_tree.nodes, mat.node_tree.links.new
+    grain = nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 60
+    grain.inputs["Detail"].default_value = 6
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    join(grain.outputs["Fac"], bump.inputs["Height"])
+    join(bump.outputs[0], nodes["Principled BSDF"].inputs["Normal"])
+    mesh.materials.append(mat)
+    for p in mesh.polygons:
+        p.use_smooth = True
+    return fx.link(bpy.data.objects.new("land", mesh))
+
+
 def lamp(name, loc, target, colour, watts, size=0.4, spot=False):
     data = bpy.data.lights.new(name, "SPOT" if spot else "AREA")
     data.energy, data.color = watts, tuple(fx.rgb(colour))
@@ -412,8 +439,130 @@ def opening(o):
     return 4.0, frame
 
 
+# ------------------------------------------------------------------------------------------------ the second set
+def _hero(cam, colour="#F2D6C0", size=0.3, at=(0, 0, 0.62), key=170.0):
+    heart = fx.paper_heart("heart", size, fold=0.26, mat=fx.paper("heart", colour, glow=0.1))
+    heart.location = at
+    look(cam, (0, -3.2, 0.9), at, 35)
+    fx.three_light(at, cam, key=key)
+    lamp("side", (-1.6, -1.2, 1.1), at, "#FFD9B0", 60, size=0.8)
+    return heart
+
+
+def burst(o):
+    """A burst of glitter on the downbeat, then a sweep across the foreground | videos 20 (5:18), 23 (3:03, kept warm)"""
+    sc, cam = stage(o)
+    floor()
+    _hero(cam)
+    behind = fx.Burst("behind", ["#FFD27A", "#FFE9C4", "#FF9FB8", "#FFB36B"], cam, count=520, speed=1.7, seed=8)
+    across = fx.Burst("across", ["#FFE9C4", "#FFD27A", "#FFB8C6"], cam, count=700, speed=3.0, drag=0.25,
+                      direction=(1, 0.1, 0.07), spread=9, life=2.4, glints=8, sink=0.02, size=0.0045, streak=5,
+                      lag=0.0035, soft=1.2, strength=14, seed=21)
+    flash, power = fx.glow_patch("flash", "#FFB870", 0.0, falloff=3.2)
+    flash.location, flash.scale = (0, 1.2, 0.7), (1.3, 1, 1.3)
+
+    def frame(t):
+        look(cam, (0.18 * math.sin(0.4 * t), -3.3 + 0.1 * t, 0.9), (0, 0, 0.62), 35)
+        behind.frame(t, 0.9, (0, 0.4, 0.7), cam)
+        across.frame(t, 2.5, (-1.5, -1.9, 0.52), cam)
+        power.default_value = 0.7 * fx.swell(t, 0.9, 0.1, 1.5)
+    return 5.0, frame
+
+
+def wave(o):
+    """A wave of glow rolls out from where the word lands, and the place stays warmer | bible section 3; videos 14 (4:57), 23"""
+    sc, cam = stage(o)
+    ground = land("#1B1836", height=0.14)
+    _hero(cam, at=(0, 0, 0.5), size=0.24, key=120)
+    moon = fx.link(bpy.data.objects.new("low moon", bpy.data.lights.new("low moon", "SUN")))
+    moon.data.energy, moon.data.color, moon.data.angle = 0.9, tuple(fx.rgb("#8E9BE8")), math.radians(6)
+    moon.rotation_euler = (math.radians(78), 0, math.radians(-115))
+    star_mat = fx.paper("stars", "#6A62A8", rough=0.5)
+    rng = np.random.default_rng(5)
+    for i in range(90):
+        r, a = 0.6 + 4.2 * rng.random() ** 0.8, rng.random() * math.tau
+        st = fx.paper_star(f"star{i}", size=rng.uniform(0.06, 0.12), mat=star_mat)
+        st.location = (r * math.cos(a), r * math.sin(a) * 0.9 + 0.6, rng.uniform(0.12, 0.2))
+        st.rotation_euler = (rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.5), rng.uniform(-0.6, 0.6))
+    drive = []
+    for m, warm, amount in ((ground.data.materials[0], "#553040", 0.5), (star_mat, "#FFC98A", 0.9)):
+        drive.append((fx.add_sweep(m, (0, 0, 0), warm, soft=1.2), fx.add_wave(m, (0, 0, 0), "#FFB45E"), amount))
+
+    def frame(t):
+        look(cam, (0.5 + 0.2 * t, -3.6 - 0.25 * t, 1.5 + 0.28 * t), (0, 0.6, 0.25), 32)
+        radius = max(0.0, 2.1 * (t - 0.9))
+        for sweep, wav, amount in drive:
+            wav["radius"].default_value = radius - 0.05 if t > 0.9 else -10.0
+            wav["gain"].default_value = 1.0 - fx.ss(3.2, 4.4, t)
+            sweep["front"].default_value = radius - 0.4
+            sweep["amount"].default_value = amount
+    return 4.8, frame
+
+
+def confetti(o):
+    """Nine-colour paper confetti: thrown on the downbeat, falling as paper falls, coming to rest | bible sections 3 and 6"""
+    sc, cam = stage(o)
+    floor("#191631", rough=0.85)
+    _hero(cam, at=(0, 0.3, 0.55), size=0.26)
+    lamp("above", (0.6, -1.4, 3.4), (0, 0.2, 1.2), "#FFE6C8", 150, size=2.6)
+    lamp("back", (-1.8, 2.6, 1.9), (0, 0, 0.9), "#C8B6FF", 300, size=1.5)
+    a = fx.Confetti("left", NINE, count=260, size=0.05, seed=12)
+    b = fx.Confetti("right", NINE, count=260, size=0.05, seed=31)
+
+    def frame(t):
+        look(cam, (0.5 * math.sin(0.22 * t), -3.2, 0.95 + 0.03 * t), (0, 0, 0.7), 32)
+        a.release(t, 0.5, (-1.7, -0.2, 0.05), direction=(0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
+        b.release(t, 0.66, (1.7, -0.2, 0.05), direction=(-0.5, 0.1, 1), spread=30, speed=4.8, floor=0.0)
+    return 6.0, frame
+
+
+def rays(o):
+    """Light breaks through behind the heart: soft shafts that the heart itself cuts | videos 19 (1:02), 23 (0:17)"""
+    sc, cam = stage(o)
+    floor()
+    heart = _hero(cam, colour="#E9C8B8", key=60)
+    source = (0.05, 1.5, 0.74)
+    beams = fx.Rays("dawn", source, (0, -3.2, 0.9), length=3.6, count=26, colour="#FFD9A0", blockers=[heart])
+    sun, power = fx.glow_patch("sun", "#FFD9A0", 0.0, falloff=2.0)
+    sun.location, sun.scale = (0.05, 1.55, 0.74), (0.9, 1, 0.9)
+    motes, twinkle = fx.sparkle_tiers("motes", (-1.8, -1.5, 0.1), (1.8, 1.2, 1.8), ["#FFE9C4", "#FFD27A"], far=14, fine=120)
+
+    def frame(t):
+        look(cam, (0.7 * math.sin(0.35 * t - 0.6), -3.2, 0.9 + 0.05 * t), (0, 0, 0.66), 35)
+        up = fx.ss(0.5, 2.0, t)
+        beams.frame(t, 1.0 * up, toward=cam.location)
+        power.default_value = 3.0 * up
+        twinkle(t, 0.3 + 0.7 * up)
+    return 5.0, frame
+
+
+def gather(o):
+    """Flecks drift, gather into the words, let go and gather into a heart | videos 26 (5:21), 24 (5:10), 20 (0:10)"""
+    sc, cam = stage(o)
+    floor()
+    look(cam, (0, -3.0, 0.8), (0, 0, 0.8), 40)
+    italic = Path(o.fonts) / "cormorant-garamond-latin-600-italic.ttf"
+    words = fx.text_points("Thank you", italic, 0.36, (0, 0, 0.82), count=3000)
+    solid = fx.Line("solid", "Thank you", italic, 0.36, (0, 0.004, 0.82), core="#FFF1DC", accent=NINE[1], strength=2.2)
+    shape = fx.paper_heart("shape", 0.42, fold=0.0)
+    shape.location = (0, 0, 0.85)
+    bpy.context.view_layer.update()
+    heart = fx.shape_points(shape, 3000, edge=0.5)
+    shape.hide_render = True
+    flecks = fx.Gather("flecks", [words, heart], ("#FFE9C4", "#FFC46B"), cam, scatter=((-2.2, -0.6, 0.15), (2.2, 1.4, 1.7)))
+
+    def frame(t):
+        look(cam, (0.25 * math.sin(0.3 * t), -3.0 + 0.04 * t, 0.8), (0, 0, 0.8), 40)
+        stage_ = fx.ss(0.3, 2.3, t) + fx.ss(4.3, 6.2, t)
+        flecks.frame(t, stage_, cam)
+        solid.rise(t, 1.9, seconds=0.7, lift=0.0)                      # the solid letters come up under the flecks
+        solid.leave(t, 4.1, seconds=0.5)
+    return 7.2, frame
+
+
 PROOFS = [comets, answer, shadow, sweep, lettering, ring, reveal, horizon, drawing, sparkle,
-          figure_constellation, figure_pixels, figure_glitter, opening]
+          figure_constellation, figure_pixels, figure_glitter, opening,
+          burst, wave, confetti, rays, gather]
 
 
 def main():
@@ -421,7 +570,8 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--fonts", required=True)
     p.add_argument("--only", default="")
-    p.add_argument("--still", action="store_true", help="one frame from the middle of each proof")
+    p.add_argument("--still", action="store_true", help="three frames of each proof")
+    p.add_argument("--at", default="", help="only these moments of each proof, in seconds (1.5,3)")
     p.add_argument("--fps", type=float, default=24.0)
     p.add_argument("--scale", type=float, default=1 / 3)
     p.add_argument("--gpu", action="store_true")
@@ -434,6 +584,8 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         (out / "about.txt").write_text(proof.__doc__.strip() + f"\n{seconds}\n")
         steps = [int(seconds * o.fps * k) for k in (0.3, 0.62, 0.9)] if o.still else range(int(seconds * o.fps))
+        if o.at:
+            steps = [int(float(x) * o.fps) for x in o.at.split(",")]
         for k in steps:
             frame(k / o.fps)
             bpy.context.scene.render.filepath = str((out / f"{k:04d}.png").resolve())

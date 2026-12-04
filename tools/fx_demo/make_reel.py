@@ -32,6 +32,7 @@ def main():
     p.add_argument("--out", default=str(Path.cwd() / "work" / "fx_demo"))
     p.add_argument("--only", default="")
     p.add_argument("--still", action="store_true")
+    p.add_argument("--at", default="", help="with --still: these moments instead, in seconds (1.5,3)")
     p.add_argument("--fonts", default="")
     p.add_argument("--fps", type=int, default=24)
     p.add_argument("--scale", type=float, default=1 / 3)
@@ -54,6 +55,8 @@ def main():
             cmd += ["--only", a.only]
         if a.still:
             cmd.append("--still")
+        if a.at:
+            cmd += ["--at", a.at]
         if not a.cpu:
             cmd.append("--gpu")
         proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -81,7 +84,7 @@ def main():
 
     names = [d.name for d in sorted(frames.iterdir()) if d.is_dir() and (d / "about.txt").exists()]
     order = ["comets", "answer", "shadow", "sweep", "lettering", "ring", "reveal", "horizon", "drawing", "sparkle",
-             "figure_constellation", "figure_pixels", "figure_glitter", "opening"]
+             "figure_constellation", "figure_pixels", "figure_glitter", "opening", "burst", "wave", "confetti", "rays", "gather"]
     names.sort(key=lambda n: order.index(n) if n in order else 99)
     sheet_rows = []
     labelled = out / "labelled"
