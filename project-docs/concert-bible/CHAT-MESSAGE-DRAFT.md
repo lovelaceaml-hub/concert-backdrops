@@ -48,7 +48,7 @@ What to do now:
 6. **Camera and light** (section 2): nearly still in the lows, big eased moves at the climaxes, never jittery, never stopped; cuts only on strong downbeats with every shot at least 4 seconds. Bold bursts on the big hits, but never a white-out and never a strobe.
 7. **Run the film check until it passes:** `python3 tools/film_check/filmcheck.py check --film engine/blender/sNN_film.py`. It fails a film unless the loudest 8 seconds move at least 3 times as much and are lit at least 2 times as strongly as the quietest 8 seconds, and it fails any lettering not made with `fx.Line`. Paste its Drama section into your PR. A film that fails does not go to the render machines.
 8. **Before the full render,** put a sheet (`studio.py sheet NN`) and one clip of the biggest climax (`studio.py clip NN --from <climax time>`) in the PR, and look at them yourself against the bible.
-9. **Render on your song's own route** (sections 8 and 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The words still read for 4 seconds, the nine colours stay, and there are still no people or hands.
+9. **Render on your song's own route** (sections 8 and 9: Song 3 Codex Cloud, Song 4 GitHub Actions, Songs 6 and 7 Claude cloud, Codex songs on Codex's own machines). Keep every render moving until the film is in the top Drive folder. The nine colours stay, and there are still no people or hands.
 
 **About the render running now (one of these will be kept):**
 
