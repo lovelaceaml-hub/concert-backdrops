@@ -69,7 +69,12 @@ def to_srgb(v):
 
 
 def find_blender():
-    cands = [os.environ.get("BLENDER", "")]
+    root = Path.cwd()
+    lock = root / "infra/toolchain.lock.json"
+    cands = [os.environ.get("BLENDER", ""), os.environ.get("BLENDER_BIN", "")]
+    if lock.is_file():
+        spec = json.loads(lock.read_text())["blender"]
+        cands.append(str(root / ".tools" / spec["archive"].removesuffix(".tar.xz") / "blender"))
     cands += sorted(glob.glob(str(Path.cwd() / ".tools/blender-*/blender")), reverse=True)
     cands += ["/Applications/Blender.app/Contents/MacOS/Blender", shutil.which("blender") or ""]
     for c in cands:
