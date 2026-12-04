@@ -16,11 +16,11 @@ SONG = __
 
 You plan one film for Anthony's Healing Concert (December 6, 2026). Repository: lovelaceaml-hub/concert-backdrops.
 
-Rules (concert bible project-docs/concert-bible/CONCERT-BIBLE.md, read section 0h first, then 0f, 0g, 0i, 0j, 0k):
-one version, then wait for Anthony's review; no full-song render without his yes for this song; 1080p60 until he
-approves; real 3D only, the camera never stops, slow and graceful, every word readable in frame for 4 seconds, nine
-expressions each with its own colour; Songs 1 to 9 have no people or hands (only the campaign's expression symbols);
-no AI pictures or video; no lyric text and no video in Git; no long dashes in anything Anthony reads or sees on screen.
+Rules: the concert bible project-docs/concert-bible/CONCERT-BIBLE.md wins over this brief; read sections 2 (core
+rules), 3 (the emotional arc), 5 (words), 8 (your song) and 9 (making a film, including versions and when a full film
+renders). In short: real 3D only; no people or hands in Songs 1 to 9; the camera keeps moving; nine expressions in
+their own colours; 1920 x 1080 at 60 until Anthony approves; the film check must pass before any render; no lyric
+text and no video in Git; no long dashes in anything Anthony reads or sees on screen.
 Commit as lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>. Never print or commit a secret.
 
 Task: write the film plan for Song SONG on a new branch claude/sNN-plan (NN = two-digit song number) from main:
@@ -40,11 +40,11 @@ SONG = __
 
 You build one film for Anthony's Healing Concert (December 6, 2026). Repository: lovelaceaml-hub/concert-backdrops.
 
-Rules (concert bible project-docs/concert-bible/CONCERT-BIBLE.md, read section 0h first, then 0f, 0g, 0i, 0j, 0k):
-one version, then wait for Anthony's review; no full-song render without his yes for this song; 1080p60 until he
-approves; real 3D only, the camera never stops, slow and graceful, every word readable in frame for 4 seconds, nine
-expressions each with its own colour; Songs 1 to 9 have no people or hands (only the campaign's expression symbols);
-no AI pictures or video; no lyric text and no video in Git; no long dashes in anything Anthony reads or sees on screen.
+Rules: the concert bible project-docs/concert-bible/CONCERT-BIBLE.md wins over this brief; read sections 2 (core
+rules), 3 (the emotional arc), 5 (words), 8 (your song) and 9 (making a film, including versions and when a full film
+renders). In short: real 3D only; no people or hands in Songs 1 to 9; the camera keeps moving; nine expressions in
+their own colours; 1920 x 1080 at 60 until Anthony approves; the film check must pass before any render; no lyric
+text and no video in Git; no long dashes in anything Anthony reads or sees on screen.
 Commit as lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>. Never print or commit a secret.
 
 1. Set up: bash tools/kit/setup.sh  (on an older branch first: git fetch -q origin main && git archive origin/main
@@ -57,11 +57,13 @@ Commit as lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>. 
    module engine/songs/sNN_*_bk.py, engine/songs/sNN_film_data/features.npz (numbers only) and the request
    style_tests/blender/sNN_film.json (song, audio_id, start, seconds, fade, fps, res, name, folder, slices). Add the song to tools/kit/songs.json if it is not there.
 4. Check before anything long: bash tools/kit/preview.sh SONG  (nine stills, climax clips, sheet, checks). It must
-   end PREVIEW DONE; PREVIEW FAIL means fix the film first. Then python3 tools/film_check/filmcheck.py all --film engine/blender/sNN_film.py.
+   end PREVIEW DONE; PREVIEW FAIL means fix the film first. Then
+   python3 tools/film_check/filmcheck.py all --film engine/blender/sNN_film.py and paste its Drama section into the PR.
 5. Measure: KIT_RANGE="A B" KIT_NOPUSH=1 bash tools/kit/render_part.sh SONG 0 on the heaviest 120 frames; the
    progress file gives seconds a frame. Size the slices so a part is about 2.5 hours.
-6. Commit, push, open a pull request (do not merge). Report the preview sheet, the checks and the seconds a frame, and
-   ask Anthony one question: "Start the full Song SONG render now?" Nothing renders in full before his yes.
+6. Commit, push, open a pull request (do not merge). Report the preview sheet, the checks and the seconds a frame.
+   Whether the full film renders now or waits for Anthony's yes is set by bible section 9 ("Versions"); if it must
+   wait, ask him one question: "Start the full Song SONG render now?"
 ```
 
 ## 3. Previewer
@@ -80,7 +82,7 @@ lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>; never prin
 2. bash tools/kit/setup.sh   (wait for KIT READY)
 3. bash tools/kit/preview.sh SONG
 4. Open work/kit/sNN/preview/sheet.jpg and PREVIEW.md (NN = two-digit song number). Look at every still against
-   the concert bible section 0h: real 3D, campaign colours, no people or hands in Songs 1 to 9, words whole and in
+   the concert bible section 2: real 3D, campaign colours, no people or hands in Songs 1 to 9, words whole and in
    frame. Report: the sheet, every FAIL and LOOK line, the seconds a picture, and what you would change. Do not change
    the film yourself unless the chat that sent you asks.
 ```
@@ -92,7 +94,7 @@ SONG = __   PART = __
 
 You render one part of an approved concert film. Repository: lovelaceaml-hub/concert-backdrops.
 
-Rules: render only a song Anthony has said yes to; 1080p60; no lyric text in Git; commit as lovelaceaml-hub
+Rules: render only a song cleared for its full film (concert bible section 9); 1080p60; no lyric text in Git; commit as lovelaceaml-hub
 <281993171+lovelaceaml-hub@users.noreply.github.com>; never print or commit a secret.
 
 1. Check out the song's branch (tools/kit/songs.json, "branch"). If tools/kit is missing:
@@ -137,15 +139,15 @@ You coordinate one concert film from plan to finished file. Repository: lovelace
 Kit: project-docs/concert-kit/README.md and BRIEFS.md (the planner, builder, previewer, part renderer and finisher
 briefs; fill in their SONG line and paste each into a new chat).
 
-Rules: one version per song, then wait for Anthony's review; no full-song render without his yes for this song, in
-his own words, recorded with its date; 1080p60 until approved; each song renders on its own machines (README,
+Rules: versions and when a full film renders follow concert bible section 9 (a yes from Anthony is recorded in his
+own words with its date); 1080p60 until approved; each song renders on its own machines (README,
 "Where each song renders"), only one song on GitHub Actions; no long dashes in anything Anthony reads; never print or
 commit a secret.
 
 1. Plan and build: start the planner, then the builder; wait for the builder's pull request and preview sheet.
-2. Show Anthony the preview sheet and checks and ask one clickable question: "Start the full Song SONG render now?"
-   (options: "Yes, render it (Recommended)", "Not yet").
-3. On his yes: bash tools/kit/render_part.sh SONG list shows the parts. Start one part-renderer chat per part on the
+2. Show Anthony the preview sheet and checks. If bible section 9 says the song waits for his yes, ask one clickable
+   question: "Start the full Song SONG render now?" (options: "Yes, render it (Recommended)", "Not yet").
+3. When the full film is cleared: bash tools/kit/render_part.sh SONG list shows the parts. Start one part-renderer chat per part on the
    song's machines (Claude cloud: one session each; Codex Cloud: one task each; GitHub: only the song assigned to it).
    Watch: each part ends with PART NN DONE; a part that stops is restarted with the same brief (it resumes).
 4. When every part is done, start the finisher. Check its report yourself (all PASS) and that the film is in the top

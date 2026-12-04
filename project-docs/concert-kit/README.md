@@ -81,8 +81,8 @@ downloads live (default `~/.cache/concert-kit`).
 
 ## Rules the kit keeps
 
-One version per song, then wait for Anthony's review (concert bible 0f). No full-song render without his yes for
-that song (0i); `preview.sh` never renders a full song. 1080p60 until a film is approved. No lyric text and no video in
+Versions and when a full film renders follow the concert bible, section 9. A film must pass its preview and film
+check before any part renders (section 9); `preview.sh` never renders a full song. 1080p60 until a film is approved. No lyric text and no video in
 Git: parts go to Drive (temporary part branches only with `KIT_PARTS_TO_GIT=1`). Commits as `lovelaceaml-hub
 <281993171+lovelaceaml-hub@users.noreply.github.com>`. Secrets are never printed or committed.
 
