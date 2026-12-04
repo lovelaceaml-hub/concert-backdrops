@@ -115,7 +115,7 @@ Limits to keep in mind:
 | Part | Role | Project location |
 | --- | --- | --- |
 | Existing Python p3d engine | Preserve and reuse procedural worlds, particles, music response and existing scene code | `engine/`, with adapter in `pipeline/legacy.py` |
-| Blender 5.2.4 LTS | Model and animate detailed 3D assets; render via background Python | `.tools/blender-5.2.4-linux-x64`, `scenes/blender/` |
+| Blender LTS | Model and animate detailed 3D assets; render via background Python | Version and archive in `infra/toolchain.lock.json`, installed under `.tools/`. Scenes in `scenes/blender/`. |
 | Three.js, React Three Fiber, React Postprocessing | Interactive scene preview and frame-driven light, particle and camera animation | `apps/scene-preview/` |
 | Remotion 4.0.484 | Frame-accurate assembly with optional captions and typography | `apps/editor/` |
 | FFmpeg and FFprobe | Browser-independent encoding, audio muxing and media inspection | Host executables, called by `pipeline/media.py` |
