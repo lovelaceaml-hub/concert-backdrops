@@ -249,7 +249,9 @@ CAM_KEYS = [(k["t"], k["pos"], k["target"], k["lens"], k["fstop"]) for k in PLAN
 # path dip under 1.6 m over open wheat between 85.6 and 87 s. The camera now arrives over the track's mouth still at
 # 1.62 m and sinks straight down the track to the 89.28 key, inside the corridor.
 # Likewise at 13.68 the plan's key (0.9, -9.2, 1.62) began the descent 0.3 m outside the furrow: x is now 0.45.
-MOVED_KEYS = {87.06: (3.95, 10.9, 1.62), 13.68: (0.45, -9.2, 1.62)}
+# And at 67.0 the plan's key (-1.6, 11.0, 2.3) left 9.4 m for the last 2.26 s to the listening row: the film check read
+# that rush as six cuts. The key now sits where an even glide from 64.8 to 69.26 puts it, so the move stays one shot.
+MOVED_KEYS = {87.06: (3.95, 10.9, 1.62), 13.68: (0.45, -9.2, 1.62), 67.0: (-1.78, 13.1, 2.17)}
 CAM_KEYS = [(t, MOVED_KEYS.get(t, pos), tgt, lens, fs) for t, pos, tgt, lens, fs in CAM_KEYS]
 # The final climax (concert bible, section 3: big eased moves at the climaxes, the last the biggest): the camera dives
 # low and wide to the left on the 118.16 hit, swings back over the field, then cranes up and right over the gathering
