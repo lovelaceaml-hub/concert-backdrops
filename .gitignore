@@ -35,3 +35,4 @@ apps/*/public/generated/
 # Copyrighted sung-lyric timing files stay in Google Drive only.
 words.json
 **/words.json
+.venv-s07/

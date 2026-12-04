@@ -327,12 +327,19 @@ uniform sampler2D uMaskTex, uMaskTexM;      // the silhouettes, and their mirror
 uniform float uPaint, uWindow, uMirror;
 uniform vec3 uWinSel, uWinPar, uWinChild;   // a set inside a window: its layer, that layer's parent, layers inside it
 uniform vec4 uClear[2]; uniform vec4 uClearK;     // keep-clear boxes (x0, y0, x1, y1), their (amount, soft) pairs
+uniform sampler2D uFilmDepth;
+uniform float uFilmDepthScale, uFilmSkyMix;
 out vec4 o;
 
 // what is left of a sprite at this pixel after the silhouettes, the windows and the keep-clear boxes
 // (mask channels: r dark silhouettes, g and b the two sky layers, a the nearest depth)
 float keepAt(float depth){
   float k = 1.0;
+  if (uFilmDepthScale > 0.0) {
+    float z = texelFetch(uFilmDepth, ivec2(gl_FragCoord.xy), 0).r;
+    float visible = 1.0 - smoothstep(-0.002, 0.002, depth * uFilmDepthScale - z);
+    k *= mix(visible, 1.0, uFilmSkyMix);
+  }
   if(uMaskOn > 0.5){
     vec4 m = uMirror > 0.5 ? texture(uMaskTexM, gl_FragCoord.xy/uRes) : texture(uMaskTex, gl_FragCoord.xy/uRes);
     vec3 c = smoothstep(0.25, 0.80, m.rgb);
@@ -431,7 +438,8 @@ in vec3 aPos; in float aSize; in vec3 aColor; in float aAlpha; in float aEmit; i
 in float aBirth; in vec4 aPos2A2; in float aSize2; in vec3 aVel;
 uniform int uKind;        // 6 line, 7 ribbon
 uniform float uHair;
-flat out vec4 vEnd;       // length on screen (px), S, cap (1 line, 0 ribbon), depth
+flat out vec4 vEnd;
+flat out vec2 vInvDepth;       // length on screen (px), S, cap (1 line, 0 ribbon), depth
 out vec4 vCol;            // light (or, in the paint pass, colour and coverage)
 out vec4 vLoc;            // along (px, 0 at pos), across (px), plateau radius here, place along the path
 flat out vec4 vM;         // motion blur: how far each end moved during the shutter, in the segment's own frame
@@ -504,6 +512,7 @@ void main(){
     vM = m; vU = vec3(aUV, 1.0);
   }
   vEnd = vec4(len, S, cap, depth);
+  vInvDepth = 1.0 / vec2(d1, d2);
   vCol = uPaint > 0.5 ? vec4(aColor, clamp(b/max(aEmit, 1e-4), 0.0, 1.0)) : vec4(lights(aColor, wp, vec3(0.0), 0.0)*b, 0.0);
   gl_Position = vec4(p*2.0/uRes, 0.0, 1.0);
 }
@@ -512,6 +521,7 @@ void main(){
 SEG_FS = """
 #version 330
 in vec4 vCol; in vec4 vLoc; flat in vec4 vEnd; flat in vec4 vM; flat in vec3 vU;
+flat in vec2 vInvDepth;
 uniform vec2 uRes;
 uniform float uT;
 uniform vec4 uPulse;      // speed, length, gain, period: a brighter stretch travelling along the path
@@ -521,12 +531,19 @@ uniform sampler2D uMaskTex, uMaskTexM;      // the silhouettes, and their mirror
 uniform float uPaint, uWindow, uMirror;
 uniform vec3 uWinSel, uWinPar, uWinChild;   // a set inside a window: its layer, that layer's parent, layers inside it
 uniform vec4 uClear[2]; uniform vec4 uClearK;     // keep-clear boxes (x0, y0, x1, y1), their (amount, soft) pairs
+uniform sampler2D uFilmDepth;
+uniform float uFilmDepthScale, uFilmSkyMix;
 out vec4 o;
 
 // what is left of a sprite at this pixel after the silhouettes, the windows and the keep-clear boxes
 // (mask channels: r dark silhouettes, g and b the two sky layers, a the nearest depth)
 float keepAt(float depth){
   float k = 1.0;
+  if (uFilmDepthScale > 0.0) {
+    float z = texelFetch(uFilmDepth, ivec2(gl_FragCoord.xy), 0).r;
+    float visible = 1.0 - smoothstep(-0.002, 0.002, depth * uFilmDepthScale - z);
+    k *= mix(visible, 1.0, uFilmSkyMix);
+  }
   if(uMaskOn > 0.5){
     vec4 m = uMirror > 0.5 ? texture(uMaskTexM, gl_FragCoord.xy/uRes) : texture(uMaskTex, gl_FragCoord.xy/uRes);
     vec3 c = smoothstep(0.25, 0.80, m.rgb);
@@ -590,7 +607,10 @@ void main(){
       prof *= pulseAt(mix(vU.x, vU.y, xm));
     }
   }
-  float k = keepAt(vEnd.w);
+  float depth = vEnd.w;
+  if (uFilmDepthScale > 0.0)
+    depth = 1.0 / mix(vInvDepth.x, vInvDepth.y, clamp(vLoc.x / max(0.001, vEnd.x), 0.0, 1.0));
+  float k = keepAt(depth);
   if(uPaint > 0.5){ float a = clamp(vCol.a*prof, 0.0, 1.0)*k; o = vec4(vCol.rgb*a, a); return; }
   o = vec4(vCol.rgb*prof*k, 0.0);
 }
