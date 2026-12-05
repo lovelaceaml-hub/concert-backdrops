@@ -1,0 +1,47 @@
+name: Song 6 native Remotion reading check
+on:
+  push:
+    branches: [codex/uhd-s06]
+    paths: [.github/workflows/s06-remotion-uhd-check.yml]
+permissions: {contents: read}
+jobs:
+  type:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+      OPENBLAS_NUM_THREADS: "1"
+      LP_NUM_THREADS: "4"
+      REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install the CPU renderer and pinned type engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s06-remotion --no-audit --no-fund
+      - name: Render and check complete title and reading strokes at UHD
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/s06-type"
+          mkdir -p "$OUT"
+          folder="Song 06 - ModernGL working files/Cinematic UHD60 lettering"
+          for item in 'opening:810' 'consideration:2240' 'concession:4250' 'respect:5910' 'closing:8340'; do
+            name=${item%%:*}
+            first=${item#*:}
+            clip="$OUT/$name.mp4"
+            python tools/mgl/s06.py "$clip" --frames "$first:$((first+18))" --size 3840x2160 --fps 60
+            python tools/mgl/flashscan.py "$clip"
+            ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -of json "$clip" | jq -e '.streams[0] | .width==3840 and .height==2160 and .r_frame_rate=="60/1" and .nb_frames=="18"'
+            frame="$OUT/Song 6 - $name - native UHD text.jpg"
+            ffmpeg -nostdin -v error -i "$clip" -frames:v 1 -q:v 5 "$frame"
+            python tools/drive_sync.py put "$frame" --path "$folder"
+          done

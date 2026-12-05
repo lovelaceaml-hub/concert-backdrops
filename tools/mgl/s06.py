@@ -1154,4 +1154,7 @@ class Grains:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s06", Grains)
+    from p3d import brand
+    from s06_composite import render
+
+    render(Grains, brand.logo_rgba)
