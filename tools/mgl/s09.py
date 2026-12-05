@@ -829,6 +829,9 @@ class Scene:
         shell = 1.-.999*kit.smooth(sh["emblem"][0], sh["emblem"][1]+.2, t)
         radius = self.spec["radius"]
         theta = math.radians(self.track("turn", t))
+        # Hold the shell in the eclipse while the foreground title is in focus.
+        # The bevels return to full light as the song title leaves.
+        title_clear = .34+.66*kit.smooth(*self.spec["title_clear"], t)
         sun, gain = self.sun(lens, t, rebuilt, dawn, pastel)
         entry, exit_ = self.spec["windows"]
         chamber = kit.smooth(entry-8.8, entry+2.2, t)*(1.-kit.smooth(exit_-6.7, exit_+5.3, t))
@@ -853,7 +856,7 @@ class Scene:
                     waveCount=count,
                     level=level, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
                     dawn=gain, sun=tuple(sun), key=tuple(key), fill=tuple(fill), chamber=chamber,
-                    shellDim=1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t))
+                    shellDim=title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
             C.enable(gl.CULL_FACE)
             self.globe.render()
             C.disable(gl.CULL_FACE)
