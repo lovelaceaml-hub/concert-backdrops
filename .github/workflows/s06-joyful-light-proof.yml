@@ -1,4 +1,4 @@
-name: Song 06 brighter setting and modest garments
+name: Song 06 finished modest wardrobe and bright setting
 on:
   push:
     branches: [codex/uhd-s06-complete-campaign]

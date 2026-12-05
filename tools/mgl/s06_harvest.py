@@ -74,8 +74,13 @@ void main(){
  if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
  // Broken rims and bone-attached points describe the hand and moving hem against the field.
  if(material==5){
-  float hem=1.-smoothstep(.015,.032,abs(uv.y+.38));
-  col=dye*(.46+.68*lit+.13*rim)+vec3(.96,.66,.35)*(.06*lit+.13*hem);
+  float trim=jointId==0?-.38:.89;
+  float hem=1.-smoothstep(.010,.022,abs(uv.y-trim));
+  vec3 cloth=mix(dye,vec3(.65,.45,.38),.48);
+  float weave=.5+.5*cos(uv.x*140.*6.283)*cos(uv.y*104.*6.283);
+  float edge=jointId==0?(1.-smoothstep(-.20,.30,uv.y))*(.5+.5*cos(uv.x*56.55)):0.;
+  col=cloth*(.30+.64*lit+.15*rim)*(.90+.065*weave+.11*edge)
+      +vec3(.96,.66,.35)*(.04*lit+.15*hem);
  } else if(!solidSheaf){
  vec2 pearl=stellarField(attached,modelNormal,t);
  float edge=1.-smoothstep(.045,.41,abs(dot(n,v)));
@@ -159,7 +164,8 @@ class Harvesters:
             parts.append((np.column_stack([V,np.ones(len(V))]).astype("f4"),T))
         for side in range(2):
             j=5+side*8
-            profile(j,0,[(-.07,.030,.029,0),(.01,.076,.080,0),(.13,.089,.091,0),(.55,.072,.070,0),(.90,.063,.064,0),(1.04,.042,.045,0)])
+            profile(j,5,[(-.07,.046,.045,0),(.01,.083,.083,0),(.13,.090,.090,0),
+                          (.48,.084,.085,0),(.77,.077,.075,0),(.96,.066,.063,0),(1.03,.041,.043,0)],48)
             profile(j+1,0,[(-.07,.037,.040,0),(.02,.064,.060,0),(.40,.066,.062,0),(.82,.045,.043,0),(.96,.052,.048,0),(1,.034,.032,0)])
             profile(j+2,1,[(0,.032,.029,0),(.29,.044,.029,0),(.53,.042,.021,.002),(.68,.030,.013,.005)])
             for finger,reach in enumerate((.94,1.03,1.,.87)):

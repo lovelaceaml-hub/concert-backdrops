@@ -42,6 +42,10 @@ function Bookend({entry, t, frame}) {
   return <div style={{position:'absolute',left:at[0]+dx,top:at[1]+dy,width:1220,
     transform:align==='left'?'none':'translateX(-50%)',
     textAlign:align,pointerEvents:'none'}}>
+    {!['concert','title','card'].includes(entry.id) && !entry.id.startsWith('corner') &&
+      <div style={{position:'absolute',left:'-3%',right:'-3%',top:-42,
+        height:lines.length*84+60,opacity:progress(t,enter.t,enter.t+.36)*(1-outgoing),
+        background:'radial-gradient(ellipse at 50% 46%,#1a193585 11%,#201c3b52 53%,transparent 75%)'}}/>}
     {lines.map((line,i) => {
       const stagger = enter.style==='rise' ? .075 : enter.style==='write' ? .11 : 0;
       const begin = enter.t+i*stagger;
@@ -63,8 +67,8 @@ function Bookend({entry, t, frame}) {
       return <div key={i} style={{...lineStyle,...fontStyle(line.font,line.size),
         lineHeight:line.leading??1.16,letterSpacing:(line.track??0)*line.size,
         whiteSpace:'nowrap',
-        WebkitTextStroke:entry.outlined ? '0.8px #f7d9a5' : undefined,
-        paintOrder:'stroke fill',color:colour,textShadow:line.colour==='ink'?'none':glow(palette[entry.glint]??'#eec188')}}>
+        WebkitTextStroke:expression ? '0.72px #423350' : entry.outlined ? '0.8px #f7d9a5' : undefined,
+        paintOrder:'stroke fill',color:colour,textShadow:line.colour==='ink'?'none':expression?'0 2px 3px #24182e, 0 0 12px #382242':glow(palette[entry.glint]??'#eec188')}}>
         {expression && enter.style==='rise' ? line.text.split(' ').map((word,j) => {
           const order=lines.slice(0,i).reduce((count,prev)=>count+(prev.text?.split(' ').length??0),0)+j;
           const start=Math.min(enter.t+enter.takes-.32,enter.t+order*.13);
