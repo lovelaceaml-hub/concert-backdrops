@@ -1,0 +1,64 @@
+name: Inspect recovered UHD render references
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s0487-recovered-references.yml]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0 pillow
+      - name: Match checksums and inspect scene entry points
+        run: |
+          python - <<'PY'
+          import ast, hashlib, io, zipfile
+          from PIL import Image
+          from tools import drive_sync
+          from googleapiclient.http import MediaIoBaseDownload
+          api = drive_sync.service()
+          folder = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          sources = {
+              'seven': ('1Y3TK8krIzsVAETy7nOTZMrlYJIKjE4tz','9c3794f56dcbf1bbb78e28e29c9ab49d9d3e3e9349c471fdd3f1170d27b34e5d'),
+              'song4': ('1Ia3LypK7D6idibOEpwoU5EcXGgIBlVG_','5964dd5dac6fdba50ceb59f6918edc2321aa0e659cc56b58b02f0754d378ca89'),
+              'look': ('1gfKcycrtG0QfUarFQ4XT3obF2g_Q8CxB','5b81e271abd2ac793076c7929058462ed980a18b08d6d1000f80d5956174b17b'),
+          }
+          for label,(file_id,want) in sources.items():
+              record = api.files().get(fileId=file_id, fields='parents,trashed').execute()
+              assert folder in record['parents'] and not record.get('trashed')
+              data = io.BytesIO()
+              handler = MediaIoBaseDownload(data, api.files().get_media(fileId=file_id))
+              done = False
+              while not done:
+                  _,done = handler.next_chunk(num_retries=3)
+              assert hashlib.sha256(data.getvalue()).hexdigest() == want
+              if label == 'look':
+                  photo = Image.open(data).convert('RGB')
+                  colours = photo.quantize(colors=12).getpalette()[:36]
+                  print('PHOTO_SIZE',photo.size,'PHOTO_RGB_PALETTE',[colours[i:i+3] for i in range(0,36,3)])
+                  continue
+              with zipfile.ZipFile(data) as archive:
+                  print(label, 'ENTRY_NAMES', ', '.join(x for x in archive.namelist() if not x.endswith('/') and '__MACOSX' not in x)[:3800])
+                  for name in archive.namelist():
+                      if '__MACOSX' in name or not name.endswith(('/shore.py','/currents.py','/crimson_v2.py','/render.py','/shaders.py')) and name not in ('shore.py','currents.py'):
+                          continue
+                      root = ast.parse(archive.read(name))
+                      found = []
+                      for node in ast.walk(root):
+                          if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr in ('add_argument','create_standalone_context'):
+                              if node.args and isinstance(node.args[0],ast.Constant):
+                                  found.append(node.args[0].value)
+                          if isinstance(node,(ast.Import,ast.ImportFrom)):
+                              found.extend([a.name.split('.')[0] for a in node.names] if isinstance(node,ast.Import) else [node.module])
+                      print(label, 'ENTRY_INTERFACE', name, sorted(set(map(str,found))))
+          PY
