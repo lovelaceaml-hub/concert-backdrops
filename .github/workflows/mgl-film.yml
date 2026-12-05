@@ -1,0 +1,217 @@
+name: ModernGL film (cloud CPU)
+
+# Renders a film made on the ModernGL shot kit (tools/mgl) in parallel parts on cloud CPU, joins and checks it,
+# and saves it to the private Drive folder. Manual start only (by hand once this file is on main; until then a
+# change to tools/mgl/request.json on a working branch starts it). Nothing runs on an ordinary push.
+# The repository is public and so are its artifacts: no part, film or recording is ever uploaded as an artifact.
+# Parts pass between machines through the private Drive folder (<folder>/parts/run-<id>); only the check
+# report, checksums and a small silent sheet of stills are kept as an artifact.
+# draft: 960x540 at 30 fps for review; film: 1920x1080 at 60 fps.
+on:
+  workflow_dispatch:
+    inputs:
+      shot:
+        description: "Scene under tools/mgl (its preset gives the length)"
+        default: "stars"
+      quality:
+        description: "draft or film"
+        type: choice
+        options: [draft, film]
+        default: draft
+      parts:
+        description: "Parts to render the film in (1 to 60); 20 run at a time"
+        default: "40"
+      name:
+        description: "Name of the finished film in Drive (without .mp4)"
+        default: "ModernGL film"
+      folder:
+        description: "Drive folder inside Concert Backdrops - Songs (empty: the top)"
+        default: ""
+      music:
+        description: "Drive file id of the song's recording, for a second copy with the music (optional)"
+        default: ""
+  push:
+    # working branches only: merging to main never starts a render by itself
+    branches-ignore: [main]
+    paths: [tools/mgl/request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mgl-film-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  PYTHONHASHSEED: "0"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: "llvmpipe"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      shot: ${{ steps.plan.outputs.shot }}
+      quality: ${{ steps.plan.outputs.quality }}
+      parts: ${{ steps.plan.outputs.parts }}
+      name: ${{ steps.plan.outputs.name }}
+      folder: ${{ steps.plan.outputs.folder }}
+      parts_path: ${{ steps.plan.outputs.parts_path }}
+      music: ${{ steps.plan.outputs.music }}
+      flags: ${{ steps.plan.outputs.flags }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          v = json.load(open("tools/mgl/request.json")) if os.environ["EVENT"] == "push" else json.loads(os.environ["INPUTS"])
+          shot, quality, parts = str(v.get("shot", "stars")), str(v.get("quality", "draft")), int(v.get("parts", 40))
+          name, folder, music = str(v.get("name", "ModernGL film")), str(v.get("folder", "")), str(v.get("music", ""))
+          if not re.fullmatch(r"[a-z0-9_]+", shot) or not os.path.isfile(f"tools/mgl/{shot}.py") or not os.path.isfile(f"tools/mgl/presets/{shot}.json"):
+              raise SystemExit("Unknown shot")
+          if quality not in ("draft", "film") or not 1 <= parts <= 60:
+              raise SystemExit("quality must be draft or film; parts 1 to 60")
+          if not re.fullmatch(r"[A-Za-z0-9 ,.'()_-]{1,120}", name) or not re.fullmatch(r"[A-Za-z0-9 ,.'()_/-]{0,120}", folder) or ".." in folder:
+              raise SystemExit("name or folder has characters that are not allowed")
+          if not re.fullmatch(r"[A-Za-z0-9_-]{0,80}", music):
+              raise SystemExit("music must be a Drive file id")
+          flags = "" if quality == "film" else "--size 960x540 --fps 30"
+          base = (folder + "/" if folder else "") + "ModernGL render parts"
+          parts_path = f"{base}/run-{os.environ['GITHUB_RUN_ID']}-{shot}-{quality}"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("matrix=" + json.dumps({"part": list(range(parts))}) + "\n")
+              out.write(f"shot={shot}\nquality={quality}\nparts={parts}\nname={name}\nfolder={folder}\n")
+              out.write(f"parts_path={parts_path}\nmusic={music}\nflags={flags}\n")
+          json.dump(dict(shot=shot, quality=quality, parts=parts, run=os.environ["GITHUB_RUN_ID"]), open("run.json", "w"))
+          PY
+      - name: Make this run's private parts folder on Drive (once, before the parallel machines)
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ steps.plan.outputs.parts_path }}
+        run: |
+          python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          python3 tools/drive_sync.py put run.json --path "$PARTS_PATH"
+
+  pictures:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render part ${{ matrix.part }}
+        env:
+          SHOT: ${{ needs.plan.outputs.shot }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+          FLAGS: ${{ needs.plan.outputs.flags }}
+          QUALITY: ${{ needs.plan.outputs.quality }}
+        run: |
+          fps=""; [ "$QUALITY" = draft ] && fps="--fps 30"
+          range=$(python tools/mgl/parts.py frames "$SHOT" --index ${{ matrix.part }} --parts "$PARTS" $fps)
+          mkdir -p out/parts
+          python "tools/mgl/$SHOT.py" "$(printf 'out/parts/part%03d.mp4' ${{ matrix.part }})" --frames "$range" $FLAGS
+      - name: Save part ${{ matrix.part }} to this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
+        run: |
+          for f in out/parts/part*.mp4; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "$PARTS_PATH" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+            done
+          done
+
+  film:
+    needs: [plan, pictures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch the parts from this run's private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              print(ds.get(drive, n, path, Path("out/parts")))
+          print(len(names), "parts")
+          PY
+      - name: Join and check (fails before saving if any check fails)
+        env:
+          SHOT: ${{ needs.plan.outputs.shot }}
+          NAME: ${{ needs.plan.outputs.name }}
+          QUALITY: ${{ needs.plan.outputs.quality }}
+        run: |
+          extra=""; [ "$QUALITY" = draft ] && extra="--fps 30 --size 960x540"
+          python tools/mgl/parts.py join out/parts "out/film/$NAME.mp4" --shot "$SHOT" $extra
+          (cd out/film && sha256sum *.mp4 | tee SHA256SUMS.txt)
+      - name: A second copy with the song's recording (private, from Drive to Drive)
+        if: needs.plan.outputs.music != ''
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          MUSIC: ${{ needs.plan.outputs.music }}
+          NAME: ${{ needs.plan.outputs.name }}
+        run: |
+          python tools/drive_sync.py get-id "$MUSIC" --as music/recording
+          ffmpeg -nostdin -hide_banner -loglevel error -y -i "out/film/$NAME.mp4" -i music/recording -map 0:v -map 1:a \
+            -c:v copy -c:a aac -b:a 256k -movflags +faststart "out/film/$NAME - with music.mp4"
+          rm -rf music
+      - name: Save the film to the private Drive folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          FOLDER: ${{ needs.plan.outputs.folder }}
+        run: |
+          for f in out/film/*.mp4; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$f" --path "$FOLDER" && break
+              [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+            done
+          done
+      # public repository: only the check report, checksums and a small silent sheet of stills, never the film
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mgl-film-${{ needs.plan.outputs.shot }}-${{ needs.plan.outputs.quality }}-check
+          path: |
+            out/film/check.json
+            out/film/SHA256SUMS.txt
+            out/film/contact.jpg
+          retention-days: 14

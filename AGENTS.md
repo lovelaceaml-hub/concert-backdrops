@@ -28,5 +28,5 @@ Anthony's notes and the newest stills are on the [concert planner](https://claud
 | `project-docs/archive/` | superseded pages and retired tools, for history only |
 | `engine/blender/` | `fx.py` and `FX.md`, the learned effects and lettering; each song's film script and the shared film kit are on that song's branch |
 | `engine/` | the particle engine (`p3d`), the live engine and the particle songs |
-| `tools/` | the studio, film check, the concert kit (`tools/kit`), `drive_sync.py`, `music_sync`, the Song 11 tools and the render tools |
+| `tools/` | the studio, film check, the concert kit (`tools/kit`), the ModernGL shot kit on trial (`tools/mgl`), `drive_sync.py`, `music_sync`, the Song 11 tools and the render tools |
 | `.github/workflows/` | the cloud render, sync and check jobs |

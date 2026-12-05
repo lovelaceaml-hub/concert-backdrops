@@ -1,0 +1,4406 @@
+{
+ "about": "Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
+ "output": {
+  "size": [
+   1920,
+   1080
+  ],
+  "fps": 60,
+  "seconds": 227.0,
+  "subframes": 2,
+  "shutter": 0.5,
+  "samples": 4
+ },
+ "music": {
+  "seconds": 211.6,
+  "beat": 0.4995,
+  "recording": "1NbsvsPQO_wMWEl9OzJNFH6ZQAs_qg6WG"
+ },
+ "earth": {
+  "centre": [
+   0.0,
+   60.0,
+   -262.0
+  ],
+  "radius": 100.0,
+  "tilt": 35.0,
+  "roll": -8.0,
+  "lon0": -26.5,
+  "spin": 0.3,
+  "air": 1.05,
+  "glints": 60000,
+  "round": {
+   "t0": 58.0,
+   "t1": 117.0,
+   "ramp": 0.15
+  }
+ },
+ "stage": {
+  "centre": [
+   0.0,
+   0.0,
+   7.0
+  ],
+  "deck": 17.5,
+  "orch_rows": [
+   3.4,
+   5.2,
+   7.0,
+   8.8
+  ],
+  "orch_half": 68,
+  "orch_gap": 1.3,
+  "choir_rows": [
+   11.2,
+   12.6,
+   14.0,
+   15.4
+  ],
+  "choir_heights": [
+   0.5,
+   1.0,
+   1.5,
+   2.0
+  ],
+  "choir_half": 60,
+  "choir_gap": 0.92,
+  "density": 1.0,
+  "grain": 1.35,
+  "seed": 3
+ },
+ "sky": {
+  "day_top": [
+   0.26,
+   0.5,
+   0.9
+  ],
+  "day_mid": [
+   0.8,
+   0.8,
+   0.92
+  ],
+  "day_low": [
+   1.0,
+   0.66,
+   0.56
+  ],
+  "day_up": [
+   0.0,
+   0.9,
+   -0.43
+  ],
+  "moon_colour": [
+   0.5,
+   0.64,
+   1.0
+  ],
+  "moon_toward": [
+   -0.3,
+   0.35,
+   0.9
+  ],
+  "cities": 1.1,
+  "earth_colour": [
+   0.16,
+   0.26,
+   0.6
+  ],
+  "ambient": [
+   0.012,
+   0.018,
+   0.045
+  ],
+  "pool": 1.0,
+  "cloud_drift": 0.0008,
+  "dust_colour": [
+   1.0,
+   0.75,
+   0.4
+  ],
+  "dust": 0.9,
+  "dust_count": 7000,
+  "ribbon_grains": 9000
+ },
+ "shapes": {
+  "seen_from": [
+   0.0,
+   350.0,
+   105.0
+  ],
+  "globe_fit": 1.03,
+  "points": 56000,
+  "count": 60000,
+  "grain": 2.6,
+  "heart_at": 186.2,
+  "heart_takes": 4.6,
+  "heart_spread": 3.2,
+  "mark_at": 204.7,
+  "mark_takes": 2.4,
+  "mark_glow": 0.5,
+  "mark_fit": 1.12,
+  "card_at": 206.4,
+  "card_takes": 5.0,
+  "card": [
+   960,
+   392,
+   320
+  ]
+ },
+ "sections": {
+  "conductor": 6.99,
+  "violins": 8.4,
+  "cellos": 12.07,
+  "harp": 14.6,
+  "brass": 16.4,
+  "choir0": 28.53,
+  "choir1": 30.5,
+  "choir2": 32.56,
+  "choir3": 34.6
+ },
+ "landings": [
+  {
+   "name": "recife",
+   "lon": -35,
+   "lat": -8,
+   "t": 44.6,
+   "colour": 0,
+   "speed": 1.5,
+   "reach": 13,
+   "curve": 1.0
+  },
+  {
+   "name": "dakar",
+   "lon": -17,
+   "lat": 15,
+   "t": 45.4,
+   "colour": 1,
+   "speed": 1.5,
+   "reach": 15,
+   "curve": 1.0
+  },
+  {
+   "name": "newyork",
+   "lon": -74,
+   "lat": 41,
+   "t": 46.2,
+   "colour": 2,
+   "speed": 1.4,
+   "reach": 13,
+   "curve": 1.0
+  },
+  {
+   "name": "lisbon",
+   "lon": -9,
+   "lat": 39,
+   "t": 47.0,
+   "colour": 5,
+   "speed": 1.2,
+   "reach": 26,
+   "curve": 1.0
+  },
+  {
+   "name": "carib",
+   "lon": -66,
+   "lat": 18,
+   "t": 47.8,
+   "colour": 4,
+   "speed": 1.3,
+   "reach": 11,
+   "curve": 1.0
+  },
+  {
+   "name": "rio",
+   "lon": -43,
+   "lat": -23,
+   "t": 60.82,
+   "colour": 3,
+   "speed": 1.4,
+   "reach": 24,
+   "curve": 1.0
+  },
+  {
+   "name": "mexico",
+   "lon": -99,
+   "lat": 19,
+   "t": 65.36,
+   "colour": 8,
+   "speed": 1.3,
+   "reach": 13,
+   "curve": 1.0
+  },
+  {
+   "name": "honolulu",
+   "lon": -158,
+   "lat": 21,
+   "t": 74.14,
+   "colour": 7,
+   "speed": 2.6,
+   "reach": 30,
+   "curve": 1.0
+  },
+  {
+   "name": "tokyo",
+   "lon": 140,
+   "lat": 36,
+   "t": 82.51,
+   "colour": 6,
+   "speed": 3.0,
+   "reach": 50,
+   "curve": 1.0
+  },
+  {
+   "name": "india",
+   "lon": 78,
+   "lat": 20,
+   "t": 89.4,
+   "colour": 4,
+   "speed": 3.0,
+   "reach": 45,
+   "curve": 1.0
+  },
+  {
+   "name": "sydney",
+   "lon": 151,
+   "lat": -34,
+   "t": 90.6,
+   "colour": 1,
+   "speed": 2.2,
+   "reach": 45,
+   "curve": 1.0
+  },
+  {
+   "name": "cairo",
+   "lon": 31,
+   "lat": 30,
+   "t": 95.39,
+   "colour": 2,
+   "speed": 2.6,
+   "reach": 35,
+   "curve": 1.0
+  },
+  {
+   "name": "london",
+   "lon": 0,
+   "lat": 51,
+   "t": 101.93,
+   "colour": 5,
+   "speed": 2.4,
+   "reach": 32,
+   "curve": 1.0
+  },
+  {
+   "name": "capetown",
+   "lon": 18,
+   "lat": -34,
+   "t": 102.6,
+   "colour": 9,
+   "speed": 1.6,
+   "reach": 40,
+   "curve": 1.0
+  },
+  {
+   "name": "vegas",
+   "lon": -115,
+   "lat": 36,
+   "t": 138.3,
+   "colour": 0,
+   "speed": 1.6,
+   "reach": 17,
+   "curve": 1.0
+  },
+  {
+   "name": "chicago",
+   "lon": -88,
+   "lat": 42,
+   "t": 139.4,
+   "colour": 5,
+   "speed": 1.6,
+   "reach": 12,
+   "curve": 1.0
+  },
+  {
+   "name": "bogota",
+   "lon": -74,
+   "lat": 4,
+   "t": 140.5,
+   "colour": 8,
+   "speed": 1.6,
+   "reach": 16,
+   "curve": 1.0
+  },
+  {
+   "name": "lima",
+   "lon": -77,
+   "lat": -12,
+   "t": 144.03,
+   "colour": 3,
+   "speed": 1.5,
+   "reach": 22,
+   "curve": 1.0
+  },
+  {
+   "name": "vancouver",
+   "lon": -123,
+   "lat": 50,
+   "t": 145.6,
+   "colour": 7,
+   "speed": 1.8,
+   "reach": 26,
+   "curve": 1.0
+  },
+  {
+   "name": "accra",
+   "lon": 0,
+   "lat": 6,
+   "t": 147.49,
+   "colour": 9,
+   "speed": 1.8,
+   "reach": 24,
+   "curve": 1.0
+  },
+  {
+   "name": "dawn",
+   "lon": -60,
+   "lat": 30,
+   "t": 165.47,
+   "colour": 0,
+   "speed": 16.0,
+   "reach": 180,
+   "curve": 1.0
+  }
+ ],
+ "ribbons": [
+  {
+   "t": 37.4,
+   "takes": 7.2,
+   "emit": 6.0,
+   "to": "recife",
+   "colour": 0,
+   "rise": [
+    -12,
+    22,
+    -14
+   ],
+   "from": "choirL",
+   "via": [
+    -25,
+    -18
+   ]
+  },
+  {
+   "t": 38.2,
+   "takes": 7.2,
+   "emit": 6.0,
+   "to": "dakar",
+   "colour": 1,
+   "rise": [
+    12,
+    24,
+    -14
+   ],
+   "from": "choirR",
+   "via": [
+    -28,
+    8
+   ]
+  },
+  {
+   "t": 39.0,
+   "takes": 7.2,
+   "emit": 6.0,
+   "to": "newyork",
+   "colour": 2,
+   "rise": [
+    -16,
+    26,
+    -10
+   ],
+   "from": "choirLL",
+   "via": [
+    -55,
+    34
+   ]
+  },
+  {
+   "t": 39.8,
+   "takes": 7.2,
+   "emit": 6.0,
+   "to": "lisbon",
+   "colour": 5,
+   "rise": [
+    16,
+    28,
+    -10
+   ],
+   "from": "choirRR",
+   "via": [
+    -25,
+    40
+   ]
+  },
+  {
+   "t": 40.2,
+   "takes": 7.6,
+   "emit": 6.0,
+   "to": "carib",
+   "colour": 4,
+   "rise": [
+    -14,
+    30,
+    -6
+   ],
+   "from": "orchL",
+   "via": [
+    -55,
+    22
+   ]
+  },
+  {
+   "t": 52.22,
+   "takes": 8.6,
+   "emit": 7.0,
+   "over": [
+    "dakar",
+    "rio"
+   ],
+   "colour": 3
+  },
+  {
+   "t": 52.42,
+   "takes": 8.4,
+   "emit": 6.0,
+   "over": [
+    "carib",
+    "dakar"
+   ],
+   "colour": 0,
+   "lift": 0.06,
+   "gain": 0.8
+  },
+  {
+   "t": 59.36,
+   "takes": 6.0,
+   "emit": 5.0,
+   "over": [
+    "carib",
+    "mexico"
+   ],
+   "colour": 8,
+   "lift": 0.05
+  },
+  {
+   "t": 66.74,
+   "takes": 7.4,
+   "emit": 6.0,
+   "over": [
+    "mexico",
+    "honolulu"
+   ],
+   "colour": 7
+  },
+  {
+   "t": 74.31,
+   "takes": 8.2,
+   "emit": 6.0,
+   "over": [
+    "honolulu",
+    "tokyo"
+   ],
+   "colour": 6
+  },
+  {
+   "t": 82.6,
+   "takes": 6.8,
+   "emit": 5.5,
+   "over": [
+    "tokyo",
+    "india"
+   ],
+   "colour": 4
+  },
+  {
+   "t": 82.8,
+   "takes": 7.8,
+   "emit": 5.0,
+   "over": [
+    "tokyo",
+    "sydney"
+   ],
+   "colour": 1
+  },
+  {
+   "t": 89.49,
+   "takes": 5.9,
+   "emit": 5.0,
+   "over": [
+    "india",
+    "cairo"
+   ],
+   "colour": 2,
+   "lift": 0.06
+  },
+  {
+   "t": 95.53,
+   "takes": 6.4,
+   "emit": 5.0,
+   "over": [
+    "cairo",
+    "london"
+   ],
+   "colour": 5,
+   "lift": 0.05
+  },
+  {
+   "t": 95.6,
+   "takes": 7.0,
+   "emit": 5.0,
+   "over": [
+    "cairo",
+    "capetown"
+   ],
+   "colour": 9
+  },
+  {
+   "t": 102.0,
+   "takes": 6.4,
+   "emit": 5.5,
+   "over": [
+    "london",
+    "newyork"
+   ],
+   "colour": 0,
+   "gain": 0.9
+  },
+  {
+   "t": 129.9,
+   "takes": 8.4,
+   "emit": 6.0,
+   "to": "vegas",
+   "colour": 0,
+   "rise": [
+    0,
+    30,
+    -20
+   ],
+   "spread": 1.3,
+   "from": "choirC",
+   "via": [
+    -110,
+    15
+   ]
+  },
+  {
+   "t": 131.0,
+   "takes": 8.4,
+   "emit": 6.0,
+   "to": "chicago",
+   "colour": 5,
+   "rise": [
+    -10,
+    26,
+    -14
+   ],
+   "from": "choirL",
+   "via": [
+    -75,
+    30
+   ]
+  },
+  {
+   "t": 132.1,
+   "takes": 8.4,
+   "emit": 6.0,
+   "to": "bogota",
+   "colour": 8,
+   "rise": [
+    12,
+    24,
+    -14
+   ],
+   "from": "choirR",
+   "via": [
+    -60,
+    12
+   ]
+  },
+  {
+   "t": 136.03,
+   "takes": 8.0,
+   "emit": 6.0,
+   "to": "lima",
+   "colour": 3,
+   "rise": [
+    16,
+    22,
+    -12
+   ],
+   "from": "choirRR",
+   "via": [
+    -90,
+    -25
+   ]
+  },
+  {
+   "t": 137.6,
+   "takes": 8.0,
+   "emit": 6.0,
+   "to": "vancouver",
+   "colour": 7,
+   "rise": [
+    -16,
+    28,
+    -12
+   ],
+   "from": "choirLL",
+   "via": [
+    -140,
+    40
+   ]
+  },
+  {
+   "t": 139.49,
+   "takes": 8.0,
+   "emit": 6.0,
+   "to": "accra",
+   "colour": 9,
+   "rise": [
+    14,
+    30,
+    -8
+   ],
+   "from": "orchR",
+   "via": [
+    -15,
+    -5
+   ]
+  },
+  {
+   "t": 158.47,
+   "takes": 7.0,
+   "emit": 6.0,
+   "to": [
+    -83,
+    36
+   ],
+   "colour": 0,
+   "rise": [
+    0,
+    34,
+    -20
+   ],
+   "spread": 1.6,
+   "gain": 1.2,
+   "from": "choirC"
+  },
+  {
+   "t": 165.0,
+   "takes": 7.0,
+   "emit": 5.0,
+   "to": [
+    -100,
+    45
+   ],
+   "colour": 1,
+   "rise": [
+    -12,
+    30,
+    -16
+   ],
+   "from": "choirL"
+  },
+  {
+   "t": 166.2,
+   "takes": 7.0,
+   "emit": 5.0,
+   "to": [
+    -60,
+    -10
+   ],
+   "colour": 4,
+   "rise": [
+    12,
+    30,
+    -16
+   ],
+   "from": "choirR"
+  },
+  {
+   "t": 172.78,
+   "takes": 7.0,
+   "emit": 5.0,
+   "to": [
+    -120,
+    30
+   ],
+   "colour": 6,
+   "rise": [
+    -18,
+    30,
+    -12
+   ],
+   "from": "choirLL"
+  },
+  {
+   "t": 174.0,
+   "takes": 7.0,
+   "emit": 5.0,
+   "to": [
+    -45,
+    0
+   ],
+   "colour": 8,
+   "rise": [
+    18,
+    30,
+    -12
+   ],
+   "from": "choirRR"
+  },
+  {
+   "t": 178.32,
+   "takes": 7.0,
+   "emit": 5.0,
+   "to": [
+    -95,
+    20
+   ],
+   "colour": 2,
+   "rise": [
+    0,
+    36,
+    -20
+   ],
+   "spread": 1.5,
+   "from": "choirC"
+  },
+  {
+   "t": 172.78,
+   "takes": 7.0,
+   "emit": 6.0,
+   "over": [
+    [
+     -58,
+     -34
+    ],
+    [
+     18,
+     -34
+    ]
+   ],
+   "colour": 5
+  },
+  {
+   "t": 179.32,
+   "takes": 6.0,
+   "emit": 5.0,
+   "over": [
+    [
+     -125,
+     40
+    ],
+    [
+     -158,
+     21
+    ]
+   ],
+   "colour": 7
+  },
+  {
+   "t": 178.32,
+   "takes": 7.0,
+   "emit": 6.0,
+   "over": [
+    [
+     -80,
+     26
+    ],
+    [
+     -9,
+     39
+    ]
+   ],
+   "colour": 3
+  }
+ ],
+ "hits": [
+  [
+   6.99,
+   1
+  ],
+  [
+   12.07,
+   0.7
+  ],
+  [
+   19.44,
+   1
+  ],
+  [
+   22.95,
+   0.8
+  ],
+  [
+   32.56,
+   0.7
+  ],
+  [
+   39.06,
+   1.2
+  ],
+  [
+   42.46,
+   1
+  ],
+  [
+   60.82,
+   0.7
+  ],
+  [
+   65.36,
+   0.7
+  ],
+  [
+   74.14,
+   0.8
+  ],
+  [
+   82.51,
+   0.7
+  ],
+  [
+   95.39,
+   0.8
+  ],
+  [
+   101.93,
+   0.8
+  ],
+  [
+   115.11,
+   1.1
+  ],
+  [
+   129.84,
+   1.3
+  ],
+  [
+   133.68,
+   0.9
+  ],
+  [
+   144.03,
+   0.9
+  ],
+  [
+   147.49,
+   1
+  ],
+  [
+   165.47,
+   1.3
+  ],
+  [
+   179.78,
+   0.8
+  ],
+  [
+   185.32,
+   0.9
+  ],
+  [
+   193.06,
+   1.2
+  ],
+  [
+   207.1,
+   0.8
+  ]
+ ],
+ "words": [
+  {
+   "id": "concert",
+   "at": [
+    960,
+    250
+   ],
+   "grow": 0.02,
+   "enter": {
+    "style": "write",
+    "t": 0.5,
+    "takes": 2.2,
+    "step": 0.35
+   },
+   "exit": {
+    "style": "to",
+    "t": 6.99,
+    "takes": 0.8
+   },
+   "glint": "gold",
+   "lines": [
+    {
+     "picture": "emblem",
+     "height": 176
+    },
+    {
+     "text": "HEALING CONCERT",
+     "font": "sans-medium",
+     "size": 40,
+     "track": 0.36,
+     "colour": "gold",
+     "space": 30
+    },
+    {
+     "text": "The Words of Mother’s Love",
+     "font": "serif",
+     "size": 74,
+     "colour": "cream",
+     "space": 22
+    },
+    {
+     "text": "That Bring Peace",
+     "font": "serif-italic",
+     "size": 74,
+     "colour": "cream"
+    },
+    {
+     "rule": 300,
+     "colour": "gold",
+     "space": 18
+    },
+    {
+     "text": "LAS VEGAS",
+     "font": "sans",
+     "size": 24,
+     "track": 0.6,
+     "colour": "cream",
+     "space": 20
+    }
+   ]
+  },
+  {
+   "id": "title",
+   "at": [
+    960,
+    300
+   ],
+   "grains": 14000,
+   "enter": {
+    "style": "gather",
+    "t": 6.99,
+    "takes": 3.3,
+    "from": "concert",
+    "swirl": 150
+   },
+   "exit": {
+    "style": "leave",
+    "t": 19.6,
+    "takes": 2.6
+   },
+   "lines": [
+    {
+     "text": "Our Mother",
+     "font": "serif-bold",
+     "size": 160,
+     "colour": "cream"
+    },
+    {
+     "text": "Saves the World",
+     "font": "serif-bold-italic",
+     "size": 160,
+     "colour": "cream",
+     "leading": 1.05
+    },
+    {
+     "rule": 460,
+     "colour": "gold",
+     "space": 26,
+     "thick": 2.0
+    }
+   ]
+  },
+  {
+   "id": "corner1a",
+   "at": [
+    70,
+    890
+   ],
+   "align": "left",
+   "shadow": 0.0,
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 52.4,
+    "takes": 1.2
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 58.6,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "picture": "emblem",
+     "height": 110
+    }
+   ]
+  },
+  {
+   "id": "corner1b",
+   "at": [
+    258,
+    908
+   ],
+   "align": "left",
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 52.699999999999996,
+    "takes": 1.6
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 58.6,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "text": "Our Mother Saves the World",
+     "font": "serif",
+     "size": 44,
+     "colour": "white"
+    },
+    {
+     "text": "The Words of Mother’s Love That Bring Peace",
+     "font": "serif-italic",
+     "size": 25,
+     "colour": "white",
+     "space": 2
+    }
+   ]
+  },
+  {
+   "id": "corner2a",
+   "at": [
+    70,
+    890
+   ],
+   "align": "left",
+   "shadow": 0.0,
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 109.9,
+    "takes": 1.2
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 112.7,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "picture": "emblem",
+     "height": 110
+    }
+   ]
+  },
+  {
+   "id": "corner2b",
+   "at": [
+    258,
+    908
+   ],
+   "align": "left",
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 110.2,
+    "takes": 1.6
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 112.7,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "text": "Our Mother Saves the World",
+     "font": "serif",
+     "size": 44,
+     "colour": "white"
+    },
+    {
+     "text": "The Words of Mother’s Love That Bring Peace",
+     "font": "serif-italic",
+     "size": 25,
+     "colour": "white",
+     "space": 2
+    }
+   ]
+  },
+  {
+   "id": "corner3a",
+   "at": [
+    70,
+    890
+   ],
+   "align": "left",
+   "shadow": 0.0,
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 150.2,
+    "takes": 1.2
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 156.6,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "picture": "emblem",
+     "height": 110
+    }
+   ]
+  },
+  {
+   "id": "corner3b",
+   "at": [
+    258,
+    908
+   ],
+   "align": "left",
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 150.5,
+    "takes": 1.6
+   },
+   "exit": {
+    "style": "wipe",
+    "t": 156.6,
+    "takes": 1.0
+   },
+   "lines": [
+    {
+     "text": "Our Mother Saves the World",
+     "font": "serif",
+     "size": 44,
+     "colour": "white"
+    },
+    {
+     "text": "The Words of Mother’s Love That Bring Peace",
+     "font": "serif-italic",
+     "size": 25,
+     "colour": "white",
+     "space": 2
+    }
+   ]
+  },
+  {
+   "id": "card",
+   "at": [
+    960,
+    612
+   ],
+   "shadow": 0.0,
+   "grow": 0.01,
+   "enter": {
+    "style": "rise",
+    "t": 208.8,
+    "takes": 2.6,
+    "far": 30
+   },
+   "exit": {
+    "style": "up",
+    "t": 400,
+    "takes": 1
+   },
+   "lines": [
+    {
+     "text": "HEALING CONCERT",
+     "font": "sans-medium",
+     "size": 42,
+     "track": 0.36,
+     "colour": "ink"
+    },
+    {
+     "text": "The Words of Mother’s Love",
+     "font": "serif-bold",
+     "size": 78,
+     "colour": "ink",
+     "space": 20
+    },
+    {
+     "text": "That Bring Peace",
+     "font": "serif-bold-italic",
+     "size": 78,
+     "colour": "ink"
+    },
+    {
+     "rule": 320,
+     "colour": "ink",
+     "space": 18
+    },
+    {
+     "text": "LAS VEGAS",
+     "font": "sans-medium",
+     "size": 25,
+     "track": 0.6,
+     "colour": "ink",
+     "space": 20
+    }
+   ]
+  }
+ ],
+ "grade": {
+  "glow": 0.07,
+  "glow_from": 1.2,
+  "glow_spread": 0.85,
+  "vignette": 0.24,
+  "grain": 0.006,
+  "contrast": 0.2,
+  "saturation": 1.08,
+  "tint": [
+   1,
+   1,
+   1
+  ],
+  "peak": [
+   1.0,
+   0.95,
+   0.86
+  ]
+ },
+ "look": [
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 0
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 7
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.7,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 8.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 12.07
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 19.44
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 22.95
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.22,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 24.7
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.28,
+   "earth": 0.0,
+   "voice": 0.0,
+   "t": 27.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5,
+   "earth": 0.0,
+   "voice": 0.055371093749999954,
+   "t": 28.53
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.8,
+   "earth": 0.0,
+   "voice": 0.6,
+   "t": 32.56
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0,
+   "earth": 0.0,
+   "voice": 0.8885580730086478,
+   "t": 36.8
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.15,
+   "earth": 0.0,
+   "voice": 1.0,
+   "t": 39.06
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.1,
+   "earth": 0.0,
+   "voice": 0.8060510522696622,
+   "t": 42.46
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0375351044762233,
+   "earth": 0.0,
+   "voice": 0.718322701422814,
+   "t": 43.5
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9036511901303335,
+   "earth": 1.0,
+   "voice": 0.642266125472492,
+   "t": 44.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.8,
+   "earth": 1.0,
+   "voice": 0.6,
+   "t": 46
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.45020576131687284,
+   "earth": 1.0,
+   "voice": 0.5998087345827631,
+   "t": 47.5
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.6241599999999987,
+   "voice": 0.5993888623963645,
+   "t": 48.7
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.42,
+   "voice": 0.5989826461178597,
+   "t": 49.5
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.42,
+   "voice": 0.5912985199915537,
+   "t": 56.7
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.20620099761950705,
+   "earth": 1.0,
+   "voice": 0.584193159007754,
+   "t": 60.82
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.225572670960808,
+   "earth": 1.0,
+   "voice": 0.5746906517171929,
+   "t": 65.36
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2515067132244346,
+   "earth": 0.65,
+   "voice": 0.5651907247159096,
+   "t": 69.4
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2894044014793762,
+   "earth": 1.0,
+   "voice": 0.5533339626065478,
+   "t": 74.14
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.33880593928024816,
+   "earth": 0.65,
+   "voice": 0.5395011959416799,
+   "t": 79.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.3659379387017887,
+   "earth": 1.0,
+   "voice": 0.5323648013277551,
+   "t": 82.51
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4035434839229747,
+   "earth": 0.65,
+   "voice": 0.5228521921360988,
+   "t": 86.65
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4268824101067611,
+   "earth": 1.0,
+   "voice": 0.5171307770812071,
+   "t": 89.4
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4470365824062703,
+   "earth": 0.7,
+   "voice": 0.5122891763388551,
+   "t": 92.0
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.46957282357890373,
+   "earth": 1.0,
+   "voice": 0.5069789768991261,
+   "t": 95.39
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4855370961758157,
+   "earth": 0.7,
+   "voice": 0.5032854360422564,
+   "t": 98.5
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4967232430103159,
+   "earth": 1.1,
+   "voice": 0.5007371454010983,
+   "t": 101.93
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5,
+   "earth": 0.6,
+   "voice": 0.5,
+   "t": 104.9
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9,
+   "earth": 1.0510304043109333,
+   "voice": 0.8221645745078094,
+   "t": 111
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.15,
+   "earth": 1.3,
+   "voice": 1.0,
+   "t": 115.11
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5,
+   "earth": 0.7,
+   "voice": 0.5436374177044229,
+   "t": 118.2
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.5440393518518519,
+   "voice": 0.15,
+   "t": 121
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.45,
+   "voice": 0.15,
+   "t": 123.0
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.2,
+   "earth": 0.5539156147610563,
+   "voice": 0.15,
+   "t": 124.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.6,
+   "earth": 0.8545779268114873,
+   "voice": 0.4269572050241731,
+   "t": 126.6
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.2,
+   "earth": 1.2,
+   "voice": 1.0,
+   "t": 129.84
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0,
+   "earth": 0.9698642289514992,
+   "voice": 0.7698642289514992,
+   "t": 133.68
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.55,
+   "earth": 0.7,
+   "voice": 0.5,
+   "t": 137.95
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.95,
+   "earth": 1.0503982025172398,
+   "voice": 0.8503982025172399,
+   "t": 144.03
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0,
+   "earth": 1.2,
+   "voice": 1.0,
+   "t": 147.49
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9690312721287893,
+   "earth": 1.1895297981183395,
+   "voice": 0.987784764471396,
+   "t": 148
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.12412032177950545,
+    0.2812470251592701,
+    -0.9510221898283123
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.5927599611273081,
+   "shine": 0.5095022135838463,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.5414721411693217,
+   "earth": 1.0011969055513923,
+   "voice": 0.7680630564766243,
+   "t": 150
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.13517380971419923,
+    0.29050079573886184,
+    -0.9461065439181082
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.6531982305150628,
+   "shine": 0.5229329401144583,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.38,
+   "earth": 0.8293959438858032,
+   "voice": 0.5676286012001037,
+   "t": 151.26
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1662078717201166,
+    0.3164819241982507,
+    -0.9323052478134111
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.8228862973760933,
+   "shine": 0.5606413994169096,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.38,
+   "earth": 0.6,
+   "voice": 0.3,
+   "t": 154
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1954765196874636,
+    0.34098508148804674,
+    -0.9192890568583091
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.9829214320699711,
+   "shine": 0.5962047626822158,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.38,
+   "earth": 0.777739817443754,
+   "voice": 0.43824208023403083,
+   "t": 157.27
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1986,
+    0.3436,
+    -0.9179
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 1.0,
+   "shine": 0.6,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4838701913068696,
+   "earth": 0.9068894425636143,
+   "voice": 0.5386917886605889,
+   "t": 158.5
+  },
+  {
+   "night": 0.9500603754113673,
+   "day": 0.0,
+   "sun": 0.7599275495063592,
+   "sun_stage": 0.10986717409499193,
+   "sun_dir": [
+    0.21334217717856435,
+    0.35550560650193,
+    -0.9090506985228943
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.15198550990127185,
+   "air": 1.25968604786089,
+   "shine": 0.6399516996709061,
+   "rays": 0.01997584983545308,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.7,
+   "earth": 1.139505201672084,
+   "voice": 0.7196151568560651,
+   "t": 160.5
+  },
+  {
+   "night": 0.9265838051444092,
+   "day": 0.0,
+   "sun": 0.788099433826709,
+   "sun_stage": 0.16151562868229982,
+   "sun_dir": [
+    0.2202724607213704,
+    0.36110242085357286,
+    -0.9048906502715893
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.1576198867653418,
+   "air": 1.3817642132490722,
+   "shine": 0.6587329558844727,
+   "rays": 0.029366477942236333,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.7155797563661301,
+   "earth": 1.1964737565427144,
+   "voice": 0.7639240328665555,
+   "t": 161
+  },
+  {
+   "night": 0.7986245918605919,
+   "day": 0.0,
+   "sun": 0.9416504897672897,
+   "sun_stage": 0.44302589790669794,
+   "sun_dir": [
+    0.25804602048275327,
+    0.3916078973004349,
+    -0.882216277677697
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.18833009795345795,
+   "air": 2.0471521223249223,
+   "shine": 0.7611003265115266,
+   "rays": 0.08055016325576325,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0592640296189733,
+   "earth": 1.4294727155517715,
+   "voice": 0.9451454454291557,
+   "t": 163.5
+  },
+  {
+   "night": 0.75,
+   "day": 0.0,
+   "sun": 1.0,
+   "sun_stage": 0.55,
+   "sun_dir": [
+    0.2724,
+    0.4032,
+    -0.8736
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.2,
+   "air": 2.3,
+   "shine": 0.8,
+   "rays": 0.1,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.25,
+   "earth": 1.5,
+   "voice": 1.0,
+   "t": 165.47
+  },
+  {
+   "night": 0.6369622464816219,
+   "day": 0.012918600402100355,
+   "sun": 1.0,
+   "sun_stage": 0.6630377535183781,
+   "sun_dir": [
+    0.300594845377584,
+    0.43204077539768904,
+    -0.8474075376847415
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.2322965010052509,
+   "air": 2.073924492963244,
+   "shine": 0.8,
+   "rays": 0.09354069979894983,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.0638435192576192,
+   "earth": 1.293159465841799,
+   "voice": 1.0,
+   "t": 167
+  },
+  {
+   "night": 0.4190246526602326,
+   "day": 0.03782575398168771,
+   "sun": 1.0,
+   "sun_stage": 0.8809753473397675,
+   "sun_dir": [
+    0.35495470806503343,
+    0.4876459957641178,
+    -0.7969082838021282
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.29456438495421927,
+   "air": 1.6380493053204652,
+   "shine": 0.8,
+   "rays": 0.08108712300915615,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.8,
+   "earth": 1.0,
+   "voice": 1.0,
+   "t": 168.93
+  },
+  {
+   "night": 0.4,
+   "day": 0.04,
+   "sun": 1.0,
+   "sun_stage": 0.9,
+   "sun_dir": [
+    0.3597,
+    0.4925,
+    -0.7925
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.3,
+   "air": 1.6,
+   "shine": 0.8,
+   "rays": 0.08,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.8090616674390447,
+   "earth": 1.0010632776667703,
+   "voice": 1.0,
+   "t": 169.5
+  },
+  {
+   "night": 0.3135987978963186,
+   "day": 0.08320060105184071,
+   "sun": 1.0,
+   "sun_stage": 0.9432006010518408,
+   "sun_dir": [
+    0.4652390683696469,
+    0.6116472577009767,
+    -0.5415909090909091
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.3,
+   "air": 1.3839969947407966,
+   "shine": 0.8,
+   "rays": 0.06271975957926372,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9,
+   "earth": 1.0276332833989659,
+   "voice": 1.0,
+   "t": 172
+  },
+  {
+   "night": 0.2,
+   "day": 0.14,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.604,
+    0.7683,
+    -0.2117
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.3,
+   "air": 1.1,
+   "shine": 0.8,
+   "rays": 0.04,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.9662800469333743,
+   "earth": 1.092964146885054,
+   "voice": 1.0,
+   "t": 175
+  },
+  {
+   "night": 0.05000779079861109,
+   "day": 0.33998961226851854,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.5318037499710648,
+    0.6828044407552083,
+    0.5008629885127315
+   ],
+   "sun_colour": [
+    1.0,
+    0.7799916898148148,
+    0.5199885734953704
+   ],
+   "moon": 0.3,
+   "air": 0.9000103877314816,
+   "shine": 0.9999896122685186,
+   "rays": 0.04999948061342593,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.1,
+   "earth": 1.2203446599223657,
+   "voice": 1.0,
+   "t": 179.78
+  },
+  {
+   "night": 0.05,
+   "day": 0.34,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.5318,
+    0.6828,
+    0.5009
+   ],
+   "sun_colour": [
+    1.0,
+    0.78,
+    0.52
+   ],
+   "moon": 0.3,
+   "air": 0.9,
+   "shine": 1.0,
+   "rays": 0.05,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 1.1,
+   "earth": 1.2208357038621431,
+   "voice": 1.0,
+   "t": 179.8
+  },
+  {
+   "night": 0.04008746355685136,
+   "day": 0.4430903790087459,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.4759329446064143,
+    0.6021317784256563,
+    0.585592711370262
+   ],
+   "sun_colour": [
+    1.0,
+    0.7998250728862973,
+    0.5596501457725946
+   ],
+   "moon": 0.3,
+   "air": 0.8405247813411082,
+   "shine": 1.0,
+   "rays": 0.04008746355685136,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.9008746355685135,
+   "level": 1.1,
+   "earth": 1.2836689894667561,
+   "voice": 1.0,
+   "t": 183
+  },
+  {
+   "night": 0.025535677842565684,
+   "day": 0.5944289504373169,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.3939190803207002,
+    0.4837093462827995,
+    0.7099231685131189
+   ],
+   "sun_colour": [
+    1.0,
+    0.8289286443148687,
+    0.6178572886297373
+   ],
+   "moon": 0.3,
+   "air": 0.7532140670553941,
+   "shine": 1.0,
+   "rays": 0.025535677842565684,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.7553567784256568,
+   "level": 1.1,
+   "earth": 1.3,
+   "voice": 1.0,
+   "t": 185.32
+  },
+  {
+   "night": 0.014577259475218686,
+   "day": 0.7083965014577257,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.33215743440233253,
+    0.39452973760932963,
+    0.8035518950437316
+   ],
+   "sun_colour": [
+    1.0,
+    0.8508454810495627,
+    0.6616909620991253
+   ],
+   "moon": 0.3,
+   "air": 0.6874635568513121,
+   "shine": 1.0,
+   "rays": 0.014577259475218686,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.6457725947521868,
+   "level": 0.9700683068698615,
+   "earth": 1.2637342903420103,
+   "voice": 1.0,
+   "t": 187
+  },
+  {
+   "night": 0.004174525740820924,
+   "day": 0.8165849322954625,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.27352762707526673,
+    0.30987229047880066,
+    0.8924328520704261
+   ],
+   "sun_colour": [
+    1.0,
+    0.8716509485183581,
+    0.7033018970367163
+   ],
+   "moon": 0.3,
+   "air": 0.6250471544449255,
+   "shine": 1.0,
+   "rays": 0.004174525740820924,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5417452574082092,
+   "level": 0.8,
+   "earth": 1.160457569773731,
+   "voice": 1.0,
+   "t": 189.01
+  },
+  {
+   "night": 0.0,
+   "day": 0.86,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.25,
+    0.2759,
+    0.9281
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 0.9948153311468257,
+   "earth": 1.0524404223330803,
+   "voice": 1.0,
+   "t": 191
+  },
+  {
+   "night": 0.0,
+   "day": 0.91171081216,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.23570565406719995,
+    0.24893650508799992,
+    0.9384421624320001
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 1.2,
+   "earth": 1.0,
+   "voice": 1.0,
+   "t": 193.06
+  },
+  {
+   "night": 0.0,
+   "day": 0.95072,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2249224,
+    0.228596,
+    0.946244
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 1.1799729371000947,
+   "earth": 0.9799729371000948,
+   "voice": 0.9911910413954104,
+   "t": 194
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 1.0454650064813915,
+   "earth": 0.8454650064813916,
+   "voice": 0.9239842682009325,
+   "t": 196
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.43200601051840715,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 0.8479812764960579,
+   "earth": 0.647981276496058,
+   "voice": 0.7832039962482078,
+   "t": 198.5
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 0.8174305033809166,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 0.8,
+   "earth": 0.6,
+   "voice": 0.6896065214031273,
+   "t": 200
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 0.7991083676268862,
+   "earth": 0.5991083676268861,
+   "voice": 0.6037019896959985,
+   "t": 201.5
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 0.5,
+   "level": 0.7922812172941117,
+   "earth": 0.5922812172941117,
+   "voice": 0.5016458609771124,
+   "t": 204.6
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 0.034293552812072366,
+   "actors": 0.9657064471879276,
+   "figures": 0.9657064471879276,
+   "lamps": 0.5,
+   "level": 0.7909820657420109,
+   "earth": 0.5909820657420108,
+   "voice": 0.5,
+   "t": 205
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 0.500000000000006,
+   "actors": 0.499999999999994,
+   "figures": 0.499999999999994,
+   "lamps": 0.5,
+   "level": 0.7858076919168826,
+   "earth": 0.5858076919168825,
+   "voice": 0.498836664162284,
+   "t": 206.4
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 1.0,
+   "actors": 0.0,
+   "figures": 0.0,
+   "lamps": 0.5,
+   "level": 0.7779316974038512,
+   "earth": 0.5779316974038511,
+   "voice": 0.4942683696468821,
+   "t": 208.2
+  },
+  {
+   "night": 0.0,
+   "day": 1.0,
+   "sun": 1.0,
+   "sun_stage": 1.0,
+   "sun_dir": [
+    0.2113,
+    0.2029,
+    0.9561
+   ],
+   "sun_colour": [
+    1.0,
+    0.88,
+    0.72
+   ],
+   "moon": 0.3,
+   "air": 0.6,
+   "shine": 1.0,
+   "rays": 0.0,
+   "globe": 1.0,
+   "earth_fade": 1.0,
+   "actors": 0.0,
+   "figures": 0.0,
+   "lamps": 0.5,
+   "level": 0.7,
+   "earth": 0.5,
+   "voice": 0.4,
+   "t": 227.0
+  }
+ ],
+ "camera": [
+  {
+   "t": 0.0,
+   "pos": [
+    0.0,
+    15.0,
+    78.0
+   ],
+   "look": [
+    0,
+    30,
+    -120
+   ],
+   "fov": 44,
+   "focus": 200,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 6.99,
+   "pos": [
+    0.0,
+    13.6,
+    68.0
+   ],
+   "look": [
+    0,
+    29,
+    -120
+   ],
+   "fov": 44,
+   "focus": 200,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 12.07,
+   "pos": [
+    -4.0,
+    10.5,
+    52.0
+   ],
+   "look": [
+    0,
+    24,
+    -110
+   ],
+   "fov": 43,
+   "focus": 120,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 19.44,
+   "pos": [
+    -9.0,
+    5.0,
+    30.0
+   ],
+   "look": [
+    0,
+    10,
+    -40
+   ],
+   "fov": 41,
+   "focus": 34,
+   "blur": 0.5,
+   "roll": -1.5,
+   "exposure": 0.95
+  },
+  {
+   "t": 22.95,
+   "pos": [
+    -8.2,
+    3.2,
+    22.5
+   ],
+   "look": [
+    -1.5,
+    4.5,
+    -10
+   ],
+   "fov": 40,
+   "focus": 24,
+   "blur": 0.7,
+   "roll": 0,
+   "exposure": 0.95
+  },
+  {
+   "t": 24.7,
+   "pos": [
+    -7.6,
+    2.6,
+    20.4
+   ],
+   "look": [
+    -2.2,
+    2.6,
+    0
+   ],
+   "fov": 38,
+   "focus": 19,
+   "blur": 1.1,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 27.6,
+   "pos": [
+    -7.0,
+    2.4,
+    19.6
+   ],
+   "look": [
+    -2.2,
+    2.4,
+    0
+   ],
+   "fov": 38,
+   "focus": 18,
+   "blur": 1.2,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 32.56,
+   "pos": [
+    3.5,
+    3.4,
+    20.0
+   ],
+   "look": [
+    0.5,
+    4.2,
+    -8
+   ],
+   "fov": 40,
+   "focus": 27,
+   "blur": 0.8,
+   "roll": 1.5,
+   "exposure": 0.95
+  },
+  {
+   "t": 36.8,
+   "pos": [
+    5.5,
+    6.2,
+    22.5
+   ],
+   "look": [
+    0,
+    9.0,
+    -30
+   ],
+   "fov": 42,
+   "focus": 40,
+   "blur": 0.5,
+   "roll": 0,
+   "exposure": 1.1
+  },
+  {
+   "t": 39.06,
+   "pos": [
+    1.5,
+    8.0,
+    25.0
+   ],
+   "look": [
+    0,
+    17,
+    -60
+   ],
+   "fov": 46,
+   "focus": 50,
+   "blur": 0.4,
+   "roll": -2,
+   "exposure": 1.25
+  },
+  {
+   "t": 42.46,
+   "pos": [
+    0.0,
+    19.0,
+    17.0
+   ],
+   "look": [
+    0,
+    36,
+    -120
+   ],
+   "fov": 46,
+   "focus": 120,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 1.25
+  },
+  {
+   "t": 44.8,
+   "pos": [
+    -1.0,
+    29.0,
+    -30.0
+   ],
+   "look": [
+    -4,
+    54,
+    -200
+   ],
+   "fov": 46,
+   "focus": 160,
+   "blur": 0.25,
+   "roll": 2,
+   "exposure": 1.15
+  },
+  {
+   "t": 47.2,
+   "pos": [
+    -13.0,
+    35.0,
+    -92.0
+   ],
+   "look": [
+    -52,
+    66,
+    -196
+   ],
+   "fov": 44,
+   "focus": 110,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.85
+  },
+  {
+   "t": 48.7,
+   "pos": [
+    -20.5,
+    38.4,
+    -117.0
+   ],
+   "look": [
+    -78,
+    77,
+    -212
+   ],
+   "fov": 42,
+   "focus": 95,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.58
+  },
+  {
+   "t": 52.7,
+   "pos": [
+    -21.4,
+    38.8,
+    -118.6
+   ],
+   "look": [
+    -80,
+    78,
+    -213
+   ],
+   "fov": 42,
+   "focus": 92,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.55
+  },
+  {
+   "t": 56.7,
+   "pos": [
+    -22.4,
+    39.2,
+    -120.2
+   ],
+   "look": [
+    -82,
+    79,
+    -214
+   ],
+   "fov": 42,
+   "focus": 90,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.58
+  },
+  {
+   "t": 60.82,
+   "pos": [
+    -30.0,
+    42.0,
+    -124.0
+   ],
+   "look": [
+    -90,
+    84,
+    -230
+   ],
+   "fov": 42,
+   "focus": 100,
+   "blur": 0.35,
+   "roll": -2,
+   "exposure": 0.95
+  },
+  {
+   "t": 69.4,
+   "pos": [
+    -42.18,
+    12.24,
+    -120.7
+   ],
+   "look": [
+    -8.32,
+    112.31,
+    -234.12
+   ],
+   "fov": 44,
+   "focus": 110,
+   "blur": 0.3,
+   "roll": 2,
+   "exposure": 0.92
+  },
+  {
+   "t": 74.14,
+   "pos": [
+    -54.35,
+    9.66,
+    -115.68
+   ],
+   "look": [
+    -8.81,
+    108.62,
+    -238.28
+   ],
+   "fov": 45,
+   "focus": 120,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.92
+  },
+  {
+   "t": 82.51,
+   "pos": [
+    -59.91,
+    44.55,
+    -101.51
+   ],
+   "look": [
+    -4.28,
+    110.0,
+    -250.52
+   ],
+   "fov": 45,
+   "focus": 130,
+   "blur": 0.3,
+   "roll": -2,
+   "exposure": 0.92
+  },
+  {
+   "t": 89.4,
+   "pos": [
+    -49.68,
+    2.52,
+    -101.03
+   ],
+   "look": [
+    -6.29,
+    102.73,
+    -241.6
+   ],
+   "fov": 46,
+   "focus": 140,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.9
+  },
+  {
+   "t": 95.39,
+   "pos": [
+    -38.0,
+    22.17,
+    -85.99
+   ],
+   "look": [
+    -3.11,
+    102.91,
+    -247.6
+   ],
+   "fov": 46,
+   "focus": 150,
+   "blur": 0.3,
+   "roll": 1,
+   "exposure": 0.9
+  },
+  {
+   "t": 101.93,
+   "pos": [
+    -28.29,
+    79.41,
+    -72.07
+   ],
+   "look": [
+    -0.05,
+    101.85,
+    -261.67
+   ],
+   "fov": 46,
+   "focus": 150,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.9
+  },
+  {
+   "t": 104.9,
+   "pos": [
+    -25.27,
+    82.42,
+    -67.92
+   ],
+   "look": [
+    0.06,
+    100.32,
+    -262.46
+   ],
+   "fov": 46,
+   "focus": 160,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.92
+  },
+  {
+   "t": 108.4,
+   "pos": [
+    -16.0,
+    80.0,
+    -40.0
+   ],
+   "look": [
+    0,
+    66,
+    -262
+   ],
+   "fov": 46,
+   "focus": 200,
+   "blur": 0.25,
+   "roll": -2,
+   "exposure": 0.9
+  },
+  {
+   "t": 112.08,
+   "pos": [
+    -4.0,
+    44.0,
+    20.0
+   ],
+   "look": [
+    0,
+    40,
+    -200
+   ],
+   "fov": 46,
+   "focus": 200,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.88
+  },
+  {
+   "t": 115.11,
+   "pos": [
+    0.0,
+    12.0,
+    46.0
+   ],
+   "look": [
+    0,
+    16,
+    -60
+   ],
+   "fov": 44,
+   "focus": 60,
+   "blur": 0.4,
+   "roll": 0,
+   "exposure": 0.85
+  },
+  {
+   "t": 118.2,
+   "pos": [
+    3.5,
+    6.0,
+    34.0
+   ],
+   "look": [
+    2,
+    6,
+    -20
+   ],
+   "fov": 42,
+   "focus": 40,
+   "blur": 0.5,
+   "roll": 0,
+   "exposure": 0.92
+  },
+  {
+   "t": 121.0,
+   "pos": [
+    6.2,
+    3.6,
+    21.0
+   ],
+   "look": [
+    5.0,
+    3.2,
+    -6
+   ],
+   "fov": 38,
+   "focus": 24,
+   "blur": 1.0,
+   "roll": 0,
+   "exposure": 0.8
+  },
+  {
+   "t": 124.6,
+   "pos": [
+    6.6,
+    3.4,
+    20.0
+   ],
+   "look": [
+    5.0,
+    3.2,
+    -6
+   ],
+   "fov": 38,
+   "focus": 23,
+   "blur": 1.1,
+   "roll": 0,
+   "exposure": 0.8
+  },
+  {
+   "t": 129.84,
+   "pos": [
+    3.0,
+    7.5,
+    25.0
+   ],
+   "look": [
+    0,
+    14,
+    -50
+   ],
+   "fov": 42,
+   "focus": 50,
+   "blur": 0.45,
+   "roll": 2,
+   "exposure": 0.88
+  },
+  {
+   "t": 133.68,
+   "pos": [
+    -6.0,
+    11.0,
+    32.0
+   ],
+   "look": [
+    0,
+    22,
+    -90
+   ],
+   "fov": 44,
+   "focus": 90,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.88
+  },
+  {
+   "t": 137.95,
+   "pos": [
+    -12.0,
+    10.0,
+    36.0
+   ],
+   "look": [
+    0,
+    26,
+    -110
+   ],
+   "fov": 44,
+   "focus": 120,
+   "blur": 0.3,
+   "roll": 0,
+   "exposure": 0.9
+  },
+  {
+   "t": 144.03,
+   "pos": [
+    -17.0,
+    9.0,
+    38.0
+   ],
+   "look": [
+    2,
+    30,
+    -130
+   ],
+   "fov": 45,
+   "focus": 200,
+   "blur": 0.28,
+   "roll": -2,
+   "exposure": 0.88
+  },
+  {
+   "t": 147.49,
+   "pos": [
+    -18.0,
+    9.5,
+    42.0
+   ],
+   "look": [
+    4,
+    34,
+    -150
+   ],
+   "fov": 46,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.88
+  },
+  {
+   "t": 151.26,
+   "pos": [
+    -14.5,
+    8.0,
+    43.0
+   ],
+   "look": [
+    3,
+    32,
+    -150
+   ],
+   "fov": 45,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.92
+  },
+  {
+   "t": 157.27,
+   "pos": [
+    -8.0,
+    6.8,
+    44.0
+   ],
+   "look": [
+    1,
+    31,
+    -140
+   ],
+   "fov": 44,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.92
+  },
+  {
+   "t": 161.0,
+   "pos": [
+    -4.0,
+    6.2,
+    44.0
+   ],
+   "look": [
+    0,
+    31,
+    -130
+   ],
+   "fov": 44,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.9
+  },
+  {
+   "t": 165.47,
+   "pos": [
+    0.0,
+    6.0,
+    44.0
+   ],
+   "look": [
+    0,
+    31,
+    -120
+   ],
+   "fov": 44,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.72
+  },
+  {
+   "t": 168.93,
+   "pos": [
+    0.6,
+    6.4,
+    45.0
+   ],
+   "look": [
+    0,
+    31,
+    -120
+   ],
+   "fov": 44,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.72
+  },
+  {
+   "t": 175.0,
+   "pos": [
+    1.0,
+    16.0,
+    56.0
+   ],
+   "look": [
+    0,
+    34,
+    -120
+   ],
+   "fov": 45,
+   "focus": 240,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.74
+  },
+  {
+   "t": 179.78,
+   "pos": [
+    0.5,
+    44.0,
+    82.0
+   ],
+   "look": [
+    0,
+    36,
+    -130
+   ],
+   "fov": 46,
+   "focus": 280,
+   "blur": 0.2,
+   "roll": -1.5,
+   "exposure": 0.76
+  },
+  {
+   "t": 185.32,
+   "pos": [
+    0.0,
+    150.0,
+    128.0
+   ],
+   "look": [
+    0,
+    30,
+    -170
+   ],
+   "fov": 49,
+   "focus": 400,
+   "blur": 0.15,
+   "roll": 0,
+   "exposure": 0.76
+  },
+  {
+   "t": 193.06,
+   "pos": [
+    0.0,
+    318.0,
+    112.0
+   ],
+   "look": [
+    0,
+    21,
+    -226
+   ],
+   "fov": 52,
+   "focus": 480,
+   "blur": 0.1,
+   "roll": 0,
+   "exposure": 0.76
+  },
+  {
+   "t": 200.0,
+   "pos": [
+    0.0,
+    350.0,
+    105.0
+   ],
+   "look": [
+    0,
+    20,
+    -230.4
+   ],
+   "fov": 52,
+   "focus": 480,
+   "blur": 0.1,
+   "roll": 0,
+   "exposure": 0.76
+  },
+  {
+   "t": 205.0,
+   "pos": [
+    0.0,
+    352.0,
+    105.4
+   ],
+   "look": [
+    0,
+    20.5,
+    -230.4
+   ],
+   "fov": 52,
+   "focus": 480,
+   "blur": 0.1,
+   "roll": 0,
+   "exposure": 0.76
+  },
+  {
+   "t": 213.0,
+   "pos": [
+    0.0,
+    356.0,
+    106.0
+   ],
+   "look": [
+    0,
+    52,
+    -230.4
+   ],
+   "fov": 52,
+   "focus": 480,
+   "blur": 0.1,
+   "roll": 0,
+   "exposure": 0.76
+  },
+  {
+   "t": 227.0,
+   "pos": [
+    0.0,
+    362.0,
+    107.0
+   ],
+   "look": [
+    0,
+    60,
+    -230.4
+   ],
+   "fov": 52,
+   "focus": 480,
+   "blur": 0.1,
+   "roll": 0,
+   "exposure": 0.76
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+The Earth's maps for Song 10 (tools/mgl/s10.py). All from public-domain sources; baked small for the cloud render.
+
+day.jpg     2048 x 1024, the Earth's day colours. Baked from Natural Earth II with shaded relief and water
+            (NE2_50M_SR_W, naturalearthdata.com, public domain): land colours deepened, seas recoloured by depth of shelf.
+land.png    2048 x 1024, land (white) and sea (black), from the same Natural Earth II raster.
+night.jpg   4096 x 2048, city lights. Drawn from Natural Earth "Populated Places" (ne_10m_populated_places_simple,
+            public domain): every town a cluster of points sized by its population. No satellite picture is used.
+cities.npy  the same populated places as longitude, latitude, population (kept for later rounds; the film does not read it).
+
+Natural Earth: free vector and raster map data, naturalearthdata.com. "All versions of Natural Earth raster + vector map
+data found on this website are in the public domain."
