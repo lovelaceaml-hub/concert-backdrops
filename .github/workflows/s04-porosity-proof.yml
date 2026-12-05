@@ -1,0 +1,68 @@
+name: Song 4 rose-lilac porosity comparison
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s04-porosity-proof.yml]
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 765ade9d4afa2bb877d76070ba2b71965fb97002
+          path: lake
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 fonts-dejavu-core
+          pip install --quiet -r lake/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render the same approach through first contact with both lighting recipes
+        run: |
+          python lake/tools/mgl/s04.py /tmp/original.mp4 --size 640x360 --fps 24 --subframes 1 --frames 1104:1200
+          python tools/mgl/uhd_s04_porosity_proof.py lake/tools/mgl/s04_shore.py
+          python lake/tools/mgl/s04.py /tmp/revised.mp4 --size 640x360 --fps 24 --subframes 1 --frames 1104:1200
+          CLIP=/tmp/S04-Porous-Figure-Lighting-Comparison.mp4
+          ffmpeg -nostdin -v error -i /tmp/original.mp4 -i /tmp/revised.mp4 -filter_complex hstack -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart -an "$CLIP"
+          ffmpeg -nostdin -v error -xerror -i "$CLIP" -map 0:v -f null -
+          test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$CLIP")" = 96
+          ffmpeg -nostdin -v error -i "$CLIP" -vf "fps=2,scale=640:180,tile=2x4" -frames:v 1 -q:v 3 /tmp/S04-Porous-Figure-Lighting-Ordered-Frames.jpg
+      - name: Publish private motion proof and check uploaded bytes
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from googleapiclient.http import MediaFileUpload
+          from tools import drive_sync
+          api = drive_sync.service()
+          parent = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          for filename,mime in [('S04-Porous-Figure-Lighting-Comparison.mp4','video/mp4'),
+                                ('S04-Porous-Figure-Lighting-Ordered-Frames.jpg','image/jpeg')]:
+              local = Path('/tmp')/filename
+              q = f"'{parent}' in parents and name = '{filename}' and trashed = false"
+              rows = api.files().list(q=q,fields='files(id,sha256Checksum,size)').execute()['files']
+              if rows:
+                  item, = rows
+              else:
+                  item = api.files().create(body={'name':filename,'parents':[parent]},
+                      media_body=MediaFileUpload(str(local),mimetype=mime,resumable=True),
+                      fields='id,size,sha256Checksum').execute()
+              digest = hashlib.sha256(local.read_bytes()).hexdigest()
+              assert item['sha256Checksum'] == digest and int(item['size']) == local.stat().st_size
+              print('VERIFIED_POROSITY_PROOF',item['id'],digest,filename)
+          PY
