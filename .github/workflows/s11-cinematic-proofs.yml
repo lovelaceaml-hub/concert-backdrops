@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 29
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 20
       matrix:
         include:
           - { clip: gratitude-a, frames: '6600:6748', options: '' }
@@ -39,7 +39,13 @@ jobs:
           - { clip: gratitude-c, frames: '6896:7044', options: '' }
           - { clip: encouragement-a, frames: '7770:7958', options: '' }
           - { clip: encouragement-b, frames: '7958:8146', options: '' }
-          - { clip: encouragement-c, frames: '8146:8334', options: '' }
+          - { clip: encouragement-c, frames: '8146:8320', options: '' }
+          - { clip: encouragement-d, frames: '8320:8480', options: '' }
+          - { clip: paragraph-a, frames: '7170:7260', options: '' }
+          - { clip: paragraph-b, frames: '7650:7740', options: '' }
+          - { clip: paragraph-c, frames: '8640:8730', options: '' }
+          - { clip: paragraph-d, frames: '9050:9140', options: '' }
+          - { clip: closing-a, frames: '16080:16170', options: '' }
           - { clip: film-a, frames: '0:472', options: '--fps 10 --size 320x180 --subframes 1' }
           - { clip: film-b, frames: '472:944', options: '--fps 10 --size 320x180 --subframes 1' }
           - { clip: film-c, frames: '944:1416', options: '--fps 10 --size 320x180 --subframes 1' }
@@ -91,10 +97,12 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           python -m pip install --quiet numpy google-api-python-client==2.187.0 google-auth==2.43.0
           mkdir proof qa
-          for group in gratitude encouragement film; do
+          for group in gratitude encouragement paragraph closing film; do
             case "$group" in
               gratitude) suffixes="a b c"; label=S11-Gratitude-1080p60 ;;
-              encouragement) suffixes="a b c"; label=S11-Encouragement-1080p60 ;;
+              encouragement) suffixes="a b c d"; label=S11-Encouragement-and-Heart-1080p60 ;;
+              paragraph) suffixes="a b c d"; label=S11-Four-Paragraph-Beats-1080p60 ;;
+              closing) suffixes="a"; label=S11-Campaign-Closing-1080p60 ;;
               film) suffixes="a b c d e f"; label=S11-Expression-Full-Cut-Preview ;;
             esac
             for suffix in $suffixes; do
@@ -104,13 +112,21 @@ jobs:
             done
             ffmpeg -v error -f concat -safe 0 -i "proof/$group.txt" -c copy -movflags +faststart "proof/$label.mp4"
             ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate,nb_frames -of json "proof/$label.mp4" > "qa/$label-format.json"
-            python tools/mgl/flashscan.py "proof/$label.mp4" | tee "qa/$label-flashes.txt"
-            ffmpeg -v error -i "proof/$label.mp4" -f null -
-            if [ "$group" != film ]; then
-              ffmpeg -v error -ss 4.5 -i "proof/$label.mp4" -frames:v 1 "qa/$label.png"
-              python tools/drive_sync.py put "qa/$label.png" --path "$PROOF_FOLDER" >/dev/null
+            if [ "$group" != paragraph ]; then
+              python tools/mgl/flashscan.py "proof/$label.mp4" | tee "qa/$label-flashes.txt"
             fi
+            ffmpeg -v error -i "proof/$label.mp4" -f null -
             python tools/drive_sync.py put "proof/$label.mp4" --path "$PROOF_FOLDER" >/dev/null
+          done
+          for spec in 'gratitude:4.5:Gratitude' 'encouragement:5.5:Encouragement' 'encouragement:10.0:Heart' 'paragraph-a:.65:Gratitude-1' 'paragraph-b:.65:Gratitude-2' 'paragraph-c:.65:Encouragement-1' 'paragraph-d:.65:Encouragement-2' 'closing-a:.65:Closing'; do
+            IFS=: read -r segment at title <<< "$spec"
+            case "$segment" in
+              gratitude) src=S11-Gratitude-1080p60 ;;
+              encouragement) src=S11-Encouragement-and-Heart-1080p60 ;;
+              *) src="$segment" ;;
+            esac
+            ffmpeg -v error -ss "0${at}" -i "proof/$src.mp4" -frames:v 1 "qa/S11-$title.png"
+            python tools/drive_sync.py put "qa/S11-$title.png" --path "$PROOF_FOLDER" >/dev/null
           done
       - uses: actions/upload-artifact@v4
         if: always()
