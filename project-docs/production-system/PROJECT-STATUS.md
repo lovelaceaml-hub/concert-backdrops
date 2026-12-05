@@ -23,12 +23,12 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | Song | First-round film (ModernGL route) | Drama test before rendering (loudest 8 s against quietest) | Kept for the second round |
 | --- | --- | --- | --- |
 | 1 | delivered: Paper Stars, 3:23 | camera passes; light passes on the stars' own level (11x), the whole picture only 1.16x | lows should be truly darker in the picture |
-| 2 | draft passed its checks; full film rendering | camera 26.8x, light 5.7x | rose angular from above, islands like stones, green glow stronger than blue and violet |
+| 2 | delivered December 5, 04:31 UTC: 3:47, passed its checks on the first full render | camera 26.8x, light 5.7x | rose angular from above, islands like stones, green glow stronger than blue and violet |
 | 3 | delivered December 5, 04:08 UTC: 6:10, passed its checks on the first full render | camera 45.2x, light 9.6x | the birds forming the emblem read as a loose cloud; a bird reads as a boat from some angles; no carnations |
 | 4 | delivered December 5, 04:04 UTC: 3:54, passed its checks on the first full render | camera 9.9x, light 7.2x | dawn half pinker and flatter, hearts read flat on the water, plain hills, pale end card |
-| 6 | draft passed its checks; full film rendering | camera 57.6x, light 3.8x | field becomes dashes from the crane, pale strip before the hills, bowing stalks hard to read |
-| 7 | draft passed its checks; full film rendering | camera 10.7x, light 2.5x | big phrases over far lanterns, corner logos all in the first 103 s, pale pastel ending |
-| 10 | draft rendering | camera 11.1x, light 2.4x | world journey not yet seen in motion at full size, figures silvery and crowded |
+| 6 | first full render failed its scan (7 one-frame faults: the out-of-focus ears boiled); fixed (the blur's pattern held still), the two stretches re-scanned clean, second full render running | camera 57.6x, light 3.8x | field becomes dashes from the crane, pale strip before the hills, bowing stalks hard to read |
+| 7 | first full render failed its scan (171 one-frame faults: the line of the hills jumped under a small blur); fixed (painted sky kept in focus), four stretches re-scanned clean, second full render running | camera 10.7x, light 2.5x | big phrases over far lanterns, corner logos all in the first 103 s, pale pastel ending |
+| 10 | draft failed its scan (8 one-frame faults in the ending: the Earth's cloud edges shimmered); fixed (no sub-pixel jitter), the ending re-scanned clean, full film rendering | camera 11.1x, light 2.4x | world journey not yet seen in motion at full size, figures silvery and crowded |
 | 5, 8, 9, 11 | Codex tasks (Sol 6.2, medium) that Anthony starts from [the song briefs](../../tools/mgl/FIRST-ROUND-SONGS.md); checked and rendered in the ModernGL chat when they arrive | | |
 
 Each PR holds the newest Drive link, review frames and notes. Older status pages and handoffs are in [the archive](../archive).
