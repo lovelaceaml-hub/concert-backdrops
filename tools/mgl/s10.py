@@ -243,8 +243,9 @@ vec3 pastel(vec3 r){
 vec3 space(vec3 r){
  vec3 c=vec3(.004,.007,.022)+vec3(.006,.010,.034)*pow(1.-abs(r.y),3.);
  vec3 gn=normalize(vec3(.42,.55,-.72)); float g=dot(r,gn);
- vec3 along=normalize(cross(gn,vec3(0,1,0))); float lon=atan(dot(r,cross(gn,along)),dot(r,along));
- float neb=fbm2(vec2(lon*2.2,g*5.)+3.); float neb2=fbm2(vec2(lon*5.,g*11.)+11.);
+ vec3 along=normalize(cross(gn,vec3(0,1,0)));
+ vec2 arc=vec2(dot(r,along),dot(r,cross(gn,along)));
+ float neb=fbm2(arc*2.2+vec2(3.,g*5.)); float neb2=fbm2(arc*5.+vec2(11.,g*11.));
  float band=exp(-g*g*12.);
  c+=band*(mix(vec3(.022,.035,.11),vec3(.10,.045,.10),neb2)*smoothstep(.2,.75,neb)*2.4+vec3(.012,.018,.045));
  for(int k=0;k<3;k++){
@@ -260,9 +261,11 @@ vec3 space(vec3 r){
  return c;
 }
 vec3 sky(vec3 r){
+ if(day>=1.) return pastel(r);
  vec3 c=space(r)*night;
  float ts=max(dot(r,SUN),0.);
  c+=sunCol*sunGain*(pow(ts,24.)*.06+pow(ts,400.)*.9+smoothstep(.99988,.99997,ts)*26.);
+ if(day<=0.) return c;
  return mix(c,pastel(r),day);
 }
 """
@@ -287,19 +290,29 @@ in vec3 wp, n0; out vec4 color;
 uniform vec3 eye, E, rt, moonCol, MOON; uniform mat3 M;
 uniform float R, mirror, moonGain, earthGlow, cityGain, globe, earthFade, pulse, pxAngle, cloudT;
 uniform sampler2D dayTex, landTex, nightTex, litTex; uniform sampler3D noiseTex;
+// Bend the weather field along latitude bands and around two stationary pressure centres.
+vec3 weather(vec3 d){
+ float lat=d.y;
+ float twist=.26*sin(9.*lat)+.11*sin(17.*lat+.7);
+ vec2 cs=vec2(cos(twist),sin(twist));
+ d.xz=mat2(cs.x,cs.y,-cs.y,cs.x)*d.xz;
+ vec3 axis=normalize(vec3(.60,.42,-.69));
+ float angle=3.8*exp(-13.*dot(d-axis,d-axis))-3.1*exp(-11.*dot(d+axis,d+axis));
+ return d*cos(angle)+cross(axis,d)*sin(angle)+axis*dot(axis,d)*(1.-cos(angle));
+}
 void main(){
  if(mirror<0.&&wp.y<0.) discard;
  vec3 n=normalize(n0); vec3 d=n*M;                       // the place on the globe
  float lon=atan(-d.z,d.x), lat=asin(clamp(d.y,-1.,1.));
  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.14159265);
- vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist; float nv=max(dot(n,v),0.);
+ vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist; float nv=clamp(dot(n,v),0.,1.);
  float lod=log2(max(dist*pxAngle/(R*6.2832/4096.)/max(nv,.25),1.));
  vec3 dayc=pow(textureLod(dayTex,uv,max(lod-1.,0.)).rgb,vec3(2.2));
  vec2 lc=textureLod(landTex,uv,max(lod-1.,0.)).rg;
  float city=textureLod(nightTex,uv,lod).r;
  vec4 lit=textureLod(litTex,uv,0.);
  // cloud: three sizes of weather drifting over the globe
- vec3 q=d*1.9;
+ vec3 q=weather(d)*1.9;
  float c1=texture(noiseTex,q*.37+vec3(cloudT,0.,cloudT*.6)).r, c2=texture(noiseTex,q*1.13+vec3(0.,cloudT*1.7,0.)).g;
  float c3=texture(noiseTex,q*3.7).g, c4=texture(noiseTex,q*11.).g;
  float cloud=smoothstep(.53,.80,c1*.58+(1.-c2)*.30+(1.-c3)*.14+(1.-c4)*.07+.07*cos(lat*7.));
@@ -309,7 +322,12 @@ void main(){
  float ocean=1.-lc.r;
  vec3 hh=normalize(v+SUN); float spec=pow(max(dot(n,hh),0.),70.)*ocean*1.5;
  vec3 surf=dayc*(sunL+moonL)+sunL*spec*(1.-cloud)+ocean*moonL*vec3(.3,.45,.9)*.3*pow(1.-nv,2.);
- vec3 cl=vec3(.92,.95,1.)*(sunL*1.05+moonL*1.15);
+ // A displaced density sample darkens the leeward water under each cloud bank.
+ vec3 lightDir=mix(MOON,SUN,dayAmt)*M;
+ float upwind=texture(noiseTex,(q+.035*lightDir)*1.13+vec3(0.,cloudT*1.7,0.)).g;
+ float relief=clamp(1.+(upwind-c2)*2.6,.66,1.30);
+ surf*=1.-.30*cloud;
+ vec3 cl=mix(vec3(.50,.64,.84),vec3(.97,.95,.88),cloud)*(sunL*1.05+moonL*1.15)*relief;
  vec3 c=mix(surf,cl,cloud*.9);
  // the cities of the night side
  float nightSide=1.-dayAmt;
@@ -331,7 +349,7 @@ void main(){
  }
  if(earthFade>.001) c=mix(c,pastel(-v),earthFade);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -367,7 +385,7 @@ float h1(float n){return fract(sin(n)*43758.5453123);}
 vec3 rotx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
 void main(){
  vec3 q=pp.xyz; float grp=pq.z, ph=fb.y; float kind=pq.y;
- float lit=smoothstep(0.,2.4,t-fb.w); float flare=exp(-max(t-fb.w,0.)*.9)*step(fb.w,t);
+ float lit=smoothstep(0.,2.4,t-fb.w); float flare=exp(-max(t-fb.w,0.)*.9)*smoothstep(0.,.45,t-fb.w);
  float bt=t*6.2831853/beat;
  if(grp>.5&&grp<1.5) q=limb1.xyz+rotx(q-limb1.xyz,limb1.w*(sin(bt*.5)+.35*sin(bt)));
  else if(grp<2.5&&grp>1.5) q=limb2.xyz+rotx(q-limb2.xyz,limb2.w*(sin(bt*.5+.6)+.3*sin(bt*.25)));
@@ -398,6 +416,15 @@ void main(){
  else if(kind>2.5&&kind<3.5){cool=vec3(1.,.62,.26)*lamps*(1.2+.3*sin(t*3.+ph*9.)); warm=cool+vec3(1.,.7,.3)*.6;}
  else if(kind>3.5){cool=vec3(0.); warm=mix(vec3(1.,.82,.5),tone,.5)*2.2;}
  col=mix(cool,warm,clamp(lv,0.,1.))*(1.+max(lv-1.,0.))*k*fc.x*fade;
+ // Shape the robes and coats with a side key. The instruments retain
+ // their own amber tone against the cooler shadow of the player.
+ if(kind<.5){
+  vec2 side=pp.xz/max(length(pp.xz),.04);
+  float key=.5+.5*dot(side,vec2(-.82,.57));
+  col*=mix(vec3(.17,.24,.40),vec3(.98,.89,.75),key*key);
+ }else if(kind>1.5&&kind<2.5){
+  col*=mix(vec3(.72,.35,.13),vec3(1.,.91,.64),clamp(3.*g2+g,0.,1.));
+ }
  float px=pp.w*fb.x*grain/dd*pxScale;
  gl_PointSize=clamp(px,1.5,26.);
  col*=min(px*px/2.25,1.);
@@ -438,8 +465,10 @@ void main(){
  vec3 base=vec3(.012,.018,.05); vec3 emit=vec3(0.); float gold=0.;
  float rr=length(wp.xz);
  if(fmat<.5){                    // the deck: polished midnight stone, inlaid with gold
-  float vein=fbm2(wp.xz*.8)+.5*noise2(wp.xz*6.);
-  base=vec3(.010,.016,.046)*(.6+.7*vein);
+  float fold=fbm2(wp.xz*.57);
+  float strata=sin(dot(wp.xz,vec2(1.7,.62))+12.*fold);
+  float seam=1.-smoothstep(.03,.14+fwidth(strata),abs(strata));
+  base=mix(vec3(.014,.027,.046),vec3(.087,.145,.15),fold*fold+seam*.48);
   float ring=abs(fract(r/1.8+.42)-.5)*1.8;
   gold=smoothstep(.030,.016,ring)*step(r,10.2);
   float ray=abs(fract(ang/.2618+.5)-.5)*.2618*r;
@@ -470,12 +499,12 @@ void main(){
  vec3 gc=gcol*(dif*1.3+warm*1.8+sunCol*sunGain*pow(max(dot(n,hs),0.),40.)*6.+earthCol*earthShine*pow(max(dot(n,he),0.),9.)*2.2+skyAmb*2.);
  c=mix(c,gc,clamp(gold,0.,1.))+emit;
  if(fmat<.5&&mirror>0.){        // the deck mirrors the players, the Earth and the sky
-  float fres=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+  float fres=.04+.96*pow(1.-clamp(dot(n,v),0.,1.),5.);
   vec3 rf=reflGain>0.?textureLod(reflTex,gl_FragCoord.xy/res,.6).rgb*reflGain:vec3(0.);   // nothing is read where the mirror was not drawn
   c=c*(1.-fres*.5)+min(rf,vec3(6.))*(fres*.85+.14)*mix(vec3(1.),gcol,clamp(gold,0.,1.));
  }
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -587,6 +616,7 @@ def arc_sheet(c, r0, y0, r1, y1, a0, a1, n, mat, facing):
     return kit.sheet(P, mat, uv=uv, facing=facing)
 
 class Scene:
+    blur_spin = 2.32
     mirrored = True
 
     def __init__(self, stage, cfg):
@@ -675,6 +705,15 @@ class Scene:
         parts.append(kit.tube(ring, 0.13, 8, GOLD))
         prof = kit.curve([(0.0, -4.6), (0.5, -3.9), (5.0, -3.1), (11.0, -1.9), (15.5, -0.8), (Rd, -0.06)], 40)
         parts.append(kit.lathe([prof], 96, HULL))
+        # Repoussé flutes follow the bowl profile, catching the Earth along one
+        # shoulder and the footlights along the other as the camera rises.
+        flute = s["fluting"]
+        u = np.linspace(0, 1, len(prof))
+        for azimuth in np.linspace(0, 2 * np.pi, flute["count"], endpoint=False):
+            angle = azimuth + flute["twist"] * u
+            radius = prof[:, 0] + .035
+            path = np.column_stack((radius * np.sin(angle), prof[:, 1], radius * np.cos(angle)))
+            parts.append(kit.tube(path[4:], flute["radius"], 6, GOLD))
         parts.append(kit.lathe([np.array([(0.0, -6.4), (0.16, -5.6), (0.42, -4.9), (0.6, -4.4), (0.2, -4.0)])], 24, GOLD))
         rows, hs = s["choir_rows"], s["choir_heights"]; half = math.radians(s["choir_half"] + 3.0); back = rows[-1] + 0.9
         fronts = [rr - 0.62 for rr in rows] + [back]

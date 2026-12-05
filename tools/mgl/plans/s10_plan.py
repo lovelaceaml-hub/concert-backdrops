@@ -157,10 +157,10 @@ cam = [
  # the orchestra lights section by section: sweep down to it
  K(12.07, [-4.0, 10.5, 52.0], [0, 24, -110], 43, 120, 0.3, 1.0),
  K(19.44, [-9.0, 5.0, 30.0], [0, 10, -40], 41, 34, 0.5, 0.95, -1.5),
- K(22.95, [-8.2, 3.2, 22.5], [-1.5, 4.5, -10], 40, 24, 0.7, 0.95),
+ K(22.95, [-8.4, 3.1, 16.2], [-3.2, 2.6, 0], 39, 16, 0.7, 0.95),
  # silence: close on the strings and their lamps, nearly still
- K(24.7, [-7.6, 2.6, 20.4], [-2.2, 2.6, 0], 38, 19, 1.1, 1.0),
- K(27.6, [-7.0, 2.4, 19.6], [-2.2, 2.4, 0], 38, 18, 1.2, 1.0),
+ K(24.7, [-8.6, 2.05, 10.8], [-4.2, 1.55, 2.6], 32, 9, 1.1, 1.0),
+ K(27.6, [-8.25, 1.96, 10.25], [-4.0, 1.55, 2.6], 32, 8.7, 1.2, 1.0),
  # the choir lights row by row: travel across the front, rising
  K(32.56, [3.5, 3.4, 20.0], [0.5, 4.2, -8], 40, 27, 0.8, 0.95, 1.5),
  K(36.8, [5.5, 6.2, 22.5], [0, 9.0, -30], 42, 40, 0.5, 1.1),
@@ -170,9 +170,9 @@ cam = [
  K(44.8, [-1.0, 29.0, -30.0], [-4, 54, -200], 46, 160, 0.25, 1.15, 2),
  K(47.2, [-13.0, 35.0, -92.0], [-52, 66, -196], 44, 110, 0.3, 0.85),
  # silence, then the choir enters softly: low over the night sea off a lit coast, nearly still
- K(48.7, [-20.5, 38.4, -117.0], [-78, 77, -212], 42, 95, 0.35, 0.58),
- K(52.7, [-21.4, 38.8, -118.6], [-80, 78, -213], 42, 92, 0.35, 0.55),
- K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.58),
+ K(48.7, [-20.5, 38.4, -117.0], [-78, 77, -212], 42, 95, 0.35, 0.49),
+ K(52.7, [-21.4, 38.8, -118.6], [-80, 78, -213], 42, 92, 0.35, 0.47),
+ K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.49),
  # the light crosses the seas: a long glide over the coasts as they light
  K(60.82, [-30.0, 42.0, -124.0], [-90, 84, -230], 42, 100, 0.35, 0.95, -2),
  # once round the world: the Earth turns under the lens, which follows the light from coast to coast (see `over`)
@@ -244,7 +244,7 @@ cfg = dict(
  output=dict(size=[1920, 1080], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
  music=dict(seconds=MUSIC, beat=0.4995, recording="1NbsvsPQO_wMWEl9OzJNFH6ZQAs_qg6WG"),
  earth=EARTH,
- stage=dict(centre=[0.0, 0.0, 7.0], deck=17.5, orch_rows=[3.4, 5.2, 7.0, 8.8], orch_half=68, orch_gap=1.3, choir_rows=[11.2, 12.6, 14.0, 15.4],
+ stage=dict(centre=[0.0, 0.0, 7.0], deck=17.5, fluting=dict(count=48, twist=0.34, radius=0.055), orch_rows=[3.4, 5.2, 7.0, 8.8], orch_half=68, orch_gap=1.3, choir_rows=[11.2, 12.6, 14.0, 15.4],
             choir_heights=[0.5, 1.0, 1.5, 2.0], choir_half=60, choir_gap=0.92, density=1.0, grain=1.35, seed=3),
  sky=dict(day_top=[0.26, 0.50, 0.90], day_mid=[0.80, 0.80, 0.92], day_low=[1.0, 0.66, 0.56], day_up=[0.0, 0.9, -0.43], moon_colour=[0.50, 0.64, 1.0], moon_toward=[-0.3, 0.35, 0.9], cities=1.1,
           earth_colour=[0.16, 0.26, 0.60], ambient=[0.012, 0.018, 0.045], pool=1.0, cloud_drift=0.0008, dust_colour=[1.0, 0.75, 0.4], dust=0.9,
