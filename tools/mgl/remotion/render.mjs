@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, cpSync, existsSync, linkSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {copyFileSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -13,7 +13,6 @@ if (!plate || !output) {
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(dir, '../../..');
-const stage = mkdtempSync(join(tmpdir(), 's08-remotion-'));
 const logoCommand = 'from p3d.brand import logo_rgba; from PIL import Image; import sys; Image.fromarray(logo_rgba(height=320)).save(sys.argv[1])';
 const preferredPython = join(root, '.tools', 'mgl-venv', 'bin', 'python');
 const python = process.env.MGL_PYTHON ?? (existsSync(preferredPython) ? preferredPython : 'python3');
@@ -29,22 +28,28 @@ if (!Number.isInteger(fps) || !Number.isInteger(frames) ||
   throw new Error('The clean plate must match the Song 8 runtime or the supplied review edit exactly.');
 }
 
+const stage = mkdtempSync(join(tmpdir(), 's08-remotion-'));
+const assets = join(stage, 'assets');
 try {
+  mkdirSync(assets);
   try {
-    linkSync(resolve(plate), join(stage, 'plate.mp4'));
+    linkSync(resolve(plate), join(assets, 'plate.mp4'));
   } catch (error) {
     if (error.code !== 'EXDEV') throw error;
-    copyFileSync(resolve(plate), join(stage, 'plate.mp4'));
+    copyFileSync(resolve(plate), join(assets, 'plate.mp4'));
   }
-  cpSync(resolve(dir, '../type'), join(stage, 'type'), {recursive: true});
-  execFileSync(python, ['-c', logoCommand, join(stage, 'emblem.png')], {
+  cpSync(resolve(dir, '../type'), join(assets, 'type'), {recursive: true});
+  execFileSync(python, ['-c', logoCommand, join(assets, 'emblem.png')], {
     env: {...process.env, PYTHONPATH: join(root, 'engine')},
   });
-  const serveUrl = await bundle({entryPoint: join(dir, 'film.jsx'), publicDir: stage});
+  const serveUrl = await bundle({entryPoint: join(dir, 'film.jsx'), publicDir: assets, outDir: join(stage, 'bundle')});
   const inputProps = {plate: 'plate.mp4', width: metadata.width, height: metadata.height, fps, frames, review};
-  const composition = await selectComposition({id: 'Song8', serveUrl, inputProps, logLevel: 'warn'});
+  const browserExecutable = process.env.S08_BROWSER ?? [
+    '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].find(existsSync);
+  const composition = await selectComposition({id: 'Song8', serveUrl, inputProps, browserExecutable, logLevel: 'warn'});
   if (frameArg !== undefined && !frameArg.includes(':')) {
-    await renderStill({composition, serveUrl, inputProps, frame: Number(frameArg), output: resolve(output)});
+    await renderStill({composition, serveUrl, inputProps, browserExecutable, frame: Number(frameArg), output: resolve(output)});
   } else {
     const span = frameArg?.split(':').map(Number);
     if (span && (span.length !== 2 || span[0] < 0 || span[0] >= span[1] || span[1] > frames ||
@@ -52,7 +57,7 @@ try {
       throw new Error('Frame ranges must be valid half-open intervals.');
     }
     const count = span ? span[1] - span[0] : frames;
-    await renderMedia({composition, serveUrl, inputProps, codec: 'h264', pixelFormat: 'yuv420p',
+    await renderMedia({composition, serveUrl, inputProps, browserExecutable, codec: 'h264', pixelFormat: 'yuv420p',
       muted: true, crf: 16, concurrency: Number(process.env.S08_RENDER_THREADS ?? 4), outputLocation: resolve(output),
       frameRange: span ? [span[0], span[1] - 1] : undefined,
       onProgress: ({renderedFrames}) => {
