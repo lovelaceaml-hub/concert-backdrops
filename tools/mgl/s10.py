@@ -292,10 +292,36 @@ vec3 sky(vec3 r){
 
 SKY_FRAG = "#version 330\n" + SKY + """
 in vec2 uv; out vec4 o; uniform vec3 fw, rt, up; uniform float tanfov, aspect, mirror;
+uniform vec3 eye;
+uniform sampler3D mistTex;
+vec3 cloudShelf(vec3 ray, vec3 horizon){
+ // Four cloud decks are intersected in world space. The nearest ridges
+ // slide relative to the far horizon as the camera glides down the aisle.
+ if(ray.y>-.014 || eye.y>125.) return horizon;
+ float inScene=1.-smoothstep(55.,125.,eye.y);
+ for(int i=3;i>=0;i--){
+  float layer=float(i), h=-7.-layer*5.4;
+  float dist=(h-eye.y)/ray.y;
+  if(dist<=0. || dist>420.) continue;
+  vec3 point=eye+dist*ray;
+  vec3 q=vec3(point.x*.011+t*.00042,layer*.133+.33,point.z*.012);
+  float broad=texture(mistTex,q).r;
+  float fold=texture(mistTex,q*2.7+vec3(.21,.39,.03)).g;
+  float grain=texture(mistTex,q*7.3).r;
+  float mass=.65*broad+.27*fold+.08*grain;
+  float distanceFade=1.-smoothstep(165.,420.,dist);
+  float opacity=smoothstep(.39,.66,mass)*distanceFade*inScene;
+  float facing=texture(mistTex,q+vec3(.018,0.,-.013)).r-broad;
+  vec3 vapour=mix(vec3(.046,.036,.105),vec3(.30,.205,.45),smoothstep(.43,.72,mass));
+  vapour+=vec3(.66,.49,.71)*smoothstep(-.02,.14,facing)*smoothstep(.44,.59,mass);
+  horizon=mix(horizon,vapour,opacity*(.48+.07*layer));
+ }
+ return horizon;
+}
 void main(){
  vec2 q=uv*2.-1.;
  vec3 ray=normalize(fw+rt*q.x*tanfov*aspect+up*q.y*tanfov); ray.y*=mirror;
- o=vec4(sky(ray),3000.);
+ o=vec4(cloudShelf(ray,sky(ray)),3000.);
 }
 """
 
@@ -309,7 +335,7 @@ EARTH_FRAG = "#version 330\n" + SKY + """
 in vec3 wp, n0; out vec4 color;
 uniform vec3 eye, E, rt, moonCol, MOON; uniform mat3 M;
 uniform float R, mirror, moonGain, earthGlow, cityGain, globe, earthFade, pulse, pxAngle, cloudT;
-uniform sampler2D dayTex, landTex, nightTex, litTex; uniform sampler3D noiseTex;
+uniform sampler2D weatherTex, dayTex, landTex, nightTex, litTex; uniform sampler3D noiseTex;
 // Bend the weather field along latitude bands and around two stationary pressure centres.
 vec3 weather(vec3 d){
  float lat=d.y;
@@ -327,7 +353,7 @@ void main(){
  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.14159265);
  vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist; float nv=clamp(dot(n,v),0.,1.);
  float lod=log2(max(dist*pxAngle/(R*6.2832/4096.)/max(nv,.25),1.));
- vec3 dayc=pow(textureLod(dayTex,uv,max(lod-1.,0.)).rgb,vec3(2.2));
+ vec3 dayc=pow(textureLod(dayTex,uv,max(lod+.40,0.)).rgb,vec3(2.05));
  vec2 lc=textureLod(landTex,uv,max(lod-1.,0.)).rg;
  float city=textureLod(nightTex,uv,lod).r;
  vec4 lit=textureLod(litTex,uv,0.);
@@ -335,7 +361,18 @@ void main(){
  vec3 q=weather(d)*1.9;
  float c1=texture(noiseTex,q*.37+vec3(cloudT,0.,cloudT*.6)).r, c2=texture(noiseTex,q*1.13+vec3(0.,cloudT*1.7,0.)).g;
  float c3=texture(noiseTex,q*3.7).g, c4=texture(noiseTex,q*11.).g;
- float cloud=smoothstep(.53,.80,c1*.58+(1.-c2)*.30+(1.-c3)*.14+(1.-c4)*.07+.07*cos(lat*7.));
+ // The satellite weather plate sits above the ground. Trace the viewing
+ // ray to that altitude. Clouds move against the coast at a grazing angle.
+ const float cloudRadius=1.0036;
+ vec3 surfaceToEye=v*M;
+ float projection=dot(d,surfaceToEye);
+ float distanceToCloud=-projection+sqrt(projection*projection+cloudRadius*cloudRadius-1.);
+ vec3 cloudN=normalize(d+distanceToCloud*surfaceToEye);
+ vec2 weatherUV=vec2(atan(-cloudN.z,cloudN.x)/6.2831853+.5,
+                     .5-asin(clamp(cloudN.y,-1.,1.))/3.14159265);
+ weatherUV.x+=.026+cloudT*.028;
+ float satellite=texture(weatherTex,weatherUV).r;
+ float cloud=smoothstep(.07,.87,satellite)*(.92+.08*c3);
  float sd=dot(n,SUN); float dayAmt=smoothstep(-.08,.25,sd);
  vec3 sunL=sunCol*sunGain*max(sd+.04,0.)*mix(vec3(1.,.42,.18),vec3(1.,.96,.9),smoothstep(0.,.35,sd))*2.2;
  vec3 moonL=moonCol*moonGain*(.35+.65*max(dot(n,MOON),0.));
@@ -346,7 +383,9 @@ void main(){
  vec3 lightDir=mix(MOON,SUN,dayAmt)*M;
  float upwind=texture(noiseTex,(q+.035*lightDir)*1.13+vec3(0.,cloudT*1.7,0.)).g;
  float relief=clamp(1.+(upwind-c2)*2.6,.66,1.30);
- surf*=1.-.30*cloud;
+ vec2 tangent=vec2(dot(lightDir,normalize(vec3(-d.z,.0001,d.x))),-lightDir.y);
+ float shadowCloud=texture(weatherTex,weatherUV+tangent*.0034).r;
+ surf*=1.-.37*shadowCloud;
  vec3 cl=mix(vec3(.50,.64,.84),vec3(.97,.95,.88),cloud)*(sunL*1.05+moonL*1.15)*relief;
  vec3 c=mix(surf,cl,cloud*.9);
  // the cities of the night side
@@ -355,8 +394,8 @@ void main(){
  c+=vec3(1.,.68,.30)*city*cityGain*nightSide*(1.-cloud*.65)*glit;
  // the light the Earth has received: it runs along the coasts and fills the cities
  float age=t-lit.a; float k=smoothstep(0.,3.5,age); float front=exp(-max(age,0.)*.55)*smoothstep(0.,1.2,age);
- float carry=lc.g*.9+city*3.+lc.r*.07;
- vec3 got=lit.rgb*(k*carry*(1.+.35*pulse)+front*(lc.g*1.6+lc.r*.42+city*2.));
+ float carry=lc.g*.25+city*2.05+lc.r*.038;
+ vec3 got=lit.rgb*(k*carry*(1.+.35*pulse)+front*(lc.g*.65+lc.r*.20+city*1.4));
  c+=got*earthGlow*(1.-cloud*.5)*(.30+.70*nightSide);
  // the air seen edge on
  float rim=pow(1.-nv,3.5);
@@ -373,7 +412,7 @@ void main(){
 }
 """
 
-AIR_FRAG = """#version 330
+AIR_FRAG = "#version 330\n" + (DATA / "uhd/phase.glsl").read_text() + """
 // The air round the Earth, seen edge on from outside: a thin shell of light, gold where the sun is behind it.
 in vec3 wp, n0; out vec4 color;
 uniform vec3 eye, E, SUN, sunCol; uniform float R, grow, sunGain, airGlow, moonGain, earthFade;
@@ -383,11 +422,14 @@ void main(){
  if(b<R||tca<0.) discard;
  vec3 pc=normalize(eye+ray*tca-E);
  float hgt=(b-R)/(R*(grow-1.));
- float a=exp(-hgt*5.)*(1.-smoothstep(.7,1.,hgt));
- float sd=dot(pc,SUN); float lit=smoothstep(-.34,.10,sd);
- vec3 col=mix(vec3(1.,.40,.13),vec3(.28,.52,1.),smoothstep(-.14,.3,sd));
- float fwd=pow(max(dot(ray,SUN),0.),12.);
- vec3 c=col*a*lit*sunGain*airGlow*(.5+3.*fwd)+vec3(.09,.20,.5)*a*.10*moonGain;
+ float rayColumn=exp(-hgt*5.2)*(1.-smoothstep(.70,1.,hgt));
+ float hazeColumn=exp(-hgt*21.);
+ float sd=dot(pc,SUN),cosTheta=dot(ray,SUN);
+ float sunlit=smoothstep(-.28,.10,sd);
+ vec3 spectrum=mix(vec3(1.,.32,.080),vec3(.18,.46,1.),smoothstep(-.08,.30,sd));
+ vec3 c=airGlow*sunGain*sunlit*(spectrum*rayColumn*rayleighPhase(cosTheta)*9.
+       +sunCol*hazeColumn*miePhase(.76,cosTheta)*2.5);
+ c+=vec3(.16,.29,.76)*rayColumn*(.13+.35*moonGain);
  color=vec4(c*(1.-earthFade)*.5,0.);
 }
 """
@@ -469,7 +511,7 @@ void main(){
  }
  float px=pp.w*fb.x*grain/dd*pxScale;
  gl_PointSize=clamp(px,1.5,26.);
- col*=min(px*px/2.25,1.);
+ col*=min(px*px/2.25,1.) * (kind<1.5 ? .37 : .74);
  // Let the cast surfaces and the faces read behind the filaments.
  float attention=smoothstep(18.5,21.5,t)*(1.-smoothstep(27.0,30.0,t));
  col*=mix(1.,abs(role)>.5?.38:.13,attention);
@@ -687,13 +729,14 @@ in vec2 uv;
 in float along;
 uniform sampler2D mask;
 uniform vec3 hue;
-uniform float opacity, pen, daylightInk;
+uniform float opacity, pen, daylightInk, nameInk;
 out vec4 color;
 void main(){
  float edge=1.-smoothstep(pen-3.,pen+3.,along);
  float tip=exp(-abs(pen-along)/24.);
  vec2 ink=texture(mask,uv).rg;
  vec3 cream=mix(vec3(1.28,1.16,.94),vec3(.012,.018,.071),daylightInk);
+ cream=mix(cream,mix(hue,vec3(1.22,1.13,.98),.46),nameInk*(1.-daylightInk));
  float a=ink.r*edge;
  vec3 rgb=mix(cream,hue*2.+.32,tip)*a;
  float shade=ink.g*.78*edge*(1.-daylightInk);
@@ -889,7 +932,7 @@ class Inscriptions:
             kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
             for texture, rect in heading:
                 texture.use(0)
-                kit.put(self.shader, rect=rect, pen=1200., opacity=life, rise=0.)
+                kit.put(self.shader, rect=rect, pen=1200., opacity=life, rise=0., nameInk=1.)
                 self.quad.render(vertices=6)
             words = pages[index]
             for order,(texture,rect) in enumerate(words):
@@ -902,7 +945,7 @@ class Inscriptions:
                     pen = (lettering.ease(enter)-.5)*820
                 elif index == 0 and cue["arrival"] == "settle":
                     travel -= 7*math.sin(math.pi*q)
-                kit.put(self.shader, rect=rect, pen=pen, rise=travel-4*leave, opacity=q*(1-leave))
+                kit.put(self.shader, rect=rect, pen=pen, rise=travel-4*leave, opacity=q*(1-leave), nameInk=0.)
                 self.quad.render(vertices=6)
 
 
@@ -957,12 +1000,13 @@ class Scene:
             tx = C.texture((a.shape[1], a.shape[0]), comps, a.tobytes())
             tx.build_mipmaps(); tx.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); tx.repeat_x = True; tx.repeat_y = False
             return tx
-        day = np.asarray(Image.open(DATA / "day.jpg").convert("RGB"))
+        day = np.asarray(Image.open(DATA / "uhd/bmng-december.jpg").convert("RGB"))
         land = Image.open(DATA / "land.png").convert("L")
         soft = np.asarray(land.filter(ImageFilter.GaussianBlur(2.2)), "f4") / 255
         coast = np.clip(4 * soft * (1 - soft), 0, 1) ** 1.5
         lc = np.stack([np.asarray(land, "f4") / 255, coast], -1)
         night = np.asarray(Image.open(DATA / "night.jpg").convert("L"))
+        self.t_weather = tex(np.asarray(Image.open(DATA / "uhd/weather.jpg").convert("L")), 1)
         self.t_day = tex(day, 3); self.t_land = tex((lc * 255).astype("u1"), 2); self.t_night = tex(night, 1)
         self.land = lc; self.night = night.astype("f4") / 255
         puff = np.abs(2 * kit.fractal_noise((64, 64, 64), 2.3, 4) - 1) ** 0.8
@@ -1019,6 +1063,15 @@ class Scene:
                 p0, p1 = A + d * fronts[i], A + d * back
                 parts.append(kit.quad(p0, p1, p1 + (0, hs[i], 0), p0 + (0, hs[i], 0), RISER, facing=p0 + np.cross(d, (0, 1, 0)) * -sg * 9 + (0, 1, 0)))
         parts.append(arc_sheet(A, back, 0.0, back, hs[-1], -half, half, 72, HULL, (A[0], 1.0, A[2] - 1e4)))
+        # The pierced gallery has two bronze cords crossing at each opening.
+        # These are physical ribs, visible in profile and in the reflected pass.
+        for y, radius in ((.18, Rd-.13), (.63, Rd-.19), (.67, Rd-.19)):
+            parts.append(kit.tube(np.column_stack((radius*np.sin(a),np.full_like(a,y),radius*np.cos(a))), .023, 8, GOLD))
+        for sign in (-1,1):
+            az=np.linspace(0.,2*np.pi,1345)
+            height=.39+sign*.22*np.cos(36*az)
+            pts=np.column_stack(((Rd-.15)*np.sin(az),height,(Rd-.15)*np.cos(az)))
+            parts.append(kit.tube(pts,.024,6,GOLD))
         self.deck = stage.mesh(self.p_plat, kit.join(parts))
         self.arc_r = list(s["orch_rows"]) + list(rows)
 
@@ -1064,6 +1117,13 @@ class Scene:
         self.principal_mesh = stage.mesh(self.principal_program, s10_principals.seated_player(),
                                          (np.asarray(who["violin"], "f4"), "4f 4f 4f", "fa", "fb", "fc"))
         self.violin_count = len(who["violin"])
+        self.principal_program["nine"].write(self.tones.astype("f4").tobytes())
+        self.singer_meshes = []
+        for pose in (0,1):
+            cast = np.asarray(who[f"singer{pose}"], "f4")
+            geometry = s10_principals.chorister(pose)
+            mesh = stage.mesh(self.principal_program, geometry, (cast, "4f 4f 4f", "fa", "fb", "fc"))
+            self.singer_meshes.append((mesh,len(cast)))
         self.figs = []; self.n_figures = 0; self.n_grains = 0
         for kind, (pts, mv) in kinds.items():
             inst = np.array(who[kind], "f4")
@@ -1193,11 +1253,11 @@ class Scene:
         m3 = M.T.astype("f4").tobytes()
         target = C.fbo; half = 1.0 if mirror > 0 else 0.5
         px = stage.H / (2 * lens.tan) * half
-        self.t_day.use(2); self.t_land.use(3); self.t_night.use(4); self.t_lit.use(5); self.noise.use(6); stage.mirror_tex.use(7)
+        self.t_weather.use(8); self.t_day.use(2); self.t_land.use(3); self.t_night.use(4); self.t_lit.use(5); self.noise.use(6); stage.mirror_tex.use(7)
         C.disable(gl.DEPTH_TEST)
-        kit.put(self.p_sky[0], **v, **lv); self.p_sky[1].render(vertices=3)
+        kit.put(self.p_sky[0], mistTex=6, **v, **lv); self.p_sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
-        kit.put(self.p_earth, grow=1.0, dayTex=2, landTex=3, nightTex=4, litTex=5, noiseTex=6, pxAngle=2 * lens.tan / (stage.H * half), **v, **lv)
+        kit.put(self.p_earth, grow=1.0, weatherTex=8, dayTex=2, landTex=3, nightTex=4, litTex=5, noiseTex=6, pxAngle=2 * lens.tan / (stage.H * half), **v, **lv)
         self.p_earth["M"].write(m3)
         if v["earthFade"] < 0.999:
             self.globe.render()
@@ -1211,6 +1271,8 @@ class Scene:
             if v["fade"] > .02:
                 kit.put(self.principal_program, **v, **lv)
                 self.principal_mesh.render(instances=self.violin_count)
+                for mesh, count in self.singer_meshes:
+                    mesh.render(instances=count)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); target.depth_mask = False
         air = self.earth.get("air", 1.05)
         kit.put(self.p_air, grow=air, **v, **lv)

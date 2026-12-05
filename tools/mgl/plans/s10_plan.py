@@ -157,10 +157,10 @@ cam = [
  # the orchestra lights section by section: sweep down to it
  K(12.07, [-4.0, 10.5, 52.0], [0, 24, -110], 43, 120, 0.3, 1.0),
  K(19.44, [-9.0, 5.0, 30.0], [0, 10, -40], 41, 34, 0.5, 0.95, -1.5),
- K(22.95, [-6.1, 2.25, 9.45], [-3.0, 1.27, 2.72], 38, 7.6, 0.8, 0.95),
+ K(22.95, [-5.84, 2.12, 8.52], [-2.80, 1.25, 2.68], 36, 7.6, 0.8, 0.95),
  # silence: close on the strings and their lamps, nearly still
- K(24.7, [-4.85, 1.87, 6.47], [-2.70, 1.18, 2.74], 34, 4.35, 1.0, 1.0),
- K(27.6, [-4.62, 1.81, 6.31], [-2.61, 1.16, 2.74], 34, 4.16, 1.0, 1.0),
+ K(24.7, [-4.61, 1.73, 5.96], [-2.70, 1.17, 2.74], 32, 4.35, 1.0, 1.0),
+ K(27.6, [-4.37, 1.74, 5.93], [-2.61, 1.16, 2.74], 32, 4.16, 1.0, 1.0),
  # the choir lights row by row: travel across the front, rising
  K(32.56, [3.5, 3.4, 20.0], [0.5, 4.2, -8], 40, 27, 0.8, 0.95, 1.5),
  K(36.8, [5.5, 6.2, 22.5], [0, 9.0, -30], 42, 40, 0.5, 1.1),
@@ -316,7 +316,7 @@ for colour, cue in enumerate(inscriptions, 1):
 
 cfg = dict(
  about="Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
+ output=dict(size=[3840, 2160], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
  music=dict(seconds=MUSIC, beat=0.4995, recording="1NbsvsPQO_wMWEl9OzJNFH6ZQAs_qg6WG"),
  earth=EARTH,
  stage=dict(centre=[0.0, 0.0, 7.0], deck=17.5, fluting=dict(count=48, twist=0.34, radius=0.055), orch_rows=[3.4, 5.2, 7.0, 8.8], orch_half=68, orch_gap=1.62, choir_rows=[11.2, 12.6, 14.0, 15.4],

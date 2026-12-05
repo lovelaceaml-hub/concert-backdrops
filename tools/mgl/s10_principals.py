@@ -79,6 +79,36 @@ def seated_player():
     return kit.join(elements)
 
 
+def chorister(pose):
+    """A ribbed silk mantle, neck, face and articulated songbook silhouette."""
+    angle = np.linspace(0,2*np.pi,65)
+    rings = [(.035,.32,.25),(.11,.325,.247),(.57,.235,.174),(.96,.173,.117),
+             (1.13,.177,.107),(1.32,.20,.111),(1.405,.206,.116),(1.455,.071,.071)]
+    body=[]
+    for y,rx,rz in rings:
+        flute=1.+(.045+.040*(1.46-y))*np.cos(12*angle+.44*y)
+        body.append(np.column_stack((rx*flute*np.cos(angle),np.full_like(angle,y),rz*flute*np.sin(angle))))
+    pieces=[kit.sheet(np.asarray(body),0),
+            ellipsoid((0,1.458,.005),(.05,.087,.047),2),
+            shell([(1.472,.027,.042,.032),(1.503,.067,.068,.021),(1.566,.082,.084,.009),
+                   (1.615,.085,.088,0),(1.654,.063,.071,-.006),(1.678,.002,.003,-.011)],2),
+            ellipsoid((0,1.57,.093),(.015,.023,.023),2)]
+    for sign in (-1,1):
+        shoulder=np.array([sign*.19,1.375,0]);elbow=np.array([sign*.266,1.115,.055])
+        wrist=np.array([sign*(.139 if pose==0 else .048),1.07 if pose==0 else .96,.263 if pose==0 else .18])
+        for a,b,r in [(shoulder,elbow,.065),(elbow,wrist,.047)]:
+            pieces.append(ellipsoid((a+b)/2,(r,np.linalg.norm(a-b)*.55,r*.91),0,b-a))
+        pieces.append(ellipsoid(wrist,(.032,.045,.026),2))
+        seam=np.array([[.067,1.449,.075],[.16,1.345,.091],[.105,1.20,.113],[.056,1.04,.113]])
+        seam[:,0]*=sign
+        pieces.append(kit.tube(seam,.006,7,1))
+        if pose==0:
+            spine=np.array([0,1.07,.335]); right=np.array([sign*.157,0.,-.050])
+            up=np.array([0,.17,.091])
+            pieces.append(kit.quad(spine,spine+right,spine+right+up,spine+up,6))
+    return kit.join(pieces)
+
+
 VERT = """#version 330
 in vec3 pos,nrm; in float mat; in vec4 fa,fb,fc;
 uniform mat4 vp; uniform float t,mirror;
@@ -98,6 +128,9 @@ void main(){
    vec3 pivot=vec3(.37,.86,.20);mat3 R=pitch(role>0.?-.92*cue:-.30*ans);
    q=pivot+R*(q-pivot);n=R*n;
  }
+ float breathing=.008*sin(t*1.9+fb.y)*smoothstep(.82,1.42,q.y);
+ q.y+=breathing;
+ q.x+=(.007*sin(t*.72+fb.y)+.005*sin(t*.45+fb.y*1.3))*q.y;
  world=fa.xyz+yaw(fa.w)*q*fb.x;normal=yaw(fa.w)*n;
  gl_Position=vp*vec4(world.x,world.y*mirror,world.z,1);
 }"""
@@ -117,7 +150,7 @@ void main(){
  if(surface==3.)base=vec3(.17,.106,.062);
  if(surface==6.)base=mix(vec3(.22,.049,.009),vec3(.54,.19,.033),.5+.5*sin(92.*local.z+8.*sin(15.*local.x)));
  vec3 h=normalize(v+key);float spec=pow(max(dot(h,n),0.),surface==6.?42.:18.);
- vec3 lit=base*diffuse*(.91+level*.7) + vec3(.63,.46,.28)*spec*.26 + (dye*.37+vec3(.21,.14,.08))*rim;
+ vec3 lit=base*diffuse*(.91+level*.7) + vec3(.63,.46,.28)*spec*.26 + (dye*.37+vec3(.63,.39,.16))*rim;
  // Fine metal threads wrap the shadow side too. fwidth fades fine
  // engraving into the surface when it is smaller than a screen pixel.
  float around=atan(local.z-.004,local.x)*1.91;
@@ -125,6 +158,9 @@ void main(){
  float aa=max(.04,fwidth(strand));
  float line=(1.-smoothstep(.035,.035+aa,abs(fract(strand+.5)-.5)))/(1.+3.*aa);
  lit+=mix(dye,vec3(.95,.76,.50),.40)*line*(.34+.45*rim);
+ float grazing=pow(1.-max(dot(n,v),0.),3.8);
+ vec3 hem=mix(vec3(1.,.62,.26),vec3(.68,.80,1.),.22+.26*max(0.,n.y));
+ lit+=hem*grazing*(.62+level*.40);
  pixel=vec4(lit*fade,length(eye-world));
 }"""
 
