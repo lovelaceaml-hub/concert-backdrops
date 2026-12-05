@@ -112,7 +112,7 @@ void main(){
     if((limb==0 || surface==7) && slot!=32){
         // An opaque, flat-front garment replaces every earlier body part on this joint.
         // The continuous cloth face owns the depth, including in the reflected draw.
-        float hem=exp(-pow((uv.y-(surface==7?.88:.025))*66.,2.));
+        float hem=surface==7?0.:exp(-pow((uv.y-.025)*66.,2.));
         float weave=.5+.5*cos(uv.x*204.*6.283)*cos(uv.y*116.*6.283);
         float softened=(.25+.64*key+.25*back);
         float fold=(limb==0?1.-smoothstep(.04,.42,uv.y):0.)*(.5+.5*cos(uv.x*56.55));
@@ -285,17 +285,16 @@ def pose(t, anchor, metre, action=None, u=0.):
             primary=(side==sign)
             contact=letter+[-sign*(.222 if primary else .172),(.023 if primary else -.087),.013]
             if not primary:
-                rest=hip+[sign*.12,.32,.19]
+                rest=hip+[side*.24,.14,.13]
                 support*=.74 if actor==0 else .90
             hand=rest+(contact-rest)*support
             if action=="meal":
                 hand=letter+[-sign*.205,-.035,side*.095]
                 if actor==1:
-                    chest=shoulder+[-.06,-.12,.15]
-                    hand=rest+(hand-rest)*gesture if primary else chest+[0,.03*acknowledgment,0]
+                    hand=rest+(hand-rest)*gesture if primary else rest+[0,.023*acknowledgment,0.]
             elif action=="reach":
                 if primary:
-                    heart=shoulder+[.03,-.13,.13] if actor==0 else rest
+                    heart=hip+[.24,.21,.13] if actor==0 else rest
                     hand=heart+(np.array([sign*-.032,1.13,.19])-heart)*gesture
                 else: hand=rest+[sign*.018,.05*acknowledgment,0]
             elif action=="steady":
