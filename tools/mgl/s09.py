@@ -8,7 +8,6 @@ import numpy as np
 from PIL import Image
 
 import kit
-import lettering
 from stars import NAMES, NINE, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,11 +15,24 @@ sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
 
 EXPRESSIONS = [
-    (0, "write", "wipe", ("How are you?",)),
-    (1, "rise", "up", ("Thank you.", "It's all thanks to you.", "You've worked hard.")),
-    (3, "gather", "leave", ("It's okay. I understand.",)),
-    (4, "drop", "wipe", ("Please, after you.",)),
+    (0, ("How are you?",), ("The first phrase to peace.",), (
+        "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+        "the grateful people who take care of and protect the neighborhood…",
+        "Greet those you see every day or pass by casually with a hearfelt hello.")),
+    (1, ("Thank you.", "It's all thanks to you.", "You've worked hard."), (
+        "Express gratitude even for", "small efforts and acts of kindness."), (
+        "Express your gratitude for the hands that prepared a warm meal for you",
+        "and the kindness that drove you safely to your destination.",
+        "As warm hearts come and go, happiness blooms in your familiar daily life.")),
+    (3, ("It's okay. I understand.",), (
+        "A phrase of forgivness", "that embraces faults."), (
+        "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.",)),
+    (4, ("Please, after you.",), (
+        "When feeling impatient,", "take a breath and yield to others."), (
+        "At the subway turnstile, supermarket checkout, or behind the wheel…",
+        "try yielding first in busy situations. A moment of patience brings peace to your day.")),
 ]
+CAMPAIGN_LINES = ("Today, achieve peace through the", "‘Words of Mother's Love.'")
 FACES = [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
 GRID = 3
 
@@ -358,7 +370,7 @@ SKY_FRAG = """#version 330
 in vec2 uv;
 out vec4 o;
 uniform sampler2D clouds;
-uniform vec3 eye, fw, rt, up, sun;
+uniform vec3 eye, fw, rt, up, sun, readPocket;
 uniform float tanfov, aspect, level, pastel, sunGain, t, radius, skyDist;
 void main(){
     vec3 ray=normalize(fw+(uv.x-.5)*2.*tanfov*aspect*rt+(uv.y-.5)*2.*tanfov*up);
@@ -389,6 +401,8 @@ void main(){
     vec3 duskRim=vec3(.021,.097,.235)*( .47+.30*level);
     vec3 sunRim=vec3(1.,.48,.15)*sunGain*exp(-sunDist*4.1);
     night+=outside*atmosphere*(duskRim+sunRim)*(1.-pastel)+sunGain*corona;
+    vec2 pocket=(uv-readPocket.xy)*vec2(3.3,2.0);
+    night*=1.-.41*readPocket.z*exp(-dot(pocket,pocket));
     float altitude=clamp(.22+uv.y*.50+ray.y*.38,0.,1.);
     vec3 day=mix(vec3(.73,.34,.39),vec3(.31,.43,.73),smoothstep(.10,.94,altitude));
     float fold=(altitude-.45+.075*(g.r-.5))*3.0;
@@ -611,6 +625,135 @@ void main(){
 """
 
 
+LETTER_THREAD_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 origin, tip, above;
+uniform float reach, weight;
+out float along;
+out float edge;
+void main() {
+    along=float(gl_VertexID/2)/48.;
+    edge=gl_VertexID%2==0?-1.:1.;
+    float u=along*reach, left=1.-u;
+    vec3 bow=mix(origin,tip,.53)-above*.61;
+    vec3 point=left*left*origin+2.*left*u*bow+u*u*tip;
+    point+=above*edge*weight*(.35+.65*u);
+    gl_Position=vp*vec4(point,1.);
+}
+"""
+
+LETTER_THREAD_FRAG = """#version 330
+in float along, edge;
+uniform vec3 accent;
+uniform float energy;
+out vec4 o;
+void main() {
+    float tail=.12*smoothstep(.04,.48,along);
+    float tip=.76*exp(-pow((1.-along)*13.,2.));
+    o=vec4(accent*(tail+tip)*(1.-smoothstep(.12,1.,abs(edge)))*energy,0.);
+}
+"""
+
+
+HEART_TIP_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 centre, across, above;
+out vec2 uv;
+void main() {
+    const vec2 quad[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),
+                                vec2(-1,1),vec2(1,-1),vec2(1,1));
+    uv=quad[gl_VertexID];
+    gl_Position=vp*vec4(centre+uv.x*across+uv.y*above,1.);
+}
+"""
+
+HEART_TIP_FRAG = """#version 330
+in vec2 uv;
+uniform vec3 accent;
+uniform float energy;
+out vec4 o;
+void main() {
+    vec2 p=uv*1.52-vec2(0.,.12);
+    float a=dot(p,p)-1.;
+    float h=a*a*a-p.x*p.x*p.y*p.y*p.y;
+    float heart=1.-smoothstep(-.09,.14,h);
+    float gleam=exp(-8.*dot(uv-vec2(-.24,.23),uv-vec2(-.24,.23)));
+    o=vec4(accent*(.60*heart+.24*exp(-2.*dot(uv,uv)))*energy
+           +vec3(1.,.85,.70)*gleam*heart*.52*energy,0.);
+}
+"""
+
+
+class ExpressionLight:
+    """In-world seam light. The lettering is composited in Remotion."""
+    def __init__(self, stage, schedules, track, seams):
+        seams = normalize(seams)
+        C = stage.ctx
+        self.trace = C.program(vertex_shader=LETTER_THREAD_VERT, fragment_shader=LETTER_THREAD_FRAG)
+        self.ribbon = C.vertex_array(self.trace, [])
+        self.heart = C.program(vertex_shader=HEART_TIP_VERT, fragment_shader=HEART_TIP_FRAG)
+        self.heart_quad = C.vertex_array(self.heart, [])
+        self.cues = []
+        for schedule in schedules:
+            index = schedule["expression"]
+            _, phrases, _, paragraph = EXPRESSIONS[index]
+            x, y = schedule["anchor"]
+            beats = schedule["beats"]
+            if len(beats) != len(paragraph)+3:
+                raise ValueError("One reading cue is required for every expression part")
+            if any(not a < b <= c-4 <= c < d for a,b,c,d in beats):
+                raise ValueError("Each reading beat needs at least four fully visible seconds")
+            ref = kit.lens_at(track, beats[1][0], stage.W/stage.H)
+            side = -1 if x < 960 else 1
+            directs = rotate_y(seams, math.radians(track("turn",beats[1][0])))
+            sight = kit.unit(ref.pos*.63 + ref.r*side*5.4 + ref.u*.28)
+            seam = seams[np.argmax(directs @ sight)]
+            width = min(schedule["width"],max(len(line) for line in phrases)*schedule["sizes"][1]*.43)
+            self.cues.append((index,x,y,width,seam,beats))
+
+    def dark_pocket(self, t):
+        for _, x, _, _, _, beats in self.cues:
+            begin, end = beats[0][0]-.35, beats[-1][-1]+.35
+            if begin < t < end:
+                fade = kit.smooth(begin,begin+.8,t)*(1.-kit.smooth(end-.85,end,t))
+                return x/1920,.50,fade
+        return .5,.5,0.
+
+    def draw(self, stage, lens, t, spin, radius):
+        for index,x,y,width,seam,beats in self.cues:
+            enter, ready, fade, leave = beats[1]
+            if not enter <= t < leave:
+                continue
+            accent = rgb(NINE[EXPRESSIONS[index][0]])
+            rise = kit.smooth(enter,ready,t)
+            release = kit.smooth(fade,leave,t)
+            flow = math.sin(math.pi*rise)**2
+            pitch = 2*lens.tan*lens.focus/1080
+            plane = lens.pos+lens.f*lens.focus+lens.r*((x-540*lens.aspect)*pitch)
+            plane += lens.u*((540-y)*pitch)
+            toward = 1 if x < 960 else -1
+            target = plane+lens.r*toward*(width*.5+21)*pitch-lens.u*.23
+            world_seam = rotate_y(seam*radius*1.018,spin)
+            reach = .12+.88*rise
+            elbow = (world_seam+target)*.5-lens.u*.61
+            leading = (1-reach)**2*world_seam+2*(1-reach)*reach*elbow+reach**2*target
+            C = stage.ctx
+            C.enable(gl.BLEND | gl.DEPTH_TEST)
+            C.blend_func = (gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+            stage.ms.depth_mask = False
+            energy = (flow+.14*kit.smooth(.90,1.,rise))*(1.-release)
+            kit.put(self.trace,vp=lens.vp,origin=tuple(world_seam),tip=tuple(target),above=tuple(lens.u),
+                    reach=reach,weight=.037,accent=tuple(accent),energy=energy)
+            self.ribbon.render(gl.TRIANGLE_STRIP,vertices=98)
+            if flow > .003:
+                size = pitch*(21+9*flow)
+                kit.put(self.heart,vp=lens.vp,centre=tuple(leading),across=tuple(lens.r*size),
+                        above=tuple(lens.u*size),energy=flow,accent=tuple(accent))
+                self.heart_quad.render(gl.TRIANGLES,vertices=6)
+            stage.ms.depth_mask = True
+            C.disable(gl.BLEND)
+
+
 class Scene:
     blur_spin = 2.32
 
@@ -688,7 +831,7 @@ class Scene:
         phi = math.radians(shape["tilt"])
         self.right = (math.cos(phi), 0., -math.sin(phi))
         self.forward = (math.sin(phi), 0., math.cos(phi))
-        self.setup_words(stage)
+        self.expression_light = ExpressionLight(stage, self.spec["expressions"], self.track, seams)
         print(f"Song 9: {size} layered pieces, {len(tris):,} triangles", flush=True)
 
     @staticmethod
@@ -774,6 +917,11 @@ class Scene:
             self.table[0, tile, :3] = position-pin
             self.table[0, tile, 3] = w*(.39+.18*math.sin(.19*t))
             self.table[1, tile, 3] = .81+.19*settle_in
+        giving, move, aside, return_at, done, width = self.spec["concession_yield"]
+        if move < t < done:
+            open_space = kit.smooth(move,aside,t)*(1.-kit.smooth(return_at,done,t))
+            self.table[0,giving,:3] += width*open_space*self.lateral[giving]
+            self.table[0,giving,3] += .32*open_space
         self.poses.write(self.table.tobytes())
         waves = np.zeros((12, 4), "f4")
         tones = np.zeros((12, 3), "f4")
@@ -785,36 +933,6 @@ class Scene:
                     tones[count] = self.palette[i]
                     count += 1
         return waves, tones, count
-
-    def setup_words(self, stage):
-        L = self.letters = lettering.Lettering(stage)
-        colours = dict(cream=(1., .94, .82), white=(1., .98, .95), gold=(1., .77, .39),
-                       ink=(.010, .021, .061))
-        rose = brand.logo_rgba(height=int(520*L.k))
-        self.emblem = L.picture(rose, 1.)
-        blocks = list(self.cfg["words"])
-        for expression, at, say, end, x, size in self.spec["expressions"]:
-            idx, enter, exit_, phrases = EXPRESSIONS[expression]
-            colour = NAMES[idx].lower()
-            tint = rgb(NINE[idx])
-            colours[colour] = tuple(.82*tint/max(tint)+.18)
-            blocks.append(dict(id=colour, at=[x, 490], enter=dict(style=enter, t=at, takes=1.4),
-                               exit=dict(style=exit_, t=say-.95, takes=.75), glint=colour,
-                               lines=[dict(text=NAMES[idx].upper(), font="sans-medium", track=.47,
-                                           size=34, colour=colour),
-                                      dict(rule=194, colour=colour, space=16)]))
-            span = (end-say)/len(phrases)
-            for i, phrase in enumerate(phrases):
-                blocks.append(dict(id=f"{colour}{i}", at=[x, 476], glint=colour, grains=5000,
-                                   enter=dict(style=enter, t=say+i*span, takes=1.55, swirl=35, far=26),
-                                   exit=dict(style=exit_, t=say+(i+1)*span-1., takes=.9),
-                                   lines=[dict(text=phrase, font="serif-italic", size=size, colour="cream")]))
-        self.blocks = {}
-        for spec in blocks:
-            b = lettering.Block(L, spec, colours, {"emblem": rose})
-            if "glint" in spec:
-                b.spec["_glint"] = colours[spec["glint"]]
-            self.blocks[spec["id"]] = b
 
     def lens(self, t, aspect, jitter):
         # Keep the coastline and foil pinstripes in place between shutter samples.
@@ -839,7 +957,8 @@ class Scene:
         self.clouds.use(3)
         C.disable(gl.DEPTH_TEST)
         kit.put(self.sky[0], **camera, clouds=3, sun=tuple(sun), level=level,
-                pastel=pastel, sunGain=gain, t=t, radius=radius*shell, skyDist=180.)
+                pastel=pastel, sunGain=gain, t=t, radius=radius*shell, skyDist=180.,
+                readPocket=self.expression_light.dark_pocket(t))
         self.sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
         if shell > .003:
@@ -875,6 +994,7 @@ class Scene:
             self.actors.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        self.expression_light.draw(stage, lens, t, theta, radius)
 
     def draw_filaments(self, lens, t):
         # Arc sheets sit at different depths. The real shell occludes their far sides.
@@ -921,25 +1041,6 @@ class Scene:
         stage.run(stage.p_copy, stage.hdr_fbo, src=0)
         stage.ctx.disable(gl.BLEND)
 
-    def over(self, stage, t):
-        L, sh = self.letters, self.shape
-        L.exposure = self.track("exposure", t)
-        show = kit.smooth(*sh["mark"], t)
-        if show > 0:
-            lens = kit.lens_at(self.track, t, L.aspect)
-            d = -lens.pos
-            z = d @ lens.f
-            x = (0.5 + .5*(d @ lens.r)/(z*lens.tan*lens.aspect))*1080*L.aspect
-            y = (0.5 - .5*(d @ lens.u)/(z*lens.tan))*1080
-            h = sh["height"]*1080/(2*z*lens.tan)
-            k = kit.smooth(*sh["rise"], t)
-            cx, cy, ch = sh["card"]
-            x, y, h = x+(cx-x)*k, y+(cy-y)*k, h+(ch-h)*k
-            w = h*self.emblem["w"]
-            L.put(self.emblem, x-w/2, y-h/2, colour=(1., 1., 1.), alpha=show, w=w, h=h)
-        for b in self.blocks.values():
-            b.draw(t, self.blocks)
-
     def grade(self, t):
         dawn = kit.smooth(*self.shape["rise"], t)
         noon = kit.smooth(*self.spec["sunrise"], t)*(1.-kit.smooth(226., 243., t))
@@ -948,4 +1049,9 @@ class Scene:
 
 
 if __name__ == "__main__":
-    kit.render("s09", Scene)
+    if "--plate-only" in sys.argv:
+        sys.argv.remove("--plate-only")
+        kit.render("s09", Scene)
+    else:
+        from s09_composite import render
+        render(Scene, EXPRESSIONS, CAMPAIGN_LINES, NAMES, NINE, brand.logo_rgba)
