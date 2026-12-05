@@ -28,9 +28,9 @@ def ellipsoid(centre, radii, material, direction=None):
 
 def seated_player():
     coat, silk, head, hair, cuffs, hand, violin = range(7)
-    elements = [shell([(.48,.16,.12,-.02),(.56,.18,.12,-.03),(.74,.15,.105,-.018),
-                       (.91,.19,.12,-.01),(1.01,.203,.13,0),(1.07,.16,.093,0),
-                       (1.093,.055,.05,0)], coat),
+    elements = [shell([(.46,.215,.146,0),(.57,.211,.145,0),(.74,.209,.145,0),
+                       (.91,.213,.145,0),(1.01,.216,.144,0),(1.068,.178,.122,0),
+                       (1.108,.058,.056,0)], coat),
                 shell([(1.087,.042,.040,0),(1.13,.053,.050,.005),(1.146,.065,.062,.012)], silk),
                 shell([(1.115,.018,.024,.042),(1.126,.048,.055,.032),(1.155,.072,.077,.016),
                        (1.2,.087,.091,.005),(1.247,.088,.096,.001),(1.284,.071,.077,-.003),
@@ -57,8 +57,6 @@ def seated_player():
         elements.append(ellipsoid((sign*.125,.04,.50),(.05,.038,.108),hair))
         brow = [(sign*x,y,z) for x,y,z in [(.017,1.233,.093),(.041,1.236,.086),(.067,1.229,.070)]]
         elements.append(kit.tube(brow,.0028,7,hair))
-        lapel = [(sign*.065,1.083,.029),(sign*.110,1.02,.099),(sign*.048,.90,.115),(0,.83,.103)]
-        elements.append(kit.tube(lapel,.004,8,silk))
     for sign, elbow, wrist in [(-1,(-.36,.84,.22),(-.38,.99,.47)),
                                (1,(.37,.86,.20),(.13,1.06,.36))]:
         link((sign*.194,1.035,0),elbow,.066,.06,coat)
@@ -82,11 +80,11 @@ def seated_player():
 def chorister(pose):
     """A ribbed silk mantle, neck, face and articulated songbook silhouette."""
     angle = np.linspace(0,2*np.pi,65)
-    rings = [(.035,.32,.25),(.11,.325,.247),(.57,.235,.174),(.96,.173,.117),
-             (1.13,.177,.107),(1.32,.20,.111),(1.405,.206,.116),(1.455,.071,.071)]
+    rings = [(.035,.32,.25),(.11,.325,.247),(.57,.235,.174),(.96,.216,.150),
+             (1.13,.215,.148),(1.32,.221,.148),(1.405,.225,.144),(1.455,.071,.071)]
     body=[]
     for y,rx,rz in rings:
-        flute=1.+(.045+.040*(1.46-y))*np.cos(12*angle+.44*y)
+        flute=1.+.085*max(0.,1.-y/.90)**2*np.cos(12*angle+.44*y)
         body.append(np.column_stack((rx*flute*np.cos(angle),np.full_like(angle,y),rz*flute*np.sin(angle))))
     pieces=[kit.sheet(np.asarray(body),0),
             ellipsoid((0,1.458,.005),(.05,.087,.047),2),
@@ -99,9 +97,6 @@ def chorister(pose):
         for a,b,r in [(shoulder,elbow,.065),(elbow,wrist,.047)]:
             pieces.append(ellipsoid((a+b)/2,(r,np.linalg.norm(a-b)*.55,r*.91),0,b-a))
         pieces.append(ellipsoid(wrist,(.032,.045,.026),2))
-        seam=np.array([[.067,1.449,.075],[.16,1.345,.091],[.105,1.20,.113],[.056,1.04,.113]])
-        seam[:,0]*=sign
-        pieces.append(kit.tube(seam,.006,7,1))
         if pose==0:
             spine=np.array([0,1.07,.335]); right=np.array([sign*.157,0.,-.050])
             up=np.array([0,.17,.091])
@@ -167,13 +162,15 @@ void main(){
  float diffuse=.12+.88*max(0.,dot(n,key));
  float rim=pow(1.-abs(dot(n,v)),2.5);
  vec3 dye=nine[int(colour+.5)];
- vec3 base=mix(vec3(.016,.035,.065),dye,.26);
+ vec3 base=mix(vec3(.14,.23,.33),dye,.23);
  if(surface==1.||surface==5.)base=vec3(.45,.28,.125);
  if(surface==2.)base=mix(vec3(.095,.08,.083),dye,.19);
  if(surface==3.)base=vec3(.17,.106,.062);
  if(surface==6.)base=mix(vec3(.22,.049,.009),vec3(.54,.19,.033),.5+.5*sin(92.*local.z+8.*sin(15.*local.x)));
  vec3 h=normalize(v+key);float spec=pow(max(dot(h,n),0.),surface==6.?42.:18.);
- vec3 lit=base*diffuse*(.91+level*.7) + vec3(.63,.46,.28)*spec*.26 + (dye*.37+vec3(.63,.39,.16))*rim;
+ bool cloth=surface==0.;
+ vec3 lit=base*(.42+.58*diffuse)*(.86+level*.37)
+          + vec3(.63,.46,.28)*spec*(cloth?.016:.23) + (dye*.24+vec3(.50,.34,.20))*rim;
  // Fine metal threads wrap the shadow side too. fwidth fades fine
  // engraving into the surface when it is smaller than a screen pixel.
  float around=atan(local.z-.004,local.x)*1.91;
@@ -190,9 +187,14 @@ void main(){
    vec2 speck=stellarField(local,n,t);
    float filigree=line*smoothstep(.16,.91,speck.y)*.26;
    float strength=edge*(.40+1.65*speck.x)+speck.x*smoothstep(.45,.96,speck.y)*(.46+.87*edge)+filigree;
-   if(strength<.15) discard;
+   if(!cloth && strength<.15) discard;
    vec3 champagne=mix(vec3(1.42,.79,.38),vec3(1.10,1.09,.99),.27+.56*speck.x);
-   lit=champagne*strength*(.60+.76*level)+dye*.06*edge;
+   if(cloth) {
+     // Soft fill across the tunic. The heaviest glints stay near its silhouette.
+     lit+=champagne*(.31*strength*edge+.055*speck.x)*(.56+.42*level);
+   } else {
+     lit=champagne*strength*(.64+.66*level)+dye*.06*edge;
+   }
  }
  pixel=vec4(lit*fade,length(eye-world));
 }"""
