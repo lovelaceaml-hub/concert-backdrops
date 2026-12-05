@@ -1,0 +1,142 @@
+{
+  "Gratitude": [
+    [
+      45.9,
+      51.1,
+      "phrase",
+      "Thank you. It’s all thanks to you. You’ve worked hard."
+    ],
+    [
+      62.1,
+      69.8,
+      "meaning",
+      "Express gratitude even for small efforts and acts of kindness."
+    ],
+    [
+      78.9,
+      86.43,
+      "example",
+      "Express your gratitude for the hands that prepared a warm meal for you"
+    ],
+    [
+      86.68,
+      94.55,
+      "example",
+      "and the kindness that drove you safely to your destination."
+    ],
+    [
+      98,
+      104.66,
+      "example",
+      "As warm hearts come and go,"
+    ],
+    [
+      105.03,
+      112.75,
+      "example",
+      "happiness blooms in your familiar daily life."
+    ]
+  ],
+  "Apology": [
+    [
+      117.8,
+      124.4,
+      "phrase",
+      "I’m sorry. It must have been hard on you."
+    ],
+    [
+      124.65,
+      133.92,
+      "meaning",
+      "A phrase that melts the heart by understanding the other’s feelings first."
+    ],
+    [
+      135.24,
+      140.94,
+      "example",
+      "Do you need a peaceful relationship with someone?"
+    ],
+    [
+      141.2,
+      147.45,
+      "example",
+      "How about reflecting on your words and actions from the other person’s perspective?"
+    ],
+    [
+      148,
+      153.2,
+      "example",
+      "Apologize for your mistakes and extend your hand first."
+    ],
+    [
+      153.44,
+      158.85,
+      "example",
+      "Peace comes with a humble heart."
+    ]
+  ],
+  "Inclusiveness": [
+    [
+      178.6,
+      185.07,
+      "phrase",
+      "It’s okay. I understand."
+    ],
+    [
+      185.33,
+      192.7,
+      "meaning",
+      "A phrase of forgiveness that embraces faults."
+    ],
+    [
+      210.8,
+      216.7,
+      "example",
+      "Anyone can make mistakes."
+    ],
+    [
+      219.82,
+      229.2,
+      "example",
+      "Kindly embrace those in awkward situations with generosity."
+    ]
+  ],
+  "Consideration": [
+    [
+      280.6,
+      287.08,
+      "phrase",
+      "Can I give you a hand with anything?"
+    ],
+    [
+      287.34,
+      294.65,
+      "meaning",
+      "Consideration begins with paying attention to those around you."
+    ],
+    [
+      294.95,
+      301.42,
+      "example",
+      "Offer a hand to an older adult carrying something heavy,"
+    ],
+    [
+      301.66,
+      307.1,
+      "example",
+      "a coworker struggling with a heavy workload,"
+    ],
+    [
+      307.36,
+      312.97,
+      "example",
+      "or a neighbor going through a difficult time."
+    ],
+    [
+      313.25,
+      320.1,
+      "example",
+      "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+    ]
+  ]
+}

@@ -899,7 +899,7 @@ class Table:
                            (*(np.array(s["books"]) + [0.08, 0.03, 0.0]), 0.105), (*(self.stack_at + [0, 0.0, 0]), 0.085),
                            (*(self.heart_at + [0, 0.012, 0]), 0.05)]
         self.correspondents=Correspondents(stage,cfg["performance"])
-        self.folio=Folio(stage,cfg["correspondence"])
+        self.folio=Folio(stage,cfg["correspondence"], cfg.get("remotion_folio"))
         self.setup_words(stage)
         print(f"table: {self.n} letters that fold into birds, {len(self.threads)} threads of light", flush=True)
 
@@ -1181,4 +1181,6 @@ class Table:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s03", Table)
+    from s03_folio_render import render
+
+    render(Table)

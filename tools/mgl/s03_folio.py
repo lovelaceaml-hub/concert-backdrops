@@ -55,7 +55,17 @@ void main(){
     pixel=vec4(colour*alpha,alpha);
 }"""
 
-def texture_page(stage, name, content, main):
+def texture_page(stage, name, content, main, remotion=None):
+    if remotion:
+        with Image.open(remotion) as src:
+            rgba = src.convert("RGBA")
+            mask = Image.new("RGB", rgba.size)
+            mask.paste(rgba, mask=rgba.getchannel("A"))
+            texture = stage.ctx.texture(mask.size, 3, mask.tobytes(), alignment=1)
+        texture.build_mipmaps()
+        texture.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+        texture.repeat_x = texture.repeat_y = False
+        return texture
     scale=2 if stage.W>1920 else 1
     tex_size=tuple(v*scale for v in SIZE)
     masks=[Image.new("L",tex_size) for _ in range(3)]
@@ -99,7 +109,7 @@ def texture_page(stage, name, content, main):
     return tx
 
 class Folio:
-    def __init__(self,stage,cues):
+    def __init__(self,stage,cues,remotion=None):
         self.program=stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
         cols,rows=50,6
         pts=np.stack(np.meshgrid(np.linspace(0,1,cols),np.linspace(0,1,rows)),-1)
@@ -108,22 +118,23 @@ class Folio:
         self.leaf=stage.ctx.vertex_array(self.program,[(stage.ctx.buffer(pts.astype('f4').tobytes()),'2f','xy')],
                                          index_buffer=stage.ctx.buffer(tris.astype('i4').tobytes()))
         self.pages=[]
+        rendered=iter(remotion or ())
         for cue in cues:
             for i,(a,b,content) in enumerate(cue['pages']):
                 dye=[(v/255.)**2.2 for v in bytes.fromhex(cue['colour'][1:])]
-                self.pages.append((a,b,dye,texture_page(stage,cue['name'],content,i==0),cue['side']))
+                self.pages.append((a,b,dye,texture_page(stage,cue['name'],content,i==0,next(rendered,None)),cue['side'],content.get('kind','example') if isinstance(content,dict) else 'legacy'))
     def draw(self,lens,t,lamp,level):
-        for a,b,dye,tx,side in self.pages:
+        for a,b,dye,tx,side,kind in self.pages:
             if not a<t<b: continue
-            opening=kit.smooth(a,a+1.1,t)
-            closing=kit.smooth(b-.8,b,t)
+            opening=kit.smooth(a,a+(1.1 if kind=="legacy" else .55),t)
+            closing=kit.smooth(b-(.8 if kind=="legacy" else .40),b,t)
             depth=np.clip(lens.focus*.68,.26,.90)
             span=depth*lens.tan
             # A lifted leaf follows the reader at arm's length, with a slight
             # world-space lag toward the lamp; geometry bows back at its edges.
             center=(lens.pos+depth*lens.f+span*((.64*side+.04*math.sin(t*.1))*lens.r
                           +(.43-.09*(1.-opening))*lens.u))
-            width=span*1.91
+            width=span*(1.91 if kind in ("phrase","legacy") else 1.79)
             tx.use(6)
             kit.put(self.program,vp=lens.vp,center=tuple(center),across=tuple(lens.r),
                     up=tuple(lens.u),normal=tuple(-lens.f),width=width,time=t,ink=6,
