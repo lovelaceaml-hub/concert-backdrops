@@ -137,9 +137,14 @@ def rocks(specs, seed=3):
 # ------------------------------------------------------------------ shaders
 
 SKY = SKY_PROBE + kit.NOISE + """
-uniform float t, night, glowAmt, cloudAmt;
+uniform float t, night, glowAmt, cloudAmt, readingAir;
 uniform vec3 skyTop, skyLow, glowCol, glowDir, cloudCol, hillCol, hazeCol;
-float ridge(float x,float k){return noise2(vec2(x,k))*.55+noise2(vec2(x*2.11,k+13.))*.26+noise2(vec2(x*5.35,k+31.))*.12+noise2(vec2(x*11.1,k+17.))*.07;}
+// Sample a periodic domain so either side of the stern sees the same ridge at due south.
+float ridge(float az,float frequency,float seed){
+ vec2 p=vec2(cos(az),sin(az))*frequency;
+ return .55*noise2(p+vec2(seed,3.7))+.26*noise2(p*2.11+seed+13.)
+       +.12*noise2(p*5.35+seed+31.)+.07*noise2(p*11.1+seed+17.);
+}
 // the dusk sky: gold where the sun went down, deep blue above, streaks of cloud lit from below, the first stars, three ranges of hills
 vec3 sky(vec3 r){
  float h=max(r.y,0.); vec2 fl=normalize(r.xz+vec2(1e-5)); float tg=max(dot(fl,glowDir.xz),0.);
@@ -165,22 +170,25 @@ vec3 sky(vec3 r){
    }
   }
  }
+ // The dusk deepens towards the zenith; it remains rosy just above the far shore.
+ float dusk=readingAir*smoothstep(.012,.32,h);
+ c=mix(c,c*vec3(.38,.31,.60)+vec3(.018,.011,.067),dusk*.82);
  float az=atan(r.x,-r.z);
- float left=smoothstep(-.2,-1.5,az);
- float m1=.039+.085*ridge(az*4.+3.,9.)+.045*left;
- float m2=.014+.050*ridge(az*7.+13.,21.)+.020*left;
- float m3=.004+.030*ridge(az*11.-3.,41.);
+ float left=smoothstep(.06,.95,-fl.x);
+ float m1=.039+.085*ridge(az,4.,9.)+.045*left;
+ float m2=.014+.050*ridge(az,7.,21.)+.020*left;
+ float m3=.004+.030*ridge(az,11.,41.);
  float e=.0012;
  // Oblique bands of rock and forest cast cool shadows down the distant hillsides.
- float shoulder=ridge(az*16.+r.y*37.,4.);
+ float shoulder=ridge(az+r.y*2.3,16.,4.);
  float ravine=smoothstep(.24,.77,shoulder+.10*sin(az*63.+r.y*42.));
  float slope=clamp((m1-r.y)/max(m1-m2,.016),0.,1.);
- float spines=fbm2(vec2(az*30.+r.y*81.,r.y*55.));
+ float spines=fbm2(vec2(sin(az)*30.+r.y*81.,cos(az)*22.+r.y*55.));
  float breakLight=smoothstep(.30,.74,spines+.18*ravine)*(.65+.35*max(dot(fl,glowDir.xz),0.));
  vec3 farHill=mix(hillCol,hazeCol,.42+.21*slope)+glowCol*(.018+.099*glowAmt)*breakLight*(1.-.58*slope);
  c=mix(farHill,c,smoothstep(m1-e,m1+e,r.y));
- float foothill=ridge(az*32.+r.y*15.,22.);
- float clefts=fbm2(vec2(az*53.+r.y*101.,r.y*72.+3.9));
+ float foothill=ridge(az+r.y*.47,32.,22.);
+ float clefts=fbm2(vec2(sin(az)*53.+r.y*101.,cos(az)*34.+r.y*72.+3.9));
  vec3 foothillColor=mix(hillCol,hazeCol,.13+.35*foothill+.16*clefts)+glowCol*.022*clefts*glowAmt;
  c=mix(foothillColor,c,smoothstep(m2-e,m2+e,r.y));
  c=mix(mix(hillCol,hazeCol,.30),c,smoothstep(m3-e,m3+e,r.y));
@@ -867,10 +875,24 @@ class Lake:
     def pulse(self, t):
         return float(sum(h[1] * math.exp(-(t - h[0]) / 0.30) for h in self.cfg.get("hits", []) if 0 <= t - h[0] < 2.0))
 
+    def reading(self,t):
+        # One slow composition covers the saying and its answer, with an unlettered
+        # crossing between the two. Return to the travelling camera while the boats yield.
+        for cue in self.cfg["inscriptions"]:
+            windows=[(cue["start"],cue["end"])]
+            if cue["name"]=="Concession":
+                windows=[(cue["beats"][0][0],cue["beats"][0][1]),
+                         (cue["beats"][1][0],cue["beats"][-1][1])]
+            for start,end in windows:
+                if start-3.0 < t < end+3.2:
+                    k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+3.2,t))
+                    return cue,k
+        return None,0.
+
     def values(self, t):
         L, k, sh = self.look, self.cfg["lake"], self.cfg["shapes"]
         a = math.radians(k["glow_turn"])
-        return {"t": t, "night": L("night", t), "glowAmt": L("glow_amount", t), "cloudAmt": k["cloud"],
+        return {"t": t, "readingAir": self.reading(t)[1], "night": L("night", t), "glowAmt": L("glow_amount", t), "cloudAmt": k["cloud"],
                 "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "glowCol": tuple(L("glow", t)),
                 "glowDir": (math.sin(a), 0.0, -math.cos(a)), "cloudCol": tuple(L("cloud", t)), "hillCol": tuple(L("hill", t)),
                 "hazeCol": tuple(L("haze_colour", t)), "haze": L("haze", t), "waterCol": tuple(L("water", t)),
@@ -884,11 +906,6 @@ class Lake:
         tr = self.track
         pos = np.asarray(tr("pos", t))
         look = np.asarray(tr("look", t))
-        # Float the horizon below the illuminated writing while preserving the travelling camera.
-        reading = max((kit.smooth(c["start"]-2.8, c["start"]+1.4, t)
-                       * (1.-kit.smooth(c["end"]-1.8, c["end"]+2.6, t))
-                       for c in self.cfg["inscriptions"]), default=0.)
-        look = look + [0, np.linalg.norm(look-pos)*.056*reading, 0]
         # At the first greeting, drift round to the stern to see the hands above the gunwale.
         # Travel back to the score camera before the lettering settles over the lake.
         encounter=kit.smooth(13.8,18.3,t)*(1.-kit.smooth(26.3,29.7,t))
@@ -904,8 +921,32 @@ class Lake:
         two_shot=.39*kit.smooth(22.9,26.0,t)
         close_look=person+(friend-person)*two_shot
         pos=blend(pos,close_eye); look=blend(look,close_look)
-        return kit.Lens(pos,look,blend(tr("fov",t),37.),blend(tr("focus",t),np.linalg.norm(close_eye-close_look)),
-                        blend(tr("blur",t),.52),aspect,roll=tr("roll",t)*(1.-encounter),
+        fov=blend(tr("fov",t),37.)
+        focus=blend(tr("focus",t),np.linalg.norm(close_eye-close_look))
+        blur=blend(tr("blur",t),.52)
+        roll=tr("roll",t)*(1.-encounter)
+        cue,read=self.reading(t)
+        if cue:
+            here=self.place(cue["source"],t)
+            other=self.place(cue["other"],t) if "other" in cue else here+[-2.4,-.4]
+            mid=.53*here+.47*other
+            settings={"Greeting":(-2.64,9.0), "Consideration":(-2.83,11.),
+                      "Respect":(-.38,12.8), "Concession":(.16,13.5)}
+            azimuth,distance=settings[cue["name"]]
+            azimuth+=.08*np.sin((t-cue["start"])*.089)
+            distance+=.51*np.sin((t-cue["start"])*.099)
+            distance=max(distance,1.32*np.linalg.norm(here-other)+3.)
+            height=1.88
+            eye=np.array([mid[0]+np.sin(azimuth)*distance,height,mid[1]+np.cos(azimuth)*distance])
+            # Aim just over the far shore to leave the upper third to the writing.
+            target=np.array([mid[0],height+.010*distance,mid[1]])
+            pos=pos+(eye-pos)*read
+            look=look+(target-look)*read
+            fov+=(39.-fov)*read
+            focus+=(distance-focus)*read
+            blur+=(.46-blur)*read
+            roll*=1.-read
+        return kit.Lens(pos,look,fov,focus,blur,aspect,roll=roll,
                         near=.15,far=4000.,jitter=(0.,0.))
 
     def project(self, lens, xz):

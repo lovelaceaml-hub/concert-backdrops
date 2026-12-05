@@ -200,6 +200,15 @@ class Companions:
             if not entry["start"] <= t < entry["end"]:
                 continue
             x,z,yaw,light,visible=lake.hero_at(lake.names[entry["lamp"]],t)
+            listening=0.
+            if entry["lamp"] in ("dark","giver") and t>76.:
+                # The giver and receiver travel to the listening circle; the quiet
+                # hand-to-ear gesture is held against open water.
+                listening=kit.smooth(76.,85.,t)
+                heard=lake.hero_at(lake.names["heard"],t)
+                offset=(-2.6,-.45) if entry["lamp"]=="giver" else (0.,0.)
+                x+=(heard[0]+offset[0]-x)*listening
+                z+=(heard[1]+offset[1]-z)*listening
             if visible<.01 or np.linalg.norm(np.array([x,z])-lens.pos[[0,2]])>185:
                 continue
             greeting=kit.smooth(entry["gesture"],entry["gesture"]+3.5,t)
@@ -207,6 +216,8 @@ class Companions:
             boat=rotation(yaw)
             deck=np.array([x,.019*math.sin(t*1.1+i),z])
             bodyYaw=entry["yaw"]+(entry["turn"]+(.63 if entry["lamp"]=="first" else 0.))*greeting
+            toward=-1.45 if entry["lamp"]=="dark" else 1.45
+            bodyYaw+=(toward-bodyYaw)*listening
             R=rotation(bodyYaw)
             reveal=visible*(1.-kit.smooth(entry["end"]-4.,entry["end"],t))
             base=deck+boat@np.array([0,.14,-.90])*reveal
@@ -223,6 +234,10 @@ class Companions:
                 reach=greeting if side==entry["hand"] else .38*greeting
                 elbow=shoulder+np.array([side*(.09+.18*reach),-.215+.122*reach,.080+.037*(1.-reach)])
                 wrist=elbow+np.array([side*(.02+.15*reach),-.011+.092*reach,.220-.079*reach])
+                if listening and side==entry["hand"] and entry["lamp"]=="dark":
+                    palm_up=kit.smooth(86.0,88.7,t)*(1.-kit.smooth(107.,110.,t))
+                    elbow+=(shoulder+np.array([side*.145,-.162,.053])-elbow)*palm_up
+                    wrist+=(shoulder+np.array([side*.005,.160,.016])-wrist)*palm_up
                 palm=wrist+np.array([side*.047*reach,.043*reach,.101])
                 arms.extend([segment(shoulder,elbow),segment(elbow,wrist)])
                 hands.append(segment(wrist,palm))
