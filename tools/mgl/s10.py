@@ -425,7 +425,7 @@ void main(){wp=pos; wn=nrm; uv=st; fmat=mat; gl_Position=vp*vec4(pos.x,pos.y*mir
 PLAT_FRAG = "#version 330\n" + kit.NOISE + """
 in vec3 wp, wn; in vec2 uv; flat in float fmat; out vec4 color;
 uniform vec3 eye, SUN, sunCol, E, earthCol, A, skyAmb; uniform float sunGain, earthShine, level, mirror, t, glowK, deckR;
-uniform float arcR[8], arcLit[8]; uniform sampler2D reflTex; uniform vec2 res;
+uniform float arcR[8], arcLit[8]; uniform sampler2D reflTex; uniform vec2 res; uniform float reflGain;
 void main(){
  if(mirror<0.&&wp.y<.02) discard;
  vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist;
@@ -471,7 +471,7 @@ void main(){
  c=mix(c,gc,clamp(gold,0.,1.))+emit;
  if(fmat<.5&&mirror>0.){        // the deck mirrors the players, the Earth and the sky
   float fres=.04+.96*pow(1.-max(dot(n,v),0.),5.);
-  vec3 rf=textureLod(reflTex,gl_FragCoord.xy/res,.6).rgb;
+  vec3 rf=reflGain>0.?textureLod(reflTex,gl_FragCoord.xy/res,.6).rgb*reflGain:vec3(0.);   // nothing is read where the mirror was not drawn
   c=c*(1.-fres*.5)+min(rf,vec3(6.))*(fres*.85+.14)*mix(vec3(1.),gcol,clamp(gold,0.,1.));
  }
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
@@ -860,7 +860,9 @@ class Scene:
             self.globe.render()
         seen = self.stage_seen(lens)
         if seen:
-            kit.put(self.p_plat, reflTex=7, res=(stage.W, stage.H), **v, **lv)
+            # the mirror is drawn only within 160 m (see lens); its share fades out before that, so no frame reads an old one
+            far = float(np.linalg.norm(lens.pos - self.A))
+            kit.put(self.p_plat, reflTex=7, res=(stage.W, stage.H), reflGain=float(1.0 - kit.smooth(125.0, 158.0, far)), **v, **lv)
             self.p_plat["sunGain"].value = v["sunGain"] * self.look("sun_stage", t)
             self.deck.render()
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); target.depth_mask = False
