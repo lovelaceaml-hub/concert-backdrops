@@ -1,0 +1,35 @@
+name: Audit the published dawn masters
+on:
+  push:
+    branches: [codex/uhd-remotion-finalize]
+    paths: [tools/mgl/uhd/dawn-audit.json]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        song: [10,11]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg
+          pip install -q pillow numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Extract actual published picture samples and compare luminance
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          SONG: ${{ matrix.song }}
+        run: python tools/mgl/uhd/dawn-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dawn-audit-statistics-${{ matrix.song }}
+          retention-days: 7
+          path: work/dawn-audit/report.json
