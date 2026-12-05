@@ -1404,7 +1404,6 @@ class Scene:
         self.draw_heart_reply(stage,lens,t,values["sun"])
         self.draw_motes(stage,lens,t)
 
-        self.bracts.draw(stage,lens,t,mirror)
 
     def air(self, stage, lens, t):
         values = self.values(t,lens)
@@ -1463,5 +1462,21 @@ class Scene:
 
 if __name__ == "__main__":
     from flight_path import directed
-    from s05_flight_score import ROUTES, PALETTE, HOLDS
-    kit.render("s05", directed(Scene, ROUTES, PALETTE, 5, HOLDS))
+    from s05_flight_score import ROUTES, PALETTE, HOLDS, PAGES
+
+    class MeadowFlight(directed(Scene, ROUTES, PALETTE, 5, HOLDS)):
+        def draw(self, stage, lens, t, mirror):
+            super().draw(stage, lens, t, mirror)
+            self.bracts.draw(stage, lens, t, mirror)
+
+        def lens(self, t, aspect, jitter):
+            lens = super().lens(t, aspect, jitter)
+            for start,end,*_ in PAGES:
+                if start-.28 < t < end+.28:
+                    opening = kit.smooth(start-.28,start+.35,t)
+                    closing = 1-kit.smooth(end-.25,end+.28,t)
+                    lens.blur += (.13-lens.blur)*opening*closing
+                    break
+            return lens
+
+    kit.render("s05", MeadowFlight)
