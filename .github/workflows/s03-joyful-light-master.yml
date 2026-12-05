@@ -1,0 +1,112 @@
+name: Song 03 Daylight and Robes UHD60 masters
+on:
+  push:
+    branches: [codex/uhd-s03]
+    paths: [.github/workflows/s03-joyful-light-master.yml]
+permissions: {contents: read}
+defaults:
+  run:
+    working-directory: controller
+env:
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  OPENBLAS_NUM_THREADS: '1'
+  LP_NUM_THREADS: '4'
+  PYTHONHASHSEED: '0'
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    outputs:
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
+      - name: Pin the exact cut, destination and recording
+        run: |
+          cat > tools/mgl/uhd/request.json <<'REQUEST'
+          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
+          REQUEST
+      - id: select
+        run: |
+          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/request.json)
+          echo "source=$ref" >> "$GITHUB_OUTPUT"
+  plan:
+    needs: config
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
+      - name: Pin the exact cut, destination and recording
+        run: |
+          cat > tools/mgl/uhd/request.json <<'REQUEST'
+          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
+          REQUEST
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: controller/source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: plan
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/cloud.py plan
+  picture:
+    needs: [config, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    strategy:
+      max-parallel: 24
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
+      - name: Pin the exact cut, destination and recording
+        run: |
+          cat > tools/mgl/uhd/request.json <<'REQUEST'
+          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
+          REQUEST
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: controller/source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render and verify native UHD section
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
+        run: python tools/mgl/uhd/cloud.py render "$PART"
+  deliver:
+    needs: [config, plan, picture]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
+      - name: Pin the exact cut, destination and recording
+        run: |
+          cat > tools/mgl/uhd/request.json <<'REQUEST'
+          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
+          REQUEST
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: controller/source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/cloud.py finish
