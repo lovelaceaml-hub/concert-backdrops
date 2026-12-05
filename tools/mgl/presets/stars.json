@@ -1534,8 +1534,8 @@
    "id": "enc2",
    "inscription": true,
    "at": [
-    1240,
-    801
+    1210,
+    690
    ],
    "grow": 0.004,
    "enter": {
