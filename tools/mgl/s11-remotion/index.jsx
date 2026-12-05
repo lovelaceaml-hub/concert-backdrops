@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {
-  AbsoluteFill, Composition, OffthreadVideo, continueRender, delayRender,
+  AbsoluteFill, Composition, continueRender, delayRender,
   Img, registerRoot, staticFile, useCurrentFrame,
 } from 'remotion';
 import score from '../presets/s11.json';
@@ -156,7 +156,7 @@ function ChurchSign({quad, emblem = false}) {
   }</div>;
 }
 
-function Film({background, startFrame, fps, width, projections, churchSign, churchEmblem}) {
+function Film({startFrame, fps, width, projections, churchSign, churchEmblem}) {
   const frame = useCurrentFrame();
   const absoluteFrame = frame * (FPS / fps) + startFrame;
   const t = absoluteFrame / FPS;
@@ -165,14 +165,11 @@ function Film({background, startFrame, fps, width, projections, churchSign, chur
     Promise.all(Object.keys(faces).map((name) => document.fonts.load(`48px '${name}'`)))
       .finally(() => continueRender(fontHandle));
   }, [fontHandle]);
-  return <AbsoluteFill style={{backgroundColor: '#080d1b', overflow: 'hidden'}}><div style={{
+  return <AbsoluteFill style={{overflow: 'hidden'}}><div style={{
     position: 'absolute', inset: '0 auto auto 0', width: 1920, height: 1080,
     transform: `scale(${width / 1920})`, transformOrigin: '0 0',
   }}>
     <style>{getFontCss()}</style>
-    {background && <OffthreadVideo src={staticFile(background)} muted style={{
-      position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill',
-    }} />}
     <ChurchSign quad={churchSign?.[absoluteFrame]} />
     <ChurchSign quad={churchEmblem?.[absoluteFrame]} emblem />
     {score.words.map((block) => <Lines block={block} t={t} key={block.id} />)}
@@ -185,6 +182,6 @@ function Film({background, startFrame, fps, width, projections, churchSign, chur
 registerRoot(() => <Composition
   id="Song11" component={Film} width={1920} height={1080} fps={FPS}
   durationInFrames={score.output.seconds * FPS}
-  defaultProps={{background: null, startFrame: 0, fps: FPS, frames: score.output.seconds * FPS, width: 1920, height: 1080, projections: {}}}
+  defaultProps={{startFrame: 0, fps: FPS, frames: score.output.seconds * FPS, width: 1920, height: 1080, projections: {}}}
   calculateMetadata={({props}) => ({durationInFrames: props.frames, fps: props.fps, width: props.width, height: props.height})}
 />);

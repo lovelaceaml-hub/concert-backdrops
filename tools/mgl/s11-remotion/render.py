@@ -68,7 +68,6 @@ def render_props(score, first, end, fps):
                 church[frame] = quad
                 emblem[frame] = [project(lens, coord) for coord in badge]
     return {
-        "background": "scenery.mp4",
         "startFrame": first,
         "frames": (end - first) // step,
         "fps": fps,
@@ -119,7 +118,7 @@ def main():
         shutil.copytree(MGL / "type", public / "type")
         shutil.copy2(HERE / "church-emblem.png", public / "church-emblem.png")
         brand.logo_image(height=490, ss=3).save(public / "emblem.png")
-        scenery = public / "scenery.mp4"
+        scenery = work / "scenery.mp4"
         if args.background:
             shutil.copy2(args.background, scenery)
         else:
@@ -149,18 +148,21 @@ def main():
                 }
             )
         )
+        type_plate = work / "lettering.mov"
         subprocess.run(
             [
                 str(HERE / "node_modules" / ".bin" / "remotion"),
                 "render",
                 "index.jsx",
                 "Song11",
-                str(output),
+                str(type_plate),
                 f"--public-dir={public}",
                 f"--props={props}",
                 f"--concurrency={args.concurrency}",
-                "--codec=h264",
-                "--crf=16",
+                "--codec=prores",
+                "--prores-profile=4444",
+                "--pixel-format=yuva444p10le",
+                "--image-format=png",
                 "--color-space=bt709",
                 f"--log={args.log}",
                 *(
@@ -171,6 +173,38 @@ def main():
             ],
             check=True,
             cwd=HERE,
+        )
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-nostdin",
+                "-v",
+                "error",
+                "-y",
+                "-i",
+                str(scenery),
+                "-i",
+                str(type_plate),
+                "-filter_complex",
+                "[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p",
+                "-an",
+                "-c:v",
+                "libx264",
+                "-crf",
+                "15",
+                "-preset",
+                "fast",
+                "-colorspace",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-movflags",
+                "+faststart",
+                str(output),
+            ],
+            check=True,
         )
 
 
