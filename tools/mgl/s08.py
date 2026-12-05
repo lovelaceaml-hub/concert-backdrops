@@ -1,4 +1,4 @@
-"""Out of Heaven, Favor From God. A garden fed by a single thread of light."""
+"""Out of Heaven, Favor From God. The intarsia garden. Submerged stone flowers catch the descending light."""
 import math
 from pathlib import Path
 import sys
@@ -12,7 +12,7 @@ import lettering
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 from p3d import brand
 
-STONE, GOLD, WATER, SOIL, WALL, LEAF, PETAL, POLLEN, CYPRESS, CHANNEL = range(10)
+STONE, GOLD, WATER, SOIL, WALL, LEAF, PETAL, POLLEN, CYPRESS, CHANNEL, LAPIS, LIMESTONE, MOUNTAIN = range(13)
 STRIDE = 16
 
 GLASS_COLOURS = ("#FFAF4C", "#304D9B", "#A768FF")
@@ -60,19 +60,14 @@ def petal_mesh():
     for count, extent, width, lift, offset in ((8, 1, .22, .24, 0), (6, .61, .17, .38, .19)):
         for i in range(count):
             a = i * math.tau / count + offset
-            r, x = np.meshgrid(np.linspace(0, 1, 8), np.linspace(-1, 1, 5), indexing="ij")
-            spread = width * np.sin(np.pi * r) ** .75
-            forward = (.055 + r * extent) * (1 - .11 * x * x)
+            r, x = np.meshgrid(np.linspace(0, 1, 14), np.linspace(-1, 1, 7), indexing="ij")
+            spread = width * np.sin(np.pi * r) ** .55 * (1.04 - .23 * r)
+            forward = (.055 + r * extent * (.95 + .045 * math.sin(3.6 * i))) * (1 - .23 * x * x)
             sideways = x * spread
-            ly = lift * r ** 1.5 + .10 * x * x * np.sin(np.pi * r) - .07 * r
+            ly = lift * r ** 1.48 + .13 * x * x * np.sin(np.pi * r) - .07 * r + .025 * x * r
             p = np.stack([np.cos(a) * forward - np.sin(a) * sideways, ly,
                           np.sin(a) * forward + np.cos(a) * sideways], axis=-1)
-            V, T = kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0))
-            # A petal closes to a point at its root and its tip, so those two rows have no normal of their own
-            # (a broken pixel, and one frame of a blown-out flower, on Linux): they take the next row's.
-            G = np.ascontiguousarray(V).reshape(8, 5, -1)
-            G[0, :, 3:6], G[-1, :, 3:6] = G[1, :, 3:6], G[-2, :, 3:6]
-            parts.append((G.reshape(-1, G.shape[-1]), T))
+            parts.append(kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0)))
     parts.append(kit.lathe([kit.curve([(.06, -.035), (.17, .017), (.15, .07), (.001, .107)], 8)],
                            around=16, mat=POLLEN))
     for i in range(12):
@@ -161,6 +156,188 @@ def garden_mesh(cfg, rng):
     return kit.join(garden), kit.join(trees)
 
 
+def pillar():
+    """Fluted lapis shafts with limestone capitals and chased bronze collars."""
+    shaft = kit.lathe([
+        kit.curve([(.51, 0), (.59, .11), (.57, .22), (.38, .32)], 9),
+        kit.curve([(.38, .32), (.34, .58), (.31, 3.15), (.35, 3.56)], 21),
+        kit.curve([(.35, 3.56), (.42, 3.65), (.58, 3.76), (.59, 3.91)], 11),
+    ], around=62, mat=LAPIS,
+        bump=lambda a, y, r: r - .034 * (0.5 + .5 * np.cos(15 * a)) ** 3
+        * kit.smooth(.40, .65, y) * (1 - kit.smooth(3.0, 3.5, y)))
+    collars = kit.lathe([
+        [(.56, .17), (.597, .185), (.60, .22), (.555, .24)],
+        [(.34, 3.51), (.381, 3.55), (.381, 3.595), (.37, 3.61)],
+        [(.56, 3.79), (.607, 3.82), (.607, 3.86), (.588, 3.88)]
+    ], around=48, mat=GOLD)
+    return kit.join([shaft, collars,
+                     kit.box((0, .06, 0), (1.28, .18, 1.28), LIMESTONE),
+                     kit.box((0, 3.91, 0), (1.29, .17, 1.12), LIMESTONE)])
+
+
+def arcade():
+    """Open colonnades. The joints and archivolt have separate profiles and materials."""
+    span, spring, ring = 3.46, 3.99, 1.73
+    post = pillar()
+    parts = [kit.move(post, (s * span * .5, 0, 0)) for s in (-1, 1)]
+    angle = np.linspace(0, np.pi, 44)
+    rx, ry = np.cos(angle), np.sin(angle)
+    path = np.stack([ring * rx, spring + ring * ry, np.zeros_like(rx)], axis=-1)
+    normal = np.stack([rx, ry, np.zeros_like(rx)], axis=-1)
+    z = np.tile([0., 0., 1.], (len(rx), 1))
+    profile = [[(-.16, -.43), (-.23, -.35), (-.23, .34), (-.16, .43)],
+               [(-.16, .43), (.18, .43), (.31, .34), (.33, .24)],
+               [(.33, .24), (.33, -.24), (.31, -.34), (.18, -.43), (-.16, -.43)]]
+    parts.append(kit.sweep(path, normal, z, profile, LIMESTONE))
+    for dz in (-.43, .43):
+        gold_path = path + normal * .10 + z * dz
+        parts.append(kit.tube(gold_path, .028, 7, GOLD))
+    for a in np.linspace(.08, math.pi - .08, 16):
+        xx, yy = math.cos(a), math.sin(a)
+        face = kit.box((0, 0, 0), (.065, .29, .018), GOLD)
+        v, tris = face
+        v = v.copy()
+        rot = np.array([[yy, xx], [-xx, yy]])
+        for k in (0, 3):
+            v[:, k:k+2] = v[:, k:k+2] @ rot.T
+        for side in (-1, 1):
+            v1 = v.copy()
+            v1[:, :3] += [xx * (ring + .11), spring + yy * (ring + .11), side * .438]
+            parts.append((v1, tris))
+    return kit.join(parts)
+
+
+def sanctuary(cfg, rng):
+    """Terraces carved into a ravine, with arches, inlaid stairs and layered mountain ridges."""
+    parts, arches = [], []
+    tiers, edges = cfg["levels"], cfg["boundaries"]
+    arch = arcade()
+    for side in (-1, 1):
+        for z, heft, rot in [(8.8, 1.18, -23), (2.65, .98, -52), (-5.15, .93, -52),
+                             (-14.7, 1.30, -60), (-21.8, 1.17, -38)]:
+            x = side * (7.9 + .22 * math.sin(z * .29))
+            y = earth_height(z, tiers, edges) - .10
+            t = kit.move(arch, (x, y, z), side * rot, heft)
+            arches.append(t)
+            parts.append(kit.box((x, y - .05, z), (3.55, .21, 2.15), LIMESTONE))
+    # A distant alabaster pavilion reveals itself between the two banks as the lens rises.
+    for x in (-7.0, -3.5, 0.0, 3.5, 7.0):
+        z = -24.7 + .042 * x * x
+        arches.append(kit.move(arch, (x, -4.18, z), x * 4.5, .84))
+    for step in range(5):
+        for j in range(-11, 12):
+            y = -4.74 + .11 * step
+            z = -20.7 - .44 * step + .038 * j * j
+            parts.append(kit.box((j * .74, y, z), (.73, .22, .50), LIMESTONE))
+    # Shallower pearl inset ledges and upright rough ledgestone set a scale under the pools.
+    for xoff, z0, y0, n in [(0, 4.2, -1.35, 30), (0, -1.04, -3.01, 40), (0, -20.85, -4.60, 36)]:
+        for k in range(n):
+            x = (k - (n - 1) / 2) * .61 + xoff
+            z = z0 + .39 * math.cos(x * .5)
+            if abs(x) < (1.5 if z0 > 0 else .75):
+                continue
+            parts.append(kit.box((x, y0 + .06, z), (.59, .14, .35), LIMESTONE))
+            parts.append(kit.box((x, y0 + .021, z - .18), (.58, .058, .045), GOLD))
+    # Rift walls rise behind the architecture, followed by two distant silhouettes.
+    for j, (r, height, base) in enumerate(((49, 10, -13), (78, 17, -15), (129, 25, -23))):
+        a = np.linspace(-1.66, 1.66, 106)
+        hardness = .44 + .35 * np.sin(a * 6.1 + j) ** 2 + .21 * np.sin(a * 17.4 - j) ** 2
+        raw = rng.uniform(.33, 1., len(a) + 10)
+        rough = np.convolve(raw, np.hanning(12) / np.hanning(12).sum(), mode="valid")
+        rough = np.pad(rough, (0, len(a) - len(rough)), mode="edge")
+        ridge = height * (hardness * .81 + rough * .19)
+        X = r * np.sin(a)
+        Z = -r * np.cos(a) - 15
+        rows = []
+        for v in np.linspace(0, 1, 12):
+            y = base * (1 - v) + ridge * v
+            rows.append(np.stack([X * (1.0 - .09 * v), y, Z + 6 * v + .7 * np.sin(a * 51) * v], -1))
+        parts.append(kit.sheet(np.asarray(rows), MOUNTAIN, facing=(0, 8, 0)))
+    return kit.join(parts), kit.join(arches)
+
+
+def ornament():
+    """Eight-point leaf engraving inset into the exterior belly of each feature basin."""
+    out = []
+    for i in range(24):
+        a = i * math.tau / 24
+        v = np.linspace(0, 1, 9)
+        r = .60 + .29 * v
+        h = -.477 + .322 * v
+        for k in (-1, 1):
+            d = a + k * .060 * np.sin(np.pi * v)
+            out.append(kit.tube(np.stack([r * np.cos(d), h, r * np.sin(d)], -1), .010, 4, GOLD))
+    return kit.join(out)
+
+
+def fern():
+    """Pinnate fronds with bent leaflets, pointed tips and an actual raised midrib."""
+    parts = []
+    for a in np.linspace(0, math.tau, 7, endpoint=False):
+        forward = np.array([math.cos(a), 0, math.sin(a)])
+        across = np.array([-math.sin(a), 0, math.cos(a)])
+        lift = 1.04 + .24 * math.sin(a * 3.0)
+        stretch = 1.19 + .23 * math.cos(a * 3.0)
+
+        def mid(v):
+            return forward * stretch * v + [0, lift * math.sin(v * 1.74), 0]
+
+        parts.append(kit.tube([mid(v) for v in np.linspace(0, 1, 15)], .016, 5, LIMESTONE))
+        for v in np.linspace(.15, .96, 10):
+            length = .36 * (math.sin(math.pi * v) ** .88) * (1.2 - .30 * v)
+            for side in (-1, 1):
+                u, w = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 3), indexing="ij")
+                base = mid(v)
+                leaf = base + across * (side * length * u[..., None])
+                leaf += forward * (length * (.19 * u + .46 * u * u
+                                            + w * np.sin(np.pi * u) ** .7 * .25)[..., None])
+                leaf[:, :, 1] += .077 * np.sin(np.pi * u) - .13 * u * u - .045 * abs(w) * u
+                parts.append(kit.sheet(leaf, LEAF, facing=(base[0], base[1] + 3, base[2])))
+    return kit.join(parts)
+
+
+def botanical_border(cfg, rng):
+    # Leave the approach and the diagonal crane path open. Large ferns frame the lens at a few key depths.
+    moss = fern()
+    meshes = []
+    entries = [(-4.7, 8.6, 1.25), (4.85, 7.58, .96), (-5.64, 1.94, .98), (3.4, 3.15, .62),
+               (-6.65, -4.55, 1.23), (5.28, -6.94, .67), (7.15, -13.5, 1.09), (-7.31, -12.45, 1.12)]
+    for side in (-1, 1):
+        for z in np.linspace(-22.4, 12, 27):
+            x = side * rng.uniform(7.0, 8.25)
+            entries.append((x, float(z + rng.uniform(-.43, .43)), rng.uniform(.28, .62)))
+    for x, z, sc in entries:
+        y = earth_height(z, cfg["levels"], cfg["boundaries"]) - .03
+        meshes.append(kit.move(moss, (x, y, z), rng.uniform(0, 360), sc))
+    return kit.join(meshes)
+
+
+def shadow_view():
+    """World-space orthographic projection for the stonework's fixed directional key."""
+    direction = kit.unit([-.46, .31, -.83])
+    centre = np.array([0., -2.1, -8.])
+    eye = centre + 54 * direction
+    f = -direction
+    r = kit.unit(np.cross(f, [0, 1, 0]))
+    u = np.cross(r, f)
+    view = np.array([[*r, -r @ eye], [*u, -u @ eye], [*-f, f @ eye], [0, 0, 0, 1]])
+    near, far = 10, 110
+    project = np.diag([1 / 29, 1 / 22, -2 / (far - near), 1.])
+    project[2, 3] = -(far + near) / (far - near)
+    return (project @ view).T.astype("f4").tobytes()
+
+
+SHADOW_VERT = """#version 330
+in vec3 pos;
+uniform mat4 lightVP;
+void main(){gl_Position=lightVP*vec4(pos,1.);}
+"""
+
+SHADOW_FRAG = """#version 330
+void main(){}
+"""
+
+
 def even_loop(points, n):
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]
     u = np.linspace(0, d[-1], n, endpoint=False)
@@ -190,34 +367,85 @@ def place_basins(cfg):
 
 SKY = """
 uniform float dawn, level, t;
-vec3 sunDir(){return normalize(mix(vec3(-.49,.44,-.75),vec3(-.46,.22,-.86),dawn));}
-vec3 atmosphere(vec3 r){
-    float e=max(r.y,0.);
-    vec3 horizon=mix(vec3(.037,.024,.081),vec3(.78,.50,.46),dawn);
-    vec3 zenith=mix(vec3(.006,.012,.037),vec3(.27,.48,.69),dawn);
-    vec3 c=mix(horizon,zenith,pow(e,.32));
-    float band=sin(r.x*22.0+r.y*43.0+sin(r.z*9.0)*2.0);
-    band+=.45*sin(r.x*51.0-r.y*75.0+r.z*12.0);
-    c+=vec3(.44,.18,.26)*smoothstep(.43,1.3,band)*exp(-5.8*e)*(.025+.17*dawn);
-    float sun=max(dot(r,sunDir()),0.);
-    c+=mix(vec3(.14,.20,.37),vec3(.94,.53,.24),dawn)
-        *(pow(sun,28.)*(.19+.62*dawn)+pow(sun,820.)*(.20+1.35*dawn));
-    float stars=fract(sin(dot(floor(r.xy*470.+r.z*vec2(377.,193.)),vec2(91.79,73.17)))*17432.165);
-    vec2 cell=fract(r.xy*470.+r.z*vec2(377.,193.))-.5;
-    c+=vec3(.30,.43,.61)*(1.-dawn)*step(.9988,stars)
-        *(1.-smoothstep(.04,.50,length(cell)))*smoothstep(.02,.20,e);
-    return c;
+vec3 sunDir(){return normalize(vec3(-.46,.31,-.83));}
+vec3 safeNormal(vec3 v){return v*inversesqrt(max(dot(v,v),1e-10));}
+vec3 skyGradient(vec3 r){
+    float up=max(r.y,0.0);
+    vec3 horizon=mix(vec3(.050,.078,.149),vec3(.82,.47,.50),dawn);
+    vec3 zenith=mix(vec3(.004,.012,.041),vec3(.24,.40,.77),dawn);
+    vec3 c=mix(horizon,zenith,pow(up,.43));
+    float gold=max(dot(r,sunDir()),0.0);
+    return c+mix(vec3(.02,.04,.11),vec3(.83,.40,.14),dawn)
+             *pow(gold,15.)*(.13+.61*level);
 }
 """
 
-SKY_FRAG = "#version 330\n" + SKY + """
+SKY_FRAG = "#version 330\n" + SKY + kit.NOISE + """
 in vec2 uv; out vec4 o;
-uniform vec3 fw,rt,up; uniform float tanfov,aspect,reflection;
+uniform vec3 fw,rt,up; uniform float tanfov,aspect,reflection,skyDist;
 void main(){
     vec2 q=uv*2.-1.;
-    vec3 r=normalize(fw+tanfov*(q.x*aspect*rt+q.y*up));
-    if(reflection>.5) r.y=-r.y;
-    o=vec4(atmosphere(r),1e4);
+    vec3 ray=normalize(fw+tanfov*(q.x*aspect*rt+q.y*up));
+    if(reflection>.5) ray.y=-ray.y;
+    vec3 litSky=skyGradient(ray);
+    float d=dot(ray,sunDir());
+    float h=smoothstep(.9984,.99895,d);
+    float halo=pow(max(d,0.),75.);
+    float deck=max(.089,ray.y+.12);
+    vec2 p=ray.xz/deck;
+    float broad=fbm2(p*1.83+vec2(14.7,.007*t));
+    float streak=fbm2(p*vec2(7.1,3.8)+vec2(t*.004,7.1));
+    float veil=smoothstep(.38,.73,broad*.72+streak*.28)*smoothstep(-.04,.155,ray.y);
+    vec3 cloud=mix(vec3(.012,.026,.067),vec3(.84,.51,.54),dawn)
+               +(halo*.85+.22*streak)*mix(vec3(.068,.129,.25),vec3(.79,.51,.32),dawn);
+    vec3 sky=mix(litSky,cloud,.84*veil);
+    sky+=mix(vec3(.29,.48,.87),vec3(1.0,.68,.37),dawn)
+         *(h*(.40+2.6*dawn)+halo*(.13+.32*dawn))*(1.-.75*veil);
+    vec2 grid=(ray.xy+ray.z*vec2(.813,.717))*500.;
+    float star=step(.9986,hash2(floor(grid)))*(1.-smoothstep(.04,.45,length(fract(grid)-.5)));
+    sky+=vec3(.22,.42,.85)*star*(1.-dawn)*(1.-veil)*smoothstep(.045,.23,ray.y);
+    o=vec4(sky,skyDist);
+}
+"""
+
+AIR_FRAG = "#version 330\n" + SKY + """
+in vec2 uv; out vec4 o;
+uniform sampler2D scene;
+uniform vec3 eye,fw,rt,up,beam;
+uniform float tanfov,aspect,thread,descent,opening;
+float column(vec3 p, vec3 base, vec3 axis, float lo, float hi, float radius){
+    vec3 delta=p-base;
+    float along=dot(delta,axis);
+    float rim=length(delta-axis*along);
+    float r=radius*(.55+max(0.,along)*.075);
+    return exp(-1.55*rim*rim/(r*r))*smoothstep(lo,lo+.80,along)*(1.-smoothstep(hi-4.,hi,along));
+}
+void main(){
+    vec2 q=uv*2.-1.;
+    vec3 ray=normalize(fw+tanfov*(q.x*aspect*rt+q.y*up));
+    float window=min(65.,texture(scene,uv).a/max(.34,dot(ray,fw)));
+    vec3 aurora=vec3(0.);
+    vec3 sun=sunDir();
+    // Eight world-space samples angle with the lens. Surfaces end each ray at their depth.
+    for(int i=0;i<8;i++){
+        float w=(float(i)+.49)/8.;
+        float d=window*w*w;
+        vec3 p=eye+d*ray;
+        float bend=.78+.22*sin(p.x*.6+p.z*.37-t*.21);
+        float fog=exp(-max(0.,p.y+4.)*.32)*exp(-abs(p.z+9.)*.022);
+        vec3 colour=mix(vec3(.016,.031,.071),vec3(.129,.100,.116),dawn);
+        vec3 warm=vec3(1.,.64,.35);
+        float one=column(p,beam,normalize(vec3(-.066,1.,.024)),0.,24.,.84)*thread;
+        float veil=0.;
+        if(descent>.001){
+            veil=column(p,vec3(-4.,-3.45,-14.1),sun,0.,38.,3.2);
+            veil+=column(p,vec3(4.,-3.45,-14.3),sun,0.,32.,2.7)*.75;
+        }
+        float arch=column(p,vec3(-8.8,-3.,-10.9),sun,-.5,28.,1.74)*opening;
+        aurora+=(fog*bend*colour*(.014+.007*level)
+            +warm*(one*.127+descent*veil*.047+arch*.051)*bend)*window*(2.*w/8.);
+    }
+    o=vec4(aurora,0.);
 }
 """
 
@@ -240,7 +468,7 @@ void main(){
 
 FLOWER_VERT = """#version 330
 in vec3 pos,nrm; in vec2 st; in float mat;
-in vec3 root; in vec3 settings;
+in vec3 root; in vec4 settings;
 uniform mat4 vp;
 uniform float t,reflecting,plane,morph;
 out vec3 p,N; out vec2 uv; out float depth;
@@ -250,7 +478,7 @@ void main(){
     float u=smoothstep(0.,2.5,t-settings.y)*(1.-.91*morph);
     float a=settings.x+.055*sin(t*1.35+settings.x*7.);
     mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
-    vec3 q=pos;
+    vec3 q=pos*settings.w;
     if(material==6){
         q.xz*=mix(.30,1.,u);
         q.y+=.83*(1.-u)*length(pos.xz);
@@ -258,9 +486,8 @@ void main(){
     p=root+q;
     p.y-=.30*(1.-smoothstep(-1.2,.55,t-settings.y))+.32*morph;
     p.xz=root.xz+turn*q.xz;
-    N=vec3((turn*nrm.xz).x,nrm.y,(turn*nrm.xz).y);
-    N=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.);
-    if(material==6){ N+=vec3(pos.x*(1.-u),0.,pos.z*(1.-u)); N=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.); }
+    N=normalize(vec3((turn*nrm.xz).x,nrm.y,(turn*nrm.xz).y));
+    if(material==6) N=normalize(N+vec3(pos.x*(1.-u),0.,pos.z*(1.-u)));
     q=p;
     if(reflecting>.5) q.y=2.*plane-q.y;
     gl_Position=vp*vec4(q,1.); depth=max(gl_Position.w,0.);
@@ -273,12 +500,14 @@ out vec4 o;
 uniform sampler2D mirrorTop,mirrorMid,mirrorLow;
 uniform vec3 eye; uniform vec2 res;
 uniform float reflecting,plane,morph;
+uniform mat4 lightVP; uniform sampler2D shadow;
 uniform vec4 lamps[POOL_COUNT], pools[POOL_COUNT];
+uniform vec2 landings[POOL_COUNT];
 uniform vec3 flowerColours[3];
 
 vec3 distant(vec3 c){
-    float f=1.-exp(-depth*(.017+.011*dawn));
-    vec3 air=atmosphere(normalize(p-eye));
+    float f=1.-exp(-depth*(.017+.013*dawn));
+    vec3 air=skyGradient(safeNormal(p-eye));
     float groundMist=exp(-max(p.y+4.25,0.)*.75);
     air+=vec3(.16,.17,.28)*level*groundMist*.11;
     return mix(c,air,f*(.84+.12*dawn));
@@ -287,53 +516,93 @@ vec3 mirrored(int tier,vec2 q,float lod){
     vec3 c=tier==0?textureLod(mirrorTop,q,lod).rgb:(tier==1?textureLod(mirrorMid,q,lod).rgb:textureLod(mirrorLow,q,lod).rgb);
     return (any(isnan(c))||any(isinf(c)))?vec3(-1.):clamp(c,0.,64.);      // a broken texel spreads to a block in the soft levels: leave it out
 }
+float shadeAt(vec3 q,vec3 normal){
+    vec4 pos=lightVP*vec4(q,1.);
+    vec3 uvw=pos.xyz*.5+.5;
+    if(any(lessThan(uvw,vec3(.001)))||any(greaterThan(uvw,vec3(.999)))) return 1.;
+    float bias=.0008+.0015*(1.-max(dot(normal,sunDir()),0.));
+    float s=0.;
+    for(int j=0;j<2;j++) for(int i=0;i<2;i++){
+        vec2 delta=(vec2(i,j)-.5)*.0028;
+        s+=step(uvw.z-bias,texture(shadow,uvw.xy+delta).r);
+    }
+    return s*.25;
+}
 void main(){
     if(reflecting>.5 && p.y < plane+.019) discard;
-    vec3 n=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.), view=normalize(eye-p);
+    vec3 n=safeNormal(N), view=safeNormal(eye-p);
     if(material==2){
         vec4 vessel=pools[basin];
         vec4 light=lamps[basin];
         vec2 d=(p.xz-vessel.xz)/vessel.w;
         float rr=length(d);
         float a=t-light.w;
-        float c0=length(d-vec2(.07,-.15)), c1=length(d-vec2(-.49,.24));
+        vec2 impact=landings[basin]/vessel.w;
+        float c0=length(d-impact), c1=length(d-vec2(-.49,.24));
         float rings=sin(29.*c0-6.1*t)*exp(-.9*c0)+.41*sin(44.*c1-7.8*t)*exp(-1.4*c1);
-        float w=.006+ .025*light.r;
-        vec2 rough=w*(normalize(d+vec2(.0101,.0097))*rings+vec2(sin(p.z*8.+t),sin(p.x*9.-t*1.5))*.38);
+        float w=.006+ .019*light.r*exp(-.52*c0);
+        vec2 rough=w*((d+vec2(.0101,.0097))*inversesqrt(max(dot(d+vec2(.0101,.0097),d+vec2(.0101,.0097)),1e-9))*rings+vec2(sin(p.z*8.+t),sin(p.x*9.-t*1.5))*.38);
         vec3 waterN=normalize(vec3(rough.x,1.,rough.y));
-        float fresnel=.23+.72*pow(clamp(1.-dot(waterN,view),0.,1.),4.);
+        float fresnel=.13+.86*pow(clamp(1.-dot(waterN,view),0.,1.),4.);
         vec3 ray=reflect(-view,waterN);
         int tier=p.y>-.8?0:(p.y>-2.5?1:2);
         vec2 q=gl_FragCoord.xy/res + rough*.14;
         vec3 reflection=mirrored(tier,clamp(q,.002,.998),.30+1.45*rr);
-        vec3 skyRay=atmosphere(ray);
+        vec3 skyRay=skyGradient(ray);
         reflection=mix(reflection.r<0.?skyRay:reflection,skyRay,.27);
         vec3 tint=flowerColours[int(light.g+.5)];
-        vec3 body=mix(vec3(.011,.022,.048),vec3(.16,.21,.25),dawn);
+        vec3 body=mix(vec3(.008,.036,.065),vec3(.11,.20,.25),dawn);
+        // A submerged pietra dura rosette. Parallax through a shallow layer of
+        // water separates the stone bed from the moving reflected architecture.
+        vec2 bed=d-view.xz*.09/max(.44,view.y)+rough*.72;
+        float radius=length(bed);
+        float angle=atan(bed.y,bed.x+.00001);
+        float petal=.36+.23*cos(8.*angle);
+        float contour=radius-petal;
+        float aa=max(.009,fwidth(contour));
+        float enamel=1.-smoothstep(-aa,aa,contour);
+        float wire=1.-smoothstep(.009,.009+aa,abs(contour));
+        float border=1.-smoothstep(.013,.013+aa,abs(radius-.72));
+        float band=.5+.5*sin(26.*radius+4.*sin(3.*angle)+2.*noise3(vec3(bed*5.,.8)));
+        vec3 jasper=mix(vec3(.035,.095,.084),vec3(.19,.37,.27),band);
+        vec3 ivory=mix(vec3(.23,.12,.08),vec3(.66,.50,.32),band);
+        float awakened=smoothstep(-.8,2.8,a);
+        vec3 mosaic=mix(jasper,ivory,enamel);
+        mosaic=mix(mosaic,vec3(.95,.58,.18),max(wire,border));
+        body+=mosaic*(.18+.88*awakened)*(.45+.55*max(view.y,0.));
+        float lattice=noise3(vec3(p.xz*6.,.14*t));
+        float caustic=pow(clamp(1.-abs(2.*lattice-1.),0.,1.),10.);
+        body+=vec3(.024,.057,.12)*caustic*(.10+.17*light.r);
         float ripple=(.5+.5*rings/1.44)*light.r;
         float edge=smoothstep(.72,.89,rr);
         float ringAt=c0-max(a,0.)*.60, travelAt=d.y-(.83-fract(a*.24)*1.65);      // squared by hand: pow() of a negative number is not defined
         float pulse=exp(-30.*ringAt*ringAt)*(1.-smoothstep(1.5,3.5,a));
-        float reflectionTravel=exp(-36.*travelAt*travelAt)*.23;
+        float reflectionTravel=exp(-5.*travelAt*travelAt)*.06;
+        float rippleSpark=pow(max(dot(ray,normalize(vec3(-.25,.7,.40))),0.),42.)*(.74+.26*rings);
+        float crown=exp(-42.*c0*c0)*light.r*(.68+.32*sin(4.7*t));
         float sheen=pow(max(dot(ray,sunDir()),0.),80.)*(.23+.55*dawn);
         vec3 poolLight=distant(body*(1.-.52*fresnel)+reflection*fresnel+
-                        (tint*.67+vec3(.34,.22,.085))*(.12*ripple+.11*edge*light.r+
-                        pulse*.52*light.r+reflectionTravel*light.r)+sheen*vec3(1.,.77,.55));
+                        (tint*.67+vec3(.34,.22,.085))*(.034*ripple+.051*edge*light.r+
+                        pulse*.29*light.r+reflectionTravel*light.r)+sheen*vec3(1.,.77,.55)
+                        +rippleSpark*vec3(.43,.61,.95)*(.11+.48*light.r)+vec3(.40,.56,.73)*crown*.19);
+        if(any(isnan(poolLight))||any(isinf(poolLight))) poolLight=distant(skyRay*.25);
         o=vec4(clamp(mix(poolLight,vec3(.28,.222,.209),.57*morph),0.,24.),max(depth,.05));
         return;
     }
     vec3 warm=vec3(1.0,.59,.28);
     vec3 moon=normalize(vec3(-.32,.78,.54));
-    vec3 sky=mix(vec3(.15,.166,.33)*(.48+.63*level),vec3(.61,.65,.77),dawn);
+    vec3 sky=mix(vec3(.125,.218,.457)*(.45+.66*level),vec3(.65,.72,.80),dawn);
     float f=dot(n,moon)*.5+.5;
     float direct=max(dot(n,sunDir()),0.);
-    vec3 key=sky*(.12+.67*f)+warm*direct*(.09+.49*dawn+.16*level);
+    float shadowed=shadeAt(p,n);
+    vec3 key=sky*(.10+.59*f)*(.72+.28*shadowed)
+             +warm*direct*shadowed*(.07+.62*dawn+.27*level);
     float far_light=exp(-.045*abs(p.x))*exp(-.030*abs(p.z+10.));
-    vec3 local=far_light*vec3(.53,.19,.13)*pow(max(level,0.),1.35)*.42;
+    vec3 local=far_light*vec3(.50,.24,.11)*pow(max(level,0.),1.35)*.43;
     if(basin>=0){
         vec3 hit=pools[basin].xyz+vec3(-.10,.26,.25)-p;
         vec3 tint=flowerColours[int(lamps[basin].g+.5)];
-        local+=(tint*.76+warm*.54)*lamps[basin].r*(.19+.81*abs(dot(normalize(hit),n)))
+        local+=(tint*.76+warm*.54)*lamps[basin].r*(.19+.81*abs(dot(safeNormal(hit),n)))
                /(1.+.8*dot(hit,hit));
     }
     float g=noise3(p*7.), detail=noise3(p*34.);
@@ -343,28 +612,42 @@ void main(){
         float veins=smoothstep(.60,.88,noise3(p*vec3(2.4,13.,2.4)+g*.7));
         float chisel=.8+.2*sin(uv.x*113.1+uv.y*11.+3.3*g);
         if(basin>=0) veins*=chisel;
-        base=(vec3(.265,.175,.218)*(.68+.46*g)+vec3(.15,.11,.11)*veins)*(.83+detail*.24);
+        base=(vec3(.095,.155,.243)*(.60+.56*g)+vec3(.24,.31,.36)*veins*.70)*(.76+detail*.36);
+        n=normalize(n+.09*vec3(noise3(p.zxy*18.)-.5,detail-.5,g-.5));
         float moss=smoothstep(.51,.78,noise3(p*5.+17.))*(1.-smoothstep(-.68,-.18,p.y-pools[max(basin,0)].y));
         base=mix(base,vec3(.070,.102,.059),moss*.65);
-        polish=.19;
+        if(basin>=0){
+            // Banded honey onyx, sawn across the grain of each turned vessel.
+            float layer=(p.y-pools[basin].y)/pools[basin].w;
+            float fold=layer*39.+5.*g+1.4*sin(p.x*3.+p.z);
+            float seam=smoothstep(.55,.94,cos(fold));
+            base=mix(vec3(.19,.080,.065),vec3(.66,.40,.22),g);
+            base+=vec3(.29,.24,.18)*seam;
+        }
+        polish=.57;
     }else if(material==1){
-        float chased=smoothstep(.38,.58,sin(uv.x*226.)*.45+g*.66);
-        base=mix(vec3(.36,.15,.054),vec3(.82,.47,.16),chased);
+        float chased=smoothstep(.28,.69,noise3(p*27.)*.62+g*.38);
+        base=mix(vec3(.44,.235,.062),vec3(.83,.56,.24),chased);
         float dormant=basin>=6 ? (.18+.82*smoothstep(-.4,1.4,t-lamps[basin].w)) : 1.;
         base*=dormant*(1.-.54*morph);
         polish=.83*dormant;
     }else if(material==3){
-        base=mix(vec3(.043,.029,.061),vec3(.079,.107,.077),noise3(p*2.1))*(.68+.53*detail);
+        base=mix(vec3(.025,.041,.058),vec3(.050,.104,.077),noise3(p*2.1))*(.68+.53*detail);
         float walk=smoothstep(.48,.58,abs(fract(p.x*.69+g*.075)-.5));
-        base*=1.-walk*.3;
+        base*=1.-walk*.21;
+        float cobbleLine=abs(fract(p.x*.62+.04*g)-.5)+.35*abs(fract(p.z*.95+.028*g)-.5);
+        float gardenPath=1.-smoothstep(7.15,7.9,abs(p.x));
+        base*=1.-.10*gardenPath*smoothstep(.39,.63,cobbleLine);
     }else if(material==4){
         vec2 block=vec2(p.x*.85+.5*floor(p.y*3.15),p.y*3.15)+.05*g;
         vec2 seam=abs(fract(block)-.5);
         float grout=smoothstep(.425,.493,max(seam.x,seam.y));
         base=mix(vec3(.14,.107,.16)*(.70+.46*g+.13*detail),vec3(.029,.024,.046),grout);
     }else if(material==5 || material==8){
-        base=mix(vec3(.018,.052,.039),vec3(.081,.145,.060),g)*(.67+.42*detail);
-        polish=.12;
+        base=mix(vec3(.013,.067,.050),vec3(.075,.166,.051),g)*(.63+.46*detail);
+        float back=pow(max(0.,dot(-n,sunDir())),2.);
+        key+=vec3(.34,.48,.108)*back*shadowed*(.12+.36*level);
+        polish=material==5?.39:.14;
     }else if(material==6){
         vec3 tint=flowerColours[int(lamps[basin].g+.5)];
         float rib=exp(-abs(uv.y)*14.)*.25+ .08*cos(uv.y*26.+uv.x*8.);
@@ -374,15 +657,30 @@ void main(){
         polish=.15;
     }else if(material==7){
         base=vec3(.56,.31,.060); polish=.33;
+    }else if(material==10 || material==11){
+        float veins=smoothstep(.54,.82,noise3(p*vec3(2.1,5.3,2.1)+noise3(p*1.4)*.77));
+        float band=.72+.28*noise3(p*4.3+3.);
+        base=material==10?vec3(.055,.124,.219)*band:vec3(.29,.28,.22)*band;
+        base+=veins*(material==10?vec3(.14,.24,.30):vec3(.23,.24,.21));
+        n=normalize(n+.075*vec3(detail-.5,g-.5,noise3(p.yxz*9.)-.5));
+        polish=material==10?.71:.43;
+    }else if(material==12){
+        base=vec3(.029,.047,.070)*(g*.56+.64);
+        polish=.02;
     }else{
-        base=vec3(.113,.083,.122)*(g*.43+.68);
+        base=vec3(.106,.142,.160)*(g*.43+.68);
         polish=.28;
     }
-    vec3 halfV=normalize(sunDir()+view);
+    vec3 halfV=safeNormal(sunDir()+view);
     float shiny=pow(max(dot(n,halfV),0.),mix(18.,70.,polish));
+    float carved=pow(max(dot(reflect(-view,n),normalize(vec3(-.32,.56,.72))),0.),31.);
+    float reflectedMoon=pow(max(dot(reflect(-view,n),moon),0.),mix(9.,56.,polish));
     float grazing=pow(max(1.-abs(dot(n,view)),0.),3.);
-    vec3 col=base*(key+local)+shiny*warm*polish*(.16+.66*dawn+.65*level)
-             +grazing*polish*(sky*.12+local*.30);
+    vec3 col=base*(key+local)+shiny*warm*polish*shadowed*(.16+.66*dawn+.65*level)
+             +grazing*polish*(sky*.12+local*.30)
+             +sky*reflectedMoon*polish*(.22+.38*level);
+    if(material==1) col+=reflectedMoon*vec3(.53,.28,.077)*(.24+.34*level)
+                           +carved*vec3(.99,.66,.30)*(.33+.96*level);
     if(basin>=6){
         float unlit=1.-smoothstep(-.4,1.7,t-lamps[basin].w);
         col*=mix(1.,.43,unlit*(1.-dawn));
@@ -392,8 +690,11 @@ void main(){
         float morningFog=morph*(.66+.17*noise3(p*.3));
         col=mix(col,vec3(.27,.211,.196),morningFog);
     }
-    if(reflecting>.5 && (any(isnan(col))||any(isinf(col)))) discard;      // a broken pixel in a mirror picture spreads to a block in its soft levels
-    o=vec4(clamp(col,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value
+    if(any(isnan(col))||any(isinf(col))){
+        if(reflecting>.5) discard;
+        col=skyGradient(safeNormal(p-eye))*.25;
+    }
+    o=vec4(clamp(col,0.,24.),max(depth,.05));
 }
 """
 
@@ -401,13 +702,16 @@ void main(){
 def stream_mesh(pools, edges, cfg):
     channels, streams, sprays = [], [], []
     paths = []
+    landings = np.zeros((len(pools), 2), dtype="f4")
+    landings[0] = [.06, -.09]
     for i, (a, b) in enumerate(edges):
         start, finish = pools[a, :3].astype(float), pools[b, :3].astype(float)
         d = finish - start
         d[1] = 0
         forward = kit.unit(d)
         p0 = start + pools[a, 3] * .92 * forward + [0, .02, 0]
-        p3 = finish - pools[b, 3] * .52 * forward + [0, .03, 0]
+        p3 = finish - pools[b, 3] * .52 * forward - [0, .035, 0]
+        landings[b] = (p3 - finish)[[0, 2]]
         step = np.linalg.norm(d)
         angle = math.atan2(forward[2], forward[0])
         if abs(start[1] - finish[1]) < .1:
@@ -423,30 +727,31 @@ def stream_mesh(pools, edges, cfg):
             path = (1-u)**3*p0 + 3*(1-u)**2*u*p1 + 3*(1-u)*u**2*p2 + u**3*p3
             channels.append(kit.tube([p0 - .10 * forward - [0, .055, 0],
                                       p0 + .10 * forward - [0, .055, 0]], .126, 9, CHANNEL))
-        width = .083 if a < 6 else .050
+        width = .046 if a < 6 else .026
         paths.append((path, max(pools[a, 4], pools[b, 4] - min(1.4, step * .30)),
                       int(pools[b, 5]), width))
-        sprays.append((p3, angle, len(paths) - 1, 60 if a < 6 else 11))
+        sprays.append((p3 + [0, .065, 0], angle, len(paths) - 1, 92 if a < 6 else 11))
     start = pools[0, :3].astype(float)
-    end = start + [.06, .022, -.09]
+    end = start + [.06, -.033, -.09]
     source = end + [-.46, cfg["garden"]["light_height"], .15]
     paths.append((kit.curve([source, source + [.18, -1.6, -.04], end + [.02, .80, 0], end], 25),
-                  float(pools[0, 4] - .75), 0, .042))
-    sprays.append((end, 0, len(paths) - 1, 115))
+                  float(pools[0, 4] - .75), 0, .021))
+    sprays.append((end + [0, .056, 0], 0, len(paths) - 1, 142))
     for i, pool in enumerate(pools[6:]):
-        end = pool[:3] + [0, .03, 0]
+        end = pool[:3] - [0, .031, 0]
         source = end + [-.40, 6.5 + .17 * (i % 7), .11]
         paths.append((kit.curve([source, source + [.18, -2.4, -.07], end + [.02, 1.2, 0], end], 16),
                       cfg["shapes"]["reveal"] + 12.2 + .12 * (i % 9), int(pool[5]), .017))
-        sprays.append((end, i * .87, len(paths) - 1, 10))
+        sprays.append((end + [0, .055, 0], i * .87, len(paths) - 1, 11))
     for i, (path, when, colour, width) in enumerate(paths):
-        radii = width * (1 + .17 * np.sin(np.linspace(0, 8, len(path)) + .7 * i))
-        verts, faces = kit.tube(path, radii, 6)
+        u = np.linspace(0, 1, len(path))
+        radii = width * (1 + .25 * np.sin(11.3 * u + .7 * i)) * (1.04 - .28 * u)
+        verts, faces = kit.tube(path, radii, 12)
         verts[:, 6] /= len(path) - 1
         verts[:, 8] = i
         streams.append((verts, faces))
     params = np.array([(when, colour, width, 0) for _, when, colour, width in paths], "f4")
-    return kit.join(channels), kit.join(streams), params, sprays
+    return kit.join(channels), kit.join(streams), params, sprays, landings
 
 
 STREAM_VERT = """#version 330
@@ -464,9 +769,10 @@ void main(){
 }
 """
 
-STREAM_FRAG = """#version 330
+STREAM_FRAG = "#version 330\n" + SKY + """
 in vec3 p,N; in vec2 uv; in float depth; flat in int idx;
-out vec4 o; uniform float t, level, dawn, plane, reflecting, morph;
+out vec4 o;
+uniform float plane,reflecting,morph;
 uniform int sourceIndex;
 uniform vec3 eye; uniform vec4 flow[FLOW_COUNT]; uniform vec3 flowerColours[3];
 void main(){
@@ -474,22 +780,24 @@ void main(){
     vec4 f=flow[idx];
     float age=t-f.x;
     float onset=smoothstep(uv.x-.12,uv.x+.20,age*.67);
-    if(onset<.01) discard;
-    vec3 v=normalize(eye-p);
-    float rim=pow(max(1.-abs(dot(normalize(N),v)),0.),2.3);
-    float wave=.52+.26*sin(uv.x*59.-t*9.+uv.y*3.)+.15*sin(uv.x*133.-t*14.+idx);
-    float beads=smoothstep(.54,.84,wave);
-    float source=idx>=sourceIndex?1.-morph:.95*(1.-morph);
-    if(source<.045) discard;
-    float energy=onset*source*(.12+.58*min(level,1.65))*(.56+rim*.7+beads*.65);
-    vec3 c=mix(flowerColours[int(f.y+.5)],vec3(.78,.51,.26),.55);
-    float fall=max(p.y+.35,0.);
-    if(idx>=sourceIndex) energy*=exp(-fall*.22)*(1.-.58*dawn);
-    if(idx==sourceIndex) energy*=.90+.10*sin(t*2.1);
+    float energy=onset*(1.-morph);
     if(energy<.008) discard;
-    vec3 lit=c*energy+vec3(.38,.36,.30)*rim*energy;
-    if(reflecting>.5 && (any(isnan(lit))||any(isinf(lit)))) discard;
-    o=vec4(clamp(lit,0.,24.),max(depth,.05));
+    vec3 normal=safeNormal(N), view=safeNormal(eye-p);
+    float ndot=dot(normal,view);
+    if(ndot<-.04) discard;
+    float rim=pow(clamp(1.-ndot,0.,1.),2.65);
+    float strain=.60+.28*sin(uv.x*63.-t*14.2+uv.y*3.)+.12*sin(uv.x*173.-t*17.8+idx);
+    float bead=smoothstep(.66,.92,strain);
+    vec3 ray=reflect(-view,normal);
+    float glint=pow(max(dot(ray,normalize(vec3(-.39,.48,.78))),0.),54.);
+    float source=idx>=sourceIndex?exp(-max(p.y+.35,0.)*.19)*(1.-.52*dawn):1.;
+    float join=1.-smoothstep(.94,1.,uv.x);
+    float opacity=energy*source*join*(.10+.37*rim+.15*bead);
+    vec3 spec=skyGradient(ray)*opacity*1.2
+           + mix(vec3(.91,.64,.27),flowerColours[int(f.y+.5)],.35)
+             * energy*source*join*(.035+.25*rim+.11*bead+.62*glint)*(.58+.57*min(level,1.9));
+    if(any(isnan(spec))||any(isinf(spec))) discard;
+    o=vec4(clamp(spec,0.,24.),opacity);
 }
 """
 
@@ -547,25 +855,85 @@ void main(){
 """
 
 GLOBE_VERT = """#version 330
-in vec3 point;
+in vec3 pos,nrm;
 uniform mat4 vp;
 uniform vec3 centre;
-uniform float t, amount, height;
-out vec3 col; out float opacity,z,vapour;
+out vec3 normal, world;
 void main(){
-    float phase=.16*t;
-    mat2 r=mat2(cos(phase), sin(phase), -sin(phase), cos(phase));
-    vec3 p=point;
-    p.xz=r*p.xz;
-    vec3 world=centre+p;
+    world=centre+pos;
+    normal=normalize(nrm);
     gl_Position=vp*vec4(world,1.);
-    z=gl_Position.w;
-    gl_PointSize=clamp(height*.099/max(z,1.),1.2,7.);
-    col=mix(vec3(.59,.30,.12),vec3(.87,.83,.64),smoothstep(-.4,.8,p.y));
-    opacity=amount*(.25+.75*smoothstep(-1.1,.80,p.y));
-    vapour=0.;
 }
 """
+
+GLOBE_FRAG = "#version 330\n" + SKY + """
+in vec3 normal,world; out vec4 o;
+uniform vec3 eye;
+uniform float amount;
+float hairline(float x){
+    float arc=abs(fract(x+.5)-.5);
+    float aa=max(fwidth(x),.0005);
+    return 1.-smoothstep(.013,.025+1.2*aa,arc);
+}
+void main(){
+    vec3 n=normalize(normal), v=normalize(eye-world);
+    if(dot(n,v)<0.) discard;
+    vec3 pole=normalize(vec3(.22,.49,.84));
+    vec3 east=normalize(cross(pole,vec3(0.,1.,0.)));
+    vec3 south=cross(east,pole);
+    float y=clamp(dot(n,pole),-1.,1.);
+    float latitude=asin(y)*2.74;
+    float longitude=atan(dot(n,south),dot(n,east))+.26*t;
+    float lattice=max(hairline(latitude),hairline(longitude*(12./6.2831853)));
+    vec3 ray=reflect(-v,n);
+    float fresnel=pow(clamp(1.-dot(n,v),0.,1.),3.);
+    float warm=pow(max(dot(ray,normalize(vec3(-.38,.49,.77))),0.),13.);
+    float accent=pow(max(dot(ray,sunDir()),0.),70.);
+    vec3 glass=mix(vec3(.06,.15,.32),vec3(.22,.13,.16),n.x*.5+.5);
+    glass+=skyGradient(ray)*fresnel*1.8
+        +vec3(.91,.35,.10)*(warm*.63+accent)
+        +vec3(.70,.39,.19)*fresnel;
+    float opacity=(.61+.28*fresnel)*amount;
+    vec3 wire=mix(vec3(.79,.40,.17),vec3(1.35,.94,.59),.35+.65*max(n.y,0.));
+    o=vec4(glass*opacity+wire*lattice*amount*.79,opacity);
+}
+"""
+
+
+def centre_title(block, centre, vertical=None):
+    """Align the visible ink of each title line, including italic overhang."""
+    bounds = []
+    for line in range(block.lines):
+        items = [item for item in block.items if item[4] == line]
+        alpha_edges = []
+        for piece, x, y, *_ in items:
+            yy, xx = np.nonzero(piece["cover"] > .18)
+            if not len(xx):
+                continue
+            scale = piece["w"] / piece["cover"].shape[1]
+            alpha_edges.append((x + xx.min() * scale, x + (xx.max() + 1) * scale,
+                                y + yy.min() * scale, y + (yy.max() + 1) * scale))
+        if not alpha_edges:
+            continue
+        left = min(edge[0] for edge in alpha_edges)
+        right = max(edge[1] for edge in alpha_edges)
+        dx = centre - (left + right) * .5
+        for item in items:
+            item[1] += dx
+            item[6] += dx
+        bounds.extend(alpha_edges)
+    if vertical is not None and bounds:
+        top = min(edge[2] for edge in bounds)
+        bottom = max(edge[3] for edge in bounds)
+        dy = vertical - (top + bottom) * .5
+        for item in block.items:
+            item[2] += dy
+    x0 = min(item[1] for item in block.items)
+    x1 = max(item[1] + item[0]["w"] for item in block.items)
+    y0 = min(item[2] for item in block.items)
+    y1 = max(item[2] + item[0]["h"] for item in block.items)
+    block.box = (x0, y0, x1, y1)
+    block.pivot = (centre, vertical if vertical is not None else (y0 + y1) * .5)
 
 
 class Scene:
@@ -575,29 +943,38 @@ class Scene:
         self.cfg = cfg
         self.track = kit.Track(cfg["camera"])
         self.look = kit.Track(cfg["look"])
+        # Put the cut between shutter intervals so a frame never mixes two camera positions.
+        self.inserts = [((round(shot["start"] * stage.fps) - .5) / stage.fps,
+                         (round(shot["stop"] * stage.fps) - .5) / stage.fps,
+                         kit.Track(shot["camera"])) for shot in cfg["inserts"]]
         self.shapes = cfg["shapes"]
         self.levels = cfg["garden"]["levels"]
         rng = np.random.default_rng(cfg["garden"]["seed"])
         C = stage.ctx
         self.pools, edges = place_basins(cfg)
         self.pool_data = self.pools[:, :4].copy()
-        channels, streams, self.stream_data, sprays = stream_mesh(self.pools, edges, cfg)
+        channels, streams, self.stream_data, sprays, self.landings = stream_mesh(self.pools, edges, cfg)
         world_frag = WORLD_FRAG.replace("POOL_COUNT", str(len(self.pools)))
         flow_count = str(len(self.stream_data))
         self.sky = stage.screen(SKY_FRAG)
+        self.volumetric = stage.screen(AIR_FRAG)
         self.surface = C.program(vertex_shader=WORLD_VERT, fragment_shader=world_frag)
         self.flora = C.program(vertex_shader=FLOWER_VERT, fragment_shader=world_frag)
         self.flow = C.program(vertex_shader=STREAM_VERT, fragment_shader=STREAM_FRAG.replace("FLOW_COUNT", flow_count))
         self.spray = C.program(vertex_shader=SPRAY_VERT.replace("FLOW_COUNT", flow_count), fragment_shader=GRAIN_FRAG)
         self.p_emblem = C.program(vertex_shader=EMBLEM_VERT, fragment_shader=GRAIN_FRAG)
-        self.p_globe = C.program(vertex_shader=GLOBE_VERT, fragment_shader=GRAIN_FRAG)
+        self.p_globe = C.program(vertex_shader=GLOBE_VERT, fragment_shader=GLOBE_FRAG)
         self.colours = np.array([linear(c) for c in GLASS_COLOURS], "f4")
         garden, trees = garden_mesh(cfg["garden"], rng)
         self.source_index = len(edges)
         self.streams = stage.mesh(self.flow, streams)
-        self.terrain = stage.mesh(self.surface, kit.join([garden, channels, trees]))
-        self.trees = stage.mesh(self.surface, trees)
-        self.build_pools(stage, rng)
+        structures, arches = sanctuary(cfg["garden"], rng)
+        vegetation = botanical_border(cfg["garden"], rng)
+        terrain = kit.join([garden, channels, trees, structures, arches, vegetation])
+        self.terrain = stage.mesh(self.surface, terrain)
+        self.reflected_garden = stage.mesh(self.surface, kit.join([trees, arches, vegetation]))
+        stone = self.build_pools(stage, rng)
+        self.build_shadow(stage, [terrain, stone])
         self.build_spray(stage, rng, sprays)
         self.build_emblem(stage, rng)
         self.build_globe(stage)
@@ -612,8 +989,9 @@ class Scene:
         self.setup_words(stage)
 
     def build_pools(self, stage, rng):
-        close = basin_form(100)
-        far = basin_form(36)
+        close, disk = basin_form(140)
+        close = (kit.join([close, ornament()]), disk)
+        far = basin_form(40)
         stone, water, blooms = [], [], []
         for i, (x, y, z, size, wake, _) in enumerate(self.pools):
             surface, disk = close if i < 6 else far
@@ -630,19 +1008,43 @@ class Scene:
                  (.26 * size, top - .068), (.36 * size, top)],
             ], around=24 if i < 6 else 15, mat=STONE)
             stone.append(tagged(kit.move(pedestal, at), i))
-            for j in range(13 if i < 6 else 3):
-                a = rotation + j * math.tau / (13 if i < 6 else 3) + rng.uniform(-.09, .09)
+            count = 11 + i % 3 if i < 6 else 2 + int(i % 5 != 2)
+            for j in range(count):
+                a = rotation + j * math.tau / count + rng.uniform(-.16, .16)
                 # Reserve both near and far spill lips on the feature basins.
                 if i < 6 and abs(math.sin(a)) > .91:
                     continue
                 root = at + np.array([math.cos(a) * 1.015 * size, .10 + .06 * rng.random(),
                                       math.sin(a) * 1.015 * size])
-                blooms.append((*root, a, wake + .45 + .12 * j, i))
-        self.stone = stage.mesh(self.surface, kit.join(stone))
+                size_variation=rng.uniform(.78, 1.21) * (1.06 if i < 6 else .90 + .14*(i % 3))
+                blooms.append((*root, a, wake + .38 + .15 * j, i, size_variation))
+        stone = kit.join(stone)
+        self.stone = stage.mesh(self.surface, stone)
         self.water = stage.mesh(self.surface, kit.join(water))
         self.flowers = stage.mesh(self.flora, kit.move(petal_mesh(), scale=.255),
-                                  (np.asarray(blooms, "f4"), "3f 3f", "root", "settings"))
+                                  (np.asarray(blooms, "f4"), "3f 4f", "root", "settings"))
         self.flower_count = len(blooms)
+        return stone
+
+    def build_shadow(self, stage, meshes):
+        self.light_vp = shadow_view()
+        C = stage.ctx
+        self.shadow = C.depth_texture((1024, 1024))
+        self.shadow.compare_func = ""
+        self.shadow.filter = (gl.LINEAR, gl.LINEAR)
+        target = C.framebuffer(depth_attachment=self.shadow)
+        program = C.program(vertex_shader=SHADOW_VERT, fragment_shader=SHADOW_FRAG)
+        kit.put(program, lightVP=self.light_vp)
+        target.use()
+        target.clear(depth=1)
+        C.enable(gl.DEPTH_TEST)
+        for mesh in meshes:
+            vao = stage.mesh(program, mesh)
+            vao.render()
+            vao.release()
+        C.disable(gl.DEPTH_TEST)
+        target.release()
+        program.release()
 
     def build_spray(self, stage, rng, emitters):
         rows = []
@@ -681,18 +1083,9 @@ class Scene:
 
     def build_globe(self, stage):
         radius = self.shapes["globe"]
-        p = np.linspace(-math.pi / 2, math.pi / 2, 64)
-        rings = []
-        for lon in np.linspace(0., math.tau, 14, endpoint=False):
-            rings.append(np.column_stack([np.cos(p) * np.cos(lon), np.sin(p),
-                                          np.cos(p) * np.sin(lon)]))
-        a = np.linspace(0., math.tau, 96, endpoint=False)
-        for lat in np.radians([-65, -45, -24, 0, 24, 45, 65]):
-            rings.append(np.column_stack([np.cos(lat)*np.cos(a), np.full_like(a, np.sin(lat)),
-                                          np.cos(lat)*np.sin(a)]))
-        data = np.concatenate(rings) * radius
-        buffer = stage.ctx.buffer(data.astype("f4").tobytes())
-        self.globe = stage.ctx.vertex_array(self.p_globe, [(buffer, "3f", "point")])
+        a = np.linspace(-math.pi / 2 + .001, math.pi / 2 - .001, 58)
+        profile = np.stack([np.cos(a) * radius, np.sin(a) * radius], axis=-1)
+        self.globe = stage.mesh(self.p_globe, kit.lathe([profile], around=84))
 
     def setup_words(self, stage):
         L = self.letters = lettering.Lettering(stage)
@@ -706,29 +1099,43 @@ class Scene:
         for spec in self.cfg["expressions"]:
             name = spec["id"]
             phrases = (name.upper(), *PHRASES[name])
-            for i, (content, size) in enumerate(zip(phrases, (spec["name"], *spec["sizes"]))):
-                start, stop = spec["times"][i:i+2]
-                enter = 2.05 if spec["style"] == "gather" else 1.35
-                spec_id = f"{name}-{i}"
-                font = "sans-medium" if i == 0 else "serif-bold-italic"
-                lines = [dict(text=content, font=font, size=size, colour=name if i == 0 else "cream")]
-                if i == 0:
-                    lines[0]["track"] = .42
-                    lines.append(dict(rule=210, colour=name, space=13))
+            for index, (content, cue) in enumerate(zip(phrases, spec["cues"], strict=True)):
+                start, release, motion, size, wrap = cue
+                words = content.split()
+                rows = [words[:wrap], words[wrap:]] if wrap else [words]
+                label = index == 0
                 x, y = spec["at"]
-                specs.append(dict(id=spec_id, at=[x, y], align="left" if x < 960 else "right",
-                                  grow=.012, shadow=.78, grains=2200,
-                                  enter=dict(style=spec["style"], t=start, takes=enter, swirl=28, spread=.42),
-                                  exit=dict(style=spec["exit"], t=stop - .85, takes=.85),
-                                  lines=lines, _glint=palette[name]))
+                at = [x, y if label else y + 83]
+                if index == len(phrases) - 1:
+                    at = spec.get("last_at", at)
+                lines = []
+                for row, tokens in enumerate(rows):
+                    font = "sans-medium" if label else ("serif-bold-italic" if row else "serif-bold")
+                    lines.append(dict(text=" ".join(tokens), font=font, size=size,
+                                      track=.24 if label else 0, leading=.95,
+                                      colour=name if label else "cream"))
+                if label:
+                    lines.append(dict(rule=138, thick=2.8, colour=name, space=12))
+                duration = 1.8 if motion == "gather" else 1.1 + .15 * (len(words) - 1)
+                if release - start - duration < 4:
+                    raise ValueError(f"Short reading hold for {content!r}")
+                specs.append(dict(id=f"{name}-{index}", at=at,
+                                  align="left" if x < 960 else "right", grow=0,
+                                  shadow=.82, grains=1450, lines=lines, _glint=palette[name],
+                                  enter=dict(style=motion, t=start, takes=duration,
+                                             lag=.15*(len(words)-1)/duration, far=24,
+                                             pen=.38, spread=.32, swirl=18),
+                                  exit=dict(style="up", t=release, takes=.72, far=18, lag=.25)))
         self.blocks = {s["id"]: lettering.Block(L, s, palette, {"emblem": logo}) for s in specs}
         for b in self.blocks.values():
+            if b.id in ("concert", "title", "card"):
+                centre_title(b, 540 * L.aspect, 540 if b.id != "card" else None)
             if "glint" in b.spec:
                 b.spec["_glint"] = palette[b.spec["glint"]]
 
     def lens(self, t, aspect, jitter):
-        # No sub-pixel shift between shutter samples: on a slow move it made every petal and rim edge jump for one frame.
-        return kit.lens_at(self.track, t, aspect, jitter=(0, 0))
+        track = next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
+        return kit.lens_at(track, t, aspect, jitter=(0, 0))
 
     def grade(self, t):
         return dict(exposure=self.track("exposure", t))
@@ -751,8 +1158,10 @@ class Scene:
         C = stage.ctx
         level, dawn, lamps, morph = self.light_values(t)
         view = kit.lens_values(lens)
-        sky = dict(t=t, level=level, dawn=dawn)
-        scene = dict(**view, **sky, lamps=lamps, pools=self.pool_data, flowerColours=self.colours)
+        sky = dict(t=t, level=level, dawn=dawn, skyDist=lens.focus)
+        scene = dict(**view, **sky, lamps=lamps, pools=self.pool_data, flowerColours=self.colours,
+                     lightVP=self.light_vp, shadow=3, landings=self.landings)
+        self.shadow.use(3)
         flow = dict(**view, **sky, flow=self.stream_data, morph=morph, flowerColours=self.colours,
                     sourceIndex=self.source_index)
         for i in range(3):
@@ -767,12 +1176,11 @@ class Scene:
             reflected_eye = tuple(lens.pos * [1, -1, 1] + [0, 2 * plane, 0])
             uniforms = dict(scene, reflecting=1., plane=plane, eye=reflected_eye, morph=morph)
             kit.put(self.surface, **uniforms)
-            self.trees.render()
+            self.reflected_garden.render()
             self.stone.render()
             kit.put(self.flora, **uniforms)
             self.flowers.render(instances=self.flower_count)
-            kit.put(self.flow, **dict(flow, reflecting=1., plane=plane, eye=reflected_eye))
-            self.streams.render()
+            self.draw_streams(C, fbo, dict(flow, reflecting=1., plane=plane, eye=reflected_eye))
             tex.build_mipmaps()
             tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
 
@@ -790,25 +1198,49 @@ class Scene:
         self.water.render()
         kit.put(self.flora, **scene)
         self.flowers.render(instances=self.flower_count)
-        kit.put(self.flow, **flow, reflecting=0., plane=0.)
-        self.streams.render()
+        self.draw_streams(C, stage.ms, dict(flow, reflecting=0., plane=0.))
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         stage.ms.depth_mask = False
         kit.put(self.spray, **flow, height=float(stage.H))
         self.drops.render(gl.POINTS)
-        globe_light = float(kit.smooth(self.shapes["morph"] - .5, self.shapes["morph"] + 2.2, t)
-                            * (1. - kit.smooth(self.shapes["morph_end"] - 2., self.shapes["morph_end"], t)))
+        globe_rise = float(kit.smooth(*self.shapes["globe_rise"], t))
+        globe_light = globe_rise * (1. - float(kit.smooth(self.shapes["morph"] + .3, self.shapes["morph_end"], t)))
         if globe_light > 0:
-            sphere_centre = tuple(np.array(self.shapes["centre"]) + [0., 1.65, -.60])
-            kit.put(self.p_globe, **view, t=t, amount=globe_light, centre=sphere_centre, height=float(stage.H))
-            self.globe.render(gl.POINTS)
+            sphere_centre = tuple(np.array(self.shapes["centre"]) + [0., 1.35 + 1.2 * globe_rise, -.43])
+            C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            kit.put(self.p_globe, **view, **sky, amount=globe_light, centre=sphere_centre)
+            self.globe.render()
+            C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         if morph > 0:
             fade = 1. - float(kit.smooth(self.shapes["mark"], self.shapes["morph_end"] + .95, t))
             kit.put(self.p_emblem, **view, t=t, morph=morph, fade=fade, height=float(stage.H))
             self.grains.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+
+    def draw_streams(self, ctx, target, uniforms):
+        # Keep the opaque scene's depth under the transmissive water.
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+        target.depth_mask = False
+        kit.put(self.flow, **uniforms)
+        self.streams.render()
+        target.depth_mask = True
+        ctx.disable(gl.BLEND)
+
+    def air(self, stage, lens, t):
+        level = self.look("level", t)
+        dawn = self.look("dawn", t)
+        cues = self.cfg["air"]
+        thread = kit.smooth(*cues["thread_in"], t) * (1 - kit.smooth(*cues["thread_out"], t))
+        descent = kit.smooth(*cues["descent_in"], t) * (1 - kit.smooth(*cues["descent_out"], t))
+        opening = kit.smooth(*cues["arch_in"], t) * (1 - kit.smooth(*cues["arch_out"], t))
+        stage.hdr.use(0)
+        stage.run(self.volumetric, stage.scratch_fbo, **kit.lens_values(lens), scene=0,
+                  t=t, dawn=dawn, level=level, beam=tuple(float(x) for x in self.pools[0, :3]),
+                  thread=float(thread), descent=float(descent), opening=float(opening))
+        stage.add_scratch()
 
     def over(self, stage, t):
         L = self.letters
