@@ -22,6 +22,7 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from measured_sky import SKY_PROBE, load_probe
 from s07_boats import Companions
 from s07_mist import Inscriptions
 
@@ -95,7 +96,7 @@ def rocks(specs, seed=3):
 
 # ------------------------------------------------------------------ shaders
 
-SKY = kit.NOISE + """
+SKY = SKY_PROBE + kit.NOISE + """
 uniform float t, night, glowAmt, cloudAmt;
 uniform vec3 skyTop, skyLow, glowCol, glowDir, cloudCol, hillCol, hazeCol;
 float ridge(float x,float k){return noise2(vec2(x,k))*.55+noise2(vec2(x*2.11,k+13.))*.26+noise2(vec2(x*5.35,k+31.))*.12+noise2(vec2(x*11.1,k+17.))*.07;}
@@ -103,6 +104,7 @@ float ridge(float x,float k){return noise2(vec2(x,k))*.55+noise2(vec2(x*2.11,k+1
 vec3 sky(vec3 r){
  float h=max(r.y,0.); vec2 fl=normalize(r.xz+vec2(1e-5)); float tg=max(dot(fl,glowDir.xz),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.36));
+ c+=measuredSky(r,glowDir,0.)*(.009+.083*glowAmt)*mix(vec3(1.,.87,.94),vec3(.42,.53,.93),night);
  float lobe=.10+.90*pow(tg,3.);
  c=mix(c,glowCol*vec3(.9,.42,.5),clamp(exp(-h*3.6)*lobe*glowAmt*.30,0.,1.));
  c=mix(c,glowCol,clamp(exp(-h*11.)*lobe*glowAmt,0.,1.));
@@ -282,7 +284,7 @@ void main(){
 }
 """
 
-LANT_FRAG = "#version 330\n" + kit.NOISE + f"""
+LANT_FRAG = "#version 330\n" + SKY_PROBE + kit.NOISE + f"""
 #define FL0 {FL0}
 const vec3 F=vec3(0.,{FLY},0.);
 """ + """
@@ -298,6 +300,7 @@ void main(){
  vec3 nv=dot(n,v)<0.?-n:n;
  vec3 near=texture(lightTex,(wp.xz-lightRect.xy)*lightRect.zw).rgb*lightGain;     // light from the lanterns round it
  vec3 amb=mix(skyLow,skyTop,.5+.5*nv.y)*ambGain+glowCol*glowAmt*.22*max(dot(nv,glowDir),0.)*ambGain;
+ amb+=measuredSky(nv,glowDir,5.0)*(.049+.035*glowAmt)*ambGain;
  vec3 toF=F-lp; float d2=dot(toF,toF); vec3 lf=toF*inversesqrt(d2);
  vec3 c;
  if(part<.5){
@@ -331,7 +334,7 @@ void main(){
  }else if(part<2.5){
   // gold leaf round the top: it mirrors the sky and the flame below it
   vec3 r=reflect(-v,nv); float tooth=noise3(lp*130.);
-  vec3 env=mix(skyLow,skyTop,smoothstep(-.2,.8,r.y))*ambGain+glowCol*glowAmt*pow(max(dot(r,glowDir),0.),6.)*ambGain;
+  vec3 env=measuredSky(r,glowDir,2.0)*ambGain*.11+mix(skyLow,skyTop,smoothstep(-.2,.8,r.y))*ambGain+glowCol*glowAmt*pow(max(dot(r,glowDir),0.),6.)*ambGain;
   float leafy=.8+.4*hash3(floor(lp*vec3(9.,40.,9.)+seed*7.));                          // the squares the leaf was laid in
   c=vec3(1.,.70,.28)*(.62+.45*tooth)*leafy*(env*1.5+amb+near*.6+glowc*g*(.07+.45*max(-nl.y,0.)+.2*inner));
  }else if(part<3.5){
@@ -574,6 +577,7 @@ class Lake:
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; self.f = cfg["field"]; self.stage = stage
+        self.sky_probe,self.source_key=load_probe(C,"s07")
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         self.aspect = stage.W / stage.H
         self.p_sky = stage.screen(SKY_FRAG)
@@ -806,7 +810,7 @@ class Lake:
         L, k, sh = self.look, self.cfg["lake"], self.cfg["shapes"]
         a = math.radians(k["glow_turn"])
         return {"t": t, "night": L("night", t), "glowAmt": L("glow_amount", t), "cloudAmt": k["cloud"],
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "glowCol": tuple(L("glow", t)),
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "glowCol": tuple(L("glow", t)),
                 "glowDir": (math.sin(a), 0.0, -math.cos(a)), "cloudCol": tuple(L("cloud", t)), "hillCol": tuple(L("hill", t)),
                 "hazeCol": tuple(L("haze_colour", t)), "haze": L("haze", t), "waterCol": tuple(L("water", t)),
                 "ambGain": L("ambient", t), "lightGain": k["near_light"], "poolGain": k["pool"] * L("pool", t), "reflGain": k["mirror"],
@@ -832,6 +836,7 @@ class Lake:
         return np.array([0.5 + 0.5 * (c @ lens.r) / (z * lens.tan * lens.aspect), 0.5 + 0.5 * (c @ lens.u) / (z * lens.tan)])
 
     def draw(self, stage, lens, t, mirror):
+        self.sky_probe.use(11)
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens, mirror); target = C.fbo
         hp = np.zeros((10, 4), "f4"); hs = np.zeros(10, "f4")
         for i in range(len(self.heroes)):
