@@ -1,0 +1,79 @@
+[
+  {
+    "song": "s04",
+    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
+    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "mode": "motion",
+    "windows": [
+      [
+        43.5,
+        8.5
+      ]
+    ],
+    "label": "offered-hand"
+  },
+  {
+    "song": "s04",
+    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
+    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "mode": "motion",
+    "windows": [
+      [
+        61.5,
+        7.5
+      ]
+    ],
+    "label": "reply"
+  },
+  {
+    "song": "s04",
+    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
+    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "mode": "motion",
+    "windows": [
+      [
+        2,
+        3
+      ],
+      [
+        112,
+        3
+      ],
+      [
+        185.75,
+        3
+      ]
+    ],
+    "label": "lighting"
+  },
+  {
+    "song": "s04",
+    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
+    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "mode": "native",
+    "windows": [
+      [
+        45.5,
+        40,
+        200,
+        2700,
+        1760
+      ],
+      [
+        50.6,
+        30,
+        190,
+        2630,
+        1850
+      ],
+      [
+        52,
+        30,
+        200,
+        2700,
+        1880
+      ]
+    ],
+    "label": "native"
+  }
+]
