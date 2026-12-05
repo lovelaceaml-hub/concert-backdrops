@@ -1,20 +1,17 @@
 {
-  "quality": "proof",
+  "quality": "film",
   "edition": "full-copy-dawn",
-  "baseline": "1OP7iOW4LzvOvJ5uIYvn89GBK2_RogAlY",
-  "proof_frames": [
+  "reuse_run": "47571439204",
+  "rerender_windows": [
     [
-      474,
-      1608
+      19.8,
+      98.5
     ],
     [
-      2048,
-      2388
-    ],
-    [
-      3297,
-      3969
+      119.35,
+      171.85
     ]
   ],
-  "review": "Match the previous full-copy master through Gratitude, Compliment and the later Encouragement gesture; verify three native text samples."
+  "motion_review": "47573862412",
+  "revision": "Preserve the corrected source outside revised cue windows and restore the approved complete Remotion timing from PR 241."
 }
