@@ -51,11 +51,15 @@ jobs:
           mkdir -p out/parts
           for i in $(seq 0 7); do
             python tools/drive_sync.py get "part0$i.mp4" --path "$DRIVE_PATH/parts" --to out/parts
-            printf "file 'parts/part0%s.mp4'\n" "$i" >> out/concat.txt
           done
-          ffmpeg -v error -f concat -safe 0 -i out/concat.txt -c copy out/base.mp4
+          encoding=(-an -c:v libx264 -preset veryfast -crf 15 -threads 4 -r 24 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709)
+          ffmpeg -v error -i out/parts/part02.mp4 -filter_complex_script .github/s05-proof-flicker.ffgraph -map '[v]' "${encoding[@]}" out/parts/part02-fixed.mp4
+          ffmpeg -v error -i out/parts/part06.mp4 -i out/campaign-line.mp4 -filter_complex_script .github/s05-proof-splice.ffgraph -map '[v]' "${encoding[@]}" out/parts/part06-fixed.mp4
+          for i in 00 01 02-fixed 03 04 05 06-fixed 07; do
+            printf "file 'parts/part%s.mp4'\n" "$i" >> out/concat.txt
+          done
           name='Song 5 - Remotion Directed Typography - Full Preview'
-          ffmpeg -v error -i out/base.mp4 -i out/campaign-line.mp4 -filter_complex_script .github/s05-proof-splice.ffgraph -map '[v]' -an -c:v libx264 -preset veryfast -crf 15 -threads 4 -r 24 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart "out/$name.mp4"
+          ffmpeg -v error -f concat -safe 0 -i out/concat.txt -c copy -movflags +faststart "out/$name.mp4"
           ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of json "out/$name.mp4" | tee out/checks/streams.json
           python - <<'PY'
           import json

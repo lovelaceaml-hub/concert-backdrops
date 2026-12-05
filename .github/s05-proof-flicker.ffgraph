@@ -1,0 +1,7 @@
+[0:v]split=4[head0][before0][after0][tail0];
+[head0]trim=end_frame=359,setpts=PTS-STARTPTS[head];
+[before0]trim=start_frame=358:end_frame=359,setpts=PTS-STARTPTS[before];
+[after0]trim=start_frame=360:end_frame=361,setpts=PTS-STARTPTS[after];
+[before][after]blend=all_mode=average:shortest=1[fixed];
+[tail0]trim=start_frame=360,setpts=PTS-STARTPTS[tail];
+[head][fixed][tail]concat=n=3:v=1:a=0[v]

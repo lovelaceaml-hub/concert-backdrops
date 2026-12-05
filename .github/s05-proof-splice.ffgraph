@@ -1,9 +1,5 @@
-[0:v]split=5[head0][before0][after0][middle0][tail0];
-[head0]trim=end_frame=1367,setpts=PTS-STARTPTS[head];
-[before0]trim=start_frame=1366:end_frame=1367,setpts=PTS-STARTPTS[before];
-[after0]trim=start_frame=1368:end_frame=1369,setpts=PTS-STARTPTS[after];
-[before][after]blend=all_mode=average:shortest=1[fixed];
-[middle0]trim=start_frame=1368:end_frame=3208,setpts=PTS-STARTPTS[middle];
-[tail0]trim=start_frame=3344,setpts=PTS-STARTPTS[tail];
+[0:v]split[head0][tail0];
+[head0]trim=end_frame=184,setpts=PTS-STARTPTS[head];
+[tail0]trim=start_frame=320,setpts=PTS-STARTPTS[tail];
 [1:v]setpts=PTS-STARTPTS[campaign];
-[head][fixed][middle][campaign][tail]concat=n=5:v=1:a=0[v]
+[head][campaign][tail]concat=n=3:v=1:a=0[v]
