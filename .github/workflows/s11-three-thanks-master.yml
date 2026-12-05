@@ -1,0 +1,66 @@
+name: Song 11 three thanks native UHD60
+on:
+  push:
+    branches: [codex/s11-three-thanks]
+    paths: [tools/mgl/s11-remotion/three-thanks-master.json]
+permissions: {contents: read}
+env:
+  PYTHONHASHSEED: '0'
+  OPENBLAS_NUM_THREADS: '1'
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '4'
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Create the private part folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: PYTHONPATH=tools python -c "import drive_sync as d,os; d.folder(d.service(),'Song 11 - ModernGL working files/UHD render parts/run-'+os.environ['GITHUB_RUN_ID'],create=True)"
+  picture:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {part: [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Render and check this section
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PART: ${{ matrix.part }}
+        run: python tools/mgl/s11-remotion/patch.py render "$PART"
+  deliver:
+    needs: picture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Verify the complete picture, score, and credited private uploads
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/s11-remotion/patch.py finish

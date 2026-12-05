@@ -1,6 +1,6 @@
 # Song 11 scene-anchored lettering
 
-The Remotion score expresses one thought at a time. The quote and meaning use separate entrances. The explanations keep their original words across 11 beats, with no passage displayed as a paragraph. The shortest complete reading is 4.75 seconds once all glyphs have settled. The early Gratitude sequence includes a clear moment for the physical response. The score stores absolute frame positions at 60 fps.
+The Remotion score expresses one thought at a time. The quote and meaning use separate entrances. The explanations keep their original words across the reading beats, with no passage displayed as a paragraph. The shortest complete reading is 4.35 seconds once all glyphs have settled. The early Gratitude sequence includes a clear moment for the physical response. The score stores absolute frame positions at 60 fps.
 
 Each thought keeps its own 3D anchor and baseline. The render projects them through the animated ModernGL camera, then applies a stage-safe placement limit so letterforms stay inside the screen. The performer material, gesture and lighting respond inside the scene. The existing world and Earth-to-emblem move stay in the picture pass. The original letterwork is muted only for a clean Remotion render.
 

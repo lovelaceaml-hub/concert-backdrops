@@ -379,26 +379,58 @@
   ],
   "thoughts": [
     {
-      "id": "thought-1",
-      "start": 6666,
+      "id": "thanks-approach",
+      "start": 6375,
       "enter": 21,
-      "hold": 297,
+      "hold": 264,
       "exit": 12,
       "role": "phrase",
-      "text": "Thank you. It's all thanks to you. You've worked hard.",
+      "text": "Thank you.",
       "label": "Gratitude",
       "colour": 2,
       "at": [
-        1360,
-        245
+        755,
+        251
       ],
-      "depth": 17
+      "depth": 18
+    },
+    {
+      "id": "thanks-recipient",
+      "start": 6693,
+      "enter": 21,
+      "hold": 273,
+      "exit": 12,
+      "role": "phrase",
+      "text": "It's all thanks to you.",
+      "label": null,
+      "colour": 2,
+      "at": [
+        1315,
+        230
+      ],
+      "depth": 15
+    },
+    {
+      "id": "thanks-effort",
+      "start": 7026,
+      "enter": 21,
+      "hold": 291,
+      "exit": 12,
+      "role": "phrase",
+      "text": "You've worked hard.",
+      "label": null,
+      "colour": 2,
+      "at": [
+        1300,
+        225
+      ],
+      "depth": 14
     },
     {
       "id": "thought-2",
-      "start": 7026,
+      "start": 7620,
       "enter": 21,
-      "hold": 294,
+      "hold": 264,
       "exit": 12,
       "role": "meaning",
       "text": "Express gratitude even for small efforts and acts of kindness.",
@@ -412,9 +444,9 @@
     },
     {
       "id": "thought-3",
-      "start": 7620,
+      "start": 7926,
       "enter": 21,
-      "hold": 294,
+      "hold": 261,
       "exit": 12,
       "role": "example",
       "text": "Express your gratitude for the hands that prepared a warm meal for you",
@@ -428,9 +460,9 @@
     },
     {
       "id": "thought-4",
-      "start": 7968,
+      "start": 8226,
       "enter": 21,
-      "hold": 297,
+      "hold": 261,
       "exit": 12,
       "role": "example",
       "text": "and the kindness that drove you safely to your destination.",
@@ -444,9 +476,9 @@
     },
     {
       "id": "thought-5",
-      "start": 8316,
+      "start": 8526,
       "enter": 21,
-      "hold": 306,
+      "hold": 261,
       "exit": 12,
       "role": "example",
       "text": "As warm hearts come and go, happiness blooms in your familiar daily life.",
