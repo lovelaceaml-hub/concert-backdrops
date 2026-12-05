@@ -1,4 +1,4 @@
-name: Song 6 flight opening and continuous camera check
+name: Song 6 three-quarter kernel and full cue screening
 on:
   push:
     branches: [codex/flight-s06]

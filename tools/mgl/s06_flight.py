@@ -47,13 +47,14 @@ void main(){
  if(dot(n,v)<0.) n=-n;
  vec3 key=normalize(SUN+vec3(-.46,.73,.23)), h=normalize(key+v);
  float diffuse=max(0.,dot(n,key)), rim=pow(1.-abs(dot(n,v)),2.7);
- float grain=.5+.5*sin(st.x*226.+.9*sin(st.y*23.)+st.y*4.);
- vec3 base=kind==0?vec3(.80,.38,.085):kind==1?vec3(.95,.62,.24):vec3(.94,.52,.23);
+ float grain=.5+.5*cos(st.y*87.96+.50*sin(st.x*9.)+.19*sin(st.x*23.));
+ float crease=kind==0?exp(-pow((st.y-.50)/.068,2.))*sin(3.14159*st.x):0.;
+ vec3 base=kind==0?vec3(.62,.27,.060):kind==1?vec3(.95,.62,.24):vec3(.94,.52,.23);
  if(kind==3) base=mix(vec3(.52,.16,.105),base,.41);
  float vein=kind>=2?pow(grain,5.)*smoothstep(.1,.42,st.y):grain*.12;
  float spec=pow(max(dot(n,h),0.),54.);
- vec3 c=base*(.28+.69*diffuse+vein*.17)+vec3(1.,.85,.55)*(.56*rim+.46*spec);
- c+=vec3(.78,.50,.21)*(.11+.21*openHusk)+skyLow*.08;
+ vec3 c=base*(.19+.78*diffuse+vein*.19)*(1.-.56*crease)+vec3(1.,.85,.55)*(.56*rim+.46*spec);
+ c+=vec3(.78,.50,.21)*(.07+.15*openHusk)+skyLow*.08;
  color=vec4(c*alpha,length(sight));
 }
 """
@@ -96,10 +97,14 @@ class FlyingKernel:
         forward=kit.unit(kernel_position(t+.03)-kernel_position(t-.03))
         right=kit.unit(np.cross(forward,[0.,1.,0.]))
         up=kit.unit(np.cross(right,forward))
-        phase=(t-50.6)*1.16+.33*math.sin(t*.83)
+        phase=(t-50.6)*.77+.24*math.sin(t*.78)
         across=right*math.cos(phase)+up*math.sin(phase)
         turn=np.eye(4)
-        turn[:3,:3]=np.stack([across,forward,np.cross(across,forward)],1)
+        # Present the seed in three-quarter profile, as a real awn tumbles in air.
+        # Following its long axis head-on would conceal its groove and both tapered tips.
+        shaft=kit.unit(.51*forward+.86*across)
+        side=kit.unit(.86*forward-.51*across)
+        turn[:3,:3]=np.stack([side,shaft,np.cross(side,shaft)],1)
         turn[:3,3]=at
         kit.put(self.prog,vp=lens.vp,pose=turn.T.astype('f4').tobytes(),eye=tuple(lens.pos),
                 openHusk=kit.smooth(53.,59.,t),alpha=strength,SUN=sky["SUN"],skyLow=sky["skyLow"])

@@ -1,4 +1,4 @@
-name: Song 6 cinematic flight screening over limestone and wheat
+name: Song 6 cinematic flight from hand to horizon
 on:
   push:
     branches: [codex/flight-s06]

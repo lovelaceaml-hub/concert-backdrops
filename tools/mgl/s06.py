@@ -277,6 +277,17 @@ vec2 windAt(vec2 p,float seed){
 SKYLIB = SKY_PROBE + kit.NOISE + """
 uniform vec3 eye, SUN, sunCol, skyTop, skyLow, mistCol;
 uniform float sunGain, night, dawn, haze, mist, sunUp, amb;
+// Two ribbons of raking light carry the first gesture beyond the far stone courses.
+float valleyGlow(vec2 p,float clock){
+ float on=smoothstep(60.8,65.8,clock)*(1.-smoothstep(77.5,84.,clock));
+ float travelled=-p.y;
+ float front=(clock-60.8)*8.5+24.;
+ float path=p.x-4.9*sin(travelled*.082)-8.7*sin(travelled*.027);
+ float open=smoothstep(-3.,9.,front-travelled)*smoothstep(18.,42.,travelled);
+ float inner=exp(-path*path/58.);
+ float reflected=exp(-pow((path+11.3+2.4*sin(travelled*.055))/6.1,2.));
+ return on*open*(.72*inner+.26*reflected)*(.62+.38*noise2(p*.21));
+}
 vec3 hazeCol(vec3 ray){
  vec3 fs=normalize(vec3(SUN.x,0.,SUN.z)); float az=max(dot(normalize(vec3(ray.x,0.,ray.z)+1e-5),fs),0.);
  return mix(skyLow,sunCol*vec3(1.05,.6,.34),dawn*(.08+.72*pow(az,3.)));
@@ -527,6 +538,7 @@ void main(){
  float wake=exp(-.082*abs(fromKernel.x)) * exp(-.20*abs(fromKernel.y));
  float rimLane=pow(.5+.5*cos(.74*fromKernel.y+.23*fromKernel.x),8.);
  c+=vec3(.86,.47,.12)*passing*wake*rimLane*(.04+.57*smoothstep(.78,1.,hrel));
+ c+=vec3(.92,.49,.17)*valleyGlow(wp.xz,t)*(.031+.58*smoothstep(.76,1.,hrel));
  c=fogged(c,wp);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c*fade,dist);
@@ -610,6 +622,7 @@ void main(){
   vec3 f=wheat*(skyAmb*.91+sunCol*sunGain*(.53+.31*max(SUN.y*4.,0.)))*(.83+.29*ears);
   float gl=level*smoothstep(0.,1.6,t-litAt-r/litSpeed)+flare(p);
   f+=glowCol*gl*(.021+.023*ears+.034*crest)*(.83+.25*patch);
+  f+=vec3(.41,.194,.059)*valleyGlow(p,t)*(.24+.76*ears);
   vec4 bd=banded(p); f+=bd.rgb*bd.a*(.1+.32*crest);
   c=mix(c,f,carpet);
  }
