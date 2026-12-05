@@ -18,7 +18,7 @@ READING = [
         page("example",42.05,47.65,"the friend you pass","in the hallway,"),
         page("example",47.95,54.0,"the grateful people who take care of","and protect the neighborhood…"),
         page("example",54.3,60.1,"Greet those you see every day","or pass by casually"),
-        page("example",60.4,66.15,"with a heartfelt hello."),
+        page("example",60.4,66.15,"with a hearfelt hello."),
     ]),
     dict(anchor=[1415,348], pages=[
         page("saying",66.7,72.25,"Thank you."),
@@ -32,7 +32,7 @@ READING = [
     ]),
     dict(anchor=[500,354], pages=[
         page("saying",146.55,152.38,"It's okay. I understand."),
-        page("meaning",157.78,163.76,"A phrase of forgiveness","that embraces faults."),
+        page("meaning",157.78,163.76,"A phrase of forgivness","that embraces faults."),
         page("example",164.12,169.87,"Anyone can make mistakes."),
         page("example",170.21,176.15,"Kindly embrace those","in awkward situations"),
         page("example",176.53,182.12,"with generosity."),

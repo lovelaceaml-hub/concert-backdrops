@@ -20,14 +20,14 @@ EXPRESSIONS = [
     (0, ("How are you?",), ("The first phrase to peace.",), (
         "The neighbor you meet in the elevator, the friend you pass in the hallway,",
         "the grateful people who take care of and protect the neighborhood…",
-        "Greet those you see every day or pass by casually with a heartfelt hello.")),
+        "Greet those you see every day or pass by casually with a hearfelt hello.")),
     (1, ("Thank you.", "It's all thanks to you.", "You've worked hard."), (
         "Express gratitude even for", "small efforts and acts of kindness."), (
         "Express your gratitude for the hands that prepared a warm meal for you",
         "and the kindness that drove you safely to your destination.",
         "As warm hearts come and go, happiness blooms in your familiar daily life.")),
     (3, ("It's okay. I understand.",), (
-        "A phrase of forgiveness", "that embraces faults."), (
+        "A phrase of forgivness", "that embraces faults."), (
         "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.",)),
     (4, ("Please, after you.",), (
         "When feeling impatient,", "take a breath and yield to others."), (
