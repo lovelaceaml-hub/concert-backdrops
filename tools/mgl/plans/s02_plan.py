@@ -182,9 +182,13 @@ for k in cam:
     if 58 <= k["t"] < 65:
         k.update(pos=[1.48+(k["t"]-58.9)*.068, 1.63+(k["t"]-58.9)*.022, 5.94-(k["t"]-58.9)*.029],
                  look=[1.68,1.50,1.36],focus=4.60,fov=32,blur=.72)
+# As the visitor reaches out, frame both faces below the last inches of silk.
+cam.append(dict(t=54.4, pos=[1.22,1.99,7.08],look=[1.43,1.91,1.25],
+                fov=33.5,focus=5.79,blur=.69,roll=0,exposure=.96))
+cam.sort(key=lambda key:key["t"])
 readings = [
  dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1,
-      start=36.2,turn=48.2,end=57.8,phrase="It's okay. I understand.",
+      start=36.2,turn=47.3,end=55.7,phrase="It's okay. I understand.",
       meaning="A phrase of forgiveness that embraces faults.",
       example="Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."),
  dict(name="Respect", colour="#637AFF",source="resp",side=1,start=71.0,turn=83.5,end=99.0,
