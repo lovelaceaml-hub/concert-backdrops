@@ -67,7 +67,12 @@ def petal_mesh():
             ly = lift * r ** 1.5 + .10 * x * x * np.sin(np.pi * r) - .07 * r
             p = np.stack([np.cos(a) * forward - np.sin(a) * sideways, ly,
                           np.sin(a) * forward + np.cos(a) * sideways], axis=-1)
-            parts.append(kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0)))
+            V, T = kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0))
+            # A petal closes to a point at its root and its tip, so those two rows have no normal of their own
+            # (a broken pixel, and one frame of a blown-out flower, on Linux): they take the next row's.
+            G = np.ascontiguousarray(V).reshape(8, 5, -1)
+            G[0, :, 3:6], G[-1, :, 3:6] = G[1, :, 3:6], G[-2, :, 3:6]
+            parts.append((G.reshape(-1, G.shape[-1]), T))
     parts.append(kit.lathe([kit.curve([(.06, -.035), (.17, .017), (.15, .07), (.001, .107)], 8)],
                            around=16, mat=POLLEN))
     for i in range(12):
@@ -253,8 +258,9 @@ void main(){
     p=root+q;
     p.y-=.30*(1.-smoothstep(-1.2,.55,t-settings.y))+.32*morph;
     p.xz=root.xz+turn*q.xz;
-    N=normalize(vec3((turn*nrm.xz).x,nrm.y,(turn*nrm.xz).y));
-    if(material==6) N=normalize(N+vec3(pos.x*(1.-u),0.,pos.z*(1.-u)));
+    N=vec3((turn*nrm.xz).x,nrm.y,(turn*nrm.xz).y);
+    N=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.);
+    if(material==6){ N+=vec3(pos.x*(1.-u),0.,pos.z*(1.-u)); N=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.); }
     q=p;
     if(reflecting>.5) q.y=2.*plane-q.y;
     gl_Position=vp*vec4(q,1.); depth=max(gl_Position.w,0.);
@@ -283,7 +289,7 @@ vec3 mirrored(int tier,vec2 q,float lod){
 }
 void main(){
     if(reflecting>.5 && p.y < plane+.019) discard;
-    vec3 n=normalize(N), view=normalize(eye-p);
+    vec3 n=dot(N,N)>1e-10?normalize(N):vec3(0.,1.,0.), view=normalize(eye-p);
     if(material==2){
         vec4 vessel=pools[basin];
         vec4 light=lamps[basin];
@@ -387,7 +393,7 @@ void main(){
         col=mix(col,vec3(.27,.211,.196),morningFog);
     }
     if(reflecting>.5 && (any(isnan(col))||any(isinf(col)))) discard;      // a broken pixel in a mirror picture spreads to a block in its soft levels
-    o=vec4(col,depth);
+    o=vec4(min(col,vec3(24.)),depth);
 }
 """
 
@@ -721,7 +727,8 @@ class Scene:
                 b.spec["_glint"] = palette[b.spec["glint"]]
 
     def lens(self, t, aspect, jitter):
-        return kit.lens_at(self.track, t, aspect, jitter)
+        # No sub-pixel shift between shutter samples: on a slow move it made every petal and rim edge jump for one frame.
+        return kit.lens_at(self.track, t, aspect, jitter=(0, 0))
 
     def grade(self, t):
         return dict(exposure=self.track("exposure", t))

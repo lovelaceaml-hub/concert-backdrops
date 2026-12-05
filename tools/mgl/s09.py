@@ -178,7 +178,7 @@ flat out int material;
 uniform mat4 vp;
 uniform sampler2D poses;
 uniform float spin, shrink, time, allLit, seamLevel, waveSpeed;
-uniform vec4 waves[4];
+uniform vec4 waves[12];
 uniform vec3 colours[4];
 uniform vec3 eye;
 
@@ -205,12 +205,12 @@ void main() {
     vec3 warm = vec3(1.,.46,.12);
     vec3 tone = mix(warm,colours[int(axis.w+.5)],.42);
     float strength = (.037 + .13*seamLevel + .40*allLit)*smoothstep(.55,.99,pivot.w);
-    for (int j=0;j<4;j++) {
+    for (int j=0;j<12;j++) {                             // three waves for each of the four colours, so a new one never cuts an older one off
         vec4 wave = waves[j];
         float delay = (1.-clamp(dot(direction,wave.xyz),-1.,1.));
         float dt = time-wave.w-sqrt(2.*delay)/waveSpeed;
         float ripple = smoothstep(-.22,.32,dt)*(1.-smoothstep(.38,2.30,dt));
-        tone += colours[j]*ripple*.76;
+        tone += colours[j/3]*ripple*.76;
         strength += ripple*.54;
     }
     seamTone = tone;
@@ -516,13 +516,12 @@ class Scene:
         self.table[0, :, 3] = until*(.21+.35*np.sin(self.phase+t*.33))
         self.table[1, :, 3] = appear
         self.poses.write(self.table.tobytes())
-        waves = np.zeros((4, 4), "f4")
+        waves = np.zeros((12, 4), "f4")
         waves[:, 3] = -1000.
         for i, entries in enumerate(self.waves):
-            for at, tile in reversed(entries):
-                if at-.16 <= t <= at+self.spec["wave_life"]:
-                    waves[i, :3], waves[i, 3] = self.directions[tile], at
-                    break
+            live = [(at, tile) for at, tile in entries if at-.22 <= t <= at+self.spec["wave_life"]][-3:]
+            for k, (at, tile) in enumerate(live):                  # each wave keeps running to its own end
+                waves[i*3+k, :3], waves[i*3+k, 3] = self.directions[tile], at
         return waves
 
     def setup_words(self, stage):
