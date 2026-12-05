@@ -294,6 +294,7 @@
    "depth": 14,
    "arrival": "rise",
    "track_rate": 4,
+   "carriage_turn": [15, 0.44],
    "start": 117.15,
    "colour": 6,
    "lines": [

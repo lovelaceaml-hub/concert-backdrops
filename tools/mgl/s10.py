@@ -926,6 +926,17 @@ class Inscriptions:
             sample = min(age * cue.get("track_rate", 4), len(path) - 1)
             i = int(sample)
             placement = path[i] + (sample-i)*(path[min(i+1,len(path)-1)]-path[i])
+            # Round the turn where the carriage slows beside the Tokyo players.
+            # Its quadratic arc matches both incoming and outgoing velocities.
+            if "carriage_turn" in cue:
+                knot, radius = cue["carriage_turn"]
+                distance = sample - knot
+                if abs(distance) < radius:
+                    centre = path[knot]
+                    before = centre + radius * (path[knot-1] - centre)
+                    after = centre + radius * (path[knot+1] - centre)
+                    u = 0.5 + distance / (2 * radius)
+                    placement = (1-u)**2 * before + 2*u*(1-u)*centre + u**2 * after
             basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))
             index = int(np.searchsorted(stops, age, side="right"))
             local = age - (stops[index-1] if index else 0.)
