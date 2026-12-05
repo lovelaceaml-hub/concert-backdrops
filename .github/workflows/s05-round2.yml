@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/checks
-          python tools/mgl/drama.py s05 --quiet-at 59.58 --loud-at 49.37 | tee out/checks/drama.json
+          python tools/mgl/drama.py s05 --rendered-camera --quiet-at 59.58 --loud-at 49.37 | tee out/checks/drama.json
           small_fps=10
           if [ "$TARGET_SIZE" = "3840x2160" ]; then small_fps=2; fi
           python tools/mgl/s05.py out/small.mp4 --fps "$small_fps" --size 320x180 --subframes 1

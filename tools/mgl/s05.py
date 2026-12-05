@@ -998,7 +998,7 @@ class Scene:
         fov, focus, blur = (track(key,t) for key in ("fov","focus","blur"))
         # In each dialogue leave the left two fifths quiet for the inscriptions.
         # An off-axis dolly takes us from the open field into the performers' eyeline.
-        timing = {"greeting":(13.92,19.1,28.6,33.92), "blessing":(43.92,47.2,54.3,60.6),
+        timing = {"greeting":(13.92,19.1,28.6,33.92), "blessing":(43.92,47.2,63.8,71.6),
                   "offer":(76.0,83.3,92.5,99.7), "praise":(104.5,112.05,119.8,123.92)}
         for scene in self.cfg["people"]:
             a,b,c,d=timing[scene["kind"]]

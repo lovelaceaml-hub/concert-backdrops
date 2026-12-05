@@ -14,7 +14,7 @@ The light passes on the whole picture's brightness or, where the preset's `look`
 two keys, or a .npy of loudness with --rate. Without it, give the two windows by hand:
 --quiet-at SECONDS --loud-at SECONDS (the middle of each window).
 """
-import argparse, json, subprocess, sys, tempfile
+import argparse, importlib, json, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 
@@ -44,10 +44,16 @@ def windows(loud, rate, music_end):
     return float(mid[q]), float(mid[l])
 
 
-def movement(cfg, dt=0.1):
+def movement(cfg, dt=0.1, lens_at=None):
     track = kit.Track(cfg["camera"]); T = cfg["output"]["seconds"]
     ts = np.arange(0, T + dt / 2, dt)
-    P = np.array([track("pos", t) for t in ts]); D = np.array([kit.unit(np.asarray(track("look", t)) - p) for t, p in zip(ts, P)])
+    if lens_at is not None:
+        lenses = [lens_at(float(t), 16/9, (0.,0.)) for t in ts]
+        P = np.array([lens.pos for lens in lenses])
+        D = np.array([lens.f for lens in lenses])
+    else:
+        P = np.array([track("pos",t) for t in ts])
+        D = np.array([kit.unit(np.asarray(track("look",t)) - p) for t,p in zip(ts,P)])
     step = np.r_[0, np.linalg.norm(np.diff(P, axis=0), axis=1)]
     turn = np.r_[0, np.degrees(np.arccos(np.clip((D[1:] * D[:-1]).sum(1), -1, 1)))]
     med = lambda v: (np.median(v) or v.max() or 1.0)
@@ -72,6 +78,8 @@ def light(shot, preset, mid, size):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--rendered-camera", action="store_true",
+                   help="measure the composed scene lens, including its procedural moves")
     p.add_argument("shot"); p.add_argument("--preset", type=Path); p.add_argument("--loud", type=Path); p.add_argument("--rate", type=float, default=100.0)
     p.add_argument("--quiet-at", type=float); p.add_argument("--loud-at", type=float); p.add_argument("--size", default="320x180")
     p.add_argument("--no-light", action="store_true", help="camera only (quick)")
@@ -84,7 +92,13 @@ def main():
         q, l = a.quiet_at, a.loud_at
     else:
         raise SystemExit("give --loud FILE, or --quiet-at and --loud-at")
-    ts, move, step, turn = movement(cfg)
+    lens_at = None
+    if a.rendered_camera:
+        camera_cfg = {**cfg, "output":{**cfg["output"], "size":[96,54], "subframes":1}}
+        stage = kit.Stage(camera_cfg)
+        scene = importlib.import_module(a.shot).Scene(stage,camera_cfg)
+        lens_at = scene.lens
+    ts, move, step, turn = movement(cfg, lens_at=lens_at)
     inside = lambda mid, v: v[(ts >= mid - WINDOW / 2) & (ts <= mid + WINDOW / 2)]
     mq, ml = inside(q, move).mean(), inside(l, move).mean()
     out = {"quietest 8 s, middle at": round(q, 2), "loudest 8 s, middle at": round(l, 2),
