@@ -880,8 +880,9 @@ class Lake:
         # one boat gives the other room. The action itself moves across that settled lens.
         for cue in self.cfg["inscriptions"]:
             start,end=cue["start"],cue["end"]
-            if start-3. < t < end+3.2:
-                k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+3.2,t))
+            release=5.35 if cue["name"] in ("Greeting","Consideration") else 3.2
+            if start-3. < t < end+release:
+                k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+release,t))
                 return cue,k
         return None,0.
 
@@ -926,7 +927,7 @@ class Lake:
             here=self.place(cue["source"],t)
             other=self.place(cue["other"],t) if "other" in cue else here+[-2.4,-.4]
             mid=.53*here+.47*other
-            settings={"Greeting":(-2.64,9.0), "Consideration":(-2.83,11.),
+            settings={"Greeting":(-2.64,9.0), "Consideration":(-.56,11.),
                       "Respect":(-.38,12.8), "Concession":(.16,13.5)}
             azimuth,distance=settings[cue["name"]]
             azimuth+=.08*np.sin((t-cue["start"])*.089)
@@ -945,8 +946,23 @@ class Lake:
                 eye=shore_eye+(eye-shore_eye)*follow
                 target=shore_target+(target-shore_target)*follow
                 distance=np.linalg.norm(eye-target)
-            pos=pos+(eye-pos)*read
-            look=look+(target-look)*read
+            travel_arc=(cue["name"]=="Greeting" and t>cue["end"]-.05) or cue["name"]=="Consideration"
+            if travel_arc and 0.<read<1.:
+                # Orbit the actor instead of taking a chord through their lantern when
+                # changing the side of the lake. Keep a finite focus distance throughout.
+                a=pos-look
+                b=eye-target
+                angle_a=np.arctan2(a[0],a[2])
+                angle_b=np.arctan2(b[0],b[2])
+                angle_change=np.arctan2(np.sin(angle_b-angle_a),np.cos(angle_b-angle_a))
+                angle=angle_a+angle_change*read
+                radius=(1.-read)*np.hypot(a[0],a[2])+read*np.hypot(b[0],b[2])
+                lift=.52*np.sin(np.pi*read)*abs(angle_change)
+                look=look+(target-look)*read
+                pos=look+[np.sin(angle)*radius,(1.-read)*a[1]+read*b[1]+lift,np.cos(angle)*radius]
+            else:
+                pos=pos+(eye-pos)*read
+                look=look+(target-look)*read
             fov+=(39.-fov)*read
             focus+=(distance-focus)*read
             blur+=(.46-blur)*read
