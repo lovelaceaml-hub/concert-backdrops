@@ -53,9 +53,12 @@ float gaussian(vec2 p,vec2 c,vec2 r) {
 float band(float x,float width) {
     return 1.-smoothstep(width,width+.012,abs(x));
 }
+vec3 unit(vec3 x) {
+    return x*inversesqrt(max(dot(x,x),1e-9));
+}
 void main() {
     if (appear < hash(floor(Q*270.))) discard;
-    vec3 n=normalize(N), v=normalize(eye-W), h=normalize(key+v);
+    vec3 n=unit(N), v=unit(eye-W), h=unit(key+v);
     float direct=max(0.,dot(n,key)), indirect=max(0.,dot(n,bounce));
     float rim=pow(max(0.,1.-dot(n,v)),2.7);
     float grit=hash(floor(Q*370.));
@@ -254,10 +257,11 @@ def people_for(expression, first, second):
                            (192.79, 195.52, "after_you", dict(side="L",to=(.10,1.10,-.43))),
                            (195.35, 197.02, "nod",dict(amount=7))])
         b = Actor(rig=second, at=[(186.0,(.94,0.,-.14)),(189.,(.55,0.,-.14)),
-                                 (193.54,(.55,0.,-.14)),(195.75,(-.71,0.,-.49))],
+                                 (193.54,(.55,0.,-.14)),(195.48,(-.62,0.,-.49)),
+                                 (196.85,(-1.19,0.,-.48))],
                   facing=[(186.,-82.),(193.6,-82.),(195.8,-115.)], seed=1.17,
                   motion=[(186., "stand"),(193.52,"shuffle",dict(blend=.3,rate=1.5,amount=.78)),
-                          (195.43,"stand",dict(blend=.48))],
+                          (196.60,"stand",dict(blend=.48))],
                   gesture=[(191.18, 192.39, "lean_in"), (193.55, 194.85,"nod",dict(amount=11))])
     return a, b
 
