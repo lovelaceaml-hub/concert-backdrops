@@ -4,55 +4,67 @@ on:
     branches: [codex/uhd-s04-shore-excerpt]
     paths: [.github/workflows/uhd-s04-excerpt.yml]
 permissions: {contents: read}
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  LP_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '1'
 jobs:
   study:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {ref: 'f35b88fdf4835d20248bcb28d6ed1dcec5eb80c0', persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
-      - name: Export the exact seven seconds of master footage and the matched control
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Film the offered hand from the production camera
+        run: |
+          mkdir -p shots
+          python tools/mgl/s04.py "shots/04 The offered hand - seven seconds - native UHD60.mp4" --frames 2760:3180 --fps 60 --size 3840x2160
+      - name: Match camera motion against the recovered shore.py reference
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
           set -euo pipefail
           export PYTHONPATH=tools:tools/mgl
           python - <<'PY'
-          import subprocess as sp
+          import hashlib,subprocess as sp
           from pathlib import Path
-          import drive_sync as drive, parts
-          out=Path("work/control")
-          out.mkdir(parents=True)
-          folder="Song 04 - ModernGL working files"
-          source=folder+"/UHD render parts/run-47515107617"
-          first,end=46*60,53*60
-          count=48
-          rows=[(i,*parts.frames("s04",i,count,60)) for i in range(count)]
-          takes=[(i,start,stop) for i,start,stop in rows if start<end and stop>first]
-          clips=[drive.get(drive.service(),f"part{i:03}.mp4",source,out) for i,_,_ in takes]
-          manifest=out/"source.txt"
-          manifest.write_text("".join(f"file '{p.resolve()}'\n" for p in clips))
+          from googleapiclient.http import MediaIoBaseDownload
+          import drive_sync as drive,parts
+          svc=drive.service()
+          out=Path("shots")
+          src="1t__yrtGvnYLJ2vxa9hnKnxhKA3y5Ou_p"
+          row=svc.files().get(fileId=src,fields="parents,sha256Checksum").execute()
+          assert "1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR" in row["parents"]
+          control=out/"source.mp4"
+          with control.open("wb") as stream:
+              media=MediaIoBaseDownload(stream,svc.files().get_media(fileId=src))
+              done=False
+              while not done: _,done=media.next_chunk(num_retries=3)
+          assert hashlib.sha256(control.read_bytes()).hexdigest()==row["sha256Checksum"]
           native=out/"04 The offered hand - seven seconds - native UHD60.mp4"
-          compared=out/"04 Shore control and the offered hand - matched silent comparison.mp4"
-          def ff(*args):
-              sp.run(["ffmpeg","-v","error","-y",*map(str,args)],check=True)
-          offset=first-takes[0][1]
-          ff("-f","concat","-safe",0,"-i",manifest,"-vf",f"trim=start_frame={offset}:end_frame={offset+420},setpts=PTS-STARTPTS",
-             "-frames:v",420,"-an","-c:v","libx264","-crf",13,"-preset","fast","-pix_fmt","yuv420p","-movflags","+faststart",native)
-          control=drive.get(drive.service(),"04 Shore control from the editable second-round scene - silent.mp4",folder,out)
-          ff("-i",control,"-i",native,"-filter_complex","[0:v]scale=960:540,drawtext=text='Reproduced shoreline':x=26:y=h-48:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.65[a];[1:v]fps=15,scale=960:540,drawtext=text='UHD choreography':x=26:y=h-48:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.65[b];[a][b]hstack",
-             "-an","-c:v","libx264","-crf",15,"-movflags","+faststart",compared)
-          assert parts.probe(native)["width"]==3840 and parts.probe(native)["r_frame_rate"]=="60/1" and int(parts.probe(native)["nb_read_packets"])==420
-          for p in (native,compared):
-              import hashlib
-              fid=drive.put(drive.service(),p,folder)
-              got=drive.service().files().get(fileId=fid,fields="id,sha256Checksum").execute()
-              with p.open("rb") as stream: assert got["sha256Checksum"]==hashlib.file_digest(stream,"sha256").hexdigest()
-              print(p.name, fid)
+          compare=out/"04 Recovered shore.py and the offered hand - silent comparison.mp4"
+          sp.run(["ffmpeg","-v","error","-y","-i",control,"-i",native,"-t","7","-filter_complex",
+            "[0:v]scale=960:540[a];[1:v]fps=30,scale=960:540[b];[a][b]hstack,pad=iw:ih+42:0:0:color=0x141422,drawtext=text='SHORE.PY REFERENCE':x=25:y=h-29:fontsize=18:fontcolor=white,drawtext=text='SONG 4 / THE OFFERED HAND':x=985:y=h-29:fontsize=18:fontcolor=white",
+            "-an","-c:v","libx264","-crf","15","-movflags","+faststart",compare],check=True)
+          info=parts.probe(native)
+          assert (info["width"],info["height"],info["r_frame_rate"],int(info["nb_read_packets"]))==(3840,2160,"60/1",420)
+          for path in (native,compare):
+              fid=drive.put(svc,path,"Song 04 - ModernGL working files")
+              row=svc.files().get(fileId=fid,fields="sha256Checksum").execute()
+              with path.open("rb") as stream:
+                  assert row["sha256Checksum"]==hashlib.file_digest(stream,"sha256").hexdigest()
+          sp.run(["ffmpeg","-v","error","-i",compare,"-vf","fps=1,scale=950:-2,tile=1x7","-frames:v","1",out/"study.jpg"],check=True)
           PY
+          python tools/mgl/flashscan.py "shots/04 The offered hand - seven seconds - native UHD60.mp4" > shots/check.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shoreline-study
+          path: |
+            shots/study.jpg
+            shots/check.txt
