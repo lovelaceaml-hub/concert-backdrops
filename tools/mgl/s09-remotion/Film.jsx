@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {
-  AbsoluteFill, Composition, Img, OffthreadVideo, continueRender, delayRender,
+  AbsoluteFill, Composition, Img, continueRender, delayRender,
   registerRoot, staticFile, useCurrentFrame, useVideoConfig,
 } from 'remotion';
 
@@ -159,10 +159,9 @@ function Film(props) {
   const t=props.offset+useCurrentFrame()/fps;
   const close=props.campaignCue;
   const alpha=progress(t,close.enter,close.enter+close.rise);
-  return <AbsoluteFill style={{background:'#151322',overflow:'hidden'}}>
+  return <AbsoluteFill style={{overflow:'hidden'}}>
     <Typefaces/>
-    {props.still ? <Img src={staticFile(props.still)} style={{width,height}}/> :
-      <OffthreadVideo src={staticFile('plate.mp4')} muted style={{width,height}}/>}
+    {props.still && <Img src={staticFile(props.still)} style={{width,height}}/>}
     <div style={{position:'absolute',inset:0,width:1920,height:1080,transformOrigin:'0 0',
       transform:`scale(${width/1920},${height/1080})`}}>
       {props.words.map((entry)=><Bookend key={entry.id} entry={entry} t={t}/>)}

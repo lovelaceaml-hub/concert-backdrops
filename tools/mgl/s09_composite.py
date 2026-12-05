@@ -61,7 +61,7 @@ def render(scene, expression_data, campaign, names, colours, logo):
         public.mkdir()
         shutil.copytree(HERE/"type",public/"type")
         Image.fromarray(logo(height=750)).save(public/"emblem.png")
-        plate = public/("plate.png" if stills else "plate.mp4")
+        plate = root/("plate.png" if stills else "plate.mp4")
         original = sys.argv
         try:
             plat_args = [original[0],str(plate),"--preset",str(args.preset),"--size",f"{width}x{height}",
@@ -93,7 +93,9 @@ def render(scene, expression_data, campaign, names, colours, logo):
                          common, frames=1,offset=t,still=f"plate-{i}.png"))
                     for i,t in enumerate(stills)]
         else:
-            jobs = [dict(output=str(root/"composited.mp4"),props=common)]
+            typography = root/"typography"
+            typography.mkdir()
+            jobs = [dict(output=str(typography),props=common)]
         job = root/"jobs.json"
         job.write_text(json.dumps(dict(public=str(public),stills=bool(stills),jobs=jobs)))
         subprocess.run(["node",str(REMOTION/"render.mjs"),str(job)],cwd=REMOTION,check=True)
@@ -107,5 +109,17 @@ def render(scene, expression_data, campaign, names, colours, logo):
                 output = output.with_suffix(".png" if args.still is not None else ".jpg")
             result.save(output,quality=94)
         else:
-            (root/"composited.mp4").replace(output)
+            if sum(1 for _ in typography.glob("element-*.png")) != frames:
+                raise RuntimeError(f"Remotion did not return all {frames} typography frames")
+            composited = root/"composited.mp4"
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                "-i", str(plate), "-framerate", str(fps), "-pattern_type", "glob",
+                "-i", str(typography/"element-*.png"),
+                "-filter_complex", "[0:v][1:v]overlay=alpha=straight:shortest=1",
+                "-an", "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p",
+                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+                "-movflags", "+faststart", str(composited),
+            ], check=True)
+            composited.replace(output)
         print(f"Song 9 Remotion composition: {output}",flush=True)
