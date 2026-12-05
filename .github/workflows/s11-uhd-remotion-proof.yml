@@ -29,6 +29,31 @@ jobs:
           sudo apt-get -qq install --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
           pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
           npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Inspect the recovered editable reference archives
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir -p proof
+          python - <<'PY' > proof/recovered-sources.txt
+          import io
+          import sys
+          from zipfile import ZipFile
+          sys.path.insert(0, "tools")
+          from drive_sync import service
+          drive = service()
+          sources = [
+              ("Seven 3D Films", "1Y3TK8krIzsVAETy7nOTZMrlYJIKjE4tz", ("crimson_v2.py", "sanctuary")),
+              ("Song 4 kit", "1Ia3LypK7D6idibOEpwoU5EcXGgIBlVG_", ("currents.py", "shore.py")),
+          ]
+          for title, file_id, wanted in sources:
+              print(title)
+              archive = drive.files().get_media(fileId=file_id).execute()
+              with ZipFile(io.BytesIO(archive)) as package:
+                  for name in package.namelist():
+                      lower = name.lower()
+                      if any(needle in lower for needle in wanted) and (lower.endswith(".py") or lower.endswith(".glsl")):
+                          print(name, package.getinfo(name).file_size)
+          PY
       - name: Compare the synchronized second-round master and the new native-rendered design
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -47,6 +72,7 @@ jobs:
           ffmpeg -v error -i "private/S11 UHD Remotion comparison.mp4" -vf 'fps=1,scale=780:-2,tile=1x6' -frames:v 1 "private/S11 UHD Remotion comparison.jpg"
           python tools/mgl/s11-remotion/render.py "private/S11 Silent guide and guest shot.mp4" --frames 7020:7500 --scale .5 --fps 30 --browser-executable "$browser"
           python tools/mgl/flashscan.py "private/S11 Silent guide and guest shot.mp4" > proof/silent-scan.txt
+          ffmpeg -v error -i "private/S11 Silent guide and guest shot.mp4" -vf 'fps=1,scale=480:270,tile=4x2' -frames:v 1 "private/S11 guide and guest motion frames.jpg"
           for file in private/*; do python tools/drive_sync.py put "$file" --path "$DELIVERY" >/dev/null; done
       - name: Verify the full-resolution type and paper-white strokes
         env:
@@ -65,6 +91,7 @@ jobs:
           name: s11-uhd-remotion-checks
           retention-days: 7
           path: |
+            proof/recovered-sources.txt
             proof/baseline.json
             proof/silent-scan.txt
             proof/native-scan.txt

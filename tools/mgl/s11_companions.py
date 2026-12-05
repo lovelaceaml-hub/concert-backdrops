@@ -67,8 +67,14 @@ void main() {
     depth=max(.05,dot(q-vec3(eye.x,eye.y*mirror,eye.z),fw));
     float facing=dot(normalize(n),normalize(eye-world));
     edgeLight=(1.-smoothstep(.16,.83,abs(facing)))*smoothstep(-.28,.08,facing);
+    // Shape the point clusters around the eyes, shoulders and offered palms.
+    float face=part==1 ? exp(-22.*abs(pos.y-1.70)) : 0.;
+    float shoulder=part==2 || part==3 ? exp(-18.*abs(pos.y-1.49)) : 0.;
+    float palm=part==2 || part==3 ? exp(-27.*abs(pos.y-.99)) : 0.;
+    float anatomy=max(face,max(.72*shoulder,.93*palm));
+    edgeLight=(edgeLight+.32*anatomy)*smoothstep(-.3,.16,facing);
     speck=grain.x;
-    gl_PointSize=clamp(px/max(depth,1.)*(.010+.025*pow(grain.x,7.)),1.25,18.);
+    gl_PointSize=clamp(px/max(depth,1.)*(.008+.019*pow(grain.x,7.)+.010*anatomy),1.25,16.);
     #ifdef JEWELS
     gl_Position.z-=.000035*gl_Position.w;
     #endif
@@ -89,11 +95,17 @@ void main(){
     float rim=pow(1.-incidence,4.);
     float hem=1.-smoothstep(.065,.32,incidence);
     float wave=.5+.5*cos(8.8*local.y+3.*local.x-t*.92);
-    vec3 honey=mix(thread,vec3(1.64,1.21,.73),.66);
-    vec3 c=undercoat*(.075+.20*key)+thread*(.052*rim+.015*key);
-    c+=honey*(.64*hem+.18*rim)*(.76+.24*key);
-    if(finish>.5 && finish<1.5) c=thread*(.055+.085*key+.077*rim);
-    if(finish>1.5) c=honey*(.18+.25*key+.14*wave);
+    vec3 pearl=mix(thread,vec3(1.22,1.12,1.30),.52);
+    // Make gaps in the dark body under the points. The holes follow the pose
+    // and disappear gracefully where they become too small for the camera.
+    vec3 cell=floor(local*23.);
+    float hole=fract(sin(dot(cell,vec3(11.1,49.7,17.3)))*415.37);
+    float footprint=max(length(dFdx(local)),length(dFdy(local)))*23.;
+    if(footprint<.58 && hem<.46 && hole<.31) discard;
+    vec3 c=undercoat*(.030+.064*key)+thread*.034*rim;
+    c+=pearl*(.31*hem+.10*rim)*(.76+.24*key);
+    if(finish>.5 && finish<1.5) c=mix(c,thread*.041,.42);
+    if(finish>1.5) c+=pearl*(.074+.13*key+.074*wave);
     // Microfacets are anchored to the cloth as the body turns.
     float fibre=.5+.5*cos(138.*local.y+sin(44.*local.z)*.69);
     c*=.95+.12*fibre;
@@ -113,8 +125,8 @@ void main(){
     float core=exp(-8.*r);
     float star=exp(-abs(q.x*q.y)*46.)*exp(-r*4.)*smoothstep(.94,1.,speck);
     float slow=.80+.20*cos(1.11*t+speck*51.);
-    vec3 pearl=mix(thread,vec3(1.72,1.41,.94),.75);
-    pixel=vec4(pearl*(core+star)*slow*(.028+1.07*edgeLight)*(.55+.32*level),0.);
+    vec3 pearl=mix(thread,vec3(1.42,1.32,1.48),.34+.27*speck);
+    pixel=vec4(pearl*(core+star)*slow*(.032+.97*edgeLight)*(.55+.32*level),0.);
 }
 """
 
@@ -242,8 +254,8 @@ class Companions:
                 reach,
                 0.0,
                 1.16,
-                (1.25, .57, .17),
-                (0.115, 0.040, 0.016),
+                (1.38, .61, .39),
+                (0.105, 0.035, 0.085),
             ),
             (
                 (friend_x, y, z + 0.28),
@@ -253,8 +265,8 @@ class Companions:
                 0.34 * reach,
                 0.91 * (1.0 - meet),
                 1.05,
-                (.98,.67,.35),
-                (.026,.037,.091),
+                (.78,.59,1.31),
+                (.042,.028,.113),
             ),
         ]
         return people, on
