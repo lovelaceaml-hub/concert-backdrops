@@ -1021,9 +1021,11 @@ class Scene:
             head = left-50+(right-left+110)*lettering.ease(entry) if write else right+100
             chase = (1-kit.smooth(.81,1.,entry))*kit.smooth(.03,.16,entry) if write else 0.
             for i,(piece,x,y) in enumerate(words):
-                lag = min(i*.135/part["arrive"],.79)
+                prose = part["kind"]=="passage"
+                lag = (.47*i/max(1,len(words)-1) if prose else min(i*.135/part["arrive"],.79))
                 reveal = min(1.,max(0.,(entry-lag)/(1.-lag))) if not write else 1.
-                lift = -22*(1.-lettering.ease(reveal))+8*exit
+                lift = (-9*(1.-kit.smooth(0.,.69,reveal)) if prose
+                        else -22*(1.-lettering.ease(reveal)))+8*exit
                 amount = lettering.ease(reveal)*(1.-exit)
                 if amount<=.002:
                     continue
