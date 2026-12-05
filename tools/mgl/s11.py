@@ -10,7 +10,7 @@ from PIL import Image
 
 import kit
 import lettering
-from s11_companions import Companions
+from s11_companions import Companions, seed_jewels, traveller
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
@@ -24,6 +24,11 @@ SKY = """#version 330
 """
 
 SKY_LIGHT = """
+uniform sampler2D domeMap;
+vec3 domeLight(vec3 ray,float lod) {
+    vec2 d=vec2(atan(ray.x,-ray.z)/6.283185+.66,acos(clamp(ray.y,-1.,1.))/3.141593);
+    return exp2(textureLod(domeMap,d,lod).rgb*4.)-1.;
+}
 vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float pastel) {
     float h = ray.y;
     float sun = max(0., dot(ray, sunrise));
@@ -47,6 +52,17 @@ vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float p
     day=mix(day,vec3(.14,.43,.53),1.-smoothstep(-.46,-.04,h));
     day+=vec3(.19,.20,.245)*pow(broad,2.);
     day+=vec3(.31,.15,.06)*pow(sun,8.);
+    // The same dusk hemisphere contributes to the sky, the glass and polished stone.
+    vec3 dome=domeLight(ray,0.);
+    float density=dot(dome,vec3(.23,.63,.14));
+    float shelf=exp(-pow((h-.086)*4.8,2.));
+    float edgeLight=smoothstep(.44,1.65,density)*shelf;
+    vec3 indigoAir=vec3(.006,.008,.035)+vec3(.019,.016,.075)*dome.b;
+    vec3 violetAir=vec3(.15,.077,.213)*edgeLight;
+    vec3 silver=vec3(.24,.119,.079)*pow(max(0.,dot(ray,sunrise)),6.2)*edgeLight;
+    night=.43*night+indigoAir*(.45+.51*level)
+            +(violetAir+silver)*(.19+.72*dawn+.28*level);
+    day+=.068*dome*vec3(.75,.67,.85);
     return mix(night,day,pastel);
 }
 """
@@ -138,6 +154,20 @@ void main() {
         float lead = pow(abs(sin((uv.x+uv.y)*28.)*sin((uv.x-uv.y)*32.)),.4);
         colour = vec3(.15,.42,.91) * (level+.15*pulse) * (.32+.68*lead);
     }
+    if(material<4 || material==18 || material==19) {
+        vec3 reflected=reflect(-view,norm);
+        float grazing=pow(1.-abs(dot(norm,view)),3.);
+        vec3 illumination=domeLight(reflected,2.5+2.5*rough);
+        float veins=abs(noise3(p*vec3(.73,1.8,.66))-.49);
+        float inlay=(1.-smoothstep(.012,.034,veins))*(.42+.58*noise3(p*6.5));
+        vec3 swirls=vec3(.059,.049,.077)*inlay;
+        colour+=swirls*(material<2 ? .51 : .12)*(.41+.59*level);
+        colour+=illumination*vec3(.037,.027,.073)*(grazing+.08)*(.24+.55*level);
+        if(material==18) colour=vec3(.11,.052,.018)*(.28+.75*warm)
+                    +illumination*vec3(.13,.073,.031)*(.21+.78*grazing);
+        if(material==19) colour=vec3(.042,.04,.075)*(.21+.76*warm)
+                    +illumination*vec3(.024,.027,.040)*(.12+.60*grazing);
+    }
     if(material==15) {
         vec3 refl=reflect(-view,norm);
         float bevel=pow(1.-max(dot(view,norm),0.),4.);
@@ -146,14 +176,21 @@ void main() {
         float sill=smoothstep(.02,.17,fract(floorY+view.y*.19))*(1.-smoothstep(.82,1.,fract(floorY)));
         float bayLight=.5+.5*cos(p.x*.80+.92*floor(floorY));
         float welcome=1.-smoothstep(2.8,7.9,p.y);
-        float interior=sill*bayLight*welcome*.35;
-        vec3 glass=vec3(.007,.027,.044)+sky*(.49+.49*bevel)+vec3(.013,.026,.029)*bayLight;
+        float inset=.5+.5*cos(p.x*2.08+12.*refl.x+p.y*.16);
+        float gallery=.23+.42*bayLight+.35*inset*inset;
+        float interior=sill*gallery*(.082+welcome*.54);
+        vec3 glass=vec3(.005,.014,.027)+sky*(.29+.47*bevel)
+                    +domeLight(refl,.9)*vec3(.029,.036,.068)*(.32+.50*bevel);
         colour=glass*(.44+.65*level)+interior*vec3(.83,.34,.082)*(.28+.67*level);
     } else if(material==16 || material==17) {
         vec3 pearl=material==16 ? vec3(.37,.43,.48) : vec3(.28,.31,.34);
         colour=pearl*(.19*blue+2.3*warm*vec3(1.,.76,.54)+vec3(.072,.116,.18)*(.25+.64*level));
     } else if(material==11) {
         colour=vec3(.40,.19,.067)*(.21+level*.68)+glint*vec3(1.1,.74,.32);
+    }
+    if(material==20) {
+        float grooves=.67+.33*cos(p.y*14.+p.x*.35);
+        colour=vec3(.64,.265,.076)*grooves*(.17+.57*level)+.035;
     }
     if(companions>0. && material<3 && norm.y>.45) {
         vec2 feet[2]=vec2[2](firstFoot.xz,secondFoot.xz);
@@ -211,6 +248,7 @@ void main() {
     colour += fresnel*(reflection*reflections*vec3(.70,.87,1.)*.50
                        + vec3(.015,.036,.062)*(.25+.7*level));
     colour += shine*vec3(.17,.09,.034)*level + dawnLight*dawn*fresnel*vec3(.35,.19,.09);
+    colour+=domeLight(reflect(-v,ripple),3.)*vec3(.011,.012,.034)*fresnel;
     colour += vec3(.011,.019,.023)*(.5+.5*a*b)*fade*level;
     float mist = max(smoothstep(62.,131.,depth),.96*pastel);
     if(mist>0.) colour = mix(colour,skyColour(-v,sunrise,t,level,dawn,pastel),mist);
@@ -361,7 +399,7 @@ void main() {
 """
 
 ZION_POINTS = """#version 330
-in vec3 local, anchor;
+in vec3 local, anchor, surfaceN;
 in vec4 info;
 uniform mat4 vp;
 uniform vec3 eye, fw, leader;
@@ -417,9 +455,17 @@ void main() {
     tone=mix(vec3(.070,.32,.92),vec3(1.10,.58,.18),smoothstep(.15,.78,hue));
     strength=show*shimmer*intensity*(.15+.60*level+.24*pulse)*(1.-pastel)
              *smoothstep(.9,3.5,z);
+    if(kind<1.5 || kind>3.5) {
+        vec3 v=normalize(eye-p);
+        float facing=dot(surfaceN,v);
+        float silhouette=(1.-smoothstep(.11,.62,abs(facing)))*smoothstep(-.14,.04,facing);
+        float accent=smoothstep(.82,.99,hue)*.35;
+        tone=mix(vec3(.95,.46,.16),vec3(1.69,1.33,.87),.50+.43*hue);
+        strength*=.013+.91*silhouette+.11*accent;
+    }
     if (kind>2.5 && kind<3.5) strength*=1.4;
     float size = (kind>1.5 && kind<2.5) ? .022 : .018;
-    float floorSize = kind<1.5 || kind>3.5 ? 1.50*pointScale : 1.50;
+    float floorSize = kind<1.5 || kind>3.5 ? .98*pointScale : 1.50;
     gl_PointSize=clamp(floorSize + px/max(1.,z)*size,floorSize,7.0);
 }
 """
@@ -584,6 +630,40 @@ def sanctuary(x, z):
         pieces.append(
             b((xx, base + 0.68, portal_z + 0.032), (0.028, 1.32, 0.033), trim)
         )
+    # Side galleries keep Pangyo's curved blue front and the distinctive ladder
+    # visible. A series of recessed arch bays makes the warm interior legible.
+    for side in (-1,1):
+        gallery_x=x+side*(half+2.81)
+        for k in range(4):
+            zz=face-.36-k*1.68
+            width=1.76
+            for post in (-1,1):
+                xx=gallery_x+post*width
+                pieces.append(moulding(xx,base-.16,zz,2.72,.16,17))
+                pieces.append(b((xx,base+2.51,zz),(.54,.22,.50),18))
+            theta=np.linspace(0,np.pi,37)
+            arch=[(gallery_x+width*np.cos(a),base+2.56+1.05*np.sin(a),zz)
+                  for a in theta]
+            pieces.append(kit.tube(arch,.112,11,17))
+            lip=[(xx,yy-.063,zz+.10) for xx,yy,zz in arch]
+            pieces.append(kit.tube(lip,.028,8,18))
+            if k==3:
+                pieces.append(b((gallery_x,base+1.61,zz-.13),(3.46,3.42,.20),19))
+                for j in (-1,0,1):
+                    pieces.append(b((gallery_x+j*.85,base+1.63,zz+.008),(.65,1.74,.12),20))
+        # The canopy and recessed ceiling have different reflectance, as do
+        # the stone and the polished brass facing on each stair.
+        pieces.append(b((gallery_x,base+3.78,face-2.65),(4.08,.36,6.51),17))
+        pieces.append(b((gallery_x,base+3.54,face-2.62),(3.70,.135,6.24),18))
+        for j in range(4):
+            pieces.append(b((gallery_x,base-.13-j*.14,face+.14+j*.34),
+                            (4.16+j*.19,.20,.45),19))
+    # A deep canopy with a ribbed soffit and pendant lamps frames the doors.
+    pieces.append(b((left,base+2.04,portal_z+.72),(4.16,.16,1.87),18))
+    for j in range(13):
+        pieces.append(b((left-1.85+j*.304,base+1.91,portal_z+.72),(.076,.105,1.79),17))
+    for dx in (-1.30,0,1.30):
+        pieces.append(b((left+dx,base+1.78,portal_z+1.21),(.13,.31,.13),20))
     return pieces
 
 
@@ -953,6 +1033,10 @@ def person(rng, count, role):
 
 def zion_points(cfg, rng):
     data = []
+    cloth=seed_jewels(traveller(True),24000,481)
+    def garment(count):
+        sites=cloth[rng.choice(len(cloth),count,replace=False)]
+        return [(np.column_stack((sites[:,:3]*.83,sites[:,3:6])),.68)]
 
     def add(samples, anchor, phase, variation, kind):
         for points, hue in samples:
@@ -961,11 +1045,14 @@ def zion_points(cfg, rng):
             ).copy()
             repeats[:, 1] = (variation + 0.21 * rng.random(len(points))) % 1.0
             repeats[:, 2] = np.clip(hue + 0.20 * rng.random(len(points)), 0, 1)
-            data.append(
-                np.column_stack(
-                    (points, np.broadcast_to(anchor, points.shape), repeats)
-                )
-            )
+            pos=points[:,:3]
+            if points.shape[1]==6:
+                normal=points[:,3:]
+            else:
+                centre=pos.mean(axis=0)
+                normal=(pos-centre)*[1.0,.52,1.4]
+            normal=normal/np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-7)
+            data.append(np.column_stack((pos,np.broadcast_to(anchor,pos.shape),repeats,normal)))
 
     x = cfg["centre_x"]
     for row, number in enumerate(cfg["choir_count"]):
@@ -974,7 +1061,7 @@ def zion_points(cfg, rng):
             arc = 0.009 * (xx - x) ** 2
             anchor = (xx, 2.11 + row * 0.39, cfg["choir_z"] - row * 1.41 + arc)
             add(
-                person(rng, cfg["choir_sparks"], "choir"),
+                garment(cfg["choir_sparks"]),
                 anchor,
                 rng.random(),
                 rng.random(),
@@ -998,7 +1085,7 @@ def zion_points(cfg, rng):
     for i in range(cfg["walkers"]):
         anchor = (rng.uniform(-14.0, 14.0), 0, rng.uniform(-3.6, 3.6))
         add(
-            person(rng, cfg["walker_sparks"], "walker"),
+            garment(cfg["walker_sparks"]),
             anchor,
             rng.random(),
             rng.random(),
@@ -1156,6 +1243,10 @@ class Scene:
         self.sky = stage.screen(SKY)
         context = stage.ctx
         store = ROOT / "assets" / "earth"
+        with Image.open(ROOT/"tools/mgl/data/s11/qwantani-dusk-log.png") as probe:
+            self.dome=context.texture(probe.size,3,probe.convert("RGB").tobytes())
+            self.dome.build_mipmaps()
+            self.dome.repeat_y=False
         textures = []
         weather = ROOT / "tools/mgl/data/s10/uhd"
         # Source credits and transformation details are next to the shared planet maps.
@@ -1204,8 +1295,8 @@ class Scene:
             context,
             ZION_POINTS,
             zion_points(self.zion, self.rng),
-            "3f 3f 4f",
-            ("local", "anchor", "info"),
+            "3f 3f 4f 3f",
+            ("local", "anchor", "info", "surfaceN"),
         )
         self.assembly_p, self.assembly = self.points(
             context,
@@ -1229,7 +1320,7 @@ class Scene:
         )
         stars[:, 8] *= 0.36
         self.star_p, self.stars = self.points(
-            context, ZION_POINTS, stars, "3f 3f 4f", ("local", "anchor", "info")
+            context, ZION_POINTS, np.column_stack((stars,np.zeros_like(far))), "3f 3f 4f 3f", ("local", "anchor", "info", "surfaceN")
         )
         self.companions = Companions(stage)
         self.setup_words(stage)
@@ -1331,7 +1422,8 @@ class Scene:
         context = stage.ctx
         values = self.lighting(t)
         base = kit.lens_values(lens, mirror)
-        base.update(values)
+        base.update(values,domeMap=6)
+        self.dome.use(6)
         pastel = values["pastel"]
         coda = self.coda
         reflection = (1.0 - kit.smooth(10.0, 14.5, lens.pos[1])) * (
@@ -1390,7 +1482,8 @@ class Scene:
             self.terraces.render()
             if choir > 0.01:
                 self.brass.render()
-        self.companions.draw(base, t, people, welcome)
+        pixels=(stage.H if mirror>0 else stage.H/2)/(2*lens.tan)
+        self.companions.draw(base, t, people, welcome, pixels)
         if mirror > 0:
             if reflection > 0.0:
                 stage.mirror_tex.use(1)
