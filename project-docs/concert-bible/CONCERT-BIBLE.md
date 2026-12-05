@@ -124,7 +124,7 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 | 10 Our Mother Saves the World | | a sparkle choir and orchestra, the Earth receiving their light | Claude cloud, the ModernGL route (`tools/mgl/s10.py`); first-round film delivered December 5 | the church's videos 19, 20 and 24: light crossing the oceans, glitter figures, gold and dawn |
 | 11 Almighty God Who Knows the Future | | the journey to Zion; the Earth becomes the emblem on the final chord | Claude cloud, interview in progress ([S11-NEXT-CUT.md](../production-system/S11-NEXT-CUT.md)) | one leader at 1:40 and 2:26 (G6, L2), sparkle people as in video 24 at 5:10, S4 on the Earth, L6 sunrise rim at 4:01 |
 
-**First-round films (December 5).** On Anthony's word (section 9, item 8), Songs 1, 2, 3, 4, 6, 7 and 10 each have a first-round film on the ModernGL route (`tools/mgl/stars.py` and `s02.py` to `s10.py`), delivered beside the films in the table and replacing none of them. Songs 5, 8, 9 and 11 follow as Codex tasks. Each film's state and its notes for the second round are on the [status page](../production-system/PROJECT-STATUS.md).
+**First-round films (December 5).** On Anthony's word (section 9, item 8), all eleven songs have a first-round film on the ModernGL route (`tools/mgl/stars.py` and `s02.py` to `s11.py`), delivered by 06:16 UTC beside the films in the table and replacing none of them. Songs 5, 8, 9 and 11 were built by Codex from the song briefs, then checked on Linux, fixed where a check failed and rendered in the ModernGL chat. The first round is complete; the second round waits for Anthony's notes. Each film's state and its notes for the second round are on the [status page](../production-system/PROJECT-STATUS.md).
 
 ## 9. Making a film
 
