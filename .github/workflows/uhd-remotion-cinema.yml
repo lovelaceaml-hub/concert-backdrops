@@ -1,0 +1,104 @@
+name: UHD concert film with native Remotion lettering
+on:
+  push:
+    branches: [codex/uhd-remotion-production]
+    paths: [tools/mgl/uhd/remotion-request.json]
+permissions: {contents: read}
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  OPENBLAS_NUM_THREADS: '1'
+  LP_NUM_THREADS: '4'
+  PYTHONHASHSEED: '0'
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    outputs:
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: select
+        run: |
+          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/remotion-request.json)
+          echo "source=$ref" >> "$GITHUB_OUTPUT"
+  plan:
+    needs: config
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: plan
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/remotion-cloud.py plan
+  picture:
+    needs: [config, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    strategy:
+      max-parallel: 24
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - name: Install locked Remotion dependencies
+        run: |
+          scene=$(jq -er '.scene | select(. == "s10" or . == "s11")' tools/mgl/uhd/remotion-request.json)
+          npm ci --prefix "source/tools/mgl/$scene-remotion" --no-audit --no-fund
+      - name: Render and verify native UHD section
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
+        run: python tools/mgl/uhd/remotion-cloud.py render "$PART"
+  deliver:
+    needs: [config, plan, picture]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/remotion-cloud.py finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-uhd-${{ github.run_id }}
+          path: |
+            work/film/check.json
+            work/film/contact.jpg
+            work/film/SHA256SUMS.txt
+            work/film/music-check.json
+          retention-days: 5
