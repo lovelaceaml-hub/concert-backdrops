@@ -9,15 +9,15 @@ import kit
 VERT = """#version 330
 in vec3 pos, nrm; in vec2 st; in float mat;
 uniform mat4 vp, bones[20]; uniform float mirror;
-out vec3 wp, wn; out vec2 uv; flat out int material;
+out vec3 wp, wn; out vec2 uv; flat out int material,jointIndex;
 void main(){
- int code=int(mat+.5); mat4 joint=bones[code/10]; material=code%10;
+ int code=int(mat+.5); mat4 joint=bones[code/10]; material=code%10; jointIndex=code/10;
  vec4 p=joint*vec4(pos,1.); wp=p.xyz; wn=normalize(mat3(joint)*nrm); uv=st;
  gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
 }
 """
 FRAG = """#version 330
-in vec3 wp, wn; in vec2 uv; flat in int material; out vec4 o;
+in vec3 wp, wn; in vec2 uv; flat in int material,jointIndex; out vec4 o;
 uniform vec3 realEye,silk;
 uniform float light,depthPass;
 float filament(float s,float width){
@@ -41,6 +41,10 @@ void main(){
  vec3 champagne=mix(vec3(.99,.75,.45),vec3(1.45,1.30,1.09),edge);
  vec3 colour=silk*(.025+.045*wrapped)+champagne*light*contour;
  float opacity=.26+.32*edge+.08*face+.15*trim;
+ if(jointIndex==1){
+   colour=mix(vec3(.13,.092,.11),vec3(.26,.18,.12),.25+.58*wrapped)+silk*.22+champagne*.09*edge;
+   opacity=1.;
+ }
  o=vec4(colour,mix(opacity,length(wp-realEye),depthPass));
 }
 """
@@ -99,7 +103,7 @@ def seed_pearls(stage,program,vertices,indices,elder):
     codes=faces[:,0,8].astype(int)
     # The lips and fingers are tiny relative to the robe. Give their surface
     # more samples so the two hands remain legible during the close approach.
-    weights=area*(1.+1.5*(codes%10==1)+2.6*(codes%10==3))
+    weights=area*(codes//10!=1)*(1.+1.5*(codes%10==1)+2.6*(codes%10==3))
     triangles=faces[rng.choice(len(faces),15600,p=weights/weights.sum())]
     u=np.sqrt(rng.uniform(size=(len(triangles),1)))
     v=rng.uniform(size=u.shape)
@@ -165,45 +169,16 @@ class Sculpture:
                                       np.full_like(angle,h)+.014*np.cos(angle*2+phase)*(1.-u)**3,
                                       (rz+pleat)*np.sin(angle)+bias],-1))
             pieces.append(kit.sheet(np.array(rows),mat=bone*10+mat))
+        # One draped shell covers the whole torso, from hem to the high neckline.
+        # The front has no attached lapels, ornaments, surface contours or point samples.
         width=1.05 if elder else 1.
-        cloth(1,[(-.64,.31,.225,-.052),(-.52,.304,.20,-.042),(-.32,.263,.185,-.025),
-                 (-.10,.245,.17,-.018),(.05,.219,.151,-.008),(.20,.166,.126,.0),
-                 (.34,.195,.142,.005),(.46,.228*width,.146,.003),(.52,.172,.116,.012),
-                 (.56,.071,.074,.014)],9 if elder else 11,.85 if elder else .06,.019)
-        # The rolled collar and embroidered open lapels follow the skin rather
-        # than intersecting it as a circular collar would during the bow.
-        for sign in (-1.,1.):
-            track=kit.curve([[sign*.065,.544,-.015],[sign*.092,.51,.092],
-                             [sign*.082,.427,.140],[sign*.052,.33,.15],[.008,.22,.131]],24)
-            pieces.append(kit.tube(track,.0072,7,mat=13))
-        for ang in (0.20,.91,1.62,2.43,3.73,5.30):
-            # Broken chains of embroidery follow long folds over the knee and
-            # gather into two scalloped borders around the hem.
-            angle=ang+(.12 if elder else -.15)
-            for lo,hi in ((0.,.37),(.48,.74)):
-                points=[]
-                for u in np.linspace(lo,hi,26):
-                    offset=angle+.15*math.sin(4.8*u+angle)
-                    r=.30-.11*u
-                    points.append([r*math.cos(offset),-.619+.98*u,
-                                   (.217-.074*u)*math.sin(offset)-.046*(1.-u)])
-                pieces.append(kit.tube(np.array(points),.0026,5,mat=13))
-        for layer in (0,1):
-            points=[]
-            for a in np.linspace(0,2*np.pi,135):
-                rr=.312+.015*np.cos(a*(9 if elder else 11)+(.85 if elder else .06))
-                h=-.631+.048*layer+.016*(1.-layer)*np.cos(a*2)+.009*layer*np.sin(a*11)
-                points.append([rr*np.cos(a),h,(.227+.75*(rr-.312))*np.sin(a)-.05])
-            pieces.append(kit.tube(np.array(points),.0039 if layer==0 else .0026,5,mat=13))
-        if elder:
-            cape=[]
-            for v in np.linspace(0,1,27):
-                angle=np.linspace(.15*np.pi,-1.16*np.pi,48)
-                rad=.104+.184*v+.024*np.cos(angle*7+v)*v
-                cape.append(np.stack([rad*np.cos(angle),.513-.89*v+(1.-v)*.033*np.cos(angle),
-                                      rad*.83*np.sin(angle)-.039-.054*v],-1))
-            pieces.append(kit.sheet(np.array(cape),mat=10))
-        ovoid(1,3,(.039,.437,.154),.014,.018,.008)
+        loft(1,0,[(-.437,.307,.251,-.031),(-.420,.309,.248,-.030),
+                  (-.28,.287,.219,-.026),(-.08,.264,.182,-.024),
+                  (.14,.247,.165,-.012),(.33,.233,.157,-.005),
+                  (.46,.232*width,.153,0.),(.51,.196,.133,.006),(.56,.069,.072,.012)],
+             detail=96)
+        loft(1,3,[(-.442,.307,.251,-.031),(-.434,.314,.255,-.031),
+                  (-.416,.313,.252,-.030),(-.409,.307,.248,-.030)],detail=96)
         loft(2,1,[(-.079,.060,.061,0),(.025,.065,.069,.005),(.075,.060,.063,0)])
         loft(2,1,[(.011,.04,.068,.02),(.043,.083,.092,.021),(.098,.109,.112,.004),
                   (.156,.119,.116,0),(.215,.111,.116,-.008),(.254,.095,.099,-.012),(.276,.045,.07,-.016)])
