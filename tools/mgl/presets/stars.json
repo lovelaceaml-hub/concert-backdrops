@@ -1555,8 +1555,8 @@
    "id": "complimentReply",
    "inscription": true,
    "at": [
-    1072,
-    755
+    1048,
+    847
    ],
    "depth": 34,
    "enter": {
@@ -1696,13 +1696,13 @@
    "depth": 50,
    "enter": {
     "style": "rise",
-    "t": 106.92,
+    "t": 109.05,
     "takes": 0.52,
     "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 112.05,
+    "t": 113.84,
     "takes": 0.3,
     "far": 12
    },
@@ -1721,12 +1721,12 @@
    "inscription": true,
    "at": [
     853,
-    727
+    807
    ],
    "depth": 39,
    "enter": {
     "style": "write",
-    "t": 112.58,
+    "t": 114.35,
     "takes": 0.76,
     "far": 16
    },
@@ -1750,8 +1750,8 @@
    "id": "encouragementReply",
    "inscription": true,
    "at": [
-    1046,
-    747
+    1002,
+    887
    ],
    "depth": 33,
    "enter": {
