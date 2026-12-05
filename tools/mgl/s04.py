@@ -25,6 +25,7 @@ import kit
 import lettering
 import s04_lakelight as lake_light
 from s04_shore import Shore
+from s04_flight import Flight, held_light, pearl
 from s04_headland import PROBE, Headland
 from stars import NINE, NAMES, rgb
 
@@ -514,6 +515,7 @@ class Lake:
         self.n_sparks = len(sp)
         self.headland = Headland(stage)
         self.shore = Shore(stage)
+        self.flight=Flight(stage)
         self.inscriptions = lake_light.Inscriptions(stage,cfg,self.pool_rgb)
         self.p_crest = C.program(vertex_shader=lake_light.CREST_VERT, fragment_shader=lake_light.CREST_FRAG)
         u, v = np.meshgrid(np.linspace(0,1,194), np.linspace(0,1,136), indexing="ij")
@@ -720,6 +722,9 @@ class Lake:
         if self.n_heads:
             self.heads.render(instances=self.n_heads)
         self.headland.draw(v,lv)
+        v["sharedHeart"]=tuple(held_light(t))
+        v["heartLamp"]=float(pearl(t))
+        self.flight.draw(t,v,lv)
         self.shore.draw(t,v,lv)
         rise = kit.smooth(172.28,184.0,t)
         fade = 1.-kit.smooth(204.,209.,t)

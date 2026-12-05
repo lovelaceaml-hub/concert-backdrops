@@ -18,7 +18,7 @@ void main(){
 """
 FRAG = """#version 330
 in vec3 wp, wn; in vec2 uv; flat in int material; out vec4 o;
-uniform vec3 realEye,silk;
+uniform vec3 realEye,silk,sharedHeart; uniform float heartLamp;
 uniform float light,depthPass;
 float filament(float s,float width){
  float aa=clamp(fwidth(s),.002,.5);
@@ -41,6 +41,8 @@ void main(){
  vec3 champagne=mix(vec3(.99,.75,.45),vec3(1.45,1.30,1.09),edge);
  vec3 colour=silk*(.025+.045*wrapped)+champagne*light*contour;
  float opacity=.26+.32*edge+.08*face+.15*trim;
+ float nearPalm=heartLamp*exp(-15.*length(wp-sharedHeart));
+ colour+=nearPalm*vec3(.73,.35,.68)*(.20+.80*face+.5*edge);
  o=vec4(colour,mix(opacity,length(wp-realEye),depthPass));
 }
 """

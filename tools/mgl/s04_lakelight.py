@@ -12,16 +12,17 @@ in vec3 pos; in vec2 st;
 uniform mat4 vp;
 uniform vec3 origin, side, vertical, normal;
 uniform float size, mirror;
-out vec2 uv;
+out vec2 uv; out vec3 inscriptionWorld;
 void main(){
  uv=st;
  float bow=.32*(1.-4.*pos.x*pos.x);
- vec3 w=origin+size*(side*pos.x+vertical*pos.y+.19*normal*bow);
+ vec3 w=origin+size*(side*pos.x+vertical*pos.y+.082*normal*bow);
+ inscriptionWorld=w;
  gl_Position=vp*vec4(w.x,mirror*w.y,w.z,1.);
 }
 """
 LETTER_FRAG = """#version 330
-in vec2 uv; out vec4 o;
+in vec2 uv; in vec3 inscriptionWorld; out vec4 o;
 uniform sampler2D lettering;
 uniform vec3 tint;
 uniform float enter, leave, mirror, elapsed;
@@ -40,7 +41,12 @@ void main(){
  vec3 base=mix(vec3(.96,.89,.76),tint,ink.b);
  base*=1.-.23*carved;
  vec3 radiance=base*(1.+ink.b*(.36+.35*glint)) + vec3(.38,.27,.15)*bevel+tint*ribbon*.95;
- float shade=ink.a*.66*written*smallFade;
+ // The stroke reflects two travelling water bands. Their movement follows
+ // position in the lake while the engraving and its bright core stay put.
+ float tide=sin(dot(inscriptionWorld.xz,vec2(.82,.53))-.92*elapsed);
+ float caustic=pow(max(0.,tide),11.);
+ radiance+=a*caustic*vec3(.080,.055,.085);
+ float shade=ink.a*.72*written*smallFade;
  if(mirror<0.){ radiance*=.42; shade=0.; }
  if(a+shade<.001) discard;
  o=vec4(radiance*a,a+shade*(1.-a));
@@ -101,6 +107,7 @@ class Inscriptions:
         grid = np.stack([u-.5, (.5-v)*470/1440, 0*u], -1)
         self.mesh = stage.mesh(self.program, kit.sheet(grid, uv=np.stack([u,v],-1)))
         self.pages = []
+        track=kit.Track(cfg["camera"])
         for read in cfg["readings"]:
             if read["name"]=="Apology":
                 beats=[(30.1,37.0,[read["phrase"][0]],True,False),
@@ -111,29 +118,36 @@ class Inscriptions:
                        (read["change"]+1.25,read["end"],read["meaning"],False,True)]
             for t0,t1,lines,label,meaning in beats:
                 tx=inscription_texture(stage,read,lines,label,meaning)
-                self.pages.append((read,t0,t1,tx,colours[read["pool"]],meaning))
+                # Nail the letter surface to the lake. The survey at the middle of
+                # this beat is performed only once; the moving camera can now
+                # pass its fixed position and its reflection on the water.
+                survey=kit.lens_at(track,(t0+t1)*.5,16./9.)
+                pool=np.asarray(cfg["pools"][read["pool"]]["at"])
+                bank=np.array([pool[0],.7,pool[1]])
+                distance=np.clip(np.dot(bank-survey.pos,survey.f),5.5,34.)
+                if read["name"]=="Apology":
+                    distance=4.40 if meaning else 8.2
+                edge=(2*read["x"]-1)*(.69 if meaning else .75)
+                face=kit.unit(survey.f+survey.r*.048)
+                side=kit.unit(np.cross(face,[0.,1.,0.]))
+                # An upright, lightly swept veil of reflected light, leaning
+                # towards the water; never attached to the lens during travel.
+                vertical=kit.unit(np.cross(side,face)+face*.20)
+                origin=survey.pos+distance*(survey.f+survey.tan*(survey.r*survey.aspect*edge+survey.u*.44))
+                width=distance*2*survey.tan*survey.aspect*(.64 if meaning else .62)
+                self.pages.append((t0,t1,tx,colours[read["pool"]],origin,side,vertical,face,width))
 
     def draw(self, stage, lens, t, mirror, pools):
-        for read, t0, t1, tx, colour, meaning in self.pages:
+        for t0,t1,tx,colour,origin,side,vertical,face,size in self.pages:
             if not t0 < t < t1:
                 continue
-            pool = pools[read["pool"]]["at"]
-            target = np.array([pool[0], 1.8, pool[1]])
-            delta = target - lens.pos
-            focus = np.clip(lens.focus, 6., 26.)
-            # The ring supplies the horizontal parallax. Its changing distance is softly
-            # compressed so travel never carries the small copy through the frame edge.
-            drift = .055*np.tanh(np.dot(delta, lens.r) / max(1.,abs(np.dot(delta,lens.f))*.7))
-            x = (2*read["x"] - 1)*(.74 if meaning else .87) + drift
-            origin = lens.pos + focus*(lens.f + lens.tan*(lens.r*lens.aspect*x+lens.u*(.54 if meaning else .49)))
-            size = focus*2*lens.tan*lens.aspect*.61
             tx.use(6)
             ctx=stage.ctx
             ctx.enable(gl.BLEND)
             ctx.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
             ctx.fbo.depth_mask = False
-            kit.put(self.program, vp=lens.vp, origin=tuple(origin), side=tuple(lens.r),
-                    vertical=tuple(lens.u), normal=tuple(lens.f), size=float(size), mirror=mirror,
+            kit.put(self.program, vp=lens.vp, origin=tuple(origin), side=tuple(side),
+                    vertical=tuple(vertical), normal=tuple(face), size=float(size), mirror=mirror,
                     lettering=6,tint=tuple(colour),enter=float(kit.smooth(t0,t0+1.25,t)),
                     leave=float(kit.smooth(t1-1.1,t1,t)),elapsed=t-t0)
             self.mesh.render()
