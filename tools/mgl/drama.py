@@ -59,7 +59,7 @@ def light(shot, preset, mid, size):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "sheet.png"
         cmd = [sys.executable, str(HERE / f"{shot}.py"), str(out), "--sheet", times, "--size", size, "--subframes", "1"]
-        if preset: cmd += ["--preset", str(preset)]
+        if preset: cmd += ["--preset", str(Path(preset).resolve())]        # the scene runs from this folder, so the path must be whole
         subprocess.run(cmd, check=True, capture_output=True, cwd=HERE)
         from PIL import Image
         files = list(Path(d).glob("sheet.*"))
