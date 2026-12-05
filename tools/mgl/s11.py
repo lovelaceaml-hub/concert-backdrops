@@ -249,11 +249,12 @@ in vec3 surface, world;
 in vec2 uv;
 in float depth;
 out vec4 pixel;
-uniform sampler2D dayMap, nightMap, landMap;
+uniform sampler2D dayMap, nightMap, landMap, weatherMap;
 uniform vec3 eye, sun, sunrise;
 uniform float level, day, t, dawn, arrival, coda, pastel, vanish;
 uniform int atmosphere;
 """
+    + (ROOT / "tools/mgl/data/s10/uhd/phase.glsl").read_text()
     + kit.NOISE
     + SKY_LIGHT
     + """
@@ -264,28 +265,33 @@ void main() {
     if(facing<=0.) discard;
     float mu = dot(n,sun);
     float rim = pow(max(1.-facing,0.),3.4);
-    vec3 marine=vec3(.009,.056,.136);
+
     if(atmosphere==1) {
         float edge=pow(max(1.-facing,0.),9.);
         float illuminated=smoothstep(-.15,.51,mu);
         vec3 c=mix(vec3(.032,.24,.91),vec3(1.37,.57,.15),illuminated*dawn);
+        float nu=clamp(dot(sun,-view),-1.,1.);
+        c*=.46+4.6*rayleighPhase(nu)+.23*miePhase(.68,nu);
         pixel=vec4(clamp(c*edge*(.22+.40*level)*(1.-coda)*(1.-vanish),0.,24.),max(depth,.05));
         return;
     }
     vec3 source=texture(dayMap,uv).rgb;
     vec3 city=texture(nightMap,uv).rgb;
     float land=texture(landMap,uv).r;
-    vec3 wx=vec3(cos(uv.x*6.283)*sin(uv.y*3.1416),cos(uv.y*3.1416),
-                 sin(uv.x*6.283)*sin(uv.y*3.1416));
-    float fronts=fbm3(wx*vec3(12.,12.,13.)+vec3(t*.017,wx.y*.63,2.41));
-    float stream=fbm3(wx*vec3(31.,34.,29.)+vec3(t*.025,2.2,3.3));
-    float coverage=smoothstep(.50,.78,fronts+stream*.11);
-    float litCloud=smoothstep(.39,.73,fronts+stream*.20);
-    float shadowFront=fbm3(wx*vec3(12.,12.,13.)+vec3(t*.017+.19,wx.y*.63+.085,2.37));
-    float cloudShadow=smoothstep(.465,.74,shadowFront+stream*.14);
-    vec3 ocean=marine*(.45+.80*source.b);
-    vec3 ground=pow(source,vec3(1.8))*vec3(.84,.75,.69);
-    vec3 colour=mix(ocean,ground,land);
+    // East and north tangent vectors convert the optical slant into UV displacements.
+    vec3 east = safeUnit(vec3(-n.z, 0., n.x));
+    vec3 north = safeUnit(cross(east, n));
+    vec2 tangentLight = vec2(dot(sun,east), -dot(sun,north));
+    vec2 slip = vec2(t*.000012, 0.);
+    vec2 upper = uv + slip;
+    float density = texture(weatherMap,upper).r;
+    float coverage = smoothstep(.095,.84,density);
+    float litCloud = density*density;
+    float cloudShadow = smoothstep(.12,.74,texture(weatherMap,
+                      upper+tangentLight*.0038/max(mu,.28)).r);
+    vec3 ocean = mix(vec3(.003,.014,.045),pow(source,vec3(1.64))*.88+.012, .74);
+    vec3 ground = pow(source,vec3(1.64))*vec3(.97,.95,.94);
+    vec3 colour = mix(ocean,ground,land);
     float illuminated=smoothstep(-.23,.68,mu);
     colour*=(.08+.13*day)+(.18+.81*day)*illuminated;
     colour*=1.-.47*cloudShadow*illuminated;
@@ -1151,10 +1157,13 @@ class Scene:
         context = stage.ctx
         store = ROOT / "assets" / "earth"
         textures = []
-        for filename in ("day_8192.jpg", "night_4096.jpg", "land_4096.png"):
-            with Image.open(store / filename) as source:
-                tex_image = source.convert("L" if filename.endswith(".png") else "RGB")
-                tex_image.thumbnail((4096, 2048), Image.Resampling.LANCZOS)
+        weather = ROOT / "tools/mgl/data/s10/uhd"
+        # Source credits and transformation details are next to the shared planet maps.
+        for path, mode in ((weather/"bmng-december.jpg", "RGB"),
+                           (store/"night_4096.jpg", "RGB"),
+                           (store/"land_4096.png", "L"), (weather/"weather.jpg", "L")):
+            with Image.open(path) as source:
+                tex_image = source.convert(mode)
                 tex = context.texture(
                     tex_image.size, len(tex_image.getbands()), tex_image.tobytes()
                 )
@@ -1361,6 +1370,7 @@ class Scene:
             dayMap=2,
             nightMap=3,
             landMap=4,
+            weatherMap=5,
             coda=kit.smooth(coda["chord"], coda["ink_full"], t),
             vanish=kit.smooth(coda["ink_full"] - 0.70, coda["ink_full"], t),
             arrival=kit.smooth(
