@@ -57,8 +57,9 @@ void main(){
  float wet=.45+.35*sin(P.x*1.24+P.z*.71);
  vec3 c;
  if(kind==0){
-   float mineral=.79+.17*h(floor(P.xy*7.+P.zy*3.))+.08*wet;
-   vec3 slate=mix(vec3(.033,.050,.087),vec3(.105,.077,.061),dawn);
+   float layer=sin(14.*P.y+.42*sin(P.x*3.1)+.18*P.z);
+   float mineral=.70+.18*h(floor(P.xy*17.+P.zy*3.))+.08*wet+.05*layer;
+   vec3 slate=mix(vec3(.062,.049,.057),vec3(.139,.086,.052),dawn);
    c=slate*mineral*(.39+.51*max(n.y,0.)+.81*max(dot(n,SUN),0.));
    c+=sunCol*sunGain*.19*wet*pow(max(dot(n,normalize(v+SUN)),0.),28.);
  }else if(kind==1){
@@ -82,7 +83,7 @@ void main(){
    c+=sunCol*pow(max(dot(-v,SUN),0.),9.)*sunGain*.16*(.25+.75*abs(n.y));
  }
  float distanceToEye=length(eye-P);
- c=mix(c,skyLow*.35,1.-exp(-distanceToEye*.0033));
+ c=mix(c,skyLow*.32,1.-exp(-distanceToEye*.0045));
  color=vec4(c,distanceToEye);
 }
 """
@@ -94,20 +95,30 @@ class Terraces:
         meshes=[]
         elevation=0.
         for row,(distance,height) in enumerate(BANKS):
-            # Block joints are broken between rows; their tops lean back into the slope.
-            x=-104.
-            while x<104.:
-                right=x+rng.uniform(.63,1.3)*(1.+.13*row)
-                front=[]; back=[]
-                for at in (x+.012,right-.014):
-                    z=boundary(at,distance)
-                    alt=base_height(at,z)+elevation
-                    front.append([at,alt-.01,z+.40])
-                    back.append([at,alt+height+rng.uniform(-.045,.055),z-.32])
-                meshes.append(kit.quad(front[0],front[1],back[1],back[0],0))
-                caps=np.array(back)+[0.,.07,-.25]
-                meshes.append(kit.quad(back[0],back[1],caps[1],caps[0],0))
-                x=right
+            # The bank conceals a broken-joint dry limestone wall. Its face sits forward
+            # of the earthen slope, so the terrain never cuts angular holes in the stones.
+            courses=3 if row<2 else 4
+            for course in range(courses):
+                x=-106.-course*.28
+                while x<106.:
+                    right=x+rng.uniform(.37,.83)*(1.+.055*row)
+                    low=height*course/courses
+                    high=height*(course+1)/courses
+                    front=[]; shoulder=[]; crown=[]
+                    lean=rng.uniform(-.018,.025)
+                    for at in (x+.008,right-.009):
+                        z=boundary(at,distance)
+                        ground=base_height(at,z)+elevation
+                        face=z+.69-low*.12
+                        front.append([at,ground+low-.012,face+.025])
+                        shoulder.append([at,ground+high-.055,face-.015+lean])
+                        crown.append([at,ground+high+.014,face-.087+lean])
+                    meshes.append(kit.quad(front[0],front[1],shoulder[1],shoulder[0],0))
+                    meshes.append(kit.quad(shoulder[0],shoulder[1],crown[1],crown[0],0))
+                    if course==courses-1:
+                        tops=np.asarray(crown)+[0.,-.035,-.80]
+                        meshes.append(kit.quad(crown[0],crown[1],tops[1],tops[0],0))
+                    x=right
             strip=[]
             for at in np.linspace(-104.,104.,420):
                 z=boundary(at,distance)+.79

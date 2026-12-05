@@ -50,7 +50,7 @@
   "hero_size": 1.28,
   "clear_path": 0.42,
   "clear_below": 1.2,
-  "thin_from": 38.0,
+  "thin_from": 82.0,
   "motes": 7000
  },
  "sky": {
@@ -125,7 +125,7 @@
  },
  "grow": {
   "t": 44.84,
-  "speed": 0.54,
+  "speed": 0.73,
   "curve": 0.55,
   "takes": 4.6,
   "scatter": 1.6
@@ -1106,8 +1106,8 @@
   {
    "id": "respect-3",
    "at": [
-    1150,
-    130
+    1105,
+    122
    ],
    "glint": "respect",
    "outlined": false,
@@ -1135,8 +1135,8 @@
   {
    "id": "respect-4",
    "at": [
-    986,
-    92
+    650,
+    116
    ],
    "glint": "respect",
    "outlined": false,

@@ -455,7 +455,7 @@ void main(){
  vec3 n=normalize(vn); if(dot(n,v)<0.) n=-n;
  int m=int(part+.5);
  float rk=clamp(ripe*(.75+.5*fract(seed*5.3)),0.,1.);
- vec3 green=vec3(.085,.20,.055), gold=vec3(.66,.42,.13), straw=vec3(.72,.56,.28);
+ vec3 green=vec3(.064,.143,.088), gold=vec3(.66,.42,.13), straw=vec3(.72,.56,.28);
  vec3 alb=green; float trans=.2, specP=24., specG=.15, emis=0., ride=0.;
  if(m==0){
   alb=mix(green*vec3(.9,1.,.85),straw*.8,rk)*(.85+.25*noise2(vec2(lp.y*70.,seed*9.)));
@@ -524,7 +524,7 @@ void main(){
  // Lit awns echo the passing seed across successive rows like folded lengths of silk.
  float passing=smoothstep(51.8,54.9,t)*(1.-smoothstep(67.5,73.,t));
  vec2 fromKernel=wp.xz-lightPos[0].xz;
- float wake=exp(-.052*abs(fromKernel.x)) * exp(-.095*abs(fromKernel.y));
+ float wake=exp(-.082*abs(fromKernel.x)) * exp(-.20*abs(fromKernel.y));
  float rimLane=pow(.5+.5*cos(.74*fromKernel.y+.23*fromKernel.x),8.);
  c+=vec3(.86,.47,.12)*passing*wake*rimLane*(.04+.57*smoothstep(.78,1.,hrel));
  c=fogged(c,wp);
@@ -591,20 +591,25 @@ void main(){
  float front=exp(-pow((edge-warmR*.92)/(.06+warmR*.07),2.))*.5/(1.+warmR*.6);
  c+=warmCol*vec3(1.,.72,.5)*warm*crack*(inside*core*.9+front)*(near*.85+.15)+warmCol*warm*alb*inside*core*2.2*(1.-h0*.5);
  if(carpet>.001){
-  float crest=windCrown(p,t);
-  float sweep=dot(p,vec2(.91,.42))*.73-t*1.55;
-  float awns=noise2(p*vec2(5.8,2.2)+crest*.45);
-  float rows=.5+.5*cos(p.y*11.+.65*sin(p.x*.52));
-  // Attenuate sub-pixel rows in the distance. The broader wind fronts stay coherent.
-  float rowContrast=(1.-smoothstep(.12,1.1,fwidth(p.y)))*.15;
-  float silk=.38+.40*crest+.15*awns+rowContrast*rows;
-  vec3 shade=mix(vec3(.029,.058,.042),vec3(.10,.061,.029),ripe);
-  vec3 tip=mix(vec3(.37,.31,.108),vec3(.63,.37,.137),ripe);
+  // Neighbouring stands have different orientations and maturity. At long range keep
+  // the soft, broken reflected patch from a gust while the individual awns average out.
+  float patch=noise2(p*.055+vec2(2.,7.));
+  float grainField=noise2(p*vec2(2.5,.47)+3.7*patch);
+  float smaller=noise2(p*vec2(11.2,5.7)+grainField*.31);
+  float azimuth=.32+.78*noise2(p*.026);
+  vec2 axis=vec2(cos(azimuth),sin(azimuth));
+  float bend=3.4*noise2(p*.091)+.75*noise2(p*.37);
+  float gust=.5+.5*sin(dot(p,axis)*.56-t*1.29+bend);
+  float crest=smoothstep(.40,.96,gust)*(.22+.78*noise2(p*.13-t*.052));
+  float rowSharp=1.-smoothstep(.07,.6,length(fwidth(p)));
+  float ears=(.60*grainField+.40*smaller)*rowSharp+(1.-rowSharp)*patch;
+  float silk=.28+.33*patch+.18*ears+.17*crest;
+  vec3 shade=mix(vec3(.052,.058,.061),vec3(.16,.088,.047),ripe);
+  vec3 tip=mix(vec3(.33,.25,.144),vec3(.61,.36,.149),ripe);
   vec3 wheat=mix(shade,tip,silk);
-  float lighting=.57+.50*crest+.14*sin(sweep+.6*sin(p.y*.08))+.13*awns;
-  vec3 f=wheat*(skyAmb*.70+sunCol*sunGain*(.44+.27*max(SUN.y*4.,0.)))*lighting;
+  vec3 f=wheat*(skyAmb*.91+sunCol*sunGain*(.53+.31*max(SUN.y*4.,0.)))*(.83+.29*ears);
   float gl=level*smoothstep(0.,1.6,t-litAt-r/litSpeed)+flare(p);
-  f+=glowCol*gl*(.019+.136*crest*crest+rowContrast*.18)*(.7+.3*awns);
+  f+=glowCol*gl*(.021+.023*ears+.034*crest)*(.83+.25*patch);
   vec4 bd=banded(p); f+=bd.rgb*bd.a*(.1+.32*crest);
   c=mix(c,f,carpet);
  }
@@ -796,6 +801,12 @@ class Grains:
             n = int(math.pi * (r1 * r1 - r0 * r0) * per)
             r = np.sqrt(rng.uniform(r0 * r0, r1 * r1, n)); a = rng.uniform(0, 2 * np.pi, n)
             rows.append(np.stack([r * np.cos(a), r * np.sin(a), np.full(n, float(kind))], 1))
+        # The flying lens crosses the original 52 m crop disk. Keep real clumps beneath
+        # the elevated view, including the distant fields on the far side of the olive row.
+        valley_rng=np.random.default_rng(6709)
+        valley=np.column_stack((valley_rng.uniform(-85,85,28300),
+                                valley_rng.uniform(-131,-35,28300),np.ones(28300)))
+        rows.append(valley[np.hypot(valley[:,0],valley[:,1])>f["rings"][-1][1]])
         P = np.concatenate(rows); P = P[np.hypot(P[:, 0], P[:, 1]) > f.get("clear", 0.11)]
         # sown in rows, a little unevenly
         row = f.get("row", 0.16); P[:, 1] = np.round(P[:, 1] / row) * row + rng.normal(0, row * 0.16, len(P))
@@ -804,7 +815,7 @@ class Grains:
         bank = np.min(np.abs(along[:,None] + .36 - np.array([d for d,_ in BANKS])),axis=1)
         P = P[bank > .85]
         # the field thins toward its edge, and the air along the camera's low passes is kept clear
-        rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (f["rings"][-1][1] - f.get("thin_from", 38.0)), 0, 1)
+        rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (136. - f.get("thin_from", 38.0)), 0, 1)
         P = P[rng.random(len(P)) > 0.85 * edge * edge * (3 - 2 * edge)]
         keep = np.ones(len(P), bool)
         for t in np.arange(self.cfg["grow"]["t"], self.cfg["output"]["seconds"], 0.25):
@@ -991,7 +1002,7 @@ class Grains:
         flight = presence(t)
         if flight>0:
             LP[0] = (*kernel_position(t), 2.15)
-            LC[0] = np.array([1.,.58,.20])*1.65*flight
+            LC[0] = np.array([1.,.50,.16])*.96*flight
         return R, B, BC, LP, LC
 
     def lens(self, t, aspect, jitter):

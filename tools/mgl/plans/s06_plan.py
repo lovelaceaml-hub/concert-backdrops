@@ -196,11 +196,11 @@ cfg = dict(
  output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
  # rings of the field: inner radius, outer radius, plants a square metre, 1 where each place is a clump of three
  field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[60, 850, 3500],
-            lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=38.0, motes=7000),
+            lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=82.0, motes=7000),
  sky=dict(sun_turn=24, wind_turn=100, warm_colour=[1.0, 0.50, 0.13], glow_colour=[1.0, 0.56, 0.17], sheen=0.9),
  motes=[[0.9, 0.0005, 0.6], [5.0, 0.003, 0.7], [22.0, 0.016, 0.6]],
  grain=GRAIN,
- grow=dict(t=FIELD, speed=0.54, curve=0.55, takes=4.6, scatter=1.6),
+ grow=dict(t=FIELD, speed=0.73, curve=0.55, takes=4.6, scatter=1.6),
  glow=dict(t=CLIMAX1, speed=16.0, hero=EAR - 0.6),
  lane=dict(t=PASS - 3.0, takes=6.0, width=2.0, colour=BLUE, height=1.12, reach=3.2, light=3.2, gain=1.3, head=0.55, spread=0.9, life=2.6,
            **{"from": [-22.0, -3.4]}, to=[22.0, -1.6]),
