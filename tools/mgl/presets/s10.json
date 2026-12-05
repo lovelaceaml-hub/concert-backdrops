@@ -154,197 +154,215 @@
  "inscriptions": [
   {
    "name": "Greeting",
-   "colour": 1,
    "city": "dakar",
-   "start": 22.4,
    "at": [
-    1515,
-    267
+    1508,
+    258
    ],
-   "depth": 12,
-   "phrase": [
-    "How are you?"
-   ],
-   "meaning": [
-    "The first phrase",
-    "to peace"
+   "depth": 13,
+   "pages": [
+    "How are you?",
+    "The first phrase to peace.",
+    "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+    "the grateful people who take care of and protect the neighborhood…",
+    "Greet those you see every day or pass by casually with a heartfelt hello."
    ],
    "arrival": "rise",
-   "mark": null
+   "start": 22.4,
+   "colour": 1,
+   "durations": [
+    5.25,
+    5.8,
+    5.25,
+    5.8
+   ]
   },
   {
    "name": "Gratitude",
-   "colour": 2,
    "city": "newyork",
-   "start": 39.8,
    "at": [
-    425,
-    284
-   ],
-   "depth": 24,
-   "phrase": [
-    "Thank you.",
-    "It's all thanks to you.",
-    "You've worked hard."
-   ],
-   "meaning": [
-    "Thanks even for small",
-    "efforts and kindness"
-   ],
-   "arrival": "rise",
-   "mark": null
-  },
-  {
-   "name": "Inclusiveness",
-   "colour": 4,
-   "city": "carib",
-   "start": 57.2,
-   "at": [
-    435,
-    381
+    475,
+    326
    ],
    "depth": 23,
-   "phrase": [
-    "It's okay.",
-    "I understand."
-   ],
-   "meaning": [
-    "Forgiveness that",
-    "embraces faults"
-   ],
-   "arrival": "write",
-   "mark": null
-  },
-  {
-   "name": "Respect",
-   "colour": 6,
-   "city": "tokyo",
-   "start": 80.0,
-   "at": [
-    414,
-    495
-   ],
-   "depth": 155,
-   "phrase": [
-    "I'd love to hear more",
-    "about your thoughts."
-   ],
-   "meaning": [
-    "When opinions differ,",
-    "listen carefully"
+   "pages": [
+    "Thank you. It's all thanks to you. You've worked hard.",
+    "Express gratitude even for small efforts and acts of kindness.",
+    "Express your gratitude for the hands that prepared a warm meal for you",
+    "and the kindness that drove you safely to your destination. As warm hearts come and go, happiness blooms in your familiar daily life."
    ],
    "arrival": "rise",
-   "mark": 89.4
-  },
-  {
-   "name": "Concession",
-   "colour": 5,
-   "city": "london",
-   "start": 97.4,
-   "at": [
-    400,
-    308
-   ],
-   "depth": 30,
-   "phrase": [
-    "Please, after you."
-   ],
-   "meaning": [
-    "When impatient,",
-    "take a breath and yield"
-   ],
-   "arrival": "rise",
-   "mark": null
+   "start": 44.5,
+   "colour": 2,
+   "durations": [
+    7.9,
+    5.45,
+    8.95
+   ]
   },
   {
    "name": "Apology",
-   "colour": 3,
-   "city": "lima",
-   "start": 114.8,
+   "city": "rio",
    "at": [
-    410,
-    323
+    450,
+    350
    ],
-   "depth": 13,
-   "phrase": [
-    "I'm sorry.",
-    "It must have been",
-    "hard on you."
-   ],
-   "meaning": [
-    "Understanding the",
-    "other's feelings first"
+   "depth": 24,
+   "pages": [
+    "I'm sorry. It must have been hard on you.",
+    "A phrase that melts the heart by understanding the other's feelings first.",
+    "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person's perspective?",
+    "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."
    ],
    "arrival": "rise",
-   "mark": null
+   "start": 66.8,
+   "colour": 3,
+   "durations": [
+    8.25,
+    8.25,
+    6.15
+   ]
   },
   {
-   "name": "Consideration",
-   "colour": 8,
-   "city": "bogota",
-   "start": 136.0,
+   "name": "Inclusiveness",
+   "city": "india",
    "at": [
-    419,
-    417
+    445,
+    430
    ],
-   "depth": 120,
-   "phrase": [
-    "Can I give you a hand",
-    "with anything?"
+   "depth": 130,
+   "pages": [
+    "It's okay. I understand.",
+    "A phrase of forgiveness that embraces faults.",
+    "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
    ],
-   "meaning": [
-    "Paying attention to",
-    "those around you"
+   "arrival": "write",
+   "start": 89.45,
+   "colour": 4,
+   "durations": [
+    5.25,
+    5.25
+   ]
+  },
+  {
+   "name": "Concession",
+   "city": "london",
+   "at": [
+    448,
+    345
    ],
-   "arrival": "settle",
-   "mark": null
+   "depth": 30,
+   "pages": [
+    "Please, after you.",
+    "When feeling impatient, take a breath and yield to others.",
+    "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations.",
+    "A moment of patience brings peace to your day."
+   ],
+   "arrival": "rise",
+   "start": 99.95,
+   "colour": 5,
+   "durations": [
+    5.45,
+    6.5,
+    5.25
+   ]
+  },
+  {
+   "name": "Respect",
+   "city": "tokyo",
+   "at": [
+    448,
+    285
+   ],
+   "depth": 14,
+   "pages": [
+    "I'd love to hear more about your thoughts.",
+    "When opinions differ, listen carefully to others.",
+    "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen.",
+    "Respect and consideration for others are the keys to effective communication."
+   ],
+   "arrival": "rise",
+   "start": 117.15,
+   "colour": 6,
+   "durations": [
+    6.15,
+    7.55,
+    5.25
+   ]
   },
   {
    "name": "Encouragement",
-   "colour": 7,
    "city": "vancouver",
-   "start": 153.4,
    "at": [
-    421,
-    398
+    452,
+    365
    ],
-   "depth": 35,
-   "phrase": [
-    "I'll pray (or root) for you.",
-    "Everything will go well."
-   ],
-   "meaning": [
-    "Sincere support"
+   "depth": 36,
+   "pages": [
+    "I'll pray (or root) for you. Everything will go well.",
+    "Offer sincere support and encouragement",
+    "Knowing that there are people who support and cheer me on gives me strength in any situation.",
+    "Please send your heartfelt support and encouragement to those who are going through a difficult situation."
    ],
    "arrival": "rise",
-   "mark": null
+   "start": 136.1,
+   "colour": 7,
+   "durations": [
+    6.15,
+    6.85,
+    6.5
+   ]
+  },
+  {
+   "name": "Consideration",
+   "city": "bogota",
+   "at": [
+    450,
+    370
+   ],
+   "depth": 38,
+   "pages": [
+    "Can I give you a hand with anything?",
+    "Consideration begins with paying attention to those around you",
+    "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload,",
+    "or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+   ],
+   "arrival": "settle",
+   "start": 155.6,
+   "colour": 8,
+   "durations": [
+    6.85,
+    6.85,
+    7.2
+   ]
   },
   {
    "name": "Compliment",
-   "colour": 9,
    "city": "accra",
-   "start": 170.8,
    "at": [
-    398,
-    312
+    452,
+    385
    ],
    "depth": 55,
-   "phrase": [
-    "You're amazing.",
-    "You're doing great!"
-   ],
-   "meaning": [
-    "Warm praise that",
-    "makes both sides happy"
+   "pages": [
+    "You’re amazing. You’re doing great!",
+    "Warm compliments bring happiness to both sides",
+    "Affirm others’ efforts and growth with heartfelt praise.",
+    "Sometimes one kind word is enough to warm two hearts at once."
    ],
    "arrival": "rise",
-   "mark": null
+   "start": 176.5,
+   "colour": 9,
+   "durations": [
+    5.25,
+    5.25,
+    5.25
+   ]
   }
  ],
  "inscription_timing": {
-  "beat": 5.75,
-  "enter": 1.05,
-  "exit": 0.45
+  "enter": 0.7,
+  "exit": 0.2
  },
  "sections": {
   "conductor": 6.99,
@@ -1395,6 +1413,41 @@
      "size": 25,
      "colour": "white",
      "space": 2
+    }
+   ]
+  },
+  {
+   "id": "peace",
+   "at": [
+    960,
+    932
+   ],
+   "grow": 0,
+   "shadow": 0,
+   "enter": {
+    "style": "rise",
+    "t": 194,
+    "takes": 1.1,
+    "far": 12
+   },
+   "exit": {
+    "style": "up",
+    "t": 202.4,
+    "takes": 0.8,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Today, achieve peace through the",
+     "font": "sans-medium",
+     "size": 36,
+     "colour": "ink"
+    },
+    {
+     "text": "‘Words of Mother's Love.’",
+     "font": "serif-bold-italic",
+     "size": 49,
+     "colour": "ink"
     }
    ]
   },
@@ -3818,9 +3871,9 @@
     16.2
    ],
    "look": [
-    -1.5354,
+    -0.1734,
     2.6,
-    0.5343
+    0.9715
    ],
    "fov": 39,
    "focus": 16,
@@ -3836,9 +3889,9 @@
     10.8
    ],
    "look": [
-    -3.279,
+    -2.5255,
     1.55,
-    3.0942
+    3.4985
    ],
    "fov": 32,
    "focus": 9,
@@ -3854,9 +3907,9 @@
     10.25
    ],
    "look": [
-    -3.1411,
+    -2.3422,
     1.55,
-    3.0772
+    3.521
    ],
    "fov": 32,
    "focus": 8.7,
@@ -3872,9 +3925,9 @@
     20.0
    ],
    "look": [
-    4.4875,
+    9.2,
     4.2,
-    -8.4272
+    -8.9321
    ],
    "fov": 40,
    "focus": 27,
@@ -3890,9 +3943,9 @@
     22.5
    ],
    "look": [
-    11.4809,
+    19.0152,
     9.0,
-    -31.2028
+    -31.9921
    ],
    "fov": 42,
    "focus": 40,
@@ -3908,9 +3961,9 @@
     25.0
    ],
    "look": [
-    0.0,
+    30.9606,
     17.0,
-    -60.0
+    -60.5464
    ],
    "fov": 46,
    "focus": 50,
@@ -3926,7 +3979,7 @@
     17.0
    ],
    "look": [
-    -54.1716,
+    43.754,
     36.0,
     -120.0
    ],
@@ -3944,9 +3997,9 @@
     -30.0
    ],
    "look": [
-    -45.4928,
+    -66.2392,
     54.0,
-    -199.2678
+    -198.9017
    ],
    "fov": 46,
    "focus": 160,
@@ -3962,9 +4015,9 @@
     -92.0
    ],
    "look": [
-    -60.1897,
+    -64.2845,
     66.0,
-    -192.9289
+    -191.3933
    ],
    "fov": 44,
    "focus": 110,
@@ -3988,7 +4041,7 @@
    "focus": 95,
    "blur": 0.35,
    "roll": 0,
-   "exposure": 0.49
+   "exposure": 0.43
   },
   {
    "t": 52.7,
@@ -4006,7 +4059,7 @@
    "focus": 92,
    "blur": 0.35,
    "roll": 0,
-   "exposure": 0.47
+   "exposure": 0.4
   },
   {
    "t": 56.7,
@@ -4024,7 +4077,7 @@
    "focus": 90,
    "blur": 0.35,
    "roll": 0,
-   "exposure": 0.49
+   "exposure": 0.43
   },
   {
    "t": 60.82,
@@ -4484,9 +4537,9 @@
     82.0
    ],
    "look": [
-    -79.3346,
+    -81.4713,
     36.0,
-    -129.8129
+    -129.8079
    ],
    "fov": 46,
    "focus": 280,
@@ -4502,7 +4555,7 @@
     128.0
    ],
    "look": [
-    -127.534,
+    -135.3422,
     30.0,
     -170.0
    ],
@@ -4520,7 +4573,7 @@
     112.0
    ],
    "look": [
-    0.0,
+    -124.8451,
     21.0,
     -226.0
    ],

@@ -618,7 +618,7 @@ def arc_sheet(c, r0, y0, r1, y1, a0, a1, n, mat, facing):
     return kit.sheet(P, mat, uv=uv, facing=facing)
 
 # Each word is a separate textured piece on a shallow arc, measured in design
-# pixels at a fixed point in world space. The camera, depth test and mirror
+# pixels along its flight path. The camera, depth test and mirror
 # see the same inscription from their respective positions.
 INSCRIPTION_VERT = """#version 330
 uniform mat4 vp;
@@ -642,7 +642,7 @@ in vec2 uv;
 in float along;
 uniform sampler2D mask;
 uniform vec3 hue;
-uniform float opacity, pen, filament, daylightInk;
+uniform float opacity, pen, daylightInk;
 out vec4 color;
 void main(){
  float edge=1.-smoothstep(pen-3.,pen+3.,along);
@@ -652,14 +652,6 @@ void main(){
  float a=ink.r*edge;
  vec3 rgb=mix(cream,hue*2.+.32,tip)*a;
  float shade=ink.g*.78*edge*(1.-daylightInk);
- if(filament>1.5){
-  rgb=mix(hue*1.8,cream,.32+.25*tip)*a;
- }else if(filament>.5){
-  float taper=sin(3.14159*uv.x);
-  a=exp(-8.*abs(uv.y-.5))*taper*edge;
-  rgb=mix(hue*.65,cream*2.,tip)*a;
-  shade=0.;
- }
  color=vec4(rgb*opacity,max(a,shade)*opacity);
 }
 """
@@ -675,9 +667,9 @@ out float pathT, across;
 void main(){
  pathT=float(gl_VertexID/2)/72.;
  across=float(gl_VertexID%2)*2.-1.;
- vec3 end=centre+rightStep*126.-upStep*73.;
+ vec3 end=centre-rightStep*294.+upStep*127.;
  vec3 p1=mix(source,end,.26)+upStep*115.-backStep*45.;
- vec3 p2=end+rightStep*240.-upStep*30.;
+ vec3 p2=end+rightStep*115.+upStep*158.;
  float u=1.-pathT;
  vec3 pos=u*u*u*source+3.*u*u*pathT*p1+3.*u*pathT*pathT*p2+pathT*pathT*pathT*end;
  vec3 tangent=u*u*(p1-source)+2.*u*pathT*(p2-p1)+pathT*pathT*(end-p2);
@@ -701,113 +693,173 @@ void main(){
 }
 """
 
+# A turned gold rim and domed enamel face share the lettering's coordinates.
+# Raised gesture strokes perturb both the geometry and the reflected key light.
+TOKEN_VERT = """#version 330
+in vec2 disk;
+uniform sampler2D mask;
+uniform mat4 vp;
+uniform vec3 centre, rightStep, upStep, backStep;
+uniform float mirror, yaw;
+uniform vec2 tokenAt;
+out vec2 face;
+out vec3 wp;
+void main(){
+ face=disk;
+ float r=length(disk);
+ float height=3.+5.*max(0.,1.-r*r)+2.*exp(-pow((r-.94)/.038,2.));
+ height+=1.5*textureLod(mask,disk*.5+.5,0.).r;
+ float x=49.*disk.x;
+ wp=centre+rightStep*(tokenAt.x+x*cos(yaw)+height*sin(yaw))
+          -upStep*(tokenAt.y+49.*disk.y)-backStep*(height*cos(yaw)-x*sin(yaw));
+ gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
+}
+"""
+TOKEN_FRAG = """#version 330
+in vec2 face; in vec3 wp;
+uniform sampler2D mask;
+uniform vec3 hue, eye, key;
+uniform float opacity;
+out vec4 color;
+void main(){
+ float r=length(face);
+ vec2 uv=face*.5+.5;
+ float carving=texture(mask,uv).r;
+ vec3 normal=cross(dFdx(wp),dFdy(wp));
+ normal*=inversesqrt(max(dot(normal,normal),1e-20));
+ vec3 v=normalize(eye-wp);
+ if(dot(normal,v)<0.) normal=-normal;
+ float sheen=pow(max(dot(normal,normalize(key+v)),0.),46.);
+ float rim=smoothstep(.86,.90,r);
+ vec3 enamel=hue*(.52+.35*(1.-face.y))+vec3(.024,.019,.016);
+ vec3 metal=mix(vec3(.65,.34,.095),vec3(1.40,.96,.50),.5+.5*sin(5.*atan(face.y,face.x)));
+ vec3 lit=mix(enamel,metal,rim);
+ lit=mix(lit,vec3(1.46,1.26,.90),carving)+sheen*vec3(.56,.45,.28);
+ color=vec4(lit*opacity,opacity);
+}
+"""
+
+
 class Inscriptions:
     def __init__(self, stage, letters, cfg, track):
         from p3d.brand import symbol_image
 
         self.timing = cfg["inscription_timing"]
-        self.shader = stage.ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
-        self.quad = stage.ctx.vertex_array(self.shader, [])
-        self.thread = stage.ctx.program(vertex_shader=CITY_THREAD_VERT, fragment_shader=CITY_THREAD_FRAG)
-        self.thread_strip = stage.ctx.vertex_array(self.thread, [])
+        self.track_rate = 4
+        ctx = stage.ctx
+        self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
+        self.quad = ctx.vertex_array(self.shader, [])
+        self.thread = ctx.program(vertex_shader=CITY_THREAD_VERT, fragment_shader=CITY_THREAD_FRAG)
+        self.thread_strip = ctx.vertex_array(self.thread, [])
+        self.token = ctx.program(vertex_shader=TOKEN_VERT, fragment_shader=TOKEN_FRAG)
+        # Concentric rings follow the dome and its rolled lip. More radial
+        # samples near the rim preserve the narrow highlight at grazing angles.
+        angles = np.arange(65) * 2 * np.pi / 64
+        radii = np.r_[np.linspace(0, .84, 18), np.linspace(.87, 1., 9)]
+        disk = np.stack([np.outer(radii, np.cos(angles)), np.outer(radii, np.sin(angles))], -1)
+        strips = np.stack([disk[:-1], disk[1:]], axis=2).reshape(len(radii)-1, -1, 2)
+        strips = np.concatenate([strips[:, :1], strips, strips[:, -1:]], axis=1)
+        self.medal = ctx.vertex_array(self.token, [(ctx.buffer(strips.astype("f4").tobytes()), "2f", "disk")])
+
         self.cues = []
         for cue in cfg["inscriptions"]:
-            # Sample a separate flight path at camera marks. Sampling just behind
-            # the lens gives the travelling inscriptions a little visible parallax.
             start = cue["start"]
-            end = start + 3 * self.timing["beat"]
-            times = [start] if cue["mark"] is not None else np.arange(start, end + .25, .25)
-            samples = []
-            for t in times:
-                mark = cue["mark"] if cue["mark"] is not None else t - .075
-                lens = kit.lens_at(track, mark, 16 / 9)
-                samples.append(self.placement(lens, cue))
-            path = np.stack(samples)
-            ink = symbol_image(cue["name"], height=144, glow=False).getchannel("A")
-            raster = np.asarray(ink, dtype="f4") / 255
-            icon = letters._texture(np.stack([raster, raster], -1))
-            icon_box = (-ink.width*.48, -ink.height*.96-33, ink.width*.96, ink.height*.96)
+            stops = np.cumsum(cue["durations"])
+            step = 1 / self.track_rate
+            times = np.arange(start, start + stops[-1] + step, step)
+            path = np.stack([self.placement(kit.lens_at(track, t-.025, 16/9), cue) for t in times])
+            ink = symbol_image(cue["name"], height=160, glow=False).getchannel("A")
+            # Set the complete symbol inside the bezel without stretching it.
+            ink.thumbnail((152, 152), Image.Resampling.LANCZOS)
+            face = Image.new("L", (192, 192))
+            face.paste(ink, ((192-ink.width)//2, (192-ink.height)//2))
+            icon = ctx.texture(face.size, 1, face.tobytes())
+            icon.build_mipmaps()
+            icon.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            heading, _ = self.typeset(letters, cue["name"].upper(), "sans-medium", 38, -112, -224, .12)
+            phrase, lower = self.typeset(letters, cue["pages"][0], "serif-bold-italic", 61, -32)
+            meaning, _ = self.typeset(letters, cue["pages"][1], "sans-medium", 43, lower+15)
+            pages = [phrase + meaning]
+            for example in cue["pages"][2:]:
+                daylight = cue["name"] == "Compliment"
+                body, _ = self.typeset(letters, example, "sans-medium" if daylight else "serif-bold",
+                                       51 if daylight else 54, -32)
+                pages.append(body)
+            self.cues.append((cue, path, stops, heading, pages, icon))
 
-            beats = []
-            for lines, font, size, tracking in (
-                ([cue["name"].upper()], "sans-medium", 48, .14),
-                (cue["phrase"], "serif-bold-italic", 69, 0),
-                (cue["meaning"], "sans-medium" if cue["name"] == "Compliment" else "serif-bold", 64, 0),
-            ):
-                words = []
-                widest = 0
-                for row, line in enumerate(lines):
-                    pieces = [letters.word(word, font, size, track=tracking) for word in line.split()]
-                    gap = letters.font(font, size).getlength(" ") / letters.k
-                    width = sum(advance for _, advance in pieces) + gap * (len(pieces) - 1)
-                    widest = max(widest, width)
-                    left = -width / 2
-                    top = (row - len(lines) / 2) * size * 1.10
-                    for piece, advance in pieces:
-                        rect = (left - piece["pad"], top - piece["pad"], piece["w"], piece["h"])
-                        words.append((piece["tex"], rect))
-                        left += advance + gap
-                beats.append((words, widest, len(lines) * size * .55 + 18))
-            self.cues.append((cue, path, beats, icon, icon_box))
+    @staticmethod
+    def typeset(letters, text, font, size, top, left=-340, tracking=0.):
+        # Break lines in full-size design coordinates, including on small drafts.
+        from PIL import ImageFont
+        design = ImageFont.truetype(str(lettering.TYPE / (lettering.FONTS[font]+".ttf")), size)
+        x = left
+        gap = design.getlength(" ") + tracking * size
+        pieces = []
+        for word in text.split():
+            width = sum(design.getlength(ch) for ch in word) + tracking * size * len(word)
+            if x > left and x + width > 340:
+                top += size * 1.13
+                x = left
+            piece, _ = letters.word(word, font, size, track=tracking)
+            rect = (x-piece["pad"], top-piece["pad"], piece["w"], piece["h"])
+            pieces.append((piece["tex"], rect))
+            x += width + gap
+        return pieces, top + size * 1.13
 
     @staticmethod
     def placement(lens, cue):
         depth = cue["depth"]
         unit = depth * lens.tan / 540
         x, y = cue["at"]
-        centre = lens.pos + lens.f * depth + unit * ((x - 960) * lens.r + (540 - y) * lens.u)
-        return np.array([centre, lens.r * unit, lens.u * unit, lens.f * unit])
+        centre = lens.pos + lens.f * depth + unit * ((x-960)*lens.r + (540-y)*lens.u)
+        return np.array([centre, lens.r*unit, lens.u*unit, lens.f*unit])
 
     def draw(self, lens, t, mirror, earth_centre, radius, rotation, landings):
-        beat = self.timing["beat"]
-        for cue, path, beats, icon, icon_box in self.cues:
+        for cue, path, stops, heading, pages, icon in self.cues:
             age = t - cue["start"]
-            if not 0 <= age < beat * len(beats):
+            if not 0 <= age < stops[-1]:
                 continue
-            sample = min(age * 4, len(path) - 1)
+            sample = min(age * self.track_rate, len(path) - 1)
             i = int(sample)
-            placement = path[i] + (sample - i) * (path[min(i+1, len(path)-1)] - path[i])
-            basis = dict(zip(("centre", "rightStep", "upStep", "backStep"), map(tuple, placement)))
-            index = int(age / beat)
-            local = age - index * beat
-            enter = min(local / self.timing["enter"], 1.)
-            leave = float(kit.smooth(beat - self.timing["exit"], beat, local))
-            words, width, baseline = beats[index]
-            head = (lettering.ease(enter) - .5) * (width + 110)
-            hue = tuple(rgb(NINE[cue["colour"] - 1]))
-            source = earth_centre + 1.012 * radius * (rotation @ landings[cue["city"]])
-            remaining = len(beats) * beat - age
+            placement = path[i] + (sample-i)*(path[min(i+1,len(path)-1)]-path[i])
+            basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))
+            index = int(np.searchsorted(stops, age, side="right"))
+            local = age - (stops[index-1] if index else 0.)
+            enter = np.clip(local/self.timing["enter"], 0., 1.)
+            remaining = stops[index] - age
+            leave = 1 - lettering.ease(remaining / self.timing["exit"])
+            life = lettering.ease(age/self.timing["enter"]) * lettering.ease((stops[-1]-age)/self.timing["exit"])
+            hue = tuple(rgb(NINE[cue["colour"]-1]))
+            source = earth_centre + 1.012*radius*(rotation@landings[cue["city"]])
             kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
-                    progress=lettering.ease(age / 1.4), opacity=lettering.ease(age / .25) * lettering.ease(remaining / .75))
+                    progress=lettering.ease(age/1.4), opacity=life)
             self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
-            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, filament=0.,
-                    daylightInk=float(cue["name"] == "Compliment" and index == 2))
-            if index == 0:
-                icon.use(0)
-                kit.put(self.shader, rect=icon_box, pen=1000., filament=2., rise=9*(1-enter),
-                        opacity=lettering.ease(enter)*(1-leave))
-                self.quad.render(vertices=6)
-                kit.put(self.shader, filament=0.)
-            for order, (texture, rect) in enumerate(words):
+            icon.use(0)
+            kit.put(self.token, **basis, vp=lens.vp, mirror=mirror, eye=tuple(lens.pos), hue=hue, mask=0,
+                    tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
+                    key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
+            self.medal.render(gl.TRIANGLE_STRIP)
+            # The token and its name survive each page change. Only the reading
+            # moves, and the ink turns navy when the last sky reaches daylight.
+            ink = float(cue["name"] == "Compliment" and index >= 1)
+            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
+            for texture, rect in heading:
                 texture.use(0)
-                lag = .48 * order / max(1, len(words) - 1)
-                q = lettering.ease((enter - lag) / (1 - lag))
-                travel = 0.
-                pen = width + 200
-                if index == 0 and cue["arrival"] == "write":
-                    pen = head
-                elif cue["arrival"] == "settle" and index == 1:
-                    travel = 32 * (1 - q) - 11 * math.sin(math.pi * q)
-                else:
-                    travel = 25 * (1 - q)
-                kit.put(self.shader, rect=rect, pen=pen, rise=travel - 9 * leave, opacity=q * (1 - leave))
+                kit.put(self.shader, rect=rect, pen=1200., opacity=life, rise=0.)
                 self.quad.render(vertices=6)
-            # A tapered thread, in the hue of this flight, catches the light
-            # below the words and thins before the next reading beat.
-            span = min(width, 320)
-            kit.put(self.shader, filament=1., rect=(-span / 2, baseline, span, 7.),
-                    pen=(lettering.ease(enter) - .5) * (span + 90), rise=0., opacity=.8 * (1 - leave))
-            self.quad.render(vertices=6)
+            words = pages[index]
+            for order,(texture,rect) in enumerate(words):
+                texture.use(0)
+                lag = .42*order/max(len(words)-1,1)
+                q = lettering.ease((enter-lag)/(1-lag))
+                travel = 14*(1-q)
+                pen = 1200.
+                if index == 0 and cue["arrival"] == "write":
+                    pen = (lettering.ease(enter)-.5)*820
+                elif index == 0 and cue["arrival"] == "settle":
+                    travel -= 7*math.sin(math.pi*q)
+                kit.put(self.shader, rect=rect, pen=pen, rise=travel-4*leave, opacity=q*(1-leave))
+                self.quad.render(vertices=6)
 
 
 class Scene:
