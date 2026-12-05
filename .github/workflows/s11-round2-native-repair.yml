@@ -1,0 +1,81 @@
+name: Song 11 round-two master repair
+on:
+  push:
+    branches: [codex/mgl-s11-round2-native-repair]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: "4"
+  ORIGINAL_PARTS: ModernGL render parts/run-47500244109-s11-film
+  DELIVERY: ""
+  TITLE: 11 Almighty God Who Knows the Future (Remotion) - ModernGL second round - 1080p60
+jobs:
+  repair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Check the repaired welcome cut on the native renderer
+        run: |
+          mkdir -p parts out
+          python tools/mgl/s11-remotion/render.py out/cut-proof.mp4 --frames 6370:6412 \
+            --browser-executable "$(command -v google-chrome)"
+          python tools/mgl/flashscan.py out/cut-proof.mp4 | tee out/cut-proof-scan.txt
+      - name: Re-render only the native part containing the welcome cut
+        run: |
+          range=$(python tools/mgl/parts.py frames s11 --parts 30 --index 11)
+          python tools/mgl/s11-remotion/render.py parts/part011.mp4 --frames "$range" \
+            --browser-executable "$(command -v google-chrome)"
+      - name: Join and check the complete repaired master
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive=ds.service()
+          for i in range(30):
+              if i != 11:
+                  ds.get(drive, f"part{i:03d}.mp4", os.environ["ORIGINAL_PARTS"], Path("parts"))
+          PY
+          python tools/mgl/parts.py join parts "out/$TITLE.mp4" --shot s11
+      - name: Verify the synchronized listening master and save both in private Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py get-id 108zDtdB4X189DOwsZn-K9p548nERubLG --as music/recording >/dev/null
+          ffmpeg -nostdin -v error -i "out/$TITLE.mp4" -i music/recording -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k \
+            -af 'atrim=duration=268,afade=t=out:st=267.95:d=0.05' -movflags +faststart "out/$TITLE - with music.mp4"
+          python tools/mgl/s11-remotion/check_music.py "out/$TITLE.mp4" "out/$TITLE - with music.mp4" > out/music-check.json
+          (cd out && sha256sum "$TITLE.mp4" "$TITLE - with music.mp4" > SHA256SUMS.txt)
+          for file in "out/$TITLE.mp4" "out/$TITLE - with music.mp4"; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$file" --path "$DELIVERY" >/dev/null && break
+              [ "$attempt" != 4 ] || exit 1
+              sleep "$((attempt * 15))"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-round2-native-repair-check
+          path: |
+            out/check.json
+            out/contact.jpg
+            out/music-check.json
+            out/SHA256SUMS.txt
+            out/cut-proof-scan.txt
