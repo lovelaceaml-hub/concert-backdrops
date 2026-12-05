@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
 
+sys.path.insert(0, str(ROOT))
+from tools.s11_full2.models.wmscog_churches import BUILDINGS  # noqa: E402
+
 
 SKY_LIGHT = """
 vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float pastel) {
@@ -276,6 +279,8 @@ void main() {
         rough=.34;
     }
     if(material==14) {base=vec3(.090,.033,.018);rough=.26;}
+    if(material==16) {base=vec3(.68,.78,.89);rough=.33;metal=.21;}
+    if(material==17) {base=vec3(.46,.57,.66);rough=.58;}
     if(material<2) {
         vec2 tile=(abs(norm.y)>.57 ? p.xz : vec2(p.x+.47*p.z,p.y))*vec2(.91,1.8);
         tile.x+=.5*floor(tile.y);
@@ -343,6 +348,14 @@ void main() {
         vec3 stained=mix(vec3(.018,.13,.36),vec3(.052,.35,.62),.43+.43*sin(uv.y*14.));
         colour=stained*(.34+1.19*level)*(.21+.81*lead);
     }
+    if(material==15) {
+        vec3 reflectedSky=skyColour(refle,sunrise,t,level,dawn,pastel);
+        float floors=sin(floor((p.y-2.26)*1.64)*3.46+floor(p.x*3.55)*2.73);
+        float welcome=1.-smoothstep(2.3,8.,p.y);
+        colour=reflectedSky*(.55+.34*rim)+vec3(.021,.089,.16)*(1.+.13*floors)
+              +vec3(.026,.13,.113)*welcome*(.41+.27*level);
+    }
+    if(material==16) colour+=vec3(.070,.115,.18)*(.34+.54*level);
     if(material==6 || material==10) colour+=rim*vec3(.028,.088,.276)*(.35+.82*level);
     if(material==7) {
         float sparks=pow(noise3(p*73.+vec3(0,t*.24,0)),6.);
@@ -813,169 +826,97 @@ def moulding(x, y, z, height, radius, material):
     return kit.move(shaft, (x, y, z))
 
 
-def cupola(x, y, z, radius, height):
-    """Ribbed dome on a windowed drum, with individually constructed ornaments."""
-    parts = []
-    a = np.linspace(0, np.pi * 0.495, 27)
-    profile = np.column_stack((radius * np.cos(a), height * np.sin(a)))
-    parts.append(kit.move(kit.lathe([profile], around=96, mat=3), (x, y, z)))
-    for theta in np.linspace(0, 2 * np.pi, 37)[:-1]:
-        r = profile[:, 0] + 0.018
-        path = np.column_stack(
-            (x + r * np.cos(theta), y + profile[:, 1], z + r * np.sin(theta))
-        )
-        parts.append(kit.tube(path, 0.027 if round(theta * 100) % 3 else 0.042, 6, 2))
-    q = np.linspace(0, 2 * np.pi, 96)
-    for dy, f, thick in (
-        (-0.02, 1.02, 0.073),
-        (-0.12, 1.03, 0.031),
-        (-0.53, 1.01, 0.055),
-    ):
-        path = np.column_stack(
-            (
-                x + radius * f * np.cos(q),
-                np.full(len(q), y + dy),
-                z + radius * f * np.sin(q),
-            )
-        )
-        parts.append(kit.tube(path, thick, 6, 2))
-    for theta in np.linspace(0, 2 * np.pi, 25)[:-1]:
-        dx, dz = np.cos(theta), np.sin(theta)
-        base = (x + dx * radius * 0.965, z + dz * radius * 0.965)
-        parts.append(moulding(*[base[0], y - 0.83, base[1]], 0.75, 0.115, 1))
-        w = 0.15
-        shift = np.array([-dz, 0, dx]) * w
-        lo = np.array([x + dx * radius * 0.935, y - 0.69, z + dz * radius * 0.935])
-        hi = lo + [0, 0.57, 0]
-        parts.append(
-            kit.quad(
-                lo - shift,
-                lo + shift,
-                hi + shift,
-                hi - shift,
-                5,
-                facing=lo + [dx, 0, dz],
-            )
-        )
-    spire = [
-        [
-            (0.27, 0),
-            (0.3, 0.10),
-            (0.21, 0.22),
-            (0.16, 0.52),
-            (0.20, 0.57),
-            (0.11, 0.68),
-            (0.032, 0.98),
-        ]
-    ]
-    parts.append(
-        kit.move(kit.lathe(spire, around=24, mat=2), (x, y + height - 0.035, z))
-    )
-    return parts
-
-
-def arched_frame(x, y, z, width, height, depth, inside=5):
-    """A built archivolt, recessed window, metal tracery and panel reveal."""
-    size = width / 2.0
-    th = np.linspace(0, np.pi, 37)
-    yy = y + height - size
-    face = np.column_stack(
-        (x + size * np.cos(th), yy + size * np.sin(th), np.full(len(th), z))
-    )
-    edge = np.vstack(([x + size, y, z], face, [x - size, y, z]))
-    pieces = []
-    for dz, radius, mat in ((0, 0.09, 1), (0.06, 0.035, 2), (-0.07, 0.112, 0)):
-        pieces.append(kit.tube(edge + (0, 0, dz), radius, 7, mat))
-    window = edge.copy()
-    window[:, 0] = x + (window[:, 0] - x) * 0.83
-    window[:, 1] = y + 0.11 + (window[:, 1] - y) * 0.89
-    window[:, 2] -= depth
-    center = np.array([[x, y + height * 0.47, z - depth]])
-    all_pts = np.vstack((center, window))
-    uv = np.column_stack(
-        ((all_pts[:, 0] - x) / width + 0.5, (all_pts[:, 1] - y) / height)
-    )
-    vertices = np.column_stack(
-        (
-            all_pts,
-            np.tile([0, 0, 1], (len(all_pts), 1)),
-            uv,
-            np.full(len(all_pts), inside),
-        )
-    )
-    order = np.arange(1, len(all_pts))
-    pieces.append((vertices, np.stack((order * 0, order, np.roll(order, -1)), axis=1)))
-    for dx in (-0.20, 0.0, 0.20):
-        pos = x + width * dx
-        stop = yy + math.sqrt(max(0.0, size**2 - (dx * width) ** 2)) - 0.11
-        pieces.append(
-            kit.tube(
-                [(pos, y + 0.10, z - depth * 0.74), (pos, stop, z - depth * 0.74)],
-                0.014,
-                5,
-                2,
-            )
-        )
-    for sy in (0.27, 0.57):
-        pieces.append(
-            kit.tube(
-                [
-                    (x - size * 0.84, y + height * sy, z - depth * 0.74),
-                    (x + size * 0.84, y + height * sy, z - depth * 0.74),
-                ],
-                0.015,
-                5,
-                2,
-            )
-        )
-    return pieces
-
-
 def sanctuary(x, z):
-    """Zion's pearl and lapis prayer hall, with wing galleries and a gilded dome."""
+    """The New Jerusalem Pangyo Temple profile from s11_full2/s11_church.py."""
     b = kit.box
+    base, top = 2.26, 11.44
+    face, half, sag = z + 3.75, 8.68, 1.27
+    glass, trim, plinth = 15, 16, 17
+    left = x - 1.73
+    portal_half, portal_top = 1.67, base + 2.65
+    rad = (half * half + sag * sag) / (2.0 * sag)
+
+    def front(dx):
+        return face - rad + np.sqrt(rad * rad - dx * dx)
+
+    def facade(y0, y1, material, a=-half, d=half, offset=0.0):
+        across = np.linspace(a, d, max(4, round((d - a) * 4)))
+        levels = np.array([y0, y1])
+        points = np.stack(
+            np.broadcast_arrays(
+                x + across[None, :],
+                levels[:, None],
+                front(across)[None, :] + offset,
+            ),
+            axis=-1,
+        )
+        return kit.sheet(points, material, facing=(x, 6, z + 15))
+
     pieces = [
-        b((x, 2.7, z), (15.8, 1.1, 9.3), 0),
-        b((x, 6.0, z - 0.48), (13.2, 5.9, 8.3), 0),
-        b((x, 8.92, z - 0.37), (13.6, 0.36, 8.8), 1),
-        b((x, 9.20, z - 0.35), (14.03, 0.18, 9.0), 2),
-        b((x, 5.95, z + 3.62), (6.49, 5.8, 0.78), 1),
-        b((x, 8.86, z + 3.8), (7.28, 0.30, 1.18), 1),
-        b((x, 9.08, z + 3.81), (7.39, 0.11, 1.25), 2),
-        b((x, 9.38, z - 0.55), (9.45, 0.54, 8.65), 3),
-        kit.move(
-            kit.lathe([[(3.72, 0.0), (3.72, 0.82), (3.56, 0.94)]], around=96, mat=1),
-            (x, 9.42, z - 0.55),
+        b((x, 1.94, z - 0.7), (20.2, 0.68, 9.12), plinth),
+        b((x, (base + top) / 2, z - 1.23), (17.37, top - base, 6.9), glass),
+        facade(base, top, glass),
+        facade(base, base + 1.29, glass, offset=0.023),
+        facade(top + 0.51, top + 0.68, trim, offset=0.33),
+        b((x, top + 0.62, z - 0.64), (17.8, 0.23, 8.94), plinth),
+        b(
+            (x + half + 0.05, (base + top) / 2, face - sag),
+            (0.22, top - base + 0.29, 0.31),
+            trim,
         ),
     ]
-    pieces.extend(cupola(x, 10.35, z - 0.55, 3.61, 2.62))
-    face = z + 4.14
-    pieces.extend(arched_frame(x, 3.0, face, 3.15, 5.26, 0.12, 4))
-    for dx in (-2.6, 2.6):
-        pieces.append(moulding(x + dx, 3.0, face + 0.19, 5.53, 0.295, 1))
-        pieces.append(b((x + dx, 8.59, face + 0.17), (0.82, 0.20, 0.91), 2))
-    for dx in (-5.25, -4.03, 4.03, 5.25):
-        pieces.extend(arched_frame(x + dx, 4.05, z + 3.84, 0.96, 3.75, 0.08, 5))
-    for side in (-1, 1):
-        cx = x + side * 10.0
-        pieces.extend(
-            [
-                b((cx, 3.64, z - 0.6), (7.24, 3.01, 5.9), 0),
-                b((cx, 5.18, z - 0.54), (7.49, 0.28, 6.28), 1),
-                b((cx, 5.38, z - 0.56), (7.68, 0.105, 6.39), 2),
-                b((cx, 5.55, z - 0.53), (7.44, 0.22, 6.20), 3),
-            ]
+    for k in range(16):
+        y = base + k * (top - base) / 15
+        pieces.append(
+            facade(y, y + (0.060 if k in (0, 15) else 0.037), trim, offset=0.035)
         )
-        for dx in (-2.35, -0.76, 0.76, 2.35):
-            pieces.append(moulding(cx + dx, 2.3, z + 2.6, 3.0, 0.186, 1))
-            pieces.extend(
-                arched_frame(cx + dx - 0.42, 2.62, z + 2.52, 0.81, 2.46, 0.06, 5)
+        for side in (-1, 1):
+            pieces.append(
+                b((x + side * (half + 0.01), y, z - 0.89), (0.056, 0.042, 6.82), trim)
             )
-        tx = x + side * 6.8
-        pieces.append(b((tx, 5.47, z - 1.8), (1.64, 6.65, 1.64), 1))
-        pieces.extend(cupola(tx, 9.37, z - 1.8, 0.90, 1.17))
-    for y in (3.45, 7.95):
-        pieces.append(b((x, y, z + 3.49), (13.2, 0.07, 0.34), 2))
+    for dx in np.linspace(-half + 0.05, half - 0.05, 31):
+        pieces.append(
+            b(
+                (x + dx, (base + top) / 2, front(dx) + 0.025),
+                (0.021, top - base, 0.044),
+                trim,
+            )
+        )
+    for dx in np.linspace(-half + 0.27, half - 0.27, 22):
+        pieces.append(b((x + dx, top + 0.54, z - 0.76), (0.046, 0.10, 8.37), trim))
+    for dx in np.linspace(-half + 0.3, half - 0.3, 8):
+        pieces.append(
+            b((x + dx, top + 0.28, front(dx) + 0.09), (0.10, 0.58, 0.18), trim)
+        )
+
+    # The open ladder blade and displaced rectangular entrance identify the building.
+    a, d = x - half - 1.84, x - half - 0.41
+    z_blade = face - sag + 0.12
+    for xx, high in ((a, top + 2.50), (d, top + 0.94)):
+        pieces.append(
+            b((xx, (base + high) / 2, z_blade), (0.12, high - base, 0.41), trim)
+        )
+    pieces.append(
+        kit.tube([(a, top + 2.50, z_blade), (d, top + 0.94, z_blade)], 0.073, 8, trim)
+    )
+    for y in np.arange(base + 0.75, top + 0.94, 1.03):
+        pieces.append(b(((a + d) / 2, y, z_blade), (d - a, 0.10, 0.33), trim))
+    portal_z = float(front(left - x)) + 0.28
+    for xx in (left - portal_half, left + portal_half):
+        pieces.append(
+            b(
+                (xx, (base + portal_top) / 2, portal_z),
+                (0.31, portal_top - base, 0.52),
+                plinth,
+            )
+        )
+    pieces.append(b((left, portal_top, portal_z), (3.64, 0.28, 0.54), plinth))
+    pieces.append(b((left, base + 0.68, portal_z - 0.08), (2.96, 1.32, 0.19), 4))
+    pieces.append(b((left, base + 1.43, portal_z + 0.40), (3.17, 0.13, 1.22), trim))
+    for xx in np.linspace(left - 1.42, left + 1.42, 8):
+        pieces.append(
+            b((xx, base + 0.68, portal_z + 0.032), (0.028, 1.32, 0.033), trim)
+        )
     return pieces
 
 
@@ -1060,58 +1001,67 @@ def near_shore():
     return pieces
 
 
-def distant_zion(x, rng):
-    """Vary scale and design across the far terraces and window belts."""
-    b = kit.box
+def distant_zion(x):
+    """Use the existing Church of God catalogue for the far terraces."""
+    sites = [
+        ("kr_banghwa_seoul", -17, -50, 1.9, 0.28),
+        ("kr_gwangsan_gwangju", 17, -50, 1.2, -0.22),
+        ("kr_hyangnam_hwaseong", -28, -59, 2.5, 0.30),
+        ("kr_seryu_suwon", 27, -59, 2.7, -0.28),
+        ("kr_namyang_hwaseong", -24, -76, 4.6, -0.12),
+        ("kr_yullyang_cheongju", 28, -78, 4.5, 0.21),
+        ("kr_dangjin", -37, -69, 3.6, 0.22),
+        ("kr_jeju", 38, -70, 2.2, -0.36),
+        ("kr_sangdaewon_seongnam", 12, -74, 3.1, -0.06),
+        ("kr_seongnam_jungang", -11, -67, 3.4, 0.21),
+        ("kr_yulha_gimhae", 49, -85, 3.8, -0.25),
+        ("kr_jiphyeon_sejong", -47, -84, 3.7, 0.19),
+    ]
+    catalogue = {site["id"]: site for site in BUILDINGS}
     pieces = []
-    towers = []
-    for i in range(48):
-        side = (-1, 1)[i % 2]
-        z = rng.uniform(-94.0, -44.0)
-        tx = x + side * rng.uniform(15.5, 65.0)
-        w = rng.uniform(1.5, 4.1)
-        h = rng.uniform(2.2, 9.2) * (1.13 - (z + 70.0) * 0.003)
-        y = rng.uniform(0.9, 2.9)
-        if any(
-            (tx - px) ** 2 + (z - pz) ** 2 < (w + pw) * 1.05 for px, pz, pw in towers
-        ):
-            continue
-        towers.append((tx, z, w))
-        pieces.extend(
-            [
-                b((tx, y + 0.2, z), (w * 1.67, y * 1.8, w * 1.58), 0),
-                b((tx, y + h * 0.5, z), (w, h, w * 1.1), 1),
-                b((tx, y + h, z), (w * 1.08, 0.18, w * 1.21), 2),
-            ]
-        )
-        if i % 4 == 0:
-            cap = kit.lathe(
-                [
-                    [
-                        (w * 0.39, 0),
-                        (w * 0.41, 0.12 * h),
-                        (w * 0.25, 0.24 * h),
-                        (0.043, 0.36 * h),
-                    ]
-                ],
-                around=16,
-                mat=3,
+    for name, px, pz, elevation, rotation in sites:
+        model = []
+        for part in catalogue[name]["parts"]:
+            kind = part["kind"]
+            xx, yy, zz = part["x"], part["y0"], -part["z"]
+            w, h, d = part["w"], part["h"], part["d"]
+            col = part["col"]
+            mat = {"white": 17, "pearl": 17, "glass": 15, "teal": 15, "warm": 4}.get(
+                col, 0
             )
-            pieces.append(kit.move(cap, (tx, y + h, z)))
-        elif i % 4 == 1:
-            pieces.append(b((tx, y + h + 0.17, z), (w * 0.91, 0.36, w * 0.95), 3))
-            pieces.append(moulding(tx, y + h + 0.24, z, 0.27 * h, 0.18, 11))
-        for row in range(1, 1 + int(h // 1.15)):
-            for off in (-0.29, 0.0, 0.29):
-                if rng.random() > 0.14:
-                    y0 = y + row * 0.96
-                    pieces.append(
-                        b(
-                            (tx + w * off, y0, z + w * 0.55 + 0.015),
-                            (0.17, 0.37, 0.034),
-                            4 if i % 3 else 5,
+            if kind in ("box", "canopy"):
+                block = kit.box((0, h / 2, 0), (w, h, d), mat)
+                model.append(
+                    kit.move(block, (xx, yy, zz), turn=math.radians(part.get("rot", 0)))
+                )
+            elif kind in ("windows", "glass_band"):
+                face = part["face"]
+                normal_z = {"front": 1, "back": -1}.get(face, 0)
+                normal_x = {"left": -1, "right": 1}.get(face, 0)
+                across_x = face in ("front", "back")
+                cols, rows = part.get("n", 1), part.get("rows", 1)
+                cell_w, cell_h = w / cols, h / rows
+                for col_index in range(cols):
+                    across = (col_index + 0.5) * cell_w - w / 2
+                    for row in range(rows):
+                        sy = yy + (row + 0.5) * cell_h
+                        tint = mat if (col_index + 2 * row) % 4 else 4
+                        width = cell_w * (0.67 if kind == "windows" else 0.998)
+                        height = cell_h * (0.68 if kind == "windows" else 0.995)
+                        center = (
+                            xx + across * across_x + 0.10 * normal_x,
+                            sy,
+                            zz + across * (not across_x) + 0.10 * normal_z,
                         )
-                    )
+                        dims = (
+                            (width, height, 0.18) if across_x else (0.18, height, width)
+                        )
+                        model.append(kit.box(center, dims, tint))
+        pieces.append(
+            kit.move(
+                kit.join(model), (x + px, elevation, pz), scale=0.25, turn=rotation
+            )
+        )
     return pieces
 
 
@@ -1256,7 +1206,7 @@ def architecture(zion, rng):
         pieces.append(moulding(px, 0.57, pz, 3.36, 0.48, 1))
         pieces.append(b((px, 4.06, pz), (1.28, 0.36, 1.26), 2))
         pieces.append(lantern(px, 4.25, pz, 2.44))
-    pieces.extend(distant_zion(x, rng))
+    pieces.extend(distant_zion(x))
     return kit.join(pieces)
 
 
@@ -1861,180 +1811,48 @@ def assembly_points(cfg, rng):
     return np.column_stack((start, end, art["rgb"][keep] ** 2.2, info))
 
 
-def ink_measure(piece):
-    """Return the visible glyph bounds and horizontal ink center in design pixels."""
-    coverage = np.asarray(piece["cover"], dtype=np.float64)
-    ys, xs = np.where(coverage > 0.10)
-    if not len(xs):
-        return None
-    sx = piece["w"] / coverage.shape[1]
-    sy = piece["h"] / coverage.shape[0]
-    weights = coverage[ys, xs]
-    midpoint = float(np.average(xs + 0.5, weights=weights) * sx)
-    area = float(weights.sum() * sx * sy)
-    return (
-        xs.min() * sx,
-        ys.min() * sy,
-        (xs.max() + 1) * sx,
-        (ys.max() + 1) * sy,
-        midpoint,
-        area,
-    )
+class LetteringAir:
+    """World-space light and fog around the Remotion lettering."""
 
-
-def shift_block(block, y_shift):
-    for item in block.items:
-        item[2] += y_shift
-    refresh_block_bounds(block)
-
-
-def refresh_block_bounds(block):
-    left = min(item[1] for item in block.items)
-    top = min(item[2] for item in block.items)
-    right = max(item[1] + item[0]["w"] for item in block.items)
-    bottom = max(item[2] + item[0]["h"] for item in block.items)
-    block.box = (left, top, right, bottom)
-    block.pivot = ((left + right) / 2, (top + bottom) / 2)
-
-
-def center_title_lines(block, center):
-    """Center the rendered ink per line, accounting for italic and glyph bearings."""
-    top, bottom = math.inf, -math.inf
-    for line in range(block.lines):
-        items = [item for item in block.items if item[4] == line]
-        measured = [(item, ink_measure(item[0])) for item in items]
-        measured = [(item, box) for item, box in measured if box is not None]
-        if not measured:
-            continue
-        inner_left = min(item[1] + box[0] for item, box in measured)
-        inner_right = max(item[1] + box[2] for item, box in measured)
-        mass = sum(box[5] for _, box in measured)
-        centroid = sum((item[1] + box[4]) * box[5] for item, box in measured) / mass
-        optical_x = 0.86 * (inner_left + inner_right) / 2 + 0.14 * centroid
-        offset = center - optical_x
-        for item in items:
-            item[1] += offset
-            item[6] += offset
-        top = min(top, *(item[2] + box[1] for item, box in measured))
-        bottom = max(bottom, *(item[2] + box[3] for item, box in measured))
-    refresh_block_bounds(block)
-    return top, bottom
-
-
-class ExpressionCue:
-    """Solid letterforms on a fixed plane in the air above the procession."""
-
-    rise = 0.32
-    exit_gap = 0.24
-    exit_span = 0.22
-
-    def __init__(self, letters, spec, lens):
-        self.letters = letters
+    def __init__(self, spec, lens):
         self.enter = spec["enter"]
-        self.clear = spec["clear"]
-        passage = spec.get("passage")
-        self.word_motion = 0.0 if passage else 1.0
-        self.end = self.clear + self.exit_span + (0.0 if passage else self.exit_gap)
-        spacing = spec.get("spacing", 0.0)
+        passage = bool(spec.get("passage"))
+        self.end = spec["clear"] + (0.22 if passage else 0.46)
         self.gesture = float(spec["gesture"] == "joined")
         self.tint = tuple(
             (int(spec["colour"][i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)
         )
-        x, y = spec["at"]
-        rise_centre = 0 if passage else 117
+        self.x, self.y = spec["at"]
+        self.offset = 0 if passage else 117
         self.right, self.up = lens.r, lens.u
         self.scale = lens.tan * 30.0 / 540.0
         self.origin = (
             lens.pos
             + 30.0 * lens.f
             + self.scale
-            * ((x - 540 * lens.aspect) * lens.r + (540 - y - rise_centre) * lens.u)
-        )
-        if passage:
-            style = [
-                dict(text=line, size=48, font="sans-medium", leading=1.22)
-                for line in passage
-            ]
-            offsets = [0.0] * len(passage)
-        else:
-            style = [
-                dict(
-                    text=spec["name"].upper(),
-                    size=27,
-                    font="sans-medium",
-                    track=0.25,
-                    colour="accent",
-                    leading=1.62,
-                ),
-                dict(text=spec["phrase"][0], size=66, font="serif-bold", leading=0.98),
-                dict(text=spec["phrase"][1], size=66, font="serif-bold", leading=1.10),
-                *[
-                    dict(text=line, size=40, font="sans-medium", leading=1.08)
-                    for line in spec["explanation"]
-                ],
-            ]
-            offsets = [0.0, 0.0, 0.12] + [
-                0.19 + 0.08 * i for i in range(len(spec["explanation"]))
-            ]
-        colours = {
-            "cream": (1.16, 1.02, 0.81),
-            "accent": tuple(
-                0.32 * c + 0.94 * tint for c, tint in zip((1.0, 0.92, 0.78), self.tint)
-            ),
-        }
-        block = lettering.Block(
-            letters, dict(at=[0, -rise_centre], lines=style, enter={}, exit={}), colours
-        )
-        top, bottom = center_title_lines(block, 0)
-        if passage:
-            shift_block(block, -0.5 * (top + bottom))
-        self.words = []
-        for line, offset in enumerate(offsets):
-            row = [item for item in block.items if item[4] == line]
-            for i, (piece, px, py, colour, *_rest) in enumerate(row):
-                starts = self.enter + offset + i * spacing
-                stops = (
-                    self.clear
-                    if passage or line in (1, 2)
-                    else self.clear + self.exit_gap
-                )
-                self.words.append((piece, px, py, colour, starts, stops))
-        self.settled = max(word[4] + self.rise for word in self.words)
-        if round(self.clear * 60) - math.ceil(self.settled * 60 - 1e-8) < 240:
-            raise ValueError(
-                f"Lettering at {self.enter:.2f}s has fewer than 240 settled frames"
+            * (
+                (self.x - 540 * lens.aspect) * lens.r
+                + (540 - self.y - self.offset) * lens.u
             )
+        )
 
     def atmosphere(self, t):
-        return dict(
-            wordOrigin=tuple(self.origin),
-            wordRight=tuple(self.right),
-            wordUp=tuple(self.up),
-            wordTint=self.tint,
-            wordGesture=self.gesture,
-            wordAir=lettering.ease((t - self.enter + 0.22) / 0.68)
+        return {
+            "wordOrigin": tuple(self.origin),
+            "wordRight": tuple(self.right),
+            "wordUp": tuple(self.up),
+            "wordTint": self.tint,
+            "wordGesture": self.gesture,
+            "wordAir": lettering.ease((t - self.enter + 0.22) / 0.68)
             * lettering.ease((self.end + 0.12 - t) / 0.45),
-        )
+        }
 
-    def draw(self, lens, t):
+    def project(self, lens):
         off = self.origin - lens.pos
         px = 540 / (lens.tan * (off @ lens.f))
         x = 540 * lens.aspect + (off @ lens.r) * px
         y = 540 - (off @ lens.u) * px
-        zoom = px * self.scale
-        for piece, sx, sy, colour, starts, stops in self.words:
-            settle = lettering.ease((t - starts) / self.rise)
-            leave = lettering.ease((t - stops) / self.exit_span)
-            self.letters.put(
-                piece,
-                x + sx,
-                y + sy + self.word_motion * (13 * (1 - settle) - 8 * leave),
-                colour=colour,
-                alpha=settle * (1 - leave),
-                shadow=0.66,
-                zoom=zoom,
-                pivot=(x, y),
-            )
+        return [x, y - self.offset * px * self.scale, px * self.scale]
 
 
 def enamel_heart():
@@ -2199,11 +2017,9 @@ class Scene:
         self.star_p, self.stars = self.points(
             context, ZION_POINTS, stars, "3f 3f 4f", ("local", "anchor", "info")
         )
-        self.setup_words(stage)
+        self.setup_emblem(stage)
         self.expressions = [
-            ExpressionCue(
-                self.letters, cue, self.lens(cue["enter"], self.letters.aspect, (0, 0))
-            )
+            LetteringAir(cue, self.lens(cue["enter"], stage.W / stage.H, (0, 0)))
             for cue in cfg.get("expressions", []) + cfg.get("passages", [])
         ]
 
@@ -2283,46 +2099,13 @@ class Scene:
         buf = context.buffer(np.ascontiguousarray(points, "f4").tobytes())
         return program, context.vertex_array(program, [(buf, layout, *names)])
 
-    def setup_words(self, stage):
-        self.letters = L = lettering.Lettering(stage)
-        colours = {
-            "cream": (1.0, 0.93, 0.80),
-            "white": (1.0, 0.98, 0.94),
-            "gold": (1.0, 0.76, 0.36),
-            "ink": (0.014, 0.029, 0.076),
-            "rose": (0.55, 0.038, 0.114),
-            "navy": (0.020, 0.080, 0.255),
-        }
-        full = brand.logo_rgba(height=max(152, int(490 * L.k)), ss=3)
-        disk = brand.logo_rgba(
-            height=max(152, int(490 * L.k)), parts=("ring", "globe", "grid"), ss=3
+    def setup_emblem(self, stage):
+        self.letters = brush = lettering.Lettering(stage)
+        height = max(152, int(490 * brush.k))
+        self.full_logo = brush.picture(brand.logo_rgba(height=height, ss=3), 1.0)
+        self.disk_logo = brush.picture(
+            brand.logo_rgba(height=height, parts=("ring", "globe", "grid"), ss=3), 1.0
         )
-        self.full_logo = L.picture(full, 1.0)
-        self.disk_logo = L.picture(disk, 1.0)
-        self.blocks = {}
-        for spec in self.cfg["words"]:
-            block = lettering.Block(L, spec, colours, {"emblem": full})
-            if "glint" in spec:
-                block.spec["_glint"] = colours[spec["glint"]]
-            self.blocks[spec["id"]] = block
-
-        center_x, center_y = self.cfg["title_centre"]
-        for name in ("concert", "title"):
-            block = self.blocks[name]
-            top, bottom = center_title_lines(block, center_x)
-            shift_block(block, center_y - 0.5 * (top + bottom))
-        if "campaign_close" in self.blocks:
-            center_title_lines(self.blocks["campaign_close"], center_x)
-
-        card = self.blocks["card"]
-        top, bottom = center_title_lines(card, center_x)
-        emblem_x, emblem_y, emblem_h = self.coda["card_emblem"]
-        emblem_top = (
-            emblem_y - 0.5 * emblem_h + emblem_h * ink_measure(self.full_logo)[1]
-        )
-        offset = center_y - 0.5 * (min(top, emblem_top) + bottom)
-        self.card_emblem = (emblem_x, emblem_y + offset, emblem_h)
-        shift_block(card, offset)
 
     def shot_index(self, t):
         # Samples on either side of a shutter interval use the same shot.
@@ -2658,7 +2441,7 @@ class Scene:
                 - (off @ lens.u) * scale
                 + (brand.GC[1] - brand.A_YC) * display_radius / brand.RD
             )
-            end_x, end_y, end_h = self.card_emblem
+            end_x, end_y, end_h = c["card_emblem"]
             x = box_x + (end_x - box_x) * shift
             y = box_y + (end_y - box_y) * shift
             h = raw_height + (end_h - raw_height) * shift
@@ -2667,11 +2450,6 @@ class Scene:
             solid = kit.smooth(c["ink_start"] + 0.90, c["ink_full"], t)
             L.put(self.disk_logo, x - w / 2, y - h / 2, alpha=float(ink), w=w, h=h)
             L.put(self.full_logo, x - w / 2, y - h / 2, alpha=float(solid), w=w, h=h)
-        for block in self.blocks.values():
-            block.draw(t, self.blocks)
-        for cue in self.expressions:
-            if cue.enter <= t <= cue.end:
-                cue.draw(self.lens(t, L.aspect, (0, 0)), t)
 
     def grade(self, t):
         x = kit.smooth(self.coda["chord"], self.coda["day_full"], t)

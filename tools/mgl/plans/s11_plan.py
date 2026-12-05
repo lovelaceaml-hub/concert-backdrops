@@ -484,7 +484,7 @@ def preset():
             "rise_at": 257.46,
             "settle": 259.22,
             "day_full": 259.9,
-            "card_emblem": [960, 362, 228],
+            "card_emblem": [960, 306.6, 228],
             "actors": 10500,
         },
         "title_centre": [960, 540],
