@@ -1099,21 +1099,33 @@ class Scene:
         for spec in self.cfg["expressions"]:
             name = spec["id"]
             phrases = (name.upper(), *PHRASES[name])
-            for i, (content, size) in enumerate(zip(phrases, (spec["name"], *spec["sizes"]))):
-                start, stop = spec["times"][i:i+2]
-                enter = 2.05 if spec["style"] == "gather" else 1.35
-                spec_id = f"{name}-{i}"
-                font = "sans-medium" if i == 0 else "serif-bold-italic"
-                lines = [dict(text=content, font=font, size=size, colour=name if i == 0 else "cream")]
-                if i == 0:
-                    lines[0]["track"] = .42
-                    lines.append(dict(rule=210, colour=name, space=13))
+            for index, (content, cue) in enumerate(zip(phrases, spec["cues"], strict=True)):
+                start, release, motion, size, wrap = cue
+                words = content.split()
+                rows = [words[:wrap], words[wrap:]] if wrap else [words]
+                label = index == 0
                 x, y = spec["at"]
-                specs.append(dict(id=spec_id, at=[x, y], align="left" if x < 960 else "right",
-                                  grow=.012, shadow=.78, grains=2200,
-                                  enter=dict(style=spec["style"], t=start, takes=enter, swirl=28, spread=.42),
-                                  exit=dict(style=spec["exit"], t=stop - .85, takes=.85),
-                                  lines=lines, _glint=palette[name]))
+                at = [x, y if label else y + 83]
+                if index == len(phrases) - 1:
+                    at = spec.get("last_at", at)
+                lines = []
+                for row, tokens in enumerate(rows):
+                    font = "sans-medium" if label else ("serif-bold-italic" if row else "serif-bold")
+                    lines.append(dict(text=" ".join(tokens), font=font, size=size,
+                                      track=.24 if label else 0, leading=.95,
+                                      colour=name if label else "cream"))
+                if label:
+                    lines.append(dict(rule=138, thick=2.8, colour=name, space=12))
+                duration = 1.8 if motion == "gather" else 1.1 + .15 * (len(words) - 1)
+                if release - start - duration < 4:
+                    raise ValueError(f"Short reading hold for {content!r}")
+                specs.append(dict(id=f"{name}-{index}", at=at,
+                                  align="left" if x < 960 else "right", grow=0,
+                                  shadow=.82, grains=1450, lines=lines, _glint=palette[name],
+                                  enter=dict(style=motion, t=start, takes=duration,
+                                             lag=.15*(len(words)-1)/duration, far=24,
+                                             pen=.38, spread=.32, swirl=18),
+                                  exit=dict(style="up", t=release, takes=.72, far=18, lag=.25)))
         self.blocks = {s["id"]: lettering.Block(L, s, palette, {"emblem": logo}) for s in specs}
         for b in self.blocks.values():
             if b.id in ("concert", "title", "card"):

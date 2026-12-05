@@ -906,12 +906,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 28.62,
+        "t": 60.28,
         "takes": 1.2
       },
       "exit": {
         "style": "wipe",
-        "t": 33.82,
+        "t": 66.68,
         "takes": 1.0
       },
       "lines": [
@@ -931,12 +931,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 28.92,
+        "t": 60.58,
         "takes": 1.6
       },
       "exit": {
         "style": "wipe",
-        "t": 33.82,
+        "t": 66.68,
         "takes": 1.0
       },
       "lines": [
@@ -966,12 +966,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 64.02,
+        "t": 106.83,
         "takes": 1.2
       },
       "exit": {
         "style": "wipe",
-        "t": 69.22,
+        "t": 113.23,
         "takes": 1.0
       },
       "lines": [
@@ -991,12 +991,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 64.32,
+        "t": 107.13,
         "takes": 1.6
       },
       "exit": {
         "style": "wipe",
-        "t": 69.22,
+        "t": 113.23,
         "takes": 1.0
       },
       "lines": [
@@ -1026,12 +1026,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 106.83,
+        "t": 153.5,
         "takes": 1.2
       },
       "exit": {
         "style": "wipe",
-        "t": 112.03,
+        "t": 159.9,
         "takes": 1.0
       },
       "lines": [
@@ -1051,72 +1051,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 107.13,
+        "t": 153.8,
         "takes": 1.6
       },
       "exit": {
         "style": "wipe",
-        "t": 112.03,
-        "takes": 1.0
-      },
-      "lines": [
-        {
-          "text": "Out of Heaven, Favor From God",
-          "font": "serif",
-          "size": 44,
-          "colour": "white"
-        },
-        {
-          "text": "The Words of Mother’s Love That Bring Peace",
-          "font": "serif-italic",
-          "size": 25,
-          "colour": "white",
-          "space": 2
-        }
-      ]
-    },
-    {
-      "id": "corner4a",
-      "at": [
-        70,
-        890
-      ],
-      "align": "left",
-      "shadow": 0.0,
-      "grow": 0.0,
-      "enter": {
-        "style": "write",
-        "t": 155.2,
-        "takes": 1.2
-      },
-      "exit": {
-        "style": "wipe",
-        "t": 160.4,
-        "takes": 1.0
-      },
-      "lines": [
-        {
-          "picture": "emblem",
-          "height": 110
-        }
-      ]
-    },
-    {
-      "id": "corner4b",
-      "at": [
-        258,
-        908
-      ],
-      "align": "left",
-      "grow": 0.0,
-      "enter": {
-        "style": "write",
-        "t": 155.5,
-        "takes": 1.6
-      },
-      "exit": {
-        "style": "wipe",
-        "t": 160.4,
+        "t": 159.9,
         "takes": 1.0
       },
       "lines": [
@@ -1195,63 +1135,102 @@
     {
       "id": "gratitude",
       "at": [
-        140,
-        555
+        138,
+        320
       ],
-      "style": "write",
-      "exit": "wipe",
-      "name": 32,
-      "sizes": [
-        91,
-        70,
-        77
-      ],
-      "times": [
-        20.6,
-        24.0,
-        34.9,
-        45.1,
-        52.2
+      "cues": [
+        [
+          19.8,
+          32.56,
+          "rise",
+          46,
+          0
+        ],
+        [
+          24.14,
+          31.78,
+          "write",
+          124,
+          0
+        ],
+        [
+          38.06,
+          46.44,
+          "rise",
+          96,
+          3
+        ],
+        [
+          49.64,
+          56.02,
+          "rise",
+          96,
+          0
+        ]
       ]
     },
     {
       "id": "compliment",
       "at": [
-        1800,
-        620
+        1780,
+        454
       ],
-      "style": "drop",
-      "exit": "up",
-      "name": 32,
-      "sizes": [
-        78,
-        97
-      ],
-      "times": [
-        67.18,
-        71.58,
-        78.68,
-        90.64
+      "cues": [
+        [
+          70.96,
+          84.4,
+          "drop",
+          46,
+          0
+        ],
+        [
+          76.88,
+          83.55,
+          "rise",
+          108,
+          0
+        ],
+        [
+          89.84,
+          96.82,
+          "drop",
+          102,
+          2
+        ]
       ]
     },
     {
       "id": "encouragement",
       "at": [
-        95,
-        285
+        140,
+        286
       ],
-      "style": "gather",
-      "exit": "leave",
-      "name": 32,
-      "sizes": [
-        71,
-        78
+      "last_at": [
+        140,
+        720
       ],
-      "times": [
-        119.6,
-        124.2,
-        130.78,
-        140.98
+      "cues": [
+        [
+          116.4,
+          131.8,
+          "gather",
+          46,
+          0
+        ],
+        [
+          121.8,
+          130.9,
+          "rise",
+          94,
+          4
+        ],
+        [
+          174.4,
+          184.62,
+          "rise",
+          114,
+          2
+        ]
       ]
     }
   ],

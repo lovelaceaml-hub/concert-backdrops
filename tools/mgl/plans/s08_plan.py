@@ -119,26 +119,34 @@ def make_preset(end, anchors):
     title["exit"]["t"] = first + .8
     card["enter"].update(t=round(resolve + 3.7, 2), takes=2.18)
     words = [concert, title]
-    for i, start in enumerate((swell + 3, answer + 8, hush - 5.2, retreat + 1.7), 1):
+    for i, start in enumerate((60.28, 106.83, 153.50), 1):
         for j, suffix in enumerate("ab"):
             block = deepcopy(word[f"corner1{suffix}"])
             block.update(id=f"corner{i}{suffix}")
-            block["enter"]["t"], block["exit"]["t"] = round(start + .3 * j, 2), round(start + 5.2, 2)
+            block["enter"]["t"], block["exit"]["t"] = round(start + .3 * j, 2), round(start + 6.4, 2)
             if j:
                 block["lines"][0]["text"] = "Out of Heaven, Favor From God"
             words.append(block)
     words.append(card)
 
-    # Each line takes the same clear space as the name, one at a time.
+    # Each tuple is an independent musical cue: entrance, start of exit,
+    # entrance motion, type size and the number of words on the first line.
+    # Names stay with the first address and leave just after its large type.
     expressions = [
-        dict(id="gratitude", at=[140, 555], style="write", exit="wipe", name=32,
-             sizes=[91, 70, 77], times=[20.6, 24.0, 34.9, 45.1, 52.2]),
-        dict(id="compliment", at=[1800, 620], style="drop", exit="up", name=32,
-             sizes=[78, 97], times=[climb - 9.7, climb - 5.3, climb + 1.8, blue_peak + 3.2]),
-        dict(id="encouragement", at=[95, 285], style="gather", exit="leave", name=32,
-             sizes=[71, 78], times=[violet - 2.2, violet + 2.4, violet_peak - 1.7, violet_peak + 8.5]),
+        dict(id="gratitude", at=[138, 320], cues=[
+            (19.8, 32.56, "rise", 46, 0),
+            (24.14, 31.78, "write", 124, 0),
+            (38.06, 46.44, "rise", 96, 3),
+            (49.64, 56.02, "rise", 96, 0)]),
+        dict(id="compliment", at=[1780, 454], cues=[
+            (70.96, 84.4, "drop", 46, 0),
+            (76.88, 83.55, "rise", 108, 0),
+            (89.84, 96.82, "drop", 102, 2)]),
+        dict(id="encouragement", at=[140, 286], last_at=[140, 720], cues=[
+            (116.4, 131.8, "gather", 46, 0),
+            (121.8, 130.9, "rise", 94, 4),
+            (174.4, 184.62, "rise", 114, 2)]),
     ]
-    expressions = [dict(q, times=[round(t, 2) for t in q["times"]]) for q in expressions]
     # World coordinates are (right, up, downhill). The last basin opens into the two heart terraces.
     cascade = [
         [2.75, 0, 6.15, 1.48, round(first - .65, 2), 0],
