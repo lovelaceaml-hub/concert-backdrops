@@ -1,0 +1,156 @@
+name: Native Song 4 and 7 Living Light with full approved explanations
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [tools/mgl/s047-native-request.json]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '3'
+  OPENBLAS_NUM_THREADS: '1'
+  S08_BROWSER: /usr/bin/google-chrome
+  S08_RENDER_THREADS: '2'
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      jobs: ${{ steps.parts.outputs.jobs }}
+      finish: ${{ steps.parts.outputs.finish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: parts
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from tools import drive_sync
+          request = json.load(open('tools/mgl/s047-native-request.json'))
+          assert request['checked_motion_comparison']
+          api = drive_sync.service()
+          complete, jobs = [], []
+          for song,count in [('s04',60),('s07',68)]:
+              source = request.get(song)
+              if not source:
+                  continue
+              row = {'song':song,'source':source}
+              drive_sync.folder(api,f"Working/{song.upper()}-Thoughts-UHD-{os.environ['GITHUB_RUN_ID']}",create=True)
+              complete.append(row)
+              jobs.extend({**row,'part':part} for part in range(count))
+          assert jobs
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('jobs='+json.dumps(jobs),file=out)
+              print('finish='+json.dumps(complete),file=out)
+          PY
+  render:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      SONG: ${{ matrix.song }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: scene
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 29282007288169237f304885df59dc0a99ad8675
+          path: typesource
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: typesource/tools/mgl/remotion/package-lock.json
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          pip install --quiet -r scene/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix typesource/tools/mgl/remotion --no-audit --no-fund
+      - name: Assemble the clean plate wrapper and Remotion thought score
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          name = os.environ['SONG']
+          mgl = Path('typesource/tools/mgl')
+          score = json.loads(Path('tools/mgl/uhd-s047-thoughts.json').read_text())[name]
+          (mgl/'remotion/thought-score.json').write_text(json.dumps(score))
+          preset = (Path('scene/tools/mgl/presets')/(name+'.json')).read_text()
+          (mgl/'presets/s08.json').write_text(preset)
+          length = json.loads(preset)['output']['seconds']
+          entry = mgl/'remotion/film.jsx'
+          prefix = entry.read_text().split('function layout(spec) {')[0]
+          entry.write_text(prefix + Path('tools/mgl/uhd-thought-scenes.jsx').read_text())
+          renderer = mgl/'remotion/render.mjs'
+          content = renderer.read_text()
+          assert content.count(' : 224)') == 1
+          renderer.write_text(content.replace(' : 224)',f' : {length})'))
+          wrapper = Path('scene/tools/mgl/clean_thought_plate.py')
+          wrapper.write_text(f'''import kit
+          from {name} import Lake
+
+          class CleanPlate(Lake):
+              def __init__(self,stage,cfg):
+                  super().__init__(stage,cfg)
+                  self.blocks.clear()
+                  self.inscriptions.draw = lambda *args: None
+
+          kit.render({name!r}, CleanPlate)
+          ''')
+          PY
+      - name: Render the native UHD60 part and verify private upload
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd_s047_pipeline.py render "$SONG" "$PART"
+  delivery:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 165
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.finish) }}
+    env:
+      SONG: ${{ matrix.song }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: scene
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet -r scene/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Join, verify, and publish both UHD masters privately
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd_s047_pipeline.py finish "$SONG"
