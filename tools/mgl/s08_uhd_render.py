@@ -88,16 +88,24 @@ def proof(index):
     publish(sheet,part_folder())
 
 
+def proof_indices():
+    chosen = REQUEST.get("proof_indices", list(range(len(PROOFS)+1)))
+    assert chosen and len(chosen)==len(set(chosen)) and all(0<=i<=len(PROOFS) for i in chosen)
+    return chosen
+
+
 def finish_proofs():
+    selected = [i for i in proof_indices() if i<len(PROOFS)]
     api=drive.service()
-    for i in range(len(PROOFS)):
+    for i in selected:
         drive.get(api,f"comparison{i}.mp4",part_folder(),OUT)
     listing=OUT/"edits.txt"
-    listing.write_text("".join(f"file 'comparison{i}.mp4'\n" for i in range(len(PROOFS))))
-    comp=OUT/f"{TITLE} - dawn and robe moving comparison.mp4"
+    listing.write_text("".join(f"file 'comparison{i}.mp4'\n" for i in selected))
+    label = "refined light comparison" if "proof_indices" in REQUEST else "dawn and robe moving comparison"
+    comp=OUT/f"{TITLE} - {label}.mp4"
     run("ffmpeg","-nostdin","-v","error","-f","concat","-safe","0","-i",listing,
         "-c","copy","-movflags","+faststart",comp)
-    assert int(parts.probe(comp)["nb_read_packets"])==sum(b-a for a,b in PROOFS)
+    assert int(parts.probe(comp)["nb_read_packets"])==sum(PROOFS[i][1]-PROOFS[i][0] for i in selected)
     publish(comp,WORKING)
 
 
@@ -133,11 +141,11 @@ if __name__=="__main__":
     cmd=sys.argv[1]
     if cmd=="plan":
         mode=REQUEST["quality"]
-        count={"proof":len(PROOFS)+1,"film":PARTS}[mode]
+        indices = {"proof":proof_indices(), "film":list(range(PARTS))}[mode]
         drive.folder(drive.service(),part_folder(),create=True)
         with open(os.environ["GITHUB_OUTPUT"],"a") as output:
             print("mode="+mode,file=output)
-            print("matrix="+json.dumps({"index":list(range(count))}),file=output)
+            print("matrix="+json.dumps({"index":indices}),file=output)
     elif cmd=="render":
         {"proof":proof,"film":film}[sys.argv[2]](int(sys.argv[3]))
     elif cmd=="finish":
