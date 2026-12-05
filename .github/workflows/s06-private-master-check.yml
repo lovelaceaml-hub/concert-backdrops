@@ -2,7 +2,7 @@ name: Check the delivered Song 6 masters
 on:
   push:
     branches: [codex/uhd-final-check-s06]
-    paths: [.github/workflows/s06-private-master-check.yml]
+    paths: [.github/workflows/s06-private-master-check.yml, tools/mgl/uhd/check_sixth_delivery.py]
 permissions: {contents: read}
 jobs:
   check:

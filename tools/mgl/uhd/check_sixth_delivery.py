@@ -13,7 +13,7 @@ NAME = "06 Heavenly Mother Tells Us to Be Grains - Cinematic UHD60"
 EXPECTED_FRAMES = 9000
 OUT.mkdir(exist_ok=True)
 service = drive_sync.service()
-files = drive_sync.children(service, drive_sync.FOLDER_ID)
+files = list(drive_sync.children(service, drive_sync.FOLDER_ID))
 hashes = []
 video_hashes = []
 for scored in (False, True):
