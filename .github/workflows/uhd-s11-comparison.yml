@@ -26,6 +26,7 @@ jobs:
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
         run: |
           set -euo pipefail
+          test -s tools/mgl/data/s11/qwantani-dusk-log.png
           mkdir -p shots
           python tools/drive_sync.py get-id 1-AL2CCRPx7QP2j_QYgIFzUu0Ml3H4G7J --as shots/previous.mp4
           for at in 53 123 168; do
