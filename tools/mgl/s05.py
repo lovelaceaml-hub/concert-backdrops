@@ -69,6 +69,19 @@ def terrain():
     return kit.sheet(np.stack((x, ground(x,z), z), axis=-1), facing=(0, 950, 0))
 
 
+def glass_heart():
+    """Loft the heart's outline into two rounded faces and join them at the rim."""
+    angle = np.linspace(0.,math.tau,89)
+    x = np.sin(angle)**3
+    y = (13*np.cos(angle)-5*np.cos(2*angle)-2*np.cos(3*angle)-np.cos(4*angle)+2.5)/16.
+    radius = np.sin(np.linspace(.018,math.pi/2,13))[:,None]
+    depth = .24*np.sqrt(np.maximum(1-radius**2,0.))
+    xx,yy = radius*x,radius*y
+    zz = depth*np.ones_like(xx)
+    return kit.join([kit.sheet(np.stack((xx,yy,side*zz),axis=-1),facing=(0.,0.,side*2.))
+                     for side in (1.,-1.)])
+
+
 def petal(a, detail):
     u, v = np.meshgrid(np.linspace(0, 1, 10 if detail else 3),
                        np.linspace(-1, 1, 7 if detail else 3), indexing="ij")
@@ -609,7 +622,7 @@ uniform mat4 vp;
 uniform vec4 rect;
 uniform vec2 origin;
 uniform vec3 at, right, up, forward;
-uniform float metres, lift;
+uniform float metres, lift, tilt;
 out vec2 uv;
 out float designX, depth;
 void main(){
@@ -617,7 +630,7 @@ void main(){
     uv=corners[gl_VertexID];
     vec2 local=rect.xy+uv*rect.zw;
     vec2 p=local-origin;
-    vec3 w=at+metres*(p.x*right+(lift-p.y)*up+p.x*.037*forward);
+    vec3 w=at+metres*(p.x*right+(lift-p.y)*up+p.x*tilt*forward);
     gl_Position=vp*vec4(w,1.);
     designX=local.x;
     depth=gl_Position.w;
@@ -658,6 +671,44 @@ void main(){
     vec3 rim=hue*(gold*.43+tx.g*ribbon*.23)*alpha;
     vec3 haze=vec3(.039,.066,.097)*(tx.g*.07)*alpha*mist;
     o=vec4(clamp(face*cover+rim+haze,0.,24.),clamp(cover+shade,0.,1.));
+}
+"""
+
+
+HEART_VERTEX = """#version 330
+in vec3 pos,nrm;
+uniform mat4 vp;
+uniform vec3 at, right, up, forward;
+uniform float radius, tilt;
+out vec3 p,n,local;
+void main(){
+    mat2 spin=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+    vec2 q=spin*pos.xz;
+    vec2 d=spin*nrm.xz;
+    p=at+radius*(q.x*right+pos.y*up+q.y*forward);
+    n=d.x*right+nrm.y*up+d.y*forward;
+    local=pos;
+    gl_Position=vp*vec4(p,1.);
+}
+"""
+
+HEART_FRAGMENT = """#version 330
+in vec3 p,n,local;
+out vec4 o;
+uniform vec3 eye,sun;
+uniform float amount;
+void main(){
+    vec3 N=dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
+    vec3 V=normalize(eye-p);
+    if(dot(N,V)<0.) N=-N;
+    vec3 R=reflect(-V,N);
+    float rim=pow(max(1.-dot(N,V),0.),2.4);
+    float glint=pow(max(dot(R,normalize(sun+vec3(-.6,.7,.3))),0.),32.);
+    float field=clamp(.48+.33*local.x+.16*local.y,0.,1.);
+    vec3 enamel=mix(vec3(1.0,.37,.13),vec3(.95,.14,.36),field);
+    vec3 glow=enamel*(.67+.36*rim)+vec3(1.6,1.08,.53)*glint;
+    float alpha=amount*(.78+.17*rim);
+    o=vec4(clamp(glow,0.,24.)*alpha,alpha);
 }
 """
 
@@ -724,6 +775,8 @@ class Scene:
         self.word_shader = ctx.program(vertex_shader=EXPRESSION_VERTEX,fragment_shader=EXPRESSION_FRAGMENT)
         self.word_mesh = ctx.vertex_array(self.word_shader,[])
         self.words_in_meadow = self.setup_expressions()
+        self.heart_program = ctx.program(vertex_shader=HEART_VERTEX,fragment_shader=HEART_FRAGMENT)
+        self.heart = stage.mesh(self.heart_program,glass_heart())
         greeting = cfg["greeting_camera"]
         self.greeting_camera = kit.Track([dict(t=t,sample=sample) for t,sample in greeting])
         self.greeting_bounds = (greeting[0][0],greeting[-1][0])
@@ -890,7 +943,7 @@ class Scene:
 
     def setup_expressions(self):
         cues = []
-        for cue in self.cfg["expressions"]:
+        for cue in (*self.cfg["expressions"],*self.cfg["passages"]):
             levels = []
             for part in cue["parts"]:
                 font, size, spacing = part["font"], part["size"], part["tracking"]
@@ -903,9 +956,14 @@ class Scene:
                     width = sum(w for _,w in entries)+gap*(len(entries)-1)
                     x = x0-width*.5
                     y = y0+part["y"]+(line-(count-1)*.5)*size*1.16-size*.53
+                    row = []
                     for piece,advance in entries:
-                        words.append((piece,x-piece["pad"],y-piece["pad"]))
+                        row.append((piece,x-piece["pad"],y-piece["pad"],self.ink_bounds(piece)))
                         x += advance+gap
+                    ink_left = min(x+box[0] for _,x,_,box in row)
+                    ink_right = max(x+box[2] for _,x,_,box in row)
+                    centre = x0-(ink_left+ink_right)*.5
+                    words.extend((piece,x+centre,y) for piece,x,y,_ in row)
                 left = min(x+p["pad"] for p,x,_ in words)
                 right = max(x+p["w"]-p["pad"] for p,x,_ in words)
                 levels.append((part,words,left,right))
@@ -922,8 +980,11 @@ class Scene:
         depth = max(4.1,lens.focus*.91)
         metres = 2*lens.tan*depth/1080.
         x,y = cue["at"]
-        x += 9*math.sin((t-start)*.51)*math.sin(math.pi*min((t-start)/(end-start),1.))
-        y += 4*math.sin((t-start)*.69)
+        if not cue.get("closing",False):
+            x += 9*math.sin((t-start)*.51)*math.sin(math.pi*min((t-start)/(end-start),1.))
+            y += 4*math.sin((t-start)*.69)
+        else:
+            x = lens.aspect*540.
         at = lens.pos+lens.f*depth+metres*((x-lens.aspect*540.)*lens.r+(540.-y)*lens.u)
         return active,amount,metres,x,y,at,self.palette[cue["colour"]]
 
@@ -933,8 +994,9 @@ class Scene:
         ctx.disable(gl.DEPTH_TEST)
         ctx.enable(gl.BLEND)
         ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        story = "hero" not in state[0][0]
         stage.run(self.expression_air,stage.ms,at=(x/(1080.*lens.aspect),y/1080.),
-                  hue=tuple(hue),shade=amount*.46)
+                  hue=tuple(hue),shade=amount*(.57 if story else .46))
         ctx.disable(gl.BLEND)
         ctx.enable(gl.DEPTH_TEST)
 
@@ -943,6 +1005,7 @@ class Scene:
         ctx,program = stage.ctx,self.word_shader
         values = dict(vp=lens.vp,at=tuple(at),right=tuple(lens.r),up=tuple(lens.u),
                       forward=tuple(lens.f),origin=tuple(cue["at"]),metres=metres,
+                      tilt=0. if cue.get("closing",False) else .037,
                       hue=tuple(hue),faceLight=1.04+.18*self.look("warm",t),
                       mist=self.look("mist",t),ink=0)
         ctx.enable(gl.BLEND)
@@ -1086,6 +1149,39 @@ class Scene:
         stage.ms.depth_mask=True
         ctx.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
 
+    def draw_heart_reply(self,stage,lens,t,sun):
+        start,end,first,second = self.cfg["heart_reply"]
+        if not start<t<end:
+            return
+        heroes = self.answer(t)
+        a,b = heroes[first],heroes[second]
+        phase = (t-start)/(end-start)
+        move = lettering.ease(phase)
+        origin = a[:3]-.48*a[3]*lens.u
+        target = b[:3]+.54*b[3]*lens.u
+        path = lambda p: (1-p)*origin+p*target+.59*math.sin(math.pi*p)*lens.r
+        amount = kit.smooth(0.,.16,phase)*(1-kit.smooth(.80,1.,phase))
+        ctx = stage.ctx
+        stage.ms.depth_mask = False
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        kit.put(self.heart_program, vp=lens.vp, at=tuple(path(move)),right=tuple(lens.r),
+                up=tuple(lens.u),forward=tuple(-lens.f),eye=tuple(lens.pos),sun=sun,
+                radius=.36,tilt=.35*math.sin(phase*math.tau),amount=float(amount))
+        self.heart.render()
+        tail = np.linspace(0.,.23,17)
+        samples = np.array([path(max(0.,move-offset)) for offset in tail])
+        gain = amount*(1-tail/.249)**2*.77
+        stream = np.column_stack((samples,gain)).astype("f4")
+        self.mote_stream.write(stream.tobytes())
+        kit.put(self.mote_prog,**kit.lens_values(lens),screenH=float(stage.H),
+                dustColour=(1.54,.63,.30))
+        ctx.enable(gl.PROGRAM_POINT_SIZE)
+        ctx.blend_func = (gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+        self.mote_specks.render(gl.POINTS,vertices=len(stream))
+        ctx.disable(gl.PROGRAM_POINT_SIZE|gl.BLEND)
+        stage.ms.depth_mask = True
+
     def bubble_gesture(self,lens,t,cue,hero):
         """Echo the site gestures in the motion of liquid, with no figures in the scene."""
         phase = (t-cue["start"]-.22)/2.7
@@ -1149,7 +1245,8 @@ class Scene:
         parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))),heroes]
         if expression:
             cue,_ = expression[0]
-            parts.append(self.bubble_gesture(lens,t,cue,heroes[cue["hero"]]))
+            if "hero" in cue:
+                parts.append(self.bubble_gesture(lens,t,cue,heroes[cue["hero"]]))
         if t >= sh["gather_at"]-6.5:
             phase = self.mark_seed[:,0]
             elapsed = t - sh["gather_at"] - self.mark_seed[:,4]*1.8
@@ -1245,7 +1342,7 @@ class Scene:
         if expression:
             _,amount,_,_,_,anchor,hue = expression
             values.update(letterGround=(anchor[0],anchor[2]),letterHue=tuple(hue),
-                          letterLight=.61*amount)
+                          letterLight=(.22 if "hero" not in expression[0][0] else .61)*amount)
         else:
             values.update(letterLight=0.)
         flowers, depth = self.plants_in_view(self.flowers,lens,147)
@@ -1280,6 +1377,7 @@ class Scene:
             self.bubbles.draw(bubbles)
             stage.ms.depth_mask = True
             ctx.disable(gl.BLEND)
+        self.draw_heart_reply(stage,lens,t,values["sun"])
         if expression:
             self.draw_expression(stage,lens,t,expression)
         self.draw_motes(stage,lens,t)

@@ -40,6 +40,15 @@ def expression(name, hue, hero, at, start, end, quote, meaning, write=False):
     ])
 
 
+def passage(name,colour,at,start,end,lines,closing=False):
+    """A complete prose beat, legible before the transition to the next thought."""
+    return dict(name=name,colour=colour,at=at,start=start,end=end,closing=closing,parts=[
+        dict(kind="passage",start=start,arrive=.62,fade=round(end-.25,2),leave=.25,
+             lines=lines,font="serif-bold" if closing else "sans-medium",
+             size=73 if closing else 53,tracking=0.,y=0,style="rise")
+    ])
+
+
 def main(out):
     stars = json.loads((HERE.parent / "presets/stars.json").read_text())
     shared = {spec["id"]: spec for spec in stars["words"]}
@@ -51,14 +60,41 @@ def main(out):
                       title["lines"][-1]]
     words = [opening, title]
     expressions = [
-        expression("Greeting",0,0,[520,496],22.42,32.12,
-                   ["How are you?"],["The first phrase to peace"],write=True),
+        expression("Greeting",0,0,[520,496],21.02,28.66,
+                   ["How are you?"],["The first phrase to peace."],write=True),
         expression("Encouragement",6,2,[508,480],45.30,55.05,
-                   ["I'll pray (or root) for you.","Everything will go well."],["Sincere support"]),
-        expression("Consideration",7,6,[524,490],83.92,95.41,
-                   ["Can I give you a hand","with anything?"],["Paying attention to","those around you"]),
+                   ["I'll pray (or root) for you.","Everything will go well."],
+                   ["Offer sincere support","and encouragement"]),
+        expression("Consideration",7,6,[524,490],83.92,93.21,
+                   ["Can I give you a hand","with anything?"],
+                   ["Consideration begins with","paying attention","to those around you"]),
         expression("Compliment",8,9,[510,481],112.25,123.56,
-                   ["You're amazing.","You're doing great!"],["Warm praise that makes","both sides happy"]),
+                   ["You’re amazing.","You’re doing great!"],
+                   ["Warm compliments bring","happiness to both sides"]),
+    ]
+    passages = [
+        passage("Greeting",0,[515,466],28.72,34.13,
+                ["The neighbor you meet","in the elevator, the friend","you pass in the hallway,"]),
+        passage("Greeting",0,[520,448],34.19,39.26,
+                ["the grateful people who","take care of and protect","the neighborhood…"]),
+        passage("Greeting",0,[518,464],39.32,45.24,
+                ["Greet those you see every day","or pass by casually with","a hearfelt hello."]),
+        passage("Encouragement",6,[511,471],55.10,63.0,
+                ["Knowing that there are people","who support and cheer me on","gives me strength in any situation."]),
+        passage("Encouragement",6,[520,464],63.07,72.1,
+                ["Please send your heartfelt support","and encouragement to those who","are going through","a difficult situation."]),
+        passage("Consideration",7,[522,459],93.28,100.73,
+                ["Offer a hand to an older adult","carrying something heavy,","a coworker struggling with","a heavy workload,"]),
+        passage("Consideration",7,[519,466],100.79,105.98,
+                ["or a neighbor going through","a difficult time."]),
+        passage("Consideration",7,[520,458],106.05,111.96,
+                ["Sometimes the smallest act","of kindness becomes","someone’s greatest","encouragement."]),
+        passage("Compliment",8,[517,448],123.96,128.88,
+                ["Affirm others’ efforts and growth","with heartfelt praise."]),
+        passage("Compliment",8,[520,451],128.92,133.82,
+                ["Sometimes one kind word","is enough to warm","two hearts at once."]),
+        passage("Campaign closing",4,[960,528],133.88,139.08,
+                ["Today, achieve peace through","the ‘Words of Mother's Love.'"],closing=True),
     ]
     for i, (start, end) in enumerate([(35.5, 38.3), (63.0, 68.5), (99.5, 105)], 1):
         for suffix, delay in [("a", 0), ("b", .3)]:
@@ -163,7 +199,8 @@ def main(out):
                camera=path, cuts=cuts, look=lighting, words=words,
                greeting_camera=[[21.24,21.24],[21.58,21.58],[24.65,26.74],
                                 [31.15,27.19],[33.25,33.25],[33.58,33.58]],
-               expressions=expressions, heroes=heroes)
+               heart_reply=[85.24,87.74,6,7], expressions=expressions,
+               passages=passages, heroes=heroes)
     out.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n")
 
 

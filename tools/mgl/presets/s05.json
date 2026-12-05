@@ -1473,6 +1473,12 @@
    33.58
   ]
  ],
+ "heart_reply": [
+  85.24,
+  87.74,
+  6,
+  7
+ ],
  "expressions": [
   {
    "name": "Greeting",
@@ -1482,14 +1488,14 @@
     520,
     496
    ],
-   "start": 22.42,
-   "end": 32.12,
+   "start": 21.02,
+   "end": 28.66,
    "parts": [
     {
      "kind": "name",
-     "start": 22.42,
+     "start": 21.02,
      "arrive": 1.04,
-     "fade": 31.81,
+     "fade": 28.35,
      "leave": 0.32,
      "lines": [
       "GREETING"
@@ -1502,9 +1508,9 @@
     },
     {
      "kind": "phrase",
-     "start": 22.98,
+     "start": 21.58,
      "arrive": 1.48,
-     "fade": 31.13,
+     "fade": 27.67,
      "leave": 0.35,
      "lines": [
       "How are you?"
@@ -1517,12 +1523,12 @@
     },
     {
      "kind": "meaning",
-     "start": 23.65,
+     "start": 22.25,
      "arrive": 1.04,
-     "fade": 31.65,
+     "fade": 28.19,
      "leave": 0.39,
      "lines": [
-      "The first phrase to peace"
+      "The first phrase to peace."
      ],
      "font": "sans-medium",
      "size": 59,
@@ -1581,7 +1587,8 @@
      "fade": 54.58,
      "leave": 0.39,
      "lines": [
-      "Sincere support"
+      "Offer sincere support",
+      "and encouragement"
      ],
      "font": "sans-medium",
      "size": 59,
@@ -1600,13 +1607,13 @@
     490
    ],
    "start": 83.92,
-   "end": 95.41,
+   "end": 93.21,
    "parts": [
     {
      "kind": "name",
      "start": 83.92,
      "arrive": 1.04,
-     "fade": 95.1,
+     "fade": 92.9,
      "leave": 0.32,
      "lines": [
       "CONSIDERATION"
@@ -1621,7 +1628,7 @@
      "kind": "phrase",
      "start": 84.48,
      "arrive": 1.48,
-     "fade": 94.42,
+     "fade": 92.22,
      "leave": 0.35,
      "lines": [
       "Can I give you a hand",
@@ -1637,11 +1644,12 @@
      "kind": "meaning",
      "start": 85.15,
      "arrive": 1.04,
-     "fade": 94.94,
+     "fade": 92.74,
      "leave": 0.39,
      "lines": [
-      "Paying attention to",
-      "those around you"
+      "Consideration begins with",
+      "paying attention",
+      "to those around you"
      ],
      "font": "sans-medium",
      "size": 59,
@@ -1684,8 +1692,8 @@
      "fade": 122.57,
      "leave": 0.35,
      "lines": [
-      "You're amazing.",
-      "You're doing great!"
+      "You’re amazing.",
+      "You’re doing great!"
      ],
      "font": "serif-bold-italic",
      "size": 89,
@@ -1700,13 +1708,345 @@
      "fade": 123.09,
      "leave": 0.39,
      "lines": [
-      "Warm praise that makes",
-      "both sides happy"
+      "Warm compliments bring",
+      "happiness to both sides"
      ],
      "font": "sans-medium",
      "size": 59,
      "tracking": 0.0,
      "y": 146,
+     "style": "rise"
+    }
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "at": [
+    515,
+    466
+   ],
+   "start": 28.72,
+   "end": 34.13,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 28.72,
+     "arrive": 0.62,
+     "fade": 33.88,
+     "leave": 0.25,
+     "lines": [
+      "The neighbor you meet",
+      "in the elevator, the friend",
+      "you pass in the hallway,"
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "at": [
+    520,
+    448
+   ],
+   "start": 34.19,
+   "end": 39.26,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 34.19,
+     "arrive": 0.62,
+     "fade": 39.01,
+     "leave": 0.25,
+     "lines": [
+      "the grateful people who",
+      "take care of and protect",
+      "the neighborhood…"
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "at": [
+    518,
+    464
+   ],
+   "start": 39.32,
+   "end": 45.24,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 39.32,
+     "arrive": 0.62,
+     "fade": 44.99,
+     "leave": 0.25,
+     "lines": [
+      "Greet those you see every day",
+      "or pass by casually with",
+      "a hearfelt hello."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "at": [
+    511,
+    471
+   ],
+   "start": 55.1,
+   "end": 63.0,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 55.1,
+     "arrive": 0.62,
+     "fade": 62.75,
+     "leave": 0.25,
+     "lines": [
+      "Knowing that there are people",
+      "who support and cheer me on",
+      "gives me strength in any situation."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "at": [
+    520,
+    464
+   ],
+   "start": 63.07,
+   "end": 72.1,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 63.07,
+     "arrive": 0.62,
+     "fade": 71.85,
+     "leave": 0.25,
+     "lines": [
+      "Please send your heartfelt support",
+      "and encouragement to those who",
+      "are going through",
+      "a difficult situation."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": 7,
+   "at": [
+    522,
+    459
+   ],
+   "start": 93.28,
+   "end": 100.73,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 93.28,
+     "arrive": 0.62,
+     "fade": 100.48,
+     "leave": 0.25,
+     "lines": [
+      "Offer a hand to an older adult",
+      "carrying something heavy,",
+      "a coworker struggling with",
+      "a heavy workload,"
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": 7,
+   "at": [
+    519,
+    466
+   ],
+   "start": 100.79,
+   "end": 105.98,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 100.79,
+     "arrive": 0.62,
+     "fade": 105.73,
+     "leave": 0.25,
+     "lines": [
+      "or a neighbor going through",
+      "a difficult time."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": 7,
+   "at": [
+    520,
+    458
+   ],
+   "start": 106.05,
+   "end": 111.96,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 106.05,
+     "arrive": 0.62,
+     "fade": 111.71,
+     "leave": 0.25,
+     "lines": [
+      "Sometimes the smallest act",
+      "of kindness becomes",
+      "someone’s greatest",
+      "encouragement."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Compliment",
+   "colour": 8,
+   "at": [
+    517,
+    448
+   ],
+   "start": 123.96,
+   "end": 128.88,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 123.96,
+     "arrive": 0.62,
+     "fade": 128.63,
+     "leave": 0.25,
+     "lines": [
+      "Affirm others’ efforts and growth",
+      "with heartfelt praise."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Compliment",
+   "colour": 8,
+   "at": [
+    520,
+    451
+   ],
+   "start": 128.92,
+   "end": 133.82,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 128.92,
+     "arrive": 0.62,
+     "fade": 133.57,
+     "leave": 0.25,
+     "lines": [
+      "Sometimes one kind word",
+      "is enough to warm",
+      "two hearts at once."
+     ],
+     "font": "sans-medium",
+     "size": 53,
+     "tracking": 0.0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Campaign closing",
+   "colour": 4,
+   "at": [
+    960,
+    528
+   ],
+   "start": 133.88,
+   "end": 139.08,
+   "closing": true,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 133.88,
+     "arrive": 0.62,
+     "fade": 138.83,
+     "leave": 0.25,
+     "lines": [
+      "Today, achieve peace through",
+      "the ‘Words of Mother's Love.'"
+     ],
+     "font": "serif-bold",
+     "size": 73,
+     "tracking": 0.0,
+     "y": 0,
      "style": "rise"
     }
    ]
