@@ -87,3 +87,5 @@ Draft, waiting for Anthony's review of the two test shots before it is sent. Sam
 Anthony, December 4: "unfortunately i dont have the time for full blender models. i need to get through these videos faster."
 
 A faster way to make a shot is on trial in `tools/mgl` (bible section 9, item 5): one Python file per scene, drawn with ModernGL on cloud CPU, `bash tools/mgl/shot.sh NAME` for a 1920 x 1080, 60 frames a second clip. Two test shots are with Anthony. Nothing changes for your song yet: keep your film on its current route until he approves the new one for it.
+
+December 5: Anthony chose Song 1 as the first whole film on this route ("Song 1", "Paper stars", "Whole film now"). It is made in `tools/mgl/stars.py` and rendered in parallel parts on GitHub. Codex's Amber Across the Clouds for Song 1 is not replaced; both wait for his choice. Still nothing changes for any other song.

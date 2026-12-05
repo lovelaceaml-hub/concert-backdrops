@@ -39,6 +39,9 @@ def counts(path):
 def main():
     path = sys.argv[1]
     found = counts(path)
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True).stdout.strip().split("/")
+    rate = float(r[0]) / float(r[1]) if len(r) == 2 and float(r[1]) else 60.0
     n = np.array([c for c, _, _ in found])
     faults = []
     for i, (c, x, y) in enumerate(found):
@@ -47,7 +50,7 @@ def main():
             faults.append((i + 1, c, x, y))
     print(f"{len(found) + 2} frames, usual count {int(np.median(n))}, highest {int(n.max())}")
     for f, c, x, y in faults:
-        print(f"  fault at frame {f} ({f / 60:.2f} s): {c} places stand out, strongest near {x},{y}")
+        print(f"  fault at frame {f} ({f / rate:.2f} s): {c} places stand out, strongest near {x},{y}")
     print("PASS: no one-frame faults" if not faults else f"FAIL: {len(faults)} frames with a one-frame fault")
     sys.exit(1 if faults else 0)
 

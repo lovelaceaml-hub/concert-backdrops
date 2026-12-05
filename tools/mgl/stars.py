@@ -269,13 +269,13 @@ void main(){
   vec3 alb=base*(.84+.18*fibre)*(.92+.12*cloudy)*(1.-.22*max(ridge,valley));
   // moon, sky and (at the end) the sun on the paper
   float nm=dot(n,MOON); float ns=dot(n,SUN);
-  vec3 outside=alb*(moonCol*moonGain*(max(nm,0.)*.9+max(-nm,0.)*.22)+amb0*(.62+.38*n.y));
+  vec3 outside=alb*(moonCol*moonGain*(max(nm,0.)*.9+max(-nm,0.)*.22)+amb0*(.62+.38*n.y))*(1.-.4*min(k,1.));
   outside+=alb*sunCol*sunGain*(max(ns,0.)*.8+max(-ns,0.)*.55*(.8+.4*fibre));
   // the flame inside: the paper glows most near the middle, the folds leak light, the holes show the flame itself
   float g=k*mix(.16,1.,level)*(1.+.22*pulse)+flare*1.4;
   float prof=.50+1.05*exp(-r*r/.22);
   float thin=.72+.5*fibre-.25*cloudy;
-  vec3 inside=glow*prof*thin*(.62+.38*abs(dot(n,v)))*g*.9;
+  vec3 inside=glow*prof*thin*(.62+.38*abs(dot(n,v)))*g*1.25;
   inside+=glow*vec3(1.2,1.,.8)*(ridge*.55+valley*.9)*g*(.3+exp(-r*r/.3));
   float seeFlame=.35+exp(-r*r/.10)*2.4+exp(-r*r/.6)*.6;
   vec3 flame=mix(glow,vec3(1.,.82,.52),.55)*seeFlame*g*5.;
@@ -485,7 +485,7 @@ class Stars:
         self.dust = C.vertex_array(self.p_dust, [(C.buffer(dust.astype("f4").tobytes()), "4f", "seed")], skip_errors=True)
         self.n_dust = nd
         papers = [np.array([0.93, 0.86, 0.72])] + [0.55 * rgb(h) + 0.45 * np.array([0.9, 0.84, 0.74]) for h in NINE]
-        glows = [np.array([1.0, 0.66, 0.30])] + [0.55 * rgb(h) / max(rgb(h).max(), 1e-3) + np.array([0.45, 0.30, 0.14]) for h in NINE]
+        glows = [np.array([1.0, 0.62, 0.25])] + [0.55 * rgb(h) / max(rgb(h).max(), 1e-3) + np.array([0.45, 0.30, 0.14]) for h in NINE]
         glows[9] = np.array([0.50, 0.60, 1.0])        # Compliment's navy glows a lighter blue
         for p in (self.p_star, self.p_halo, self.p_far):
             if "tints" in p: p["tints"].write(np.array(papers, "f4").tobytes())
