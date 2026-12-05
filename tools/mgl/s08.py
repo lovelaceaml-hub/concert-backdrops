@@ -18,15 +18,40 @@ STRIDE = 16
 GLASS_COLOURS = ("#FFAF4C", "#304D9B", "#A768FF")
 PHRASES = {
     "gratitude": ("Thank you.", "It's all thanks to you.", "You've worked hard."),
-    "compliment": ("You're amazing.", "You're doing great!"),
+    "compliment": ("You’re amazing.", "You’re doing great!"),
     "encouragement": ("I'll pray (or root) for you.", "Everything will go well."),
 }
-
 MEANINGS = {
-    "gratitude": ("Thanks even for small efforts", "and kindness"),
-    "compliment": ("Warm praise that makes", "both sides happy"),
-    "encouragement": ("Sincere support",),
+    "gratitude": ("Express gratitude even for small", "efforts and acts of kindness."),
+    "compliment": ("Warm compliments bring", "happiness to both sides"),
+    "encouragement": ("Offer sincere support", "and encouragement"),
 }
+EXPLANATIONS = {
+    "gratitude": (
+        ("Express your gratitude for the hands",
+         "that prepared a warm meal for you",
+         "and the kindness that drove you",
+         "safely to your destination."),
+        ("As warm hearts come and go,",
+         "happiness blooms in your familiar",
+         "daily life."),
+    ),
+    "compliment": (
+        ("Affirm others’ efforts and growth",
+         "with heartfelt praise. Sometimes one",
+         "kind word is enough to warm",
+         "two hearts at once."),
+    ),
+    "encouragement": (
+        ("Knowing that there are people who",
+         "support and cheer me on gives me",
+         "strength in any situation."),
+        ("Please send your heartfelt support",
+         "and encouragement to those who",
+         "are going through a difficult situation."),
+    ),
+}
+CLOSING_LINE = "Today, achieve peace through the ‘Words of Mother's Love.'"
 
 
 def linear(hex_colour):
@@ -510,14 +535,22 @@ uniform mat4 lightVP; uniform sampler2D shadow;
 uniform vec4 lamps[POOL_COUNT], pools[POOL_COUNT];
 uniform vec2 landings[POOL_COUNT];
 uniform vec3 flowerColours[3];
-uniform vec4 expressionLight;
+uniform vec4 expressionLight, heartLight;
 uniform vec3 expressionTint;
 
 vec3 expressionBounce(vec3 normal){
-    if(expressionLight.w <= 0.) return vec3(0.);
-    vec3 q=expressionLight.xyz-p;
-    float relief=max(0.,dot(normal,safeNormal(q)));
-    return expressionTint*expressionLight.w*(.18+.82*relief)/(1.+.6*dot(q,q));
+    vec3 glow=vec3(0.);
+    if(expressionLight.w>0.){
+        vec3 q=expressionLight.xyz-p;
+        float relief=max(0.,dot(normal,safeNormal(q)));
+        glow=expressionTint*expressionLight.w*(.18+.82*relief)/(1.+.6*dot(q,q));
+    }
+    if(heartLight.w>0.){
+        vec3 q=heartLight.xyz-p;
+        float relief=max(0.,dot(normal,safeNormal(q)));
+        glow+=vec3(1.,.62,.41)*heartLight.w*(.12+.88*relief)/(1.+2.7*dot(q,q));
+    }
+    return glow;
 }
 vec3 distant(vec3 c){
     float f=1.-exp(-depth*(.017+.013*dawn));
@@ -884,6 +917,57 @@ void main(){
 }
 """
 
+HEART_VERT = """#version 330
+in vec3 pos,nrm;
+uniform vec3 centre, across, forward;
+uniform mat4 vp;
+uniform float size, reflecting, plane;
+out vec3 world, normal;
+void main(){
+    vec3 up=vec3(0.,1.,0.);
+    normal=normalize(across*nrm.x+up*nrm.y+forward*nrm.z);
+    world=centre+size*(across*pos.x+up*pos.y+forward*pos.z);
+    vec3 reflected=world;
+    if(reflecting>.5) reflected.y=2.*plane-reflected.y;
+    gl_Position=vp*vec4(reflected,1.);
+}
+"""
+
+HEART_FRAG = """#version 330
+in vec3 world, normal;
+uniform vec3 eye;
+uniform float amount, reflecting, plane;
+out vec4 o;
+void main(){
+    if(reflecting>.5 && world.y<plane+.02) discard;
+    vec3 view=normalize(eye-world);
+    vec3 n=normalize(normal);
+    if(dot(view,n)<0.) discard;
+    float fresnel=pow(clamp(1.-dot(n,view),0.,1.),2.);
+    float key=pow(max(dot(n,normalize(vec3(-.22,.72,.48))),0.),2.);
+    float sweep=pow(max(dot(n,normalize(view+vec3(-.33,.61,.30))),0.),24.);
+    vec3 cream=vec3(1.19,.77,.40), cobalt=vec3(.31,.52,1.27);
+    vec3 glass=mix(cream,cobalt,.71*fresnel)+key*vec3(.32,.21,.13)+.31*sweep;
+    float alpha=amount*(reflecting>.5?.65:1.);
+    o=vec4(glass*alpha,alpha);
+}
+"""
+
+
+def heart_glass():
+    outline = brand.heart_shape(120)
+    angle = np.linspace(-np.pi / 2 + .006, np.pi / 2 - .006, 25)
+    radius = np.cos(angle)[:, None]
+    x = radius * outline[:, 0]
+    y = radius * outline[:, 1]
+    z = np.broadcast_to(.24 * np.sin(angle)[:, None], x.shape)
+    profile = np.stack([x, y, z], axis=-1)
+    verts, faces = kit._grid(profile, np.zeros((*profile.shape[:2], 2)), GOLD)
+    # The curved front and back share a smooth polished shoulder at the outline.
+    orient = np.sign(np.einsum("ij,ij->i", verts[:, :3], verts[:, 3:6]))
+    verts[:, 3:6] *= np.where(orient < 0, -1, 1)[:, None]
+    return verts, faces
+
 
 def centre_title(block, centre, vertical=None):
     """Align the visible ink of each title line, including italic overhang."""
@@ -985,6 +1069,8 @@ void main(){
 class Expression:
     word_spacing = .16
     rise_seconds = .62
+    paragraph_spacing = .10
+    paragraph_rise = .48
     phrase_fade = .72
     meaning_offset = .25
     meaning_fade = .83
@@ -997,25 +1083,35 @@ class Expression:
         self.bounce = linear("#304D9B") if name == "compliment" else self.accent
         phrases = PHRASES[name]
         self.rows = []
-        self.rows.append(self.row(letters, name.upper(), "sans-medium", 42, -170, .22,
-                                  spec["title"], spec["release"] + self.name_offset,
-                                  self.meaning_fade, (.99, .85, .65)))
-        t = spec["phrase"]
+        title, t, release = (spec[k] for k in ("title", "phrase", "release"))
+        self.rows.append(self.row(letters, name.upper(), "sans-medium", 42, -170, .22, title,
+                                  spec["paragraphs"][-1][1] + .045, .55, (.99, .85, .65)))
         for i, (phrase, size) in enumerate(zip(phrases, spec["sizes"])):
             self.rows.append(self.row(letters, phrase, "serif-bold-italic", size, -73 + 76 * i, 0.,
-                                      t + .21 * i, spec["release"], self.phrase_fade,
+                                      t + .21 * i, release, self.phrase_fade,
                                       (1.34, 1.20, .99), spec["sweep"] and i == 0))
         y = -73 + 76 * (len(phrases) - 1) + 93
         for i, meaning in enumerate(MEANINGS[name]):
-            self.rows.append(self.row(letters, meaning, "sans-medium", 46, y + 51 * i, .005,
-                                      t + 1.14 + .22 * i, spec["release"] + self.meaning_offset,
+            self.rows.append(self.row(letters, meaning, "sans-medium", 47, y + 52 * i, .005,
+                                      t + 1.14 + .22 * i, release + self.meaning_offset,
                                       self.meaning_fade, (1.08, 1.00, .85)))
-        self.ready = max(start + (len(words) - 1) * self.word_spacing + self.rise_seconds
-                         for start, _, _, _, _, words in self.rows)
-        self.end = spec["release"] + self.name_offset + self.meaning_fade
-        self.veil_y = (y + 51 * (len(MEANINGS[name]) - 1) - 170) / 2
-        if spec["release"] - self.ready < 4:
-            raise ValueError(f"{name} needs four seconds with all its text fully formed")
+        ready = max(row[0] + (len(row[-1]) - 1) * self.word_spacing + self.rise_seconds for row in self.rows)
+        self.holds = [(ready, release)]
+        self.paragraph_rows = []
+        paragraph_fade = .54
+        for paragraph, (start, stop) in zip(EXPLANATIONS[name], spec["paragraphs"], strict=True):
+            rows = [self.row(letters, line, "sans-medium", 47, -75 + i * 61, .0,
+                             start + i * .13, stop, paragraph_fade, (1.13, 1.04, .90))
+                    for i, line in enumerate(paragraph)]
+            ready = max(row[0] + (len(row[-1]) - 1) * self.paragraph_spacing + self.paragraph_rise
+                        for row in rows)
+            self.holds.append((ready, stop))
+            self.paragraph_rows.extend(rows)
+        self.end = self.rows[0][1] + self.meaning_fade
+        self.veil_y = (y + 52 * (len(MEANINGS[name]) - 1) - 170) / 2
+        for ready, stop in self.holds:
+            if stop - ready < 4 + 1 / 60:
+                raise ValueError(f"{name} needs four seconds with all its text fully formed")
 
     @staticmethod
     def row(letters, content, font, size, y, track, start, release, fade, face, sweep=False):
@@ -1051,13 +1147,18 @@ class Expression:
                     rect=(-600., self.veil_y - 300., 1200., 600.), veil=1., opacity=self.presence(t))
             vao.render(vertices=6)
         kit.put(program, centre=tuple(centre), veil=0.)
-        for start, release, fade, face, sweep, words in self.rows:
+        self.draw_rows(vao, program, t, self.rows, self.word_spacing, self.rise_seconds)
+        self.draw_rows(vao, program, t, self.paragraph_rows, self.paragraph_spacing, self.paragraph_rise)
+
+    @staticmethod
+    def draw_rows(vao, program, t, rows, spacing, rise_seconds):
+        for start, release, fade, face, sweep, words in rows:
             if not start < t < release + fade:
                 continue
             leave = float(kit.smooth(release, release + fade, t))
             for i, (piece, x, y) in enumerate(words):
-                age = t - start - self.word_spacing * i
-                rise = float(kit.smooth(0, self.rise_seconds, age))
+                age = t - start - spacing * i
+                rise = float(kit.smooth(0, rise_seconds, age))
                 opacity = rise * (1 - leave)
                 if opacity <= 0:
                     continue
@@ -1096,6 +1197,8 @@ class Scene:
         self.spray = C.program(vertex_shader=SPRAY_VERT.replace("FLOW_COUNT", flow_count), fragment_shader=GRAIN_FRAG)
         self.p_emblem = C.program(vertex_shader=EMBLEM_VERT, fragment_shader=GRAIN_FRAG)
         self.p_globe = C.program(vertex_shader=GLOBE_VERT, fragment_shader=GLOBE_FRAG)
+        self.p_heart = C.program(vertex_shader=HEART_VERT, fragment_shader=HEART_FRAG)
+        self.heart = stage.mesh(self.p_heart, heart_glass())
         self.colours = np.array([linear(c) for c in GLASS_COLOURS], "f4")
         garden, trees = garden_mesh(cfg["garden"], rng)
         self.source_index = len(edges)
@@ -1234,13 +1337,20 @@ class Scene:
         self.reading_tracks = []
         for expression in self.expressions:
             spec = expression.spec
-            start, stop = spec["title"], expression.end + 1.4
-            if any(lo < stop and start < hi for lo, hi, _ in self.inserts):
-                stop = min(lo for lo, _, _ in self.inserts if start < lo < stop)
-            ready, release = expression.ready, spec["release"]
+            start = spec["title"]
+            ready, release = expression.holds[0]
             middle = (ready + release) * .5
+            stop = spec["paragraphs"][0][0]
             keys = [(start, start), (ready, middle - 1.05), (release, middle + 1.05), (stop, stop)]
-            self.reading_tracks.append((start, stop, kit.Track([dict(t=t, scene_time=u) for t, u in keys])))
+            self.reading_tracks.append((start, stop, kit.Track(
+                [dict(t=t, scene_time=u) for t, u in keys])))
+        coda = self.cfg["closing_line"]
+        self.closing = lettering.Block(L, dict(at=[960, coda["at"]], shadow=0.,
+                                             enter=dict(t=coda["start"], takes=.70, style="rise", far=9),
+                                             exit=dict(t=400, takes=1, style="up"),
+                                             lines=[dict(text=CLOSING_LINE, size=36, font="sans-medium",
+                                                         colour="ink")]), palette)
+        centre_title(self.closing, 540 * L.aspect, coda["at"])
         for b in self.blocks.values():
             if b.id in ("concert", "title", "card"):
                 centre_title(b, 540 * L.aspect, 540 if b.id != "card" else None)
@@ -1269,12 +1379,43 @@ class Scene:
         morph = float(kit.smooth(self.shapes["morph"], self.shapes["morph_end"], t))
         return level, dawn, lamps.astype("f4"), morph
 
+    def traveling_heart(self, expression, t):
+        if not expression or expression.spec["id"] != "compliment":
+            return None
+        start = expression.spec["phrase"] + 2.6
+        u = (t - start) / 4.55
+        if not 0 < u < 1:
+            return None
+        ride = float(kit.smooth(.06, .95, u))
+        a, b = self.pools[[3, 4], :3]
+        lift = .24 + .60 * math.sin(ride * math.pi)
+        centre = a + (b - a) * ride + [0., lift, 0.]
+        opacity = float(kit.smooth(0., .17, u) * (1 - kit.smooth(.84, 1., u)))
+        return centre, opacity, ride
+
+    def draw_heart(self, ctx, target, lens, view, heart, reflecting=0., plane=0.):
+        centre, opacity, ride = heart
+        right = kit.unit(lens.r * [1, 0, 1])
+        face = np.cross(right, [0, 1, 0])
+        yaw = .23 * math.cos(math.pi * ride)
+        across = right * math.cos(yaw) + face * math.sin(yaw)
+        forward = np.cross(across, [0, 1, 0])
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+        target.depth_mask = False
+        kit.put(self.p_heart, **view, centre=tuple(centre), across=tuple(across), forward=tuple(forward),
+                size=.44, amount=opacity, reflecting=reflecting, plane=plane)
+        self.heart.render()
+        target.depth_mask = True
+        ctx.disable(gl.BLEND)
+
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx
         level, dawn, lamps, morph = self.light_values(t)
         view = kit.lens_values(lens)
         expression = next((e for e in self.expressions if e.spec["title"] < t < e.end), None)
         posture = expression.pose(lens, t) if expression else None
+        heart = self.traveling_heart(expression, t)
         sky = dict(t=t, level=level, dawn=dawn)
         scene = dict(**view, **sky, lamps=lamps, pools=self.pool_data, flowerColours=self.colours,
                      lightVP=self.light_vp, shadow=3, landings=self.landings)
@@ -1282,6 +1423,7 @@ class Scene:
         if expression:
             scene.update(expressionLight=(*posture[0], .54 * expression.presence(t)),
                          expressionTint=expression.bounce)
+        scene["heartLight"] = (*heart[0], .63 * heart[1]) if heart else (0., 0., 0., 0.)
         self.shadow.use(3)
         flow = dict(**view, **sky, flow=self.stream_data, morph=morph, flowerColours=self.colours,
                     sourceIndex=self.source_index)
@@ -1302,6 +1444,9 @@ class Scene:
             kit.put(self.flora, **uniforms)
             self.flowers.render(instances=self.flower_count)
             self.draw_streams(C, fbo, dict(flow, reflecting=1., plane=plane, eye=reflected_eye))
+            if heart:
+                reflection = dict(view, eye=reflected_eye)
+                self.draw_heart(C, fbo, lens, reflection, heart, 1., plane)
             if expression:
                 self.draw_expression(expression, C, fbo, lens, t, posture, 1., plane)
             tex.build_mipmaps()
@@ -1341,6 +1486,8 @@ class Scene:
             self.grains.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        if heart:
+            self.draw_heart(C, stage.ms, lens, view, heart)
         if expression:
             self.draw_expression(expression, C, stage.ms, lens, t, posture)
 
@@ -1393,6 +1540,7 @@ class Scene:
             L.put(self.emblem, x - w / 2, y - h / 2, alpha=show, w=w, h=h)
         for block in self.blocks.values():
             block.draw(t, self.blocks)
+        self.closing.draw(t, self.blocks)
 
 
 if __name__ == "__main__":
