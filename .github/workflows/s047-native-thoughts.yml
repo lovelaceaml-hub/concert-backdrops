@@ -44,7 +44,9 @@ jobs:
               row = {'song':song,'source':source}
               drive_sync.folder(api,f"Working/{song.upper()}-Thoughts-UHD-{os.environ['GITHUB_RUN_ID']}",create=True)
               complete.append(row)
-              jobs.extend({**row,'part':part} for part in range(count))
+              first_changed = int(request.get('reuse_before',{}).get(song,0))
+              assert 0 <= first_changed < count
+              jobs.extend({**row,'part':part} for part in range(first_changed,count))
           assert jobs
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               print('jobs='+json.dumps(jobs),file=out)
