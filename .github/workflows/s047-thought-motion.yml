@@ -1,0 +1,153 @@
+name: Complete Apology and Greeting thoughts with text-free reactions
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s047-thought-motion.yml]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '3'
+  OPENBLAS_NUM_THREADS: '1'
+  S08_BROWSER: /usr/bin/google-chrome
+  S08_RENDER_THREADS: '2'
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include: [{"song":"s04","part":0,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":1,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":2,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":3,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":4,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":5,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":6,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s04","part":7,"origin":28,"source":"765ade9d4afa2bb877d76070ba2b71965fb97002"},{"song":"s07","part":0,"origin":25,"source":"6d11d009eedeb0a27d7519badc4248322eb340af"},{"song":"s07","part":1,"origin":25,"source":"6d11d009eedeb0a27d7519badc4248322eb340af"},{"song":"s07","part":2,"origin":25,"source":"6d11d009eedeb0a27d7519badc4248322eb340af"},{"song":"s07","part":3,"origin":25,"source":"6d11d009eedeb0a27d7519badc4248322eb340af"},{"song":"s07","part":4,"origin":25,"source":"6d11d009eedeb0a27d7519badc4248322eb340af"}]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SONG: ${{ matrix.song }}
+      PART: ${{ matrix.part }}
+      ORIGIN: ${{ matrix.origin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: scene
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 29282007288169237f304885df59dc0a99ad8675
+          path: typesource
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: typesource/tools/mgl/remotion/package-lock.json
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          pip install --quiet -r scene/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix typesource/tools/mgl/remotion --no-audit --no-fund
+      - name: Assemble the clean plate wrapper and Remotion thought score
+        run: |
+          if [[ "$SONG" == s04 ]]; then
+            python tools/mgl/uhd_s04_porosity_proof.py scene/tools/mgl/s04_shore.py
+          fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          name = os.environ['SONG']
+          mgl = Path('typesource/tools/mgl')
+          score = json.loads(Path('tools/mgl/uhd-s047-thoughts.json').read_text())[name]
+          (mgl/'remotion/thought-score.json').write_text(json.dumps(score))
+          preset = (Path('scene/tools/mgl/presets')/(name+'.json')).read_text()
+          (mgl/'presets/s08.json').write_text(preset)
+          length = json.loads(preset)['output']['seconds']
+          entry = mgl/'remotion/film.jsx'
+          prefix = entry.read_text().split('function layout(spec) {')[0]
+          entry.write_text(prefix + Path('tools/mgl/uhd-thought-scenes.jsx').read_text())
+          renderer = mgl/'remotion/render.mjs'
+          content = renderer.read_text()
+          assert content.count(' : 224)') == 1
+          renderer.write_text(content.replace(' : 224)',f' : {length})'))
+          wrapper = Path('scene/tools/mgl/clean_thought_plate.py')
+          wrapper.write_text(f'''import kit
+          from {name} import Lake
+
+          class CleanPlate(Lake):
+              def __init__(self,stage,cfg):
+                  super().__init__(stage,cfg)
+                  self.blocks.clear()
+                  self.inscriptions.draw = lambda *args: None
+
+          kit.render({name!r}, CleanPlate)
+          ''')
+          PY
+      - name: Render and verify the private comparison segment
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          FIRST=$((ORIGIN * 24 + PART * 192))
+          END=$((FIRST + 192))
+          FILE="/tmp/$SONG-thought-$PART.mp4"
+          python scene/tools/mgl/clean_thought_plate.py /tmp/plate.mp4 --frames "$FIRST:$END" --fps 24 --size 640x360 --subframes 1
+          node typesource/tools/mgl/remotion/render.mjs /tmp/plate.mp4 "$FILE" - - "$FIRST"
+          test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$FILE")" = 192
+          python tools/drive_sync.py put "$FILE" --path "Working/S047-Thought-${GITHUB_RUN_ID}-$SONG"
+  compare:
+    needs: render
+    strategy:
+      matrix:
+        include:
+          - {song: s04, origin: 28, count: 8, prior: 1oLAjH9Aaer2TAPPJRveEpHXPOYiePEXa}
+          - {song: s07, origin: 25, count: 5, prior: 1ZB5lV8hQHgssvRSpEB3Ytozd6yjMV5YV}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SONG: ${{ matrix.song }}
+      COUNT: ${{ matrix.count }}
+      ORIGIN: ${{ matrix.origin }}
+      PRIOR: ${{ matrix.prior }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Compare the delivered with-music cut and export a verified private review
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir /tmp/review
+          for ((PART=0; PART<COUNT; PART++)); do
+            python tools/drive_sync.py get "$SONG-thought-$PART.mp4" --path "Working/S047-Thought-${GITHUB_RUN_ID}-$SONG" --to /tmp/review
+            echo "file '$SONG-thought-$PART.mp4'" >> /tmp/review/parts.txt
+          done
+          python tools/drive_sync.py get-id "$PRIOR" --as /tmp/review/old.mp4
+          OUT="/tmp/review/$SONG-Full-Expression-and-Reaction-Comparison.mp4"
+          ffmpeg -nostdin -v error -ss "$ORIGIN" -i /tmp/review/old.mp4 -f concat -safe 0 -i /tmp/review/parts.txt -filter_complex "[0:v]fps=24,scale=640:360,setpts=PTS-STARTPTS[left];[left][1:v]hstack=shortest=1[v]" -map "[v]" -map 0:a:0 -t "$((COUNT * 8))" -c:v libx264 -pix_fmt yuv420p -crf 17 -c:a aac -b:a 160k -movflags +faststart "$OUT"
+          ffmpeg -nostdin -v error -xerror -i "$OUT" -f null -
+          test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$OUT")" = "$((COUNT * 192))"
+          ffmpeg -nostdin -v error -i "$OUT" -vf "fps=1/4,scale=640:180,tile=2x8" -frames:v 1 -q:v 3 "/tmp/review/$SONG-Full-Expression-Ordered-Frames.jpg"
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          from tools import drive_sync
+          name=os.environ['SONG']
+          api=drive_sync.service()
+          for local in Path('/tmp/review').glob(name+'-Full-*'):
+              item=drive_sync.put(api,local,'Working/S047-Thought-Review')
+              remote=api.files().get(fileId=item,fields='id,sha256Checksum,permissions(type)').execute()
+              assert remote['sha256Checksum']==hashlib.sha256(local.read_bytes()).hexdigest()
+              assert all(p['type']!='anyone' for p in remote['permissions'])
+              print('VERIFIED_PRIVATE_FULL_COMPARISON',item,local.name)
+          PY
