@@ -40,7 +40,7 @@ void main(){
     float reveal=1.-smoothstep(head-.07,head,letterX);
     float edge=exp(-100.*abs(head-.045-letterX))*glint*(1.-progress);
     float alpha=masks.r*opacity*reveal*visible;
-    float shade=masks.g*.36*opacity*reveal*visible*(1.-alpha);
+    float shade=masks.g*.65*opacity*reveal*visible*(1.-alpha);
     pixel=vec4(alpha*mix(ink,accent,edge)+shade*vec3(.003,.006,.018),alpha+shade);
 }
 """
