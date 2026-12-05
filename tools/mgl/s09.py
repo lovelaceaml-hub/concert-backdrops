@@ -81,6 +81,19 @@ def ear_triangles(poly):
     return poly[np.array(triangles+[loop])]
 
 
+def refine_profile(poly, steps):
+    """Add a rounded midpoint to each profile segment, retaining the four corners."""
+    before = np.roll(poly, 1, axis=0)
+    after = np.roll(poly, -1, axis=0)
+    tangent = .5*(after-before)
+    chord = after-poly
+    ends = np.arange(len(poly)) % steps == 0
+    outgoing = np.where(ends[:, None], chord, tangent)
+    incoming = np.where(np.roll(ends, -1)[:, None], chord, np.roll(tangent, -1, axis=0))
+    mid = .5*(poly+after)+.10*(outgoing-incoming)
+    return np.stack([poly, mid], axis=1).reshape(-1, 2)
+
+
 def bisect_loop(poly):
     return np.stack([poly, (poly+np.roll(poly, -1, axis=0))*.5], axis=1).reshape(-1, 2)
 
@@ -127,7 +140,11 @@ def globe_mesh(spec):
                 def cap(tri, poly, radius, material, sign):
                     nonlocal count
                     a, b, c = tri.transpose(1, 0, 2)
-                    ab, bc, ca = (a+b)*.5, (b+c)*.5, (c+a)*.5
+                    straight = bisect_loop(poly)[1::2]
+                    curved = refine_profile(poly, spec["face_steps"])[1::2]
+                    collar = dict(zip(map(tuple, straight), curved))
+                    ab, bc, ca = (np.array([collar.get(tuple(mid), mid) for mid in pair])
+                                  for pair in ((a+b)*.5, (b+c)*.5, (c+a)*.5))
                     mesh = np.stack([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], axis=1)
                     uv, indices = np.unique(mesh.reshape(-1, 2), axis=0, return_inverse=True)
                     seg = np.roll(poly, -1, axis=0)-poly
@@ -150,9 +167,9 @@ def globe_mesh(spec):
                 lip = wall + bevel / R * inward
                 face_tri = ear_triangles(lip)
                 cap(face_tri, lip, R, 0, 1)
-                lip = bisect_loop(lip)
-                shoulder = bisect_loop(wall+.25*bevel/R*inward)
-                wall = bisect_loop(wall)
+                lip = refine_profile(lip, spec["face_steps"])
+                shoulder = refine_profile(wall+.25*bevel/R*inward, spec["face_steps"])
+                wall = refine_profile(wall, spec["face_steps"])
                 bridge(ring(lip, R, (.99, .13), 1, 0, 1),
                        ring(shoulder, R-.20*bevel, (.68, .74), 1, .35, 1))
                 bridge(ring(shoulder, R-.20*bevel, (.68, .74), 1, .35, 1),
@@ -323,7 +340,7 @@ void main() {
         // A dark-backed lining with fine lathe incisions and a warm channel around the opening.
         float concentric=cos(101.*materialPoint.y+13.*sin(materialPoint.z*.72));
         float tooling=pow(.5+.5*concentric,16.)*(.54+.46*grain);
-        float rimInset=smoothstep(.72,1.,detail.x);
+        float rimInset=material==3?1.:0.;
         float ir=.5+.5*sin(materialPoint.x*.87 + materialPoint.y*.99 - .11*time);
         vec3 shell=mix(vec3(.079,.039,.023),vec3(.24,.107,.038),.42*ir+.25*stock.r);
         float practical=chamber*(.27+.40*ir);
