@@ -195,16 +195,31 @@ void main() {
         vec3 refl=reflect(-view,norm);
         float bevel=pow(1.-max(dot(view,norm),0.),4.);
         vec3 sky=skyColour(refl,sunrise,t,level,dawn,0.);
-        float floorY=(p.y-2.26)*.82;
-        float sill=smoothstep(.02,.17,fract(floorY+view.y*.19))*(1.-smoothstep(.82,1.,fract(floorY)));
-        float bayLight=.5+.5*cos(p.x*.80+.92*floor(floorY));
-        float welcome=1.-smoothstep(2.8,7.9,p.y);
-        float inset=.5+.5*cos(p.x*2.08+12.*refl.x+p.y*.16);
-        float gallery=.23+.42*bayLight+.35*inset*inset;
-        float interior=sill*gallery*(.082+welcome*.54);
-        vec3 glass=vec3(.005,.014,.027)+sky*(.29+.47*bevel)
-                    +domeLight(refl,.9)*vec3(.029,.036,.068)*(.32+.50*bevel);
-        colour=glass*(.44+.65*level)+interior*vec3(.83,.34,.082)*(.28+.67*level);
+        // Interior mapping. The eye ray travels from the outer glass to a
+        // recessed wall, floor or ceiling inside this bay. Lamps hang on the
+        // ceiling and their spill stops at the floor, even through the bank.
+        vec3 inward=-view;
+        float transverse=abs(norm.z)>.55 ? p.x : p.z;
+        float tangent=abs(norm.z)>.55 ? inward.x : inward.z;
+        vec2 cell=vec2(transverse/1.28,(p.y-2.26)/1.48);
+        vec2 pane=fract(cell);
+        vec3 dir=vec3(tangent/1.28,inward.y/1.48,max(.12,abs(dot(inward,norm)))/3.2);
+        vec2 wall=(step(vec2(0),dir.xy)-pane)/(sign(dir.xy+1e-6)*max(abs(dir.xy),vec2(.0001)));
+        float dist=min(min(max(.0001,wall.x),max(.0001,wall.y)),1./dir.z);
+        vec3 hit=vec3(pane,0.)+dir*dist;
+        float floorLamp=clamp(.58+.62*sin(floor(cell.x)*2.37+floor(cell.y)*1.42),.12,1.0);
+        float wick=exp(-11.*abs(hit.x-.57))*exp(-6.0*abs(hit.y-.73));
+        float ceiling=step(.98,hit.y)*(.055+.09*cos(8.*hit.z));
+        float welcome=1.-smoothstep(4.,11.9,p.y);
+        float relay=.28+.72*smoothstep(-.5,.35,sin(t*.19+.48*floor(cell.x)-.41*floor(cell.y)));
+        float interior=(.048+.32*wick+.11*hit.z*hit.z+ceiling)*
+                       floorLamp*(.50+.83*welcome)*(.4+.6*relay);
+        float joint=min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y));
+        float gasket=smoothstep(.012,.030,joint);
+        vec3 reflectedDome=domeLight(refl,.55);
+        vec3 glass=vec3(.003,.008,.018)+sky*(.16+.72*bevel)+reflectedDome*vec3(.029,.033,.055);
+        colour=glass*(.43+.55*level)+gasket*interior*vec3(1.12,.48,.126)*(.41+.95*level);
+
     } else if(material==16 || material==17) {
         vec3 pearl=material==16 ? vec3(.37,.43,.48) : vec3(.28,.31,.34);
         colour=pearl*(.19*blue+2.3*warm*vec3(1.,.76,.54)+vec3(.072,.116,.18)*(.25+.64*level));
