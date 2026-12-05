@@ -995,10 +995,14 @@ class Rose:
         rl = [r for r in self.cfg.get("ripples", []) if r[0] <= t <= r[0] + 16.0]
         for i, r in enumerate(sorted(rl, key=lambda r: -r[0])[:6]):
             rip[i] = (r[2] if len(r) > 2 else self.hero[0], r[3] if len(r) > 3 else self.hero[2], r[0], r[1])
-        return {"t": t, "moonGain": float(L("moon", t)), "sunGain": float(L("sun", t)), "night": float(L("night", t)), "dawn": float(L("dawn", t)),
+        # Cool twilight in the garden, with a warmer fill on petals and paths.
+        def twilight(channel, minimum):
+            return tuple(np.maximum(L(channel,t),minimum))
+        return {"t": t, "moonGain": max(1.1,float(L("moon",t))), "sunGain": float(L("sun",t)),
+                "night": float(L("night",t)), "dawn": max(.24,float(L("dawn",t))),
                 "haze": float(L("haze", t)), "mist": float(L("mist", t)), "frost": float(L("frost", t)), "cloud": float(L("cloud", t)),
                 "MOON": tuple(kit.unit(k["moon_toward"])), "moonCol": tuple(k["moon_colour"]), "SUN": sun, "sunCol": tuple(L("sun_colour", t)),
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "hazeCol": tuple(L("haze_colour", t)), "ambCol": tuple(L("ambient", t)),
+                "skyTop": twilight("sky_top",(.022,.045,.12)), "skyLow": twilight("sky_low",(.12,.16,.26)), "hazeCol": tuple(L("haze_colour", t)), "ambCol": twilight("ambient",(.075,.091,.148)),
                 "heroBloom": float(L("bloom", t)), "heroGlow": hero_glow, "gardenGlow": garden, "colourGlow": float(L("coloured", t)), "pulse": pulse,
                 "mend": float(L("mend", t)), "ringGain": float(L("ring", t)), "ringR": float(L("ring_r", t)),
                 "sweepPos": float(L("sweep", t)), "sweepGain": float(L("sweep_gain", t)),
