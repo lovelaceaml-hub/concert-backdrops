@@ -1,6 +1,7 @@
 """Song 11: a blue-and-gold journey from the water below Zion to the Earth above it."""
 
 import math
+from os import environ
 from pathlib import Path
 import sys
 
@@ -1348,7 +1349,7 @@ class Scene:
         self.full_logo = L.picture(full, 1.0)
         self.disk_logo = L.picture(disk, 1.0)
         self.blocks = {}
-        for spec in self.cfg["words"]:
+        for spec in ([] if environ.get("S11_REMOTION_TYPE") == "1" else self.cfg["words"]):
             block = lettering.Block(L, spec, colours, {"emblem": full})
             if "glint" in spec:
                 block.spec["_glint"] = colours[spec["glint"]]
