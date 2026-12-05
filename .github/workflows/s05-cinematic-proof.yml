@@ -7,17 +7,13 @@ on:
 permissions:
   contents: read
 
-env:
-  LIBGL_ALWAYS_SOFTWARE: "1"
-  GALLIUM_DRIVER: llvmpipe
-  LP_NUM_THREADS: "4"
-  PYTHONHASHSEED: "0"
-  DRIVE_PATH: Status/Song 05 Cinematic Review/run-47493550975
-
 jobs:
-  finish:
+  publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 9
+    env:
+      DRIVE_PATH: Status/Song 05 Cinematic Review/run-47493550975
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,55 +21,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-      - name: Install ModernGL and Remotion
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
-          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium --only-shell
-      - name: Render the campaign line with stronger contrast
+      - name: Publish the verified preview without re-encoding
         run: |
           set -euo pipefail
-          mkdir -p out/assets out/checks
-          python tools/mgl/s05_type_assets.py out/assets --fps 24
-          python tools/mgl/s05.py out/assets/plate.mp4 --fps 24 --size 768x432 --subframes 1 --frames 3208:3344
-          node apps/editor/render-s05.mjs --assets out/assets --fps 24 --width 768 --height 432 --seconds 5.6666666667 --offset 3208 --concurrency 3 --output out/campaign-line.mp4
-      - name: Fit the final passage and repair one isolated flicker frame
-        env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
-        run: |
-          set -euo pipefail
-          mkdir -p out/parts
-          for i in $(seq 0 7); do
-            python tools/drive_sync.py get "part0$i.mp4" --path "$DRIVE_PATH/parts" --to out/parts
+          python -m pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p out/transfer
+          for part in a b; do
+            for attempt in {1..10}; do
+              python tools/drive_sync.py get "verified-review-upload-$part" --path "$DRIVE_PATH/parts" --to out/transfer && break
+              [ "$attempt" -lt 10 ] || exit 1
+              sleep 12
+            done
           done
-          encoding=(-an -c:v libx264 -preset veryfast -crf 15 -threads 4 -r 24 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709)
-          ffmpeg -v error -i out/parts/part02.mp4 -filter_complex_script .github/s05-proof-flicker.ffgraph -map '[v]' "${encoding[@]}" out/parts/part02-fixed.mp4
-          ffmpeg -v error -i out/parts/part06.mp4 -i out/campaign-line.mp4 -filter_complex_script .github/s05-proof-splice.ffgraph -map '[v]' "${encoding[@]}" out/parts/part06-fixed.mp4
-          for i in 00 01 02-fixed 03 04 05 06-fixed 07; do
-            printf "file 'parts/part%s.mp4'\n" "$i" >> out/concat.txt
-          done
-          name='Song 5 - Remotion Directed Typography - Full Preview'
-          ffmpeg -v error -f concat -safe 0 -i out/concat.txt -c copy -movflags +faststart "out/$name.mp4"
-          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of json "out/$name.mp4" | tee out/checks/streams.json
-          python - <<'PY'
-          import json
-          v=json.load(open("out/checks/streams.json"))
-          assert len(v["streams"])==1 and v["streams"][0]["codec_type"]=="video"
-          assert v["streams"][0]["nb_frames"]=="4032" and float(v["format"]["duration"])==168
-          PY
-          python tools/mgl/flashscan.py "out/$name.mp4" | tee out/checks/flashscan.txt
-          python tools/drive_sync.py put "out/$name.mp4" --path "$DRIVE_PATH"
-          for t in 05 13 24 29 36 44 50 55 61 68 86 89 96 103 108 115 121 127 131 136 141 148 154 166; do
-            ffmpeg -v error -ss "$t" -i "out/$name.mp4" -frames:v 1 -q:v 2 "out/checks/Frame-$t.jpg"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Final film and typography checks
-          path: out/checks/
+          media='out/Song 5 - Remotion Directed Typography - Full Preview.mp4'
+          cat out/transfer/verified-review-upload-{a,b} > "$media"
+          printf '%s  %s\n' a5dd545ee3ea95fef0ffe03eed36080b058060a3d7b2cc7984c1aef9fb893039 "$media" | sha256sum --check
+          python tools/drive_sync.py put "$media" --path "$DRIVE_PATH"
