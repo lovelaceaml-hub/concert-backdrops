@@ -6,6 +6,7 @@ import sys
 
 import moderngl as gl
 import numpy as np
+from PIL import Image
 
 import kit
 import lettering
@@ -58,11 +59,14 @@ def petal_mesh():
     for count, extent, width, lift, offset in ((8, 1, .22, .24, 0), (6, .61, .17, .38, .19)):
         for i in range(count):
             a = i * math.tau / count + offset
-            r, x = np.meshgrid(np.linspace(0, 1, 14), np.linspace(-1, 1, 7), indexing="ij")
-            spread = width * np.sin(np.pi * r) ** .55 * (1.04 - .23 * r)
-            forward = (.055 + r * extent * (.95 + .045 * math.sin(3.6 * i))) * (1 - .23 * x * x)
-            sideways = x * spread
-            ly = lift * r ** 1.48 + .13 * x * x * np.sin(np.pi * r) - .07 * r + .025 * x * r
+            r, x = np.meshgrid(np.linspace(0, 1, 22), np.linspace(-1, 1, 13), indexing="ij")
+            # The folded foot, broad outer lip and inrolled margins retain volume in profile.
+            spread = width * np.sin(np.pi * r) ** .64 * (.66 + .78*r)
+            forward = .055 + r * extent * (.92 + .065 * math.sin(3.6 * i)) - .053*x*x*np.sin(np.pi*r)
+            sideways = x * spread + .062*r*r*math.sin(i*2.17)
+            curl = .083*np.sin(np.pi*r)*x*x + .064*r**3*math.sin(i*1.76)
+            ly = lift*r**1.48 + curl - .07*r + .05*x*r*np.sin(np.pi*r)
+            ly += .012*np.cos(x*11.+r*6.+i)*np.sin(np.pi*r)**2
             p = np.stack([np.cos(a) * forward - np.sin(a) * sideways, ly,
                           np.sin(a) * forward + np.cos(a) * sideways], axis=-1)
             parts.append(kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0)))
@@ -202,6 +206,24 @@ def arcade():
             v1 = v.copy()
             v1[:, :3] += [xx * (ring + .11), spring + yy * (ring + .11), side * .438]
             parts.append((v1, tris))
+    # Slender acanthus fronds rise in relief above both imposts and curl into the arch.
+    for dz in (-.455, .455):
+        for side in (-1, 1):
+            for j in range(3):
+                u=np.linspace(0.,1.,27)
+                ax=side*(ring+.02-.18*u+.24*u**2+.075*j)
+                ay=spring+.12+u*(.53+.16*j)
+                curl=.57*np.sin(u*np.pi)
+                vine=np.column_stack([ax+.11*side*curl,ay,np.full_like(u,dz)])
+                parts.append(kit.tube(vine,.016,7,GOLD))
+                for t in (.28,.47,.66):
+                    for way in (-1,1):
+                        knot=vine[round(t*(len(u)-1))]
+                        leaf=np.linspace(0.,1.,8)
+                        centre=knot+np.column_stack([way*.09*leaf,.11*leaf,.012*leaf])
+                        width=.019*np.sin(np.pi*leaf)
+                        ribs=np.array([centre+np.column_stack([width*f,-width*f,.004*(1-abs(f))*np.sin(np.pi*leaf)]) for f in (-1,0,1)])
+                        parts.append(kit.sheet(ribs,GOLD))
     return kit.join(parts)
 
 
@@ -279,6 +301,16 @@ def terrace_practicals(config, scenes):
             x=side*(5.94+.39*math.cos(z*.47))
             y=earth_height(z,config["levels"],config["boundaries"])
             out.extend([kit.move(post,(x,y,z)),kit.move(lamp,(x,y+.435,z))])
+    with np.load(Path(__file__).with_name("assets") / "s08" / "lantern.npz") as data:
+        carriage = data["vertices"], data["faces"]
+    for z in (-18., -10.4, -2.4, 6.8):
+        for side in (-1, 1):
+            # The third encounter is photographed from the lower west aisle. Keep
+            # its foreground post beyond the lens path and its shade off the faces.
+            setback = 2.85 if side < 0 and z == -10.4 else 0.
+            x = side*(6.75+setback+.24*math.cos(z*.35))
+            y = earth_height(z, config["levels"], config["boundaries"])
+            out.append(kit.move(carriage, (x,y,z), turn=171 if side==1 else 9))
     return kit.join(out)
 
 
@@ -406,9 +438,32 @@ vec3 skyGradient(vec3 r){
 }
 """
 
+def cloud_volume(ctx):
+    """A tileable density field. All three mirror cameras share the sky's cloud volume."""
+    size = 80
+    rng = np.random.default_rng(518)
+    field = np.zeros((size, size, size), "f4")
+    x = np.arange(size) / size
+    for scale, weight in ((4,.53),(8,.27),(16,.14),(32,.06)):
+        basis = rng.random((scale,scale,scale), dtype="f4")
+        coord = x*scale
+        lower = coord.astype(int)
+        frac = coord-lower
+        u = frac*frac*(3.-2.*frac)
+        for axis in range(3):
+            t = u.reshape(tuple(size if i==axis else 1 for i in range(3)))
+            basis = np.take(basis,lower,axis=axis)*(1-t)+np.take(basis,(lower+1)%scale,axis=axis)*t
+        field += weight*basis
+    tex = ctx.texture3d((size,)*3, 1, (255*field).astype("u1").tobytes())
+    tex.build_mipmaps()
+    tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+    return tex
+
+
 SKY_FRAG = "#version 330\n" + SKY + kit.NOISE + """
 in vec2 uv; out vec4 o;
 uniform vec3 fw,rt,up; uniform float tanfov,aspect,reflection;
+uniform sampler3D cloudMap;
 void main(){
     vec2 q=uv*2.-1.;
     vec3 ray=normalize(fw+tanfov*(q.x*aspect*rt+q.y*up));
@@ -417,19 +472,43 @@ void main(){
     float d=dot(ray,sunDir());
     float h=smoothstep(.9984,.99895,d);
     float halo=pow(max(d,0.),75.);
-    float deck=max(.089,ray.y+.12);
-    vec2 p=ray.xz/deck;
-    float broad=fbm2(p*1.83+vec2(14.7,.007*t));
-    float streak=fbm2(p*vec2(7.1,3.8)+vec2(t*.004,7.1));
-    float veil=smoothstep(.38,.73,broad*.72+streak*.28)*smoothstep(-.04,.155,ray.y);
-    vec3 cloud=mix(vec3(.012,.026,.067),vec3(.84,.51,.54),dawn)
-               +(halo*.85+.22*streak)*mix(vec3(.068,.129,.25),vec3(.79,.51,.32),dawn);
-    vec3 sky=mix(litSky,cloud,.84*veil);
-    sky+=mix(vec3(.29,.48,.87),vec3(1.0,.68,.37),dawn)
-         *(h*(.40+2.6*dawn)+halo*(.13+.32*dawn))*(1.-.75*veil);
-    vec2 grid=(ray.xy+ray.z*vec2(.813,.717))*500.;
-    float star=step(.9986,hash2(floor(grid)))*(1.-smoothstep(.04,.45,length(fract(grid)-.5)));
-    sky+=vec3(.22,.42,.85)*star*(1.-dawn)*(1.-veil)*smoothstep(.045,.23,ray.y);
+    // March the raised bank on concentric shells to retain its tall cumulus profile
+    // even on a low lens. Two density samples toward the moon model silver-lined folds.
+    vec3 sky=litSky;
+    float through=1.;
+    vec3 scatter=vec3(0.);
+    vec3 moon=normalize(vec3(-.45,.47,-.76));
+    for(int i=0;i<12;i++){
+        float z=float(i)/11.;
+        vec3 q=ray*(.83+z*.58);
+        vec3 pos=q*vec3(.86,1.35,.86)+vec3(.23+t*.00015,.39,.71);
+        float density=texture(cloudMap,pos).r;
+        float band=.215+.085*sin(atan(q.z,q.x)*3.7+.6);
+        float height=ray.y-band;
+        float silhouette=1.-smoothstep(.035,.24,abs(height+.045*(density-.5)));
+        float mass=clamp((density-.397)*5.1*silhouette,0.,1.);
+        float alpha=1.-exp(-mass*.44);
+        float relief=clamp((density-texture(cloudMap,pos+moon*.045).r)*6.+.26,0.,1.);
+        vec3 shadow=mix(vec3(.028,.023,.098),vec3(.12,.115,.235),dawn);
+        vec3 rim=mix(vec3(.34,.264,.66),vec3(.84,.60,.67),dawn);
+        float shelf=exp(-pow((height+.032)*11.,2.))*.18;
+        scatter+=through*alpha*(mix(shadow,rim,relief*relief)+vec3(.28,.17,.33)*shelf);
+        through*=1.-alpha;
+    }
+    sky=sky*through+scatter;
+    sky+=mix(vec3(.29,.48,.87),vec3(1.,.68,.37),dawn)
+         *(h*(.40+2.6*dawn)+halo*(.13+.32*dawn))*through;
+    for(int i=0;i<2;i++){
+        float scale=i==0?124.:257.;
+        vec2 grid=(ray.xy+ray.z*vec2(.813,.717))*scale+float(i)*11.5;
+        vec2 cell=floor(grid);
+        float id=hash2(cell);
+        vec2 offset=vec2(hash2(cell+38.),hash2(cell+19.));
+        float radius=length(fract(grid)-(.21+.58*offset));
+        float aa=clamp(max(fwidth(grid.x),fwidth(grid.y)),.016,.28);
+        float star=smoothstep(.940,.991,id)*(1.-smoothstep(.045,.046+aa,radius));
+        sky+=mix(vec3(.46,.51,1.06),vec3(.97,.74,.53),offset.x)*star*through*(1.-.85*dawn);
+    }
     o=vec4(sky,1e4);
 }
 """
@@ -437,6 +516,7 @@ void main(){
 AIR_FRAG = "#version 330\n" + SKY + """
 in vec2 uv; out vec4 o;
 uniform sampler2D scene;
+uniform sampler3D cloudMap;
 uniform vec3 eye,fw,rt,up,beam;
 uniform float tanfov,aspect,thread,descent,opening;
 float column(vec3 p, vec3 base, vec3 axis, float lo, float hi, float radius){
@@ -457,7 +537,10 @@ void main(){
         float w=(float(i)+.49)/8.;
         float d=window*w*w;
         vec3 p=eye+d*ray;
-        float bend=.78+.22*sin(p.x*.6+p.z*.37-t*.21);
+        float gas=textureLod(cloudMap,p*vec3(.065,.12,.061)+vec3(.71,.02*t*.04,.39),0.).r;
+        float bend=.39+1.24*gas;
+        float mist=exp(-.88*abs(p.y+2.25))*smoothstep(.43,.67,gas);
+        aurora+=vec3(.058,.040,.136)*mist*window*(2.*w/8.)*.065;
         float hazeLow=exp(-max(0.,p.y+4.)*.65);
         float hazeMid=exp(-abs(p.y+1.95)*1.2);
         float fog=(.71*hazeLow+.29*hazeMid)*exp(-abs(p.z+9.)*.022);
@@ -528,7 +611,7 @@ void main(){
 WORLD_FRAG = "#version 330\n" + SKY + kit.NOISE + """
 in vec3 p,N; in vec2 uv; in float depth; flat in int material,basin;
 out vec4 o;
-uniform sampler2D mirrorTop,mirrorMid,mirrorLow;
+uniform sampler2D mirrorTop,mirrorMid,mirrorLow,lanternColour,lanternDetail;
 uniform vec3 eye; uniform vec2 res;
 uniform float reflecting,plane,morph;
 uniform mat4 lightVP; uniform sampler2D shadow;
@@ -578,6 +661,24 @@ float shadeAt(vec3 q,vec3 normal){
 void main(){
     if(reflecting>.5 && p.y < plane+.019) discard;
     vec3 n=safeNormal(N), view=safeNormal(eye-p);
+    if(material==14){
+        vec4 albedo=texture(lanternColour,uv);
+        vec3 detail=texture(lanternDetail,uv).rgb;
+        vec3 dx=dFdx(p),dy=dFdy(p);
+        vec2 du=dFdx(uv),dv=dFdy(uv);
+        vec3 tangent=dx*dv.y-dy*du.y;
+        vec3 bitangent=dy*du.x-dx*dv.x;
+        float inv=inversesqrt(max(max(dot(tangent,tangent),dot(bitangent,bitangent)),1.e-13));
+        vec2 bump=detail.rg*2.-1.;
+        n=safeNormal(n+(tangent*bump.x+bitangent*bump.y)*inv*.73);
+        vec3 l=normalize(vec3(-.72,.65,.42));
+        vec3 base=pow(albedo.rgb,vec3(2.2));
+        float light=max(0.,dot(n,l));
+        float metal=pow(max(dot(n,safeNormal(view+l)),0.),mix(75.,12.,detail.b));
+        vec3 radiance=base*(vec3(.23,.28,.48)+vec3(.72,.58,.42)*light)
+          +vec3(.43,.34,.25)*metal*(1.-detail.b)+vec3(1.85,.73,.19)*albedo.a*(1.-.59*dawn);
+        o=vec4(distant(radiance),max(depth,.05)); return;
+    }
     if(material==2){
         vec4 vessel=pools[basin];
         vec4 light=lamps[basin];
@@ -599,6 +700,24 @@ void main(){
         reflection=mix(reflection.r<0.?skyRay:reflection,skyRay,.27);
         vec3 tint=flowerColours[int(light.g+.5)];
         vec3 body=mix(vec3(.008,.036,.065),vec3(.11,.20,.25),dawn);
+        // A submerged pietra dura rosette. Parallax through a shallow layer of
+        // water separates the stone bed from the moving reflected architecture.
+        vec2 bed=d-view.xz*.09/max(.44,view.y)+rough*.72;
+        float radius=length(bed);
+        float angle=atan(bed.y,bed.x+.00001);
+        float petal=.36+.23*cos(8.*angle);
+        float contour=radius-petal;
+        float aa=max(.009,fwidth(contour));
+        float enamel=1.-smoothstep(-aa,aa,contour);
+        float wire=1.-smoothstep(.009,.009+aa,abs(contour));
+        float border=1.-smoothstep(.013,.013+aa,abs(radius-.72));
+        float band=.5+.5*sin(26.*radius+4.*sin(3.*angle)+2.*noise3(vec3(bed*5.,.8)));
+        vec3 jasper=mix(vec3(.035,.095,.084),vec3(.19,.37,.27),band);
+        vec3 ivory=mix(vec3(.23,.12,.08),vec3(.66,.50,.32),band);
+        float awakened=smoothstep(-.8,2.8,a);
+        vec3 mosaic=mix(jasper,ivory,enamel);
+        mosaic=mix(mosaic,vec3(.95,.58,.18),max(wire,border));
+        body+=mosaic*(.18+.88*awakened)*(.45+.55*max(view.y,0.));
         float lattice=noise3(vec3(p.xz*6.,.14*t));
         float caustic=pow(clamp(1.-abs(2.*lattice-1.),0.,1.),10.);
         body+=vec3(.024,.057,.12)*caustic*(.10+.17*light.r);
@@ -674,7 +793,13 @@ void main(){
         vec3 tint=flowerColours[int(lamps[basin].g+.5)];
         float rib=exp(-abs(uv.y)*14.)*.25+ .08*cos(uv.y*26.+uv.x*8.);
         float margin=smoothstep(.47,1.,abs(uv.y))*uv.x;
-        base=mix(tint*1.35+vec3(.043,.036,.07),vec3(.48,.28,.35)+tint*.32,margin* .65+rib);
+        float veins=.5+.5*cos(uv.y*40.-sin(uv.x*3.5)*8.);
+        float throat=1.-smoothstep(.10,.76,uv.x);
+        base=mix(tint*.86+vec3(.039,.028,.055),vec3(.57,.43,.39)+tint*.16,
+                 clamp(margin*.76+rib+.12*uv.x,0.,1.));
+        base*=.72+.21*veins+.095*detail;
+        base*=1.-.40*throat;
+        base+=vec3(.045,.022,.021)*pow(max(uv.x,0.),2.);
         key+=vec3(.42,.32,.52)*pow(max(1.-abs(dot(n,view)),0.),2.)+local*.36;
         polish=.15;
     }else if(material==7){
@@ -1076,6 +1201,14 @@ class Scene:
         channels, streams, self.stream_data, sprays, self.landings = stream_mesh(self.pools, edges, cfg)
         world_frag = WORLD_FRAG.replace("POOL_COUNT", str(len(self.pools)))
         flow_count = str(len(self.stream_data))
+        self.clouds = cloud_volume(C)
+        self.lantern_maps = []
+        for file in ("lantern-rgbe.png", "lantern-nnr.jpg"):
+            with Image.open(Path(__file__).with_name("assets") / "s08" / file) as im:
+                atlas = C.texture(im.size, len(im.getbands()), im.tobytes())
+            atlas.build_mipmaps()
+            atlas.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            self.lantern_maps.append(atlas)
         self.sky = stage.screen(SKY_FRAG)
         self.volumetric = stage.screen(AIR_FRAG)
         self.surface = C.program(vertex_shader=WORLD_VERT, fragment_shader=world_frag)
@@ -1111,6 +1244,16 @@ class Scene:
             tex.repeat_x = tex.repeat_y = False
             self.reflections.append((tex, C.framebuffer([tex], C.depth_renderbuffer(dims))))
         self.black = C.texture((1, 1), 4, bytes(4))
+        self.card_sky = stage.screen("""#version 330
+            in vec2 uv; out vec4 pixel; uniform float alpha;
+            void main(){
+                vec2 q=(uv-vec2(.49,.55))*vec2(1.65,1.);
+                float halo=exp(-4.*dot(q,q));
+                float fold=.5+.5*sin(uv.y*10.+1.4*sin(uv.x*8.));
+                vec3 colour=vec3(.009,.013,.045)+halo*vec3(.058,.040,.103)
+                          +fold*.005*vec3(.82,.64,1.);
+                pixel=vec4(colour*alpha,alpha);
+            }""")
         self.setup_composite(stage)
 
     def build_pools(self, stage, rng):
@@ -1290,7 +1433,8 @@ class Scene:
         expression = next((e for e in self.expressions if e.spec["title"] < t < e.end), None)
         posture = expression.pose(lens, t) if expression else None
         heart = self.traveling_heart(expression, t)
-        sky = dict(t=t, level=level, dawn=dawn)
+        sky = dict(t=t, level=level, dawn=dawn, cloudMap=6)
+        self.clouds.use(6)
         performers = self.cast.sample(t, lens)
         scene = dict(**view, **sky, lamps=lamps, pools=self.pool_data, flowerColours=self.colours,
                      lightVP=self.light_vp, shadow=3, landings=self.landings, actorLandings=self.actor_landings)
@@ -1300,6 +1444,9 @@ class Scene:
                          expressionTint=expression.bounce)
         scene["heartLight"] = (*heart[0], .63 * heart[1]) if heart else (0., 0., 0., 0.)
         self.shadow.use(3)
+        for i, atlas in enumerate(self.lantern_maps, 4):
+            atlas.use(i)
+        scene.update(lanternColour=4, lanternDetail=5)
         flow = dict(**view, **sky, flow=self.stream_data, morph=morph, flowerColours=self.colours,
                     sourceIndex=self.source_index)
         for i in range(3):
@@ -1318,7 +1465,7 @@ class Scene:
             self.stone.render()
             kit.put(self.flora, **uniforms)
             self.flowers.render(instances=self.flower_count)
-            self.cast.render(performers, dict(view,eye=reflected_eye), level, 1., plane)
+            self.cast.render(performers, fbo, dict(view,eye=reflected_eye), level, t, 1., plane)
             self.draw_streams(C, fbo, dict(flow, reflecting=1., plane=plane, eye=reflected_eye))
             if heart:
                 reflection = dict(view, eye=reflected_eye)
@@ -1340,7 +1487,7 @@ class Scene:
         self.water.render()
         kit.put(self.flora, **scene)
         self.flowers.render(instances=self.flower_count)
-        self.cast.render(performers, view, level)
+        self.cast.render(performers, stage.ms, view, level, t)
         self.draw_streams(C, stage.ms, dict(flow, reflecting=0., plane=0.))
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
@@ -1396,7 +1543,7 @@ class Scene:
         descent = kit.smooth(*cues["descent_in"], t) * (1 - kit.smooth(*cues["descent_out"], t))
         opening = kit.smooth(*cues["arch_in"], t) * (1 - kit.smooth(*cues["arch_out"], t))
         stage.hdr.use(0)
-        stage.run(self.volumetric, stage.scratch_fbo, **kit.lens_values(lens), scene=0,
+        stage.run(self.volumetric, stage.scratch_fbo, **kit.lens_values(lens), scene=0, cloudMap=6,
                   t=t, dawn=dawn, level=level, beam=tuple(float(x) for x in self.pools[0, :3]),
                   thread=float(thread), descent=float(descent), opening=float(opening))
         stage.add_scratch()
@@ -1407,6 +1554,9 @@ class Scene:
         sh = self.shapes
         show = float(kit.smooth(sh["mark"], sh["morph_end"] + .95, t))
         if show > 0:
+            curtain=float(kit.smooth(sh["card_at"],sh["card_at"]+sh["card_takes"],t))
+            if curtain:
+                stage.run(self.card_sky,stage.sum_fbo,alpha=curtain)
             lens = self.lens(t, L.aspect, (0, 0))
             p = np.array(sh["centre"]) + [0, .13, 0] - lens.pos
             z = p @ lens.f

@@ -13,7 +13,7 @@ if (!plate || !output) {
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(dir, '../../..');
-const logoCommand = 'from p3d.brand import logo_rgba; from PIL import Image; import sys; Image.fromarray(logo_rgba(height=320)).save(sys.argv[1])';
+const logoCommand = 'from p3d.brand import logo_rgba; from PIL import Image; import sys; Image.fromarray(logo_rgba(height=832)).save(sys.argv[1])';
 const preferredPython = join(root, '.tools', 'mgl-venv', 'bin', 'python');
 const python = process.env.MGL_PYTHON ?? (existsSync(preferredPython) ? preferredPython : 'python3');
 const metadata = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
@@ -62,7 +62,7 @@ try {
     }
     const count = span ? span[1] - span[0] : frames;
     await renderMedia({composition, serveUrl, inputProps, browserExecutable, codec: 'h264', pixelFormat: 'yuv420p',
-      muted: true, crf: 16, colorSpace: 'bt709', jpegQuality: 95, concurrency: Number(process.env.S08_RENDER_THREADS ?? 4), outputLocation: resolve(output),
+      muted: true, crf: 16, colorSpace: 'bt709', jpegQuality: 98, concurrency: Number(process.env.S08_RENDER_THREADS ?? 4), outputLocation: resolve(output),
       frameRange: span ? [span[0], span[1] - 1] : undefined,
       onProgress: ({renderedFrames}) => {
         if (renderedFrames > 0 && (renderedFrames % 120 === 0 || renderedFrames === count)) {

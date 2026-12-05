@@ -14,10 +14,10 @@ VERT = """#version 330
 in vec3 pos,nrm; in vec2 st; in float mat;
 uniform mat4 vp, bones[15];
 uniform float reflecting,plane;
-out vec3 p,n; out vec2 uv; out float d;
-flat out int m;
+out vec3 p,n,bound; out vec2 uv; out float d;
+flat out int m,boneNumber;
 void main(){
-    mat4 bone=bones[int(mat/16.)];
+    boneNumber=int(mat/16.); mat4 bone=bones[boneNumber];
     m=int(mod(mat,16.));
     p=(bone*vec4(pos,1.)).xyz;
     n=normalize(mat3(bone)*nrm);
@@ -25,16 +25,17 @@ void main(){
     if(reflecting>.5) q.y=2.*plane-q.y;
     gl_Position=vp*vec4(q,1.);
     d=max(gl_Position.w,.05);
-    uv=st;
+    uv=st; bound=pos;
 }
 """
 
 FRAG = """#version 330
-in vec3 p,n; in vec2 uv; in float d; flat in int m;
+in vec3 p,n,bound; in vec2 uv; in float d; flat in int m,boneNumber;
 out vec4 pixel;
 uniform vec3 eye, cloth, skin, trim, hair, key;
 uniform vec4 practical;
-uniform float reflecting,plane,level;
+uniform sampler2D behind;
+uniform float reflecting,plane,level,spotlight;
 void main(){
     if(reflecting>.5 && p.y<plane+.025) discard;
     vec3 normal=normalize(n), view=normalize(eye-p);
@@ -55,7 +56,7 @@ void main(){
     else if(m==1){
         float stitch=1.-smoothstep(.27,.49,abs(fract(uv.x*43.+uv.y*6.)-.5));
         base=mix(trim*.49,trim,stitch); s=.23;
-    }else if(m==2){ base=skin; s=.14; }
+    }else if(m==2){ base=skin*.61; s=.095; }
     else if(m==3){ base=skin*vec3(.72,.41,.40); s=.08; }
     else if(m==4){ base=hair*(.86+.14*sin(uv.x*266.)); s=.12; }
     else if(m==5){ base=vec3(.37,.35,.30); s=.07; }
@@ -63,9 +64,44 @@ void main(){
     else if(m==7){ base=cloth*.31+vec3(.021,.012,.008); s=.08; }
     else if(m==8){ base=trim*.90; s=.55; }
     else { pixel=vec4(vec3(1.45,.67,.17)*(.66+.42*practical.w),d); return; }
-    vec3 lit=base*(vec3(.19,.236,.382)+(.48+.21*level)*diffuse*warm
-                  +rim*vec3(.20,.40,.58)+l*warm)+warm*spec*s*(.31+.49*diffuse);
-    lit=mix(lit,vec3(.014,.027,.061),1.-exp(-.028*d));
+    // Fine gold leaf catches the outer turn of the form. Its surface grains
+    // live in bone-local coordinates and follow the hand through contact.
+    float grazing=1.-clamp(abs(dot(normal,view)),0.,1.);
+    float edge=pow(grazing,2.85);
+    float turn=.51+.49*max(dot(normal,toRim),0.);
+    vec3 cell=bound*112.;
+    vec3 id=floor(cell);
+    vec3 seed=fract(id*.1031);
+    seed+=dot(seed,seed.yzx+33.33);
+    float mote=fract((seed.x+seed.y)*seed.z);
+    float radius=length(fract(cell)-.5);
+    float aa=max(.04,length(fwidth(cell))*.38);
+    float fleck=smoothstep(.68,.92,mote)*(1.-smoothstep(.18-aa,.18+aa,radius));
+    vec3 gold=mix(vec3(1.57,.56,.11),vec3(1.85,1.19,.57),.35+.5*diffuse);
+    float textile=m==0?.20:(m==1?.75:.37);
+    float chasing=0.;
+    if(m==0){
+        float braid=uv.x*19.+.85*sin(uv.y*11.);
+        float line=abs(fract(braid)-.5);
+        chasing=(1.-smoothstep(.012,.013+max(.02,fwidth(braid)),line))*pow(grazing,1.1);
+    }
+    vec3 lit=base*(vec3(.026,.027,.083)+warm*diffuse*.10+warm*l*.19)
+             +gold*(edge*turn*.83+(.23+1.41*grazing)*fleck*textile+.31*chasing)
+             +vec3(.30,.24,.53)*rim*.07+warm*spec*s*.34;
+    if(m==1||m==8) lit+=gold*(.009+.042*diffuse+.07*grazing);
+    // The garden behind each body is resolved from the same camera, on this exact
+    // frame, before the cast is drawn. The interior transmits its columns and
+    // moving water; a dense contour and the vessel itself continue to catch light.
+    if(boneNumber!=14){
+        vec3 setLight=texelFetch(behind,ivec2(gl_FragCoord.xy),0).rgb;
+        float fabric=m==8 ? .30 : .93;
+        float shoulder=float(boneNumber==0 || boneNumber==2 || boneNumber==5);
+        float coverage=clamp(1.-fabric*(1.-(.28+.12*shoulder)*edge)+.06*fleck,.04,.86);
+        lit=lit*(.78+.22*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.83,.82,.92),spotlight)*(1.-coverage*spotlight);
+    }else{
+        lit*=spotlight;
+    }
+    lit=mix(lit,vec3(.014,.014,.055),1.-exp(-.016*d));
     if(any(isnan(lit))||any(isinf(lit))) discard;
     pixel=vec4(clamp(lit,0.,24.),d);
 }
@@ -267,7 +303,7 @@ class Couple:
         sign = -1 if index == 0 else 1
         yaw = math.radians(-sign*64)
         lean, nod = 0., 0.
-        sway = .013*math.sin(t*1.58+.8*index)
+        sway = .008*math.sin(t*1.12+.8*index)
         shift=0.
         grip = None
         gestures = []
@@ -276,7 +312,13 @@ class Couple:
                 u,[(0,0.),(1.45,0.),(2.8,.96),(3.33,1.),(7.,1.)])
             lean = float(track(u,[(0,0.),(1.25,.03),(2.8,.18),(3.4,.14),(4.8,-.018),(6.6,0.)]))
             nod = float(track(u,[(0,.15),(1.60,-.05),(3.6,.035),(4.3,.29 if index else .14),(5.3,-.02)]))
-            shift = .046*math.sin(min(1.,max(0.,(u-.3)/6))*math.pi)
+            shift = float(track(u, [(0,-.035),(.9,-.051),(2.8,.088),(3.8,.062),(5.1,-.037),(6.6,0.)]))
+            if index == 0:
+                lean += float(track(u, [(0,.14),(.9,.21),(2.1,.11),(4.2,.03),(5.4,-.035)]))
+                nod += float(track(u, [(0,.18),(.85,.25),(2.5,.02),(4.85,-.08),(6.2,0.)]))
+            else:
+                yaw += float(track(u, [(0,.16),(.9,.10),(2.,-.07),(4.3,.04),(6.4,.11)]))
+                nod += float(track(u, [(0,-.02),(2.55,.12),(4.4,-.06),(5.45,.15),(6.3,-.03)]))
         elif self.action == "praise":
             if index == 0:
                 spacing = track(u,[(0,.17),(.8,.105),(1.40,.016),(1.73,.094),(2.04,.018),
@@ -304,12 +346,12 @@ class Couple:
             nod = float(track(u,[(0,.38),(1.65,.25),(2.65,.03),(3.2,-.095),(5.46,.0)]))
             shift = -.044*float(kit.smooth(0,4,u))
         separation = .438 if self.action == "support" else .528
-        hips = xyz(sign*(separation-shift), 0, -.011 if index==0 else .015)
+        hips = xyz(sign*separation, 0, -.011 if index==0 else .015)
         actors = rotation(yaw)
         thorax = actors@tilt(lean + sway)
-        torso = hips+xyz(-sign*shift*.22,.927+sway*.09,0)
+        torso = hips+xyz(-sign*shift, .927-.068*max(lean,0.)+sway*.22, .022*math.sin(lean*3.))
         neck = torso+thorax@xyz(0,.565,-.017)
-        look = actors@rotation(.13*math.sin(.72*u+.4+index))@tilt(nod + sway)
+        look = actors@rotation(.048*math.sin(.61*u+.4+index) + .42*shift)@tilt(nod + sway)
         bases = [matrix(torso,thorax), matrix(neck,look)]
         for side, letter in enumerate((-1,1)):
             shoulder = torso+thorax@xyz(letter*.181,.397,.007)
@@ -342,11 +384,84 @@ class Couple:
         return np.transpose(np.array(bases,'f4'),(0,2,1)).tobytes()
 
 
+SPARK_VERT = """#version 330
+in vec3 pos, nrm; in vec4 grain;
+uniform mat4 vp,bones[15]; uniform vec3 eye,grainTint;
+uniform float t,height,reflecting,plane,spotlight;
+out vec3 light;
+void main(){
+    mat4 pose=bones[int(grain.x)];
+    vec3 n=normalize(mat3(pose)*nrm);
+    float offset=.002+.022*pow(grain.z,3.)*(.65+.35*sin(t*.57+grain.y*43.));
+    vec3 p=(pose*vec4(pos,1.)).xyz+n*offset;
+    vec3 v=normalize(eye-p);
+    float rim=pow(1.-abs(dot(n,v)),1.52);
+    float variation=.64+.36*sin(grain.z*31.+t*.63);
+    int bone=int(grain.x);
+    float head=float(bone==1), hand=float(bone==4 || bone==7);
+    float shoulder=float(bone==0 || bone==2 || bone==5);
+    float front=smoothstep(-.15,.65,dot(n,v));
+    float windows=smoothstep(.13,.67,grain.z+.12*sin(pos.y*65.+pos.x*40.));
+    float strength=(.18+.42*rim+.22*head+.48*hand+.34*shoulder*front)*windows*(.55+grain.y)*spotlight;
+    light=mix(grainTint,vec3(1.72,1.52,1.43),grain.w)*strength*variation;
+    if(reflecting>.5){
+        if(p.y<plane+.025)light=vec3(0.);
+        p.y=2.*plane-p.y;
+    }
+    gl_Position=vp*vec4(p,1.);
+    float diameter=(.0016+.0052*grain.y*grain.y)*(1.+.25*rim+.13*hand);
+    float footprint=height*diameter/max(.2,gl_Position.w);
+    gl_PointSize=clamp(footprint,1.,9.*height/1080.);
+    light*=clamp(footprint*footprint,.055,1.);
+}
+"""
+SPARK_FRAG = """#version 330
+in vec3 light; out vec4 pixel;
+void main(){
+    vec2 q=gl_PointCoord*2.-1.;
+    float r=dot(q,q);
+    if(r>1.)discard;
+    float facet=1.-smoothstep(.22,1.,abs(q.x)+abs(q.y)*.82);
+    pixel=vec4(light*(.62*facet+.38*exp(-3.3*r)),0.);
+}
+"""
+
+
+def surface_grains(ctx, program, mesh, seed):
+    """Sample the actual costumes, fingers and facial planes in their local bone space."""
+    vertices, faces = mesh
+    rng = np.random.default_rng(seed)
+    triangles = vertices[faces.reshape(-1,3)]
+    p = triangles[:,:,:3]
+    areas = np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
+    joints = np.floor(triangles[:,0,8]/16.)
+    weights = areas * (1.0 + .80*(joints==HEAD) + 1.20*np.isin(joints,[HAND_L,HAND_R]))
+    choice = triangles[rng.choice(len(areas),17100,p=weights/weights.sum())]
+    u, v = rng.random((2,len(choice)))
+    u = np.sqrt(u)
+    weights = np.column_stack([1-u,u*(1-v),u*v])
+    samples = np.einsum("ij,ijk->ik",weights,choice[:,:,:6])
+    bones = np.floor(choice[:,0,8]/16.)
+    data = np.column_stack([samples,bones,rng.random((len(choice),3))]).astype("f4")
+    buf = ctx.buffer(data.tobytes())
+    return ctx.vertex_array(program,[(buf,"3f 3f 4f","pos","nrm","grain")])
+
+
 class Cast:
     def __init__(self, stage, scenes):
         self.couples = [Couple(s["action"], s["centre"], s["yaw"], s["cue"]) for s in scenes]
         self.program = stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
-        self.figures = [stage.mesh(self.program,costumesh(i)) for i in range(3)]
+        self.ctx=stage.ctx
+        self.spark=stage.ctx.program(vertex_shader=SPARK_VERT,fragment_shader=SPARK_FRAG)
+        self.figures=[]
+        for style in range(3):
+            form=costumesh(style)
+            self.figures.append((stage.mesh(self.program,form),surface_grains(stage.ctx,self.spark,form,880+style)))
+        self.backdrops={stage.ms.size:(stage.hdr,stage.hdr_fbo),
+                        stage.mirror.size:(stage.half,stage.half_fbo)}
+        small=(max(stage.W//3,40),max(stage.H//3,24))
+        reduced=stage.ctx.texture(small,4,dtype="f2")
+        self.backdrops[small]=(reduced,stage.ctx.framebuffer([reduced]))
         self.prop = stage.mesh(self.program,vessel())
         self.costumes = [
             [("853b42","b6754f","d8ac75","24191b"),("52607b","da9a76","cfb393","27191b")],
@@ -365,13 +480,31 @@ class Cast:
             key = pair.origin + pair.axes@xyz(-1.65,3.12,2.1)
             for j, palette in enumerate(self.costumes[i]):
                 uniforms = dict(zip(("cloth","skin","trim","hair"),map(tint,palette)))
+                uniforms["grainTint"] = (1.63,.66,.61) if j == 0 else (.94,.63,1.46)
+                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-2.,pair.cue-.15,t)) * (1.-float(kit.smooth(pair.cue+8.3,pair.cue+11.,t)))
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
 
-    def render(self, frames, view, level, reflecting=0., plane=0.):
-        for mesh, bones, palette, practical, key, carry in frames:
+    def render(self, frames, target, view, level, t, reflecting=0., plane=0.):
+        if not frames:
+            return
+        ctx=self.ctx
+        texture, copy=self.backdrops[target.size]
+        ctx.copy_framebuffer(copy,target)
+        target.use()
+        texture.use(7)
+        for (mesh,_), bones, palette, practical, key, carry in frames:
             kit.put(self.program,**view,**palette,bones=bones,practical=practical,key=key,
-                    level=level,reflecting=reflecting,plane=plane)
+                    behind=7,level=level,reflecting=reflecting,plane=plane)
             mesh.render()
             if carry:
                 self.prop.render()
+        ctx.enable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
+        ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+        target.depth_mask=False
+        for (_,motes),bones,palette,_,_,_ in frames:
+            kit.put(self.spark,**view,bones=bones,t=t,height=target.height,
+                    spotlight=palette["spotlight"],grainTint=palette["grainTint"],reflecting=reflecting,plane=plane)
+            motes.render(gl.POINTS)
+        target.depth_mask=True
+        ctx.disable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
