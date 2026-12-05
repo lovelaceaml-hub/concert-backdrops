@@ -13,6 +13,7 @@ from stars import NAMES, NINE, rgb
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
+from s09_reading import verify
 from s09_people import Performances  # noqa: E402
 
 EXPRESSIONS = [
@@ -690,7 +691,7 @@ void main() {
 
 class ExpressionLight:
     """In-world seam light. The lettering is composited in Remotion."""
-    def __init__(self, stage, schedules, track, seams):
+    def __init__(self, stage, track, seams):
         seams = normalize(seams)
         C = stage.ctx
         self.trace = C.program(vertex_shader=LETTER_THREAD_VERT, fragment_shader=LETTER_THREAD_FRAG)
@@ -698,54 +699,51 @@ class ExpressionLight:
         self.heart = C.program(vertex_shader=HEART_TIP_VERT, fragment_shader=HEART_TIP_FRAG)
         self.heart_quad = C.vertex_array(self.heart, [])
         self.cues = []
-        for schedule in schedules:
-            index = schedule["expression"]
-            _, phrases, _, paragraph = EXPRESSIONS[index]
-            x, y = schedule["anchor"]
-            beats = schedule["beats"]
-            if len(beats) != len(paragraph)+3:
-                raise ValueError("One reading cue is required for every expression part")
-            if any(not a < b <= c-4 <= c < d for a,b,c,d in beats):
-                raise ValueError("Each reading beat needs at least four fully visible seconds")
-            ref = kit.lens_at(track, beats[1][0], stage.W/stage.H)
-            side = -1 if x < 960 else 1
-            directs = rotate_y(seams, math.radians(track("turn",beats[1][0])))
-            sight = kit.unit(ref.pos*.63 + ref.r*side*5.4 + ref.u*.28)
-            seam = seams[np.argmax(directs @ sight)]
-            width = min(schedule["width"],max(len(line) for line in phrases)*schedule["sizes"][1]*.43)
-            self.cues.append((index,x,y,width,seam,beats))
+        for index,schedule in enumerate(verify(EXPRESSIONS)):
+            x,y=schedule["anchor"]
+            pages=schedule["pages"]
+            meaning=next(p for p in pages if p["kind"]=="meaning")
+            beat=meaning["beat"]
+            ref=kit.lens_at(track,beat[0],stage.W/stage.H)
+            side=-1 if x<960 else 1
+            directs=rotate_y(seams,math.radians(track("turn",beat[0])))
+            sight=kit.unit(ref.pos*.63+ref.r*side*5.4+ref.u*.28)
+            seam=seams[np.argmax(directs@sight)]
+            self.cues.append((index,x,y,580.,seam,pages,beat))
 
     def dark_pocket(self, t):
-        for _, x, _, _, _, beats in self.cues:
-            begin, end = beats[0][0]-.35, beats[-1][-1]+.35
-            if begin < t < end:
-                fade = kit.smooth(begin,begin+.8,t)*(1.-kit.smooth(end-.85,end,t))
-                return x/1920,.50,fade
+        for _, x, y, _, _, pages, _ in self.cues:
+            begin,end=pages[0]["beat"][0]-.65,pages[-1]["beat"][3]+.65
+            if begin<t<end:
+                fade=kit.smooth(begin,begin+.65,t)*(1.-kit.smooth(end-.65,end,t))
+                return x/1920,1-y/1080,fade
         return .5,.5,0.
 
-    def draw(self, stage, lens, t, spin, radius):
-        for index,x,y,width,seam,beats in self.cues:
-            enter, ready, fade, leave = beats[1]
-            if not enter <= t < leave:
+    def draw(self, stage, lens, t, spin, radius, performers):
+        for index,x,y,width,seam,_,beat in self.cues:
+            enter,ready,fade,leave=beat
+            enter-=.84
+            if not enter<=t<ready+.55:
                 continue
             accent = rgb(NINE[EXPRESSIONS[index][0]])
             rise = kit.smooth(enter,ready,t)
-            release = kit.smooth(fade,leave,t)
             flow = math.sin(math.pi*rise)**2
             pitch = 2*lens.tan*lens.focus/1080
             plane = lens.pos+lens.f*lens.focus+lens.r*((x-540*lens.aspect)*pitch)
             plane += lens.u*((540-y)*pitch)
             toward = 1 if x < 960 else -1
             target = plane+lens.r*toward*(width*.5+21)*pitch-lens.u*.23
-            world_seam = rotate_y(seam*radius*1.018,spin)
-            reach = .12+.88*rise
+            world_seam=performers.palm_origin(index,t)
+            if world_seam is None:
+                world_seam=rotate_y(seam*radius*1.018,spin)
+            reach = .13+.87*rise
             elbow = (world_seam+target)*.5-lens.u*.61
             leading = (1-reach)**2*world_seam+2*(1-reach)*reach*elbow+reach**2*target
             C = stage.ctx
             C.enable(gl.BLEND | gl.DEPTH_TEST)
             C.blend_func = (gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
             stage.ms.depth_mask = False
-            energy = (flow+.14*kit.smooth(.90,1.,rise))*(1.-release)
+            energy=(flow+.10*kit.smooth(.90,1.,rise))*(1.-kit.smooth(ready,ready+.55,t))
             kit.put(self.trace,vp=lens.vp,origin=tuple(world_seam),tip=tuple(target),above=tuple(lens.u),
                     reach=reach,weight=.037,accent=tuple(accent),energy=energy)
             self.ribbon.render(gl.TRIANGLE_STRIP,vertices=98)
@@ -836,7 +834,7 @@ class Scene:
         phi = math.radians(shape["tilt"])
         self.right = (math.cos(phi), 0., -math.sin(phi))
         self.forward = (math.sin(phi), 0., math.cos(phi))
-        self.expression_light = ExpressionLight(stage, self.spec["expressions"], self.track, seams)
+        self.expression_light = ExpressionLight(stage, self.track, seams)
         print(f"Song 9: {size} layered pieces, {len(tris):,} triangles", flush=True)
 
     @staticmethod
@@ -1016,7 +1014,7 @@ class Scene:
             self.actors.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
-        self.expression_light.draw(stage, lens, t, theta, radius)
+        self.expression_light.draw(stage, lens, t, theta, radius,self.people)
 
     def draw_filaments(self, lens, t):
         # Arc sheets sit at different depths. The real shell occludes their far sides.

@@ -9,6 +9,7 @@ import tempfile
 
 from PIL import Image
 import kit
+from s09_reading import verify
 
 
 HERE = Path(__file__).resolve().parent
@@ -80,7 +81,7 @@ def render(scene, expression_data, campaign, names, colours, logo):
                      meaning=meaning, paragraph=paragraph)
                 for k,phrase,meaning,paragraph in expression_data]
         common = dict(width=width,height=height,fps=fps,frames=frames,offset=first/fps,
-                      words=cfg["words"], expressions=cfg["puzzle"]["expressions"],copy=data,
+                      words=cfg["words"], expressions=verify(expression_data),copy=data,
                       campaign=campaign,campaignCue=cfg["puzzle"]["campaign_close"],
                       mark=cfg["shapes"]["mark"],markPath=mark_path(cfg,width/height))
         if stills:

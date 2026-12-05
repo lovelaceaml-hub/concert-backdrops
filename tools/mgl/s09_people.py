@@ -250,10 +250,10 @@ def people_for(expression, first, second):
         table = (.02, 1.02, .07)
         a = Actor(rig=first, at=left, facing=79., seed=.45,
                   gesture=[(72.6, 75.2, "reach", dict(side="R", to=table, palm="up")),
-                           (75.1, 77.6, "hand_on_heart"), (76.04, 77.82, "bow")])
+                           (75.1, 77.6, "hand_on_heart"), (76.04, 77.82, "bow"), (84.37,86.50,"bow",dict(amount=11))])
         b = Actor(rig=second, at=right, facing=-76., seed=1.51,
                   gesture=[(71.7, 75.0, "reach", dict(side="L", to=table, palm="up")),
-                           (77.0, 79.1, "nod", dict(amount=8))])
+                           (77.0, 79.1, "nod", dict(amount=8)), (85.16,87.22,"hand_on_heart")])
     elif expression == 2:
         a = Actor(rig=first, at=[(151.0,left),(153.1,(-.53,0.,.06))], facing=70., seed=.42,
                   gesture=[(151.3, 153.23, "listen"),
@@ -340,6 +340,14 @@ class Performances:
             return 0.
         take = self.takes[i]
         return float(kit.smooth(take.start,take.start+1.8,t)*(1.-kit.smooth(take.stop-2.,take.stop,t)))
+
+    def palm_origin(self, take, t):
+        if self.active(t)!=take:
+            return None
+        origin,across,facing=self.transforms[take]
+        side="R" if take==1 else "L"
+        x,y,z=self.actors[take][0].where(t,"palm."+side)
+        return origin+across*x+np.array([0.,y-.25*(1.-self.focus(t)),0.])+facing*z
 
     def draw(self, lens, t):
         i = self.active(t)

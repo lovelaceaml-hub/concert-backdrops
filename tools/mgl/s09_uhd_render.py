@@ -21,16 +21,16 @@ PARTS = 60
 SIZE = "3840x2160"
 MUSIC = "1u4LgRODeqrMaKpdMDjkAVinLjF9QW2-l"
 ORIGINAL = "1hE7o_NyGYI1d83xqezLDnn0Vlutp-zTr"
-FIRST = 11490
-LENGTH = 144
+PROOF_START = 189.50
+PROOF_SECONDS = 12
 
 def run(*args):
     subprocess.run(list(map(str,args)), cwd=ROOT, check=True)
 
 
-def render(first, last, target, size=SIZE):
+def render(first, last, target, size=SIZE, fps=60):
     run(sys.executable, "tools/mgl/s09.py", target, "--frames", f"{first}:{last}",
-        "--size",size,"--fps","60")
+        "--size",size,"--fps",str(fps))
     assert int(parts.probe(target)["nb_read_packets"]) == last-first
 
 
@@ -55,20 +55,26 @@ def part_folder():
 
 
 def proof(index):
-    sample = OUT / f"{TITLE} - concession native proof.mp4"
-    render(FIRST,FIRST+LENGTH,sample)
-    publish(sample,WORKING)
+    if index==0:
+        sample = OUT / f"{TITLE} - palm to meaning native proof.mp4"
+        render(11664,11796,sample)
+        publish(sample,WORKING)
+        return
+    frames=PROOF_SECONDS*30
+    first=round(PROOF_START*30)
+    sample=OUT / "lettering-proof.mp4"
+    render(first,first+frames,sample,"1280x720",30)
     old = drive.get_id(drive.service(),ORIGINAL,OUT/"previous.mp4")
-    comp = OUT / f"{TITLE} - matched motion comparison.mp4"
-    filt = ("[0:v]scale=960:540,setsar=1[old];[1:v]scale=960:540,setsar=1[new];"
+    comp = OUT / f"{TITLE} - quote to gesture to meaning comparison.mp4"
+    filt = ("[0:v]fps=30,scale=960:540,setsar=1[old];[1:v]scale=960:540,setsar=1[new];"
             "[old][new]hstack=2,pad=1920:592:0:52:color=0x101222,"
             "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=Second round:x=24:y=14:fontsize=22:fontcolor=white,"
             "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=Cinematic UHD:x=984:y=14:fontsize=22:fontcolor=white")
     run("ffmpeg","-nostdin","-v","error","-threads","2","-filter_complex_threads","2",
-        "-ss",str(FIRST/60),"-i",old,"-i",sample,"-filter_complex",filt,"-frames:v",LENGTH,
+        "-ss",str(PROOF_START),"-i",old,"-i",sample,"-filter_complex",filt,"-frames:v",frames,
         "-an","-c:v","libx264","-threads","2","-crf","16","-pix_fmt","yuv420p",
         "-movflags","+faststart",comp)
-    assert int(parts.probe(comp)["nb_read_packets"])==LENGTH
+    assert int(parts.probe(comp)["nb_read_packets"])==frames
     publish(comp,WORKING)
 
 
@@ -111,7 +117,7 @@ if __name__=="__main__":
     cmd=sys.argv[1]
     if cmd=="plan":
         mode=json.loads((ROOT/"tools/mgl/s09_uhd_request.json").read_text())["quality"]
-        count={"proof":1,"film":PARTS}[mode]
+        count={"proof":2,"film":PARTS}[mode]
         drive.folder(drive.service(),part_folder(),create=True)
         with open(os.environ["GITHUB_OUTPUT"],"a") as output:
             print("mode="+mode,file=output)
