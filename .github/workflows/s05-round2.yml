@@ -2,7 +2,7 @@ name: Song 5 ModernGL and Remotion delivery
 
 on:
   push:
-    branches: [codex/mgl-s05-round2, codex/uhd-s05]
+    branches: [codex/mgl-s05-round2, codex/uhd-s05, codex/s05-temporal-uhd]
     paths: [tools/mgl/s05_round2_request.json, tools/mgl/s05_uhd_request.json]
   workflow_dispatch:
 
@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
-          cinematic = os.environ["GITHUB_REF_NAME"] == "codex/uhd-s05"
+          cinematic = os.environ["GITHUB_REF_NAME"] in ("codex/uhd-s05", "codex/s05-temporal-uhd")
           ticket = "s05_uhd_request.json" if cinematic else "s05_round2_request.json"
           request = json.load(open("tools/mgl/" + ticket))
           slots = 12 if cinematic else 20
