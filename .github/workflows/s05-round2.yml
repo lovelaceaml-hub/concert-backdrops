@@ -51,7 +51,9 @@ jobs:
               raise SystemExit("This branch only accepts cinematic UHD requests")
           if cinematic:
               count, fps, width, height, folder = 84, 60, 3840, 2160, ""
-              name = "05 God Bless You - Cinematic UHD60"
+              name = ("05 God Bless You - Glowing Figures UHD60"
+                      if request.get("show_revision") == "glowing-figures"
+                      else "05 God Bless You - Cinematic UHD60")
           elif tier == "draft":
               count, fps, width, height, folder, suffix = 20, 30, 960, 540, working, "draft"
           elif tier == "film":
