@@ -1435,13 +1435,13 @@
    "shadow": 0,
    "enter": {
     "style": "rise",
-    "t": 194,
+    "t": 196.2,
     "takes": 1.1,
     "far": 12
    },
    "exit": {
     "style": "up",
-    "t": 202.4,
+    "t": 204.5,
     "takes": 0.8,
     "far": 12
    },
@@ -1450,13 +1450,13 @@
      "text": "Today, achieve peace through the",
      "font": "sans-medium",
      "size": 36,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "text": "‘Words of Mother's Love.’",
      "font": "serif-bold-italic",
      "size": 49,
-     "colour": "ink"
+     "colour": "cream"
     }
    ]
   },
@@ -1485,24 +1485,24 @@
      "font": "sans-medium",
      "size": 42,
      "track": 0.36,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "text": "The Words of Mother’s Love",
      "font": "serif-bold",
      "size": 78,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     },
     {
      "text": "That Bring Peace",
      "font": "serif-bold-italic",
      "size": 78,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "rule": 320,
-     "colour": "ink",
+     "colour": "gold",
      "space": 18
     },
     {
@@ -1510,7 +1510,7 @@
      "font": "sans-medium",
      "size": 25,
      "track": 0.6,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     }
    ]

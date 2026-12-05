@@ -127,3 +127,48 @@ void main(){
  lit+=mix(dye,vec3(.95,.76,.50),.40)*line*(.34+.45*rim);
  pixel=vec4(lit*fade,length(eye-world));
 }"""
+
+
+class ForgedHearts:
+    """Two cambered metal shells, using the campaign mark's actual outer curves."""
+
+    def __init__(self, stage, centre, right, up, forward, height):
+        from p3d import brand
+        pieces = []
+        for index, (tip, lobes) in enumerate([(.5, (False, True)), (-.5, (True, False))]):
+            edge = brand.to_logo_units(brand.heart_outline((tip, 0), lobes=lobes))
+            hub = brand.to_logo_units((tip, 1.0))
+            tilt = .003 if index else .012
+            sections = []
+            coords = []
+            for u in np.linspace(.001, 1., 19):
+                xy = hub + (edge - hub) * u
+                relief = (.025 * u**4 + tilt) * height
+                sections.append(centre + (xy[:, :1] * right + xy[:, 1:] * up) * height + relief * forward)
+                coords.append(xy)
+            pieces.append(kit.sheet(sections, index, uv=np.asarray(coords)))
+        self.program = stage.ctx.program(vertex_shader="""#version 330
+            in vec3 pos,nrm; in vec2 st; in float mat; uniform mat4 vp; uniform float mirror;
+            out vec2 brandXY; out vec3 normal; flat out float side;
+            void main(){brandXY=st; normal=nrm; side=mat;
+                gl_Position=vp*vec4(pos.x,pos.y*mirror,pos.z,1.);}""",
+            fragment_shader="""#version 330
+            in vec2 brandXY; in vec3 normal; flat in float side;
+            uniform float front,fade; out vec4 pixel;
+            void main(){
+                float coverage=1.-smoothstep(front-.065,front+.025,brandXY.y+.5);
+                float a=coverage*fade;
+                vec3 rose=mix(vec3(.34,.024,.071),vec3(.83,.095,.17),brandXY.y+.5);
+                vec3 gold=mix(vec3(.55,.16,.018),vec3(.97,.61,.14),brandXY.y+.5);
+                vec3 dye=mix(rose,gold,side);
+                float reflectance=.76+.24*abs(dot(normalize(normal),normalize(vec3(-.4,.55,.8))));
+                pixel=vec4(dye*reflectance*a,a);}""")
+        self.mesh = stage.mesh(self.program, kit.join(pieces))
+
+    def draw(self, lens_values, t, shapes):
+        progress = float(kit.smooth(shapes['heart_at']+shapes['heart_takes']-.6,
+                                    shapes['heart_at']+shapes['heart_takes']+shapes['heart_spread']+1.1, t))
+        fade = 1. - float(kit.smooth(shapes['mark_at'], shapes['card_at']+1.1, t))
+        if progress > 0 and fade > 0:
+            kit.put(self.program, **lens_values, front=progress*1.14-.065, fade=fade)
+            self.mesh.render()

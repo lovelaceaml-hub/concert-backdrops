@@ -244,7 +244,7 @@ def harpist(rng, density):
 
 SKY = kit.NOISE + """
 uniform float t, night, day, sunGain; uniform vec3 SUN, sunCol, dayTop, dayMid, dayLow, dayUp;
-// the pastel day the film ends in: a soft sky with thin high cloud
+// The sunrise gives way to an indigo vault as the threads settle into the emblem.
 vec3 pastel(vec3 r){
  float h=clamp(dot(r,dayUp)*.5+.5,0.,1.);
  vec3 c=mix(mix(dayLow,dayMid,smoothstep(.22,.50,h)),dayTop,smoothstep(.50,.80,h));
@@ -254,7 +254,10 @@ vec3 pastel(vec3 r){
  float cl=smoothstep(.44,.78,f*.7+f2*.3);
  c=mix(c,mix(vec3(1.,.90,.84),vec3(1.,.97,.95),smoothstep(.3,.7,h)),cl*.62);
  c+=vec3(1.,.80,.58)*pow(max(dot(r,SUN),0.),5.)*.10;
- return c;
+ float settle=smoothstep(192.25,196.2,t);
+ vec3 dusk=mix(vec3(.12,.043,.078),vec3(.014,.028,.085),smoothstep(.18,.61,h));
+ vec3 veil=mix(dusk,vec3(.044,.077,.136),.25*cl);
+ return mix(c,veil,settle);
 }
 // deep space: never plain black. A band of coloured cloud and stars in three sizes
 vec3 space(vec3 r){
@@ -935,6 +938,7 @@ class Scene:
         self.build_figures(stage)
         self.build_glints(C)
         self.build_hearts(C)
+        self.forged_hearts = s10_principals.ForgedHearts(stage, *self.emblem_frame())
         rng = np.random.default_rng(9); ns = self.cfg["sky"].get("ribbon_grains", 5200)
         self.n_rib = ns
         self.ribs = C.vertex_array(self.p_rib, [(C.buffer(rng.random((ns, 4)).astype("f4").tobytes()), "4f", "cs")], skip_errors=True)
@@ -1247,13 +1251,14 @@ class Scene:
         C.blend_equation = gl.FUNC_ADD
         if t >= sh["heart_at"]:
             C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            self.forged_hearts.draw(lv, t, sh)
             kit.put(self.p_heart, pxScale=px, emblemC=tuple(self.emblem_centre), freeT=max(t - sh["card_at"], 0.0), **v, **lv)
             self.hearts.render(gl.POINTS, vertices=self.n_hearts)
             C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         if mirror > 0:
             k = self.cfg["sky"]
             kit.put(self.p_dust, pxScale=px, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5, level=v["level"],
-                    dustCol=tuple(k["dust_colour"]), dustGain=k["dust"] * (0.3 + 0.7 * v["level"]) * (1 - 0.6 * v["day"]), fade=1.0, t=t, **lv)
+                    dustCol=tuple(k["dust_colour"]), dustGain=k["dust"] * (0.3 + 0.7 * v["level"]) * (1 - 0.6 * v["day"]) * (1. - float(kit.smooth(204., 208., t))), fade=1.0, t=t, **lv)
             self.dust.render(gl.POINTS, vertices=self.n_dust)
         if self.inscriptions:
             C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
