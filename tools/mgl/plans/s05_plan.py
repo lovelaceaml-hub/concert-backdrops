@@ -7,8 +7,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 # Measured from the catalogued concert recording. The runtime needs no private audio or sync data.
 RECORDING_SECONDS = 153.088
-GREET, FIRST, QUIET, REPLY, LOW, BUILD, SECOND, BREATH, FINAL = (
-    23.94, 48.92, 59.58, 68.92, 89.94, 101.44, 118.92, 131.44, 138.94
+FIRST, QUIET, REPLY, LOW, BUILD, SECOND, BREATH, FINAL = (
+    48.92, 59.58, 68.92, 89.94, 101.44, 118.92, 131.44, 138.94
 )
 MUSIC_END = round(RECORDING_SECONDS)
 HOLD = 15
@@ -26,40 +26,90 @@ def look(t, level, warm, crowd, mist, pastel=0, prism=0, gates=None):
                 sun_az=.26-.15*prism, sun_el=.135+.075*warm)
 
 
-def expression(name, start, phrase, at, lines, size, finish, style, exit_style):
-    colour = name.lower()
-    return [
-        dict(id=colour, at=[at[0], at[1] + 13], enter=dict(style=style, t=start, takes=1.8),
-             glint=colour, exit=dict(style="wipe", t=phrase - 1.0, takes=0.75),
-             lines=[dict(text=name.upper(), font="sans-medium", size=31, track=0.42, colour=colour),
-                    dict(rule=205, colour=colour, space=10)]),
-        dict(id=colour + "_phrase", at=at, grains=7000, glint=colour,
-             enter=dict(style=style, t=phrase, takes=2.1, far=72, swirl=73),
-             exit=dict(style=exit_style, t=finish, takes=1.6),
-             lines=[dict(text=line, font="serif-italic", size=size, colour="cream",
-                         space=6) for line in lines]),
+def expression(name, hue, hero, at, quote, meaning, name_time, phrase_time, meaning_time,
+               *, phrase_style="rise", meaning_style="rise", meaning_y=146):
+    """Give each layer its own entrance, settled read, and release."""
+    levels = [
+        ("name", [name.upper()], "sans-medium", 41, .28, -150, name_time, "rise"),
+        ("phrase", quote, "serif-bold-italic", 89, 0., -24, phrase_time, phrase_style),
+        ("meaning", meaning, "sans-medium", 59, 0., meaning_y, meaning_time, meaning_style),
     ]
+    parts = [
+        dict(kind=kind, start=start, arrive=arrive, fade=fade, leave=leave,
+             lines=lines, font=font, size=size, tracking=track, y=y, style=style)
+        for kind, lines, font, size, track, y, (start, arrive, fade, leave), style in levels
+    ]
+    return dict(name=name, colour=hue, hero=hero, at=at, start=parts[0]["start"],
+                end=round(max(part["fade"]+part["leave"] for part in parts),2), parts=parts)
+
+
+def passage(name,colour,at,start,end,lines,closing=False):
+    """A complete prose beat, legible before the transition to the next thought."""
+    return dict(name=name,colour=colour,at=at,start=start,end=end,closing=closing,parts=[
+        dict(kind="passage",start=start,arrive=.62,fade=round(end-.25,2),leave=.25,
+             lines=lines,font="serif-bold" if closing else "sans-medium",
+             size=73 if closing else 53,tracking=0.,y=0,style="rise")
+    ])
 
 
 def main(out):
     stars = json.loads((HERE.parent / "presets/stars.json").read_text())
     shared = {spec["id"]: spec for spec in stars["words"]}
     opening = shared["concert"]
-    opening["at"] = [607, 214]
+    opening.update(at=[960, 214], grow=0., shadow=.68)
     title = shared["title"]
-    title["at"] = [607, 368]
+    title.update(at=[960, 368], grow=0., shadow=.72)
     title["lines"] = [dict(text="God Bless You!", font="serif-bold", size=129, colour="cream"),
                       title["lines"][-1]]
     words = [opening, title]
-    words += expression("Greeting", GREET, 28.92, [548, 425], ["How are you?"],
-                        82, 34.5, "write", "wipe")
-    words += expression("Encouragement", 39, 45.3, [506, 391],
-                        ["I’ll pray (or root) for you.", "Everything will go well."],
-                        83, 52.9, "gather", "leave")
-    words += expression("Consideration", 80, 85.2, [527, 400],
-                        ["Can I give you a hand", "with anything?"], 76, 93.6, "rise", "up")
-    words += expression("Compliment", 109.1, 114.25, [505, 398],
-                        ["You’re amazing.", "You’re doing great!"], 107, 125.0, "drop", "leave")
+    expressions = [
+        # Coral stroke on the greeting, then let the neighbouring bubble carry the reply.
+        expression("Greeting", 0, 0, [520,496], ["How are you?"], ["The first phrase to peace."],
+                   (20.84,.70,26.58,.35), (20.96,1.08,26.44,.31), (26.30,.76,31.42,.38),
+                   phrase_style="write", meaning_style="dissolve", meaning_y=108),
+        # Two rising lines across the musical lift. The meaning carries into the quiet.
+        expression("Encouragement", 6, 2, [508,480],
+                   ["I'll pray (or root) for you.", "Everything will go well."],
+                   ["Offer sincere support","and encouragement"],
+                   (47.04,.85,56.98,.36), (47.12,1.82,54.02,.35), (51.42,1.12,56.96,.39)),
+        # Leave room for the heart to reach the second bubble before its meaning appears.
+        expression("Consideration", 7, 6, [524,490],
+                   ["Can I give you a hand","with anything?"],
+                   ["Consideration begins with","paying attention","to those around you"],
+                   (83.92,1.04,92.9,.32), (84.48,1.48,90.48,.35), (87.10,1.08,92.73,.39),
+                   meaning_style="dissolve", meaning_y=176),
+        # Soft, brief gathering light resolves to solid cream before the phrase is read.
+        expression("Compliment", 8, 9, [510,481],
+                   ["You’re amazing.","You’re doing great!"],
+                   ["Warm compliments bring","happiness to both sides"],
+                   (112.25,.86,123.10,.34), (112.87,1.75,120.52,.43), (116.60,1.24,122.95,.48),
+                   phrase_style="gather"),
+    ]
+    passages = [
+        passage("Greeting",0,[515,454],31.86,40.30,
+                ["The neighbor you meet in the elevator,",
+                 "the friend you pass in the hallway,",
+                 "the grateful people who take care",
+                 "of and protect the neighborhood…"]),
+        passage("Greeting",0,[518,464],40.37,47.0,
+                ["Greet those you see every day","or pass by casually with","a hearfelt hello."]),
+        passage("Encouragement",6,[511,471],57.45,65.01,
+                ["Knowing that there are people","who support and cheer me on","gives me strength in any situation."]),
+        passage("Encouragement",6,[520,464],65.08,72.1,
+                ["Please send your heartfelt support","and encouragement to those who","are going through","a difficult situation."]),
+        passage("Consideration",7,[522,459],93.28,100.73,
+                ["Offer a hand to an older adult","carrying something heavy,","a coworker struggling with","a heavy workload,"]),
+        passage("Consideration",7,[519,466],100.79,105.98,
+                ["or a neighbor going through","a difficult time."]),
+        passage("Consideration",7,[520,458],106.05,111.96,
+                ["Sometimes the smallest act","of kindness becomes","someone’s greatest","encouragement."]),
+        passage("Compliment",8,[517,448],123.96,128.88,
+                ["Affirm others’ efforts and growth","with heartfelt praise."]),
+        passage("Compliment",8,[520,451],128.92,133.82,
+                ["Sometimes one kind word","is enough to warm","two hearts at once."]),
+        passage("Campaign closing",4,[960,528],133.88,139.08,
+                ["Today, achieve peace through","the ‘Words of Mother's Love.'"],closing=True),
+    ]
     for i, (start, end) in enumerate([(35.5, 38.3), (63.0, 68.5), (99.5, 105)], 1):
         for suffix, delay in [("a", 0), ("b", .3)]:
             block = shared[f"corner{i}{suffix}"]
@@ -69,6 +119,7 @@ def main(out):
                 block["lines"][0]["text"] = "God Bless You!"
             words.append(block)
     card = shared["card"]
+    card["grow"] = 0.
     card["enter"]["t"], card["enter"]["takes"] = 149.5, 2.8
     words.append(card)
 
@@ -86,9 +137,9 @@ def main(out):
          camera(39, [-4.2, 2.32, -4.2], [.50, 3.2, -22], 35, 17.0, 1.8, .96, -.48),
          camera(43.91, [-2.7, 3.22, -6.1], [1.2, 5.0, -28], 36, 19, 1.45, 1.0, 0)],
         [camera(43.92, [-3.7, 3.68, -5.0], [.2, 4.4, -27], 43, 24, 1.15, .97, -1.1),
-         camera(47.0, [-2.2, 5.4, -7.2], [1.5, 5.7, -29], 45, 25, 1.0, 1.03, -.8),
-         camera(50.96, [2.6, 11.0, -11.3], [2.1, 7.1, -39.0], 51, 36, .72, 1.05, .75),
-         camera(54.5, [4.65, 12.4, -14.5], [3.45, 7.1, -42.0], 48, 28, .95, .89, .3),
+         camera(47.53, [2.60, 11.0, -11.30], [2.10, 7.1, -39.00], 51, 36, .72, 1.05, .72),
+         camera(54.06, [2.82, 11.16, -11.73], [2.22, 7.15, -39.20], 51, 36, .72, 1.03, .69),
+         camera(55.43, [4.65, 12.4, -14.50], [3.45, 7.1, -42.00], 48, 28, .95, .89, .3),
          camera(QUIET-4, [4.68, 12.43, -14.58], [3.45, 7.1, -42.0], 48, 28, 1.0, .86, .24),
          camera(QUIET+4, [4.71, 12.42, -14.7], [3.44, 7.09, -42.1], 48, 28, 1.0, .86, .24),
          camera(REPLY, [3.0, 10.3, -17.7], [2.25, 6.8, -44.1], 45, 27, .96, .96, -.15),
@@ -101,8 +152,9 @@ def main(out):
          camera(101.43, [-.8, 4.05, -26.1], [1.71, 4.95, -49], 39, 21, 1.18, .99)],
         [camera(101.44, [-6.0, 4.3, -25.4], [.35, 5.0, -50], 39, 24, 1.14, .99, -.6),
          camera(110, [-5.8, 7.1, -30.2], [1.9, 7.8, -57], 40, 26, 1.06, 1.03, -.7),
-         camera(114.6, [-4.4, 9.9, -35.8], [2.0, 9.15, -62], 44, 28, .88, 1.08, -.4),
-         camera(SECOND, [-.55, 16.6, -41.4], [2.1, 9.1, -69], 52, 36, .65, 1.09, .62),
+         camera(112.62, [-4.4, 9.9, -35.8], [2.0, 9.15, -62], 44, 28, .88, 1.08, -.4),
+         camera(114.47, [-.55, 16.6, -41.4], [2.1, 9.1, -69], 52, 36, .65, 1.09, .62),
+         camera(122.56, [-.29, 16.77, -41.83], [2.19, 9.19, -69.4], 52, 36, .65, 1.09, .60),
          camera(123.91, [1.8, 17.7, -43.8], [1.95, 10.6, -78], 49, 34, .70, 1.05, .4)],
         [camera(123.92, [2.1, 8.6, -39.7], [.85, 7.4, -70.5], 43, 27, 1.12, .98, .25),
          camera(BREATH, [1.48, 8.66, -42.0], [.60, 8.27, -74], 42, 30, 1.0, .91, 0),
@@ -134,7 +186,7 @@ def main(out):
     # Heads of answering bubbles, in world coordinates, placed on measured musical cues.
     heroes = [
         [14, 36.5, 5.0, 1.0, -10.65, 2.03, 0],
-        [21.42, 37, 8.2, .7, -16.2, 1.02, 0],
+        [25.2, 37, 8.2, .7, -16.2, 1.02, 0],
         [36.42, 57, 7.8, 2.7, -23.5, 2.65, 6],
         [43.92, 57.5, 10.8, 2.5, -25.2, 1.03, 6],
         [54, 67.6, 9.6, 5.6, -30.5, 1.31, 6],
@@ -157,7 +209,12 @@ def main(out):
                            card_at=148.05, card_takes=4.35, card=[960, 386, 278]),
                accents=[[0, 32.1, 36.3], [2, 51.4, 55.5], [6, 93.0, 97.1],
                         [9, 119.4, 123.5], [11, 132.9, 137.6]],
-               camera=path, cuts=cuts, look=lighting, words=words, heroes=heroes)
+               title_clearance=[1.93,19.6,23.6],
+               camera=path, cuts=cuts, look=lighting, words=words,
+               greeting_camera=[[21.24,21.24],[21.58,21.58],[24.65,26.74],
+                                [31.15,27.19],[33.25,33.25],[33.58,33.58]],
+               heart_reply=[85.24,87.74,6,7], expressions=expressions,
+               passages=passages, heroes=heroes)
     out.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n")
 
 

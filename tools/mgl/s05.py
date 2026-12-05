@@ -9,7 +9,6 @@ import moderngl as gl
 import numpy as np
 
 import kit
-import lettering
 from stars import NAMES, NINE, rgb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -67,6 +66,19 @@ def terrain():
     z = np.unique(np.r_[np.linspace(-760,-130,179), np.linspace(-130,24,267)])
     x, z = np.meshgrid(x, z, indexing="ij")
     return kit.sheet(np.stack((x, ground(x,z), z), axis=-1), facing=(0, 950, 0))
+
+
+def glass_heart():
+    """Loft the heart's outline into two rounded faces and join them at the rim."""
+    angle = np.linspace(0.,math.tau,89)
+    x = np.sin(angle)**3
+    y = (13*np.cos(angle)-5*np.cos(2*angle)-2*np.cos(3*angle)-np.cos(4*angle)+2.5)/16.
+    radius = np.sin(np.linspace(.018,math.pi/2,13))[:,None]
+    depth = .24*np.sqrt(np.maximum(1-radius**2,0.))
+    xx,yy = radius*x,radius*y
+    zz = depth*np.ones_like(xx)
+    return kit.join([kit.sheet(np.stack((xx,yy,side*zz),axis=-1),facing=(0.,0.,side*2.))
+                     for side in (1.,-1.)])
 
 
 def petal(a, detail):
@@ -129,8 +141,13 @@ def grass():
 AIR = kit.NOISE + """
 uniform float time, level, warm, mist, pastel, prism, gates;
 uniform vec3 eye, sun, palette[9];
-uniform vec2 prismOrigin;
+uniform vec2 prismOrigin,letterGround;
+uniform vec3 letterHue;
+uniform float letterLight;
 float sq(float x){return x*x;}
+vec3 surfaceNormal(vec3 n){
+    return dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
+}
 vec3 airLow(){return mix(mix(vec3(.105,.185,.235),vec3(.68,.48,.28),warm),
                          vec3(.80,.55,.57),pastel);}
 vec3 airTop(){return mix(mix(vec3(.027,.071,.139),vec3(.115,.29,.47),warm*.84),
@@ -164,8 +181,10 @@ vec3 distanceFog(vec3 col, vec3 p){
     return mix(col,veil,1.-exp(-density));
 }
 vec3 meadowLight(vec3 p){
+    vec2 wordFalloff=(p.xz-letterGround)*vec2(.32,.21);
+    vec3 spill=letterHue*letterLight*exp(-dot(wordFalloff,wordFalloff));
     vec3 tint=vec3(0.);
-    if(prism<.008 || length(p.xz-prismOrigin)>55.) return tint;
+    if(prism<.008 || length(p.xz-prismOrigin)>55.) return spill;
     for(int i=0;i<9;i++){
         float j=float(i);
         vec2 c=prismOrigin+vec2((j-4.)*3.7 + sin(time*.40+j)*2.6, -mod(j*7.7,24.));
@@ -177,7 +196,7 @@ vec3 meadowLight(vec3 p){
         float w=arc*ripple*(.55+.45*sin(j*2.+time*.46));
         tint+=palette[i]*w;
     }
-    return min(tint,vec3(1.))*prism*1.85;
+    return min(tint,vec3(1.))*prism*1.85+spill;
 }
 """
 
@@ -234,7 +253,7 @@ void main(){
             sky=mix(sky,sky*trans+integrated,smoothstep(.025,.11,d.y));
         }
     }
-    o=vec4(sky,skyDist);
+    o=vec4(clamp(sky,0.,24.),max(skyDist,.05));
 }
 """
 
@@ -272,6 +291,24 @@ void main(){
 """
 
 
+TITLE_AIR = """#version 330
+in vec2 uv;
+out vec4 o;
+uniform float opening, closing, warmth;
+void main(){
+    vec2 p = vec2(uv.x-.5,.5-uv.y);
+    // Edge-free cloud shade for the ivory letters, then a lighter veil for the ink card.
+    vec2 shade = vec2(p.x/.29,(p.y+.01+p.x*.09)/.40);
+    vec2 veil = vec2(p.x/.32,(p.y-.04+p.x*.11)/.45);
+    float dusk = opening*.27*exp(-dot(shade,shade)*1.72);
+    float dawn = closing*.22*exp(-dot(veil,veil)*1.38);
+    vec3 cool = mix(vec3(.023,.051,.084),vec3(.053,.061,.078),warmth);
+    vec3 mist = vec3(.67,.63,.61);
+    o = vec4(cool*dusk+mist*dawn,dusk+dawn);
+}
+"""
+
+
 MEADOW_VERTEX = """#version 330
 in vec3 pos,nrm;
 in vec2 st;
@@ -295,7 +332,8 @@ void main(){
         float tilt=(seed.y-.5)*.44;
         p.x += p.y*sin(seed.x)*tilt;
         p.z += p.y*cos(seed.x)*tilt;
-        N=normalize(N+vec3(N.y*sin(seed.x),0.,N.y*cos(seed.x))*tilt);
+        vec3 tilted=N+vec3(N.y*sin(seed.x),0.,N.y*cos(seed.x))*tilt;
+        N=dot(tilted,tilted)>1.e-10 ? normalize(tilted) : vec3(0.,1.,0.);
         float wind=sin(time*1.16+root.x*.48+root.z*.17)
                    +.32*sin(time*2.15+root.z*.88+seed.x);
         p.xz+=p.y*p.y*vec2(.072,.041)*wind;
@@ -362,7 +400,7 @@ vec3 creekReflection(vec3 p, vec3 V, vec3 other, float share){
 }
 void main(){
     if(reflected==1 && p.y<waterline+.013) discard;
-    vec3 n=normalize(N);
+    vec3 n=surfaceNormal(N);
     if(n.y<0. && kind>.5 && kind<1.5) n=-n;
     if(kind>.5 && kind<1.5){
         vec3 Ndetail=vec3(.038*sin(uv.y*85.+uv.x*14.),0.,.023*cos(uv.x*64.));
@@ -432,7 +470,9 @@ void main(){
         float fen=(1.-smoothstep(.87,1.21,bank))*smoothstep(-190.,-151.,p.z);
         if(fen>.001) direct=creekReflection(p,V,direct,fen);
     }
-    o=vec4(distanceFog(direct,p),max(dot(p-eye,fw),.05));
+    vec3 colour=distanceFog(direct,p);
+    if(any(isnan(colour))||any(isinf(colour))) discard;
+    o=vec4(clamp(colour,0.,24.),max(dot(p-eye,fw),.05));
 }
 """
 
@@ -473,7 +513,7 @@ uniform float tanfov;
 out vec4 o;
 """ + AIR + """
 void main(){
-    vec3 n=normalize(N), V=normalize(eye-p);
+    vec3 n=surfaceNormal(N), V=normalize(eye-p);
     float cosine=clamp(dot(n,V),0.,1.);
     if(cosine<=0.) discard;
     vec3 r=reflect(-V,n);
@@ -523,7 +563,8 @@ void main(){
     // In the emblem, the aligned films take the ink of the logo while keeping a lit curved rim.
     transmitted=mix(transmitted,hue*(.57+.38*rim)+env*.15,gathering*.84);
     a=mix(a,alpha*(.68+.27*rim),gathering);
-    o=vec4(transmitted*a,a);
+    if(any(isnan(transmitted))||any(isinf(transmitted))) discard;
+    o=vec4(clamp(transmitted,0.,24.)*a,a);
 }
 """
 
@@ -560,6 +601,59 @@ void main(){
 """
 
 
+EXPRESSION_AIR = """#version 330
+in vec2 uv;
+out vec4 o;
+uniform vec2 at;
+uniform vec3 hue;
+uniform float shade;
+void main(){
+    vec2 q=vec2(uv.x,1.-uv.y)-at;
+    vec2 cone=vec2(q.x/.32,(q.y-.021+.07*q.x)/.37);
+    float fog=shade*exp(-dot(cone,cone)*1.38);
+    vec3 ink = mix(vec3(.018,.036,.057),vec3(.026,.033,.049)+hue*.022,.36);
+    o=vec4(ink*fog,fog);
+}
+"""
+
+HEART_VERTEX = """#version 330
+in vec3 pos,nrm;
+uniform mat4 vp;
+uniform vec3 at, right, up, forward;
+uniform float radius, tilt;
+out vec3 p,n,local;
+void main(){
+    mat2 spin=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+    vec2 q=spin*pos.xz;
+    vec2 d=spin*nrm.xz;
+    p=at+radius*(q.x*right+pos.y*up+q.y*forward);
+    n=d.x*right+nrm.y*up+d.y*forward;
+    local=pos;
+    gl_Position=vp*vec4(p,1.);
+}
+"""
+
+HEART_FRAGMENT = """#version 330
+in vec3 p,n,local;
+out vec4 o;
+uniform vec3 eye,sun;
+uniform float amount;
+void main(){
+    vec3 N=dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
+    vec3 V=normalize(eye-p);
+    if(dot(N,V)<0.) N=-N;
+    vec3 R=reflect(-V,N);
+    float rim=pow(max(1.-dot(N,V),0.),2.4);
+    float glint=pow(max(dot(R,normalize(sun+vec3(-.6,.7,.3))),0.),32.);
+    float field=clamp(.48+.33*local.x+.16*local.y,0.,1.);
+    vec3 enamel=mix(vec3(1.0,.37,.13),vec3(.95,.14,.36),field);
+    vec3 glow=enamel*(.67+.36*rim)+vec3(1.6,1.08,.53)*glint;
+    float alpha=amount*(.78+.17*rim);
+    o=vec4(clamp(glow,0.,24.)*alpha,alpha);
+}
+"""
+
+
 class Instanced:
     """A fixed geometry mesh with one writable stream of visible instances."""
 
@@ -592,6 +686,7 @@ class Scene:
         self.sky = stage.screen(SKY)
         self.backdrop = stage.screen(BACKDROP)
         self.shafts = stage.screen(SHAFTS)
+        self.title_air = stage.screen(TITLE_AIR)
         ctx = stage.ctx
         # Low and high cloud structure is sampled by the volume and its shadow.
         cloud = kit.fractal_noise((64,64,64),2.0,631)
@@ -616,7 +711,15 @@ class Scene:
         self.mote_prog = ctx.program(vertex_shader=MOTES_VERTEX,fragment_shader=MOTES_FRAGMENT)
         self.mote_stream = ctx.buffer(reserve=(len(self.track_dust)+len(self.mote_base))*16,dynamic=True)
         self.mote_specks = ctx.vertex_array(self.mote_prog,[(self.mote_stream,"4f","particle")])
-        self.setup_words(stage)
+        self.title_cues = {block["id"]:block for block in cfg["words"]
+                           if block["id"] in ("concert","title","card")}
+        self.expression_air = stage.screen(EXPRESSION_AIR)
+        self.reading_cues = (*cfg["expressions"], *cfg["passages"])
+        self.heart_program = ctx.program(vertex_shader=HEART_VERTEX, fragment_shader=HEART_FRAGMENT)
+        self.heart = stage.mesh(self.heart_program, glass_heart())
+        greeting = cfg["greeting_camera"]
+        self.greeting_camera = kit.Track([dict(t=t,sample=sample) for t,sample in greeting])
+        self.greeting_bounds = (greeting[0][0],greeting[-1][0])
 
     def setup_field(self, ctx):
         cfg = self.cfg["field"]
@@ -717,26 +820,38 @@ class Scene:
         self.mote_base = np.column_stack((rng.triangular(-39,0,43,1550),
                                          rng.uniform(.8,7.4,1550),rng.uniform(-143,10,1550),
                                          rng.random(1550),rng.random(1550)))
-        capacity = count + n + len(self.heroes) + len(self.dew)
+        capacity = count + n + len(self.heroes) + len(self.dew) + 12
         self.bubbles = Instanced(ctx, self.film, sphere(15, 28), capacity, "4f 4f 2f", ("bubble", "tint", "seed"))
 
-    def setup_words(self, stage):
-        self.letters = typography = lettering.Lettering(stage)
-        colours = {"cream": (1., .93, .80), "white": (1., .98, .94),
-                   "gold": (1., .76, .36), "ink": (.024, .043, .086)}
-        for i, name in enumerate(NAMES):
-            c = rgb("#6F8CFF" if i == 8 else NINE[i])
-            colours[name.lower()] = tuple(.78*c/c.max() + .12)
-        logo = brand.logo_rgba(height=max(80, int(520*typography.k)))
-        self.blocks = {}
-        for spec in self.cfg["words"]:
-            block = lettering.Block(typography, spec, colours, {"emblem": logo})
-            if "glint" in spec:
-                block.spec["_glint"] = colours[spec["glint"]]
-            self.blocks[spec["id"]] = block
-        self.emblem = typography.picture(logo, 1.)
-        self.accents = [typography.word(word, "serif-italic", 60)[0] for word in
-                        ("Merci", "Danke", "Gracias", "Grazie", "Obrigado")]
+    def expression_state(self, lens, t):
+        active = next((cue for cue in self.reading_cues if cue["start"]<=t<cue["end"]),None)
+        if active is None:
+            return None
+        cue = active
+        start,end = cue["start"],cue["end"]
+        amount = float(kit.smooth(start,start+.54,t))*(1.-float(kit.smooth(end-.55,end,t)))
+        depth = max(4.1,lens.focus*.91)
+        metres = 2*lens.tan*depth/1080.
+        x,y = cue["at"]
+        if not cue.get("closing",False):
+            x += 9*math.sin((t-start)*.51)*math.sin(math.pi*min((t-start)/(end-start),1.))
+            y += 4*math.sin((t-start)*.69)
+        else:
+            x = lens.aspect*540.
+        at = lens.pos+lens.f*depth+metres*((x-lens.aspect*540.)*lens.r+(540.-y)*lens.u)
+        return active,amount,metres,x,y,at,self.palette[cue["colour"]]
+
+    def scatter_word_light(self, stage, lens, state):
+        _,amount,_,x,y,_,hue = state
+        ctx = stage.ctx
+        ctx.disable(gl.DEPTH_TEST)
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        story = "hero" not in state[0]
+        stage.run(self.expression_air,stage.ms,at=(x/(1080.*lens.aspect),y/1080.),
+                  hue=tuple(hue),shade=amount*(.57 if story else .46))
+        ctx.disable(gl.BLEND)
+        ctx.enable(gl.DEPTH_TEST)
 
     def values(self, t, lens):
         L = self.look
@@ -762,10 +877,17 @@ class Scene:
         index = self.shot_index(frame)
         track = self.shots[index]
         cut = self.starts[index]
-        # Settle into each composition from rest for the first fraction of a second.
-        if index and t < cut+.85:
-            u = max(0., (t-cut)/.85)
-            t = cut + .85*u**3*(3.-2.*u)
+        # Ease both sides of a downbeat edit so the close petals do not jump a second time.
+        ease = .85
+        end = self.starts[index+1] if index+1 < len(self.starts) else math.inf
+        if index and t < cut+ease:
+            u = max(0.,(t-cut)/ease)
+            t = cut + ease*u**3*(3.-2.*u)
+        elif t > end-ease:
+            u = max(0.,(end-t)/ease)
+            t = end - ease*u**3*(3.-2.*u)
+        if self.greeting_bounds[0]<t<self.greeting_bounds[1]:
+            t = self.greeting_camera("sample",t)
         return kit.Lens(track("pos",t),track("look",t),track("fov",t),track("focus",t),
                         track("blur",t),aspect,roll=track("roll",t),
                         near=.06,far=1600.)
@@ -778,6 +900,8 @@ class Scene:
         phase = self.hero_phase
         centre = spec[:,2:5].copy()
         centre[:,0] += .49*np.sin(age*.27+phase) + .033*age
+        clearance, release, settled = self.cfg["title_clearance"]
+        centre[0,0] += clearance*(1-kit.smooth(release,settled,t))
         centre[:,1] += .263*age + .05*np.sin(age*1.12+phase)
         centre[:,2] -= .145*age
         fade = kit.smooth(0,2.5,age)*(1-kit.smooth(0,3.3,t-end+3.3))
@@ -834,7 +958,76 @@ class Scene:
         stage.ms.depth_mask=True
         ctx.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
 
-    def bubble_field(self, lens, t):
+    def draw_heart_reply(self,stage,lens,t,sun):
+        start,end,first,second = self.cfg["heart_reply"]
+        if not start<t<end:
+            return
+        heroes = self.answer(t)
+        a,b = heroes[first],heroes[second]
+        phase = (t-start)/(end-start)
+        move = float(kit.smooth(0.,1.,phase))
+        origin = a[:3]-.48*a[3]*lens.u
+        target = b[:3]+.54*b[3]*lens.u
+        path = lambda p: (1-p)*origin+p*target+.59*math.sin(math.pi*p)*lens.r
+        amount = kit.smooth(0.,.16,phase)*(1-kit.smooth(.80,1.,phase))
+        ctx = stage.ctx
+        stage.ms.depth_mask = False
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        kit.put(self.heart_program, vp=lens.vp, at=tuple(path(move)),right=tuple(lens.r),
+                up=tuple(lens.u),forward=tuple(-lens.f),eye=tuple(lens.pos),sun=sun,
+                radius=.36,tilt=.35*math.sin(phase*math.tau),amount=float(amount))
+        self.heart.render()
+        tail = np.linspace(0.,.23,17)
+        samples = np.array([path(max(0.,move-offset)) for offset in tail])
+        gain = amount*(1-tail/.249)**2*.77
+        stream = np.column_stack((samples,gain)).astype("f4")
+        self.mote_stream.write(stream.tobytes())
+        kit.put(self.mote_prog,**kit.lens_values(lens),screenH=float(stage.H),
+                dustColour=(1.54,.63,.30))
+        ctx.enable(gl.PROGRAM_POINT_SIZE)
+        ctx.blend_func = (gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+        self.mote_specks.render(gl.POINTS,vertices=len(stream))
+        ctx.disable(gl.PROGRAM_POINT_SIZE|gl.BLEND)
+        stage.ms.depth_mask = True
+
+    def bubble_gesture(self,lens,t,cue,hero):
+        """Echo the site gestures in the motion of liquid, with no figures in the scene."""
+        phase = (t-cue["start"]-.22)/2.7
+        if phase<=0. or phase>=1.:
+            return np.empty((0,10))
+        step = np.arange(12,dtype=float)/12
+        side = np.where(np.arange(12)<6,-1.,1.)
+        local = np.mod(step*2.,1.)
+        ease = float(kit.smooth(0.,1.,phase))
+        color = cue["colour"]
+        if color==0:                         # a wave, carried from left to right
+            x = -.77+step*1.60+.19*math.sin(ease*math.tau)
+            y = .67+.23*np.sin(step*5.2+ease*3.5)
+        elif color==6:                       # two hands brought together, answered by two rising films
+            x = side*(.92-.66*ease)+.11*np.cos(local*math.tau)
+            y = .17+.75*local+.32*ease
+        elif color==7:                       # a heart cradled between two rising arcs
+            a = step*math.tau
+            x = .63*np.sin(a)**3
+            y = .71+.041*(13*np.cos(a)-5*np.cos(2*a)-2*np.cos(3*a)-np.cos(4*a))
+            scale = .65+.35*ease
+            x *= scale
+            y = (y-.65)*scale+.65
+        else:                               # a meeting and a small burst of blue praise
+            a = step*math.tau
+            spread = .19+.65*kit.smooth(.29,.83,phase)
+            x = np.cos(a)*spread
+            y = .84+np.sin(a)*spread*.70
+        radius = hero[3]
+        centres = hero[:3]+radius*(x[:,None]*lens.r+y[:,None]*lens.u)
+        alpha = float(kit.smooth(0.,.18,phase)*(1.-kit.smooth(.60,1.,phase)))
+        tint = .26 + self.palette[color]*.93
+        return np.column_stack((centres,radius*(.027+.032*local),
+                                np.tile(tint,(12,1)),alpha*(.48+.41*local),
+                                step*math.tau,np.zeros(12)))
+
+    def bubble_field(self,lens,t,expression=None):
         crowd = self.look("crowd", t)
         sh = self.cfg["shapes"]
         phase = self.flock_phase
@@ -849,8 +1042,20 @@ class Scene:
         hide_near = kit.smooth(5,11,depth)
         dissolve = 1-kit.smooth(sh["gather_at"],sh["gather_at"]+sh["gather_takes"]-1,t)
         alpha = (dissolve*.83 + (1-dissolve)*.32)*lift*hide_near
+        if expression:
+            _,strength,_,x,y,_,_ = expression
+            rel = field[:,:3]-lens.pos
+            px = lens.aspect*540.+(rel@lens.r)*540./(np.maximum(depth,1.)*lens.tan)
+            py = 540.-(rel@lens.u)*540./(np.maximum(depth,1.)*lens.tan)
+            inside = np.exp(-((px-x)/395.)**2-((py-y-15.)/243.)**2)
+            alpha *= 1.-.87*strength*inside
         count = len(field)
-        parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))), self.answer(t)]
+        heroes = self.answer(t)
+        parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))),heroes]
+        if expression:
+            cue = expression[0]
+            if "hero" in cue:
+                parts.append(self.bubble_gesture(lens,t,cue,heroes[cue["hero"]]))
         if t >= sh["gather_at"]-6.5:
             phase = self.mark_seed[:,0]
             elapsed = t - sh["gather_at"] - self.mark_seed[:,4]*1.8
@@ -942,6 +1147,13 @@ class Scene:
     def draw(self, stage, lens, t, mirror):
         ctx = stage.ctx
         values = self.values(t,lens)
+        expression = self.expression_state(lens,t)
+        if expression:
+            _,amount,_,_,_,anchor,hue = expression
+            values.update(letterGround=(anchor[0],anchor[2]),letterHue=tuple(hue),
+                          letterLight=(.22 if "hero" not in expression[0] else .61)*amount)
+        else:
+            values.update(letterLight=0.)
         flowers, depth = self.plants_in_view(self.flowers,lens,147)
         light = self.render_shadow(stage,lens,t,values["sun"])
         values.update(lightVP=light,shad=7,reflectionPlate=6,waterline=WATERLINE,
@@ -959,7 +1171,9 @@ class Scene:
         self.flower_hi.draw(flowers[detailed])
         self.blades.draw(self.plants_in_view(self.grasses,lens,82)[0])
 
-        bubbles = self.bubble_field(lens,t)
+        if expression:
+            self.scatter_word_light(stage,lens,expression)
+        bubbles = self.bubble_field(lens,t,expression)
         if len(bubbles):
             # The resolved opaque plate is sampled through the curved moving films.
             ctx.copy_framebuffer(stage.hdr_fbo,stage.ms)
@@ -972,6 +1186,7 @@ class Scene:
             self.bubbles.draw(bubbles)
             stage.ms.depth_mask = True
             ctx.disable(gl.BLEND)
+        self.draw_heart_reply(stage,lens,t,values["sun"])
         self.draw_motes(stage,lens,t)
 
     def air(self, stage, lens, t):
@@ -981,6 +1196,18 @@ class Scene:
             stage.run(self.shafts,stage.scratch_fbo,**values,terrainDepth=0)
             stage.add_scratch()
 
+        opening = self.title_cues["concert"]["enter"]
+        title_exit = self.title_cues["title"]["exit"]
+        closing = self.title_cues["card"]["enter"]
+        bookend = kit.smooth(opening["t"],opening["t"]+opening["takes"],t)
+        bookend *= 1-kit.smooth(title_exit["t"],title_exit["t"]+title_exit["takes"],t)
+        card = kit.smooth(closing["t"],closing["t"]+closing["takes"],t)
+        if bookend > .001 or card > .001:
+            ctx = stage.ctx
+            ctx.enable(gl.BLEND)
+            ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+            stage.run(self.title_air,stage.hdr_fbo,opening=bookend,closing=card,warmth=values["warm"])
+            ctx.disable(gl.BLEND)
 
     @staticmethod
     def screen_position(lens, centre):
@@ -988,33 +1215,6 @@ class Scene:
         z = rel @ lens.f
         unit = 540/(max(.1,z)*lens.tan)
         return (540*lens.aspect+unit*(rel @ lens.r), 540-unit*(rel @ lens.u), unit, z)
-
-    def over(self, stage, t):
-        L = self.letters
-        L.exposure = self.shot(t)("exposure",t)
-        lens = self.lens(t,L.aspect,(0,0))
-        sh = self.cfg["shapes"]
-        fade = kit.smooth(sh["mark_at"],sh["mark_at"]+sh["mark_takes"],t)
-        if fade > 0:
-            x,y,scale,_ = self.screen_position(lens,sh["centre"])
-            h = scale*sh["height"]
-            k = kit.smooth(sh["card_at"],sh["card_at"]+sh["card_takes"],t)
-            cx,cy,ch = sh["card"]
-            x,y,h = (1-k)*x+k*cx, (1-k)*y+k*cy, (1-k)*h+k*ch
-            w = h*self.emblem["w"]
-            L.put(self.emblem,x-w/2,y-h/2,alpha=float(fade),w=w,h=h)
-        for spec, piece in zip(self.cfg["accents"],self.accents):
-            i,start,end = spec
-            if start < t < end:
-                b = self.answer(t)[i]
-                x,y,scale,z = self.screen_position(lens,b[:3])
-                if z > 5:
-                    w = min(piece["w"],scale*b[3]*2.12)
-                    h = w*piece["h"]/piece["w"]
-                    fade = kit.smooth(start,start+1.5,t)*(1-kit.smooth(end-1.4,end,t))*b[7]
-                    L.put(piece,x-w/2,y-h/2,colour=(.94,.85,.72),alpha=float(fade*.72),w=w,h=h)
-        for block in self.blocks.values():
-            block.draw(t,self.blocks)
 
     def grade(self, t):
         return {"exposure": self.shot(t)("exposure",t)}
