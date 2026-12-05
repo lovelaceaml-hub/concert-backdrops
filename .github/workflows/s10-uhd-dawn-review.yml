@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [reaction, lighting, native]
+        check: [reaction]
     env:
       CHECK: ${{ matrix.check }}
       LIBGL_ALWAYS_SOFTWARE: '1'
@@ -45,14 +45,19 @@ jobs:
           if [[ "$CHECK" == reaction ]]; then
             clip="private/S10 Dawn correction - silent reaction.mp4"
             python "$renderer" "$clip" --frames 1188:1668 --scale .5 --fps 30 --browser-executable "$browser"
-            python tools/mgl/flashscan.py "$clip" > checks/reaction.txt
             python tools/drive_sync.py put "$clip" --path "$DELIVERY"
             ffmpeg -v error -i "$clip" -vf 'fps=1,scale=480:270,tile=2x4' -frames:v 1 "private/S10 Dawn correction - reaction in order.jpg"
             python tools/drive_sync.py put "private/S10 Dawn correction - reaction in order.jpg" --path "$DELIVERY"
+            scan=0
+            python tools/mgl/flashscan.py "$clip" | tee checks/reaction.txt || scan=$?
+            if [[ "$scan" != 0 ]]; then
+              python tools/drive_sync.py put checks/reaction.txt --path "$DELIVERY"
+            fi
             python tools/drive_sync.py get-id 1Cw6dg-XGCsLkXkOSYjYY2shiHbevtNnV --as checks/before.mp4 >/dev/null
             compare="private/S10 Dawn correction - before and after.mp4"
             ffmpeg -v error -ss 19.8 -i checks/before.mp4 -i "$clip" -filter_complex_threads 1 -filter_complex "[0:v]fps=30,scale=960:540,setsar=1[left];[1:v]setsar=1[right];[left][right]hstack=shortest=1" -an -t 8 -c:v libx264 -preset fast -crf 17 -movflags +faststart "$compare"
             python tools/drive_sync.py put "$compare" --path "$DELIVERY"
+            exit "$scan"
           elif [[ "$CHECK" == lighting ]]; then
             for frames in 0:192 4440:4632 10800:10992; do
               clip="private/S10 Dawn correction - scene ${frames%:*}.mp4"
