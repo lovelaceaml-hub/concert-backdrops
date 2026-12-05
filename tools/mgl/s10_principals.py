@@ -26,7 +26,7 @@ def ellipsoid(centre, radii, material, direction=None):
     return mesh, triangles
 
 
-def seated_player():
+def seated_player(instrument='violin'):
     coat, silk, head, hair, cuffs, hand, violin = range(7)
     elements = [shell([(.46,.215,.146,0),(.57,.211,.145,0),(.74,.209,.145,0),
                        (.91,.213,.145,0),(1.01,.216,.144,0),(1.068,.178,.122,0),
@@ -57,11 +57,18 @@ def seated_player():
         elements.append(ellipsoid((sign*.125,.04,.50),(.05,.038,.108),hair))
         brow = [(sign*x,y,z) for x,y,z in [(.017,1.233,.093),(.041,1.236,.086),(.067,1.229,.070)]]
         elements.append(kit.tube(brow,.0028,7,hair))
-    for sign, elbow, wrist in [(-1,(-.36,.84,.22),(-.38,.99,.47)),
-                               (1,(.37,.86,.20),(.13,1.06,.36))]:
+    poses = {
+        'violin': [((-.36,.84,.22),(-.38,.99,.47)),((.37,.86,.20),(.13,1.06,.36))],
+        'cello': [((-.33,.90,.16),(-.03,1.29,.24)),((.42,.80,.22),(.36,.62,.50))],
+        'trumpet': [((-.30,.90,.18),(-.05,1.16,.34)),((.30,.90,.18),(.05,1.16,.34))],
+        'harp': [((-.28,.90,.24),(.06,.92,.60)),((.33,.92,.22),(.17,1.05,.50))],
+    }
+    for sign, (elbow, wrist) in zip((-1,1),poses[instrument]):
         link((sign*.194,1.035,0),elbow,.066,.06,coat)
         link(elbow,wrist,.055,.05,cuffs if sign == 1 else coat)
         elements.append(ellipsoid(wrist,(.035,.043,.032),hand if sign==1 else silk))
+    if instrument != 'violin':
+        return kit.join(elements)
     axis = kit.unit((-.52,-.10,.85))
     centre = np.array([-.16,1.07,.16]) + axis*.19
     across = kit.unit((.85,0,.52))
@@ -75,6 +82,18 @@ def seated_player():
     elements.append(kit.sheet(belly,violin))
     elements.append(kit.tube([centre+axis*.13,centre+axis*.46],.011,12,violin))
     return kit.join(elements)
+
+
+def standing_conductor():
+    coat=shell([(.49,.237,.160,0),(.88,.228,.156,0),(1.34,.219,.154,0),
+                (1.45,.21,.14,0),(1.50,.06,.053,0)],0)
+    neck=ellipsoid((0,1.49,0),(.052,.083,.052),2)
+    head=ellipsoid((0,1.60,0),(.089,.114,.094),2)
+    pieces=[coat,neck,head]
+    for side in (-1,1):
+        pieces.append(ellipsoid((side*.10,.45,0),(.064,.43,.067),0))
+        pieces.append(ellipsoid((side*.10,.04,.055),(.050,.033,.11),3))
+    return kit.join(pieces)
 
 
 def chorister(pose):
@@ -162,9 +181,9 @@ void main(){
  float diffuse=.12+.88*max(0.,dot(n,key));
  float rim=pow(1.-abs(dot(n,v)),2.5);
  vec3 dye=nine[int(colour+.5)];
- vec3 base=mix(vec3(.14,.23,.33),dye,.23);
+ vec3 base=mix(vec3(.095,.138,.20),dye,.16);
  if(surface==1.||surface==5.)base=vec3(.45,.28,.125);
- if(surface==2.)base=mix(vec3(.095,.08,.083),dye,.19);
+ if(surface==2.)base=mix(vec3(.37,.31,.36),dye,.13);
  if(surface==3.)base=vec3(.17,.106,.062);
  if(surface==6.)base=mix(vec3(.22,.049,.009),vec3(.54,.19,.033),.5+.5*sin(92.*local.z+8.*sin(15.*local.x)));
  vec3 h=normalize(v+key);float spec=pow(max(dot(h,n),0.),surface==6.?42.:18.);
@@ -177,7 +196,7 @@ void main(){
  float strand=around+.7*sin(4.*local.y)+local.y*7.;
  float aa=max(.04,fwidth(strand));
  float line=(1.-smoothstep(.035,.035+aa,abs(fract(strand+.5)-.5)))/(1.+3.*aa);
- lit+=mix(dye,vec3(.95,.76,.50),.40)*line*(.34+.45*rim);
+ lit+=mix(dye,vec3(.95,.76,.50),.40)*line*(cloth?.075*rim:.12+.30*rim);
  float grazing=pow(1.-max(dot(n,v),0.),3.8);
  vec3 hem=mix(vec3(1.,.62,.26),vec3(.68,.80,1.),.22+.26*max(0.,n.y));
  lit+=hem*grazing*(.62+level*.40);
@@ -187,13 +206,12 @@ void main(){
    vec2 speck=stellarField(local,n,t);
    float filigree=line*smoothstep(.16,.91,speck.y)*.26;
    float strength=edge*(.40+1.65*speck.x)+speck.x*smoothstep(.45,.96,speck.y)*(.46+.87*edge)+filigree;
-   if(!cloth && strength<.15) discard;
    vec3 champagne=mix(vec3(1.42,.79,.38),vec3(1.10,1.09,.99),.27+.56*speck.x);
    if(cloth) {
      // Soft fill across the tunic. The heaviest glints stay near its silhouette.
-     lit+=champagne*(.31*strength*edge+.055*speck.x)*(.56+.42*level);
+     lit+=champagne*(.22*strength*edge+.032*speck.x)*(.56+.42*level);
    } else {
-     lit=champagne*strength*(.64+.66*level)+dye*.06*edge;
+     lit+=champagne*strength*(.24+.26*level)+dye*.06*edge;
    }
  }
  pixel=vec4(lit*fade,length(eye-world));
