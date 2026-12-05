@@ -1535,8 +1535,8 @@
    },
    "exit": {
     "style": "leave",
-    "t": 18.6,
-    "takes": 2.4
+    "t": 14.2,
+    "takes": 1.6
    },
    "lines": [
     {
@@ -1561,7 +1561,7 @@
    ]
   },
   {
-   "id": "corner1a",
+   "id": "corner1",
    "at": [
     70,
     890
@@ -1571,12 +1571,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 16.8,
+    "t": 78.2,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 25.4,
+    "t": 84.4,
     "takes": 1.0
    },
    "lines": [
@@ -1587,41 +1587,7 @@
    ]
   },
   {
-   "id": "corner1b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 17.1,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 25.4,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "May No One Ever Feel Lonely",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
-    }
-   ]
-  },
-  {
-   "id": "corner2a",
+   "id": "corner2",
    "at": [
     70,
     890
@@ -1631,12 +1597,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 130.9,
+    "t": 124.5,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 139.0,
+    "t": 131.0,
     "takes": 1.0
    },
    "lines": [
@@ -1647,41 +1613,7 @@
    ]
   },
   {
-   "id": "corner2b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 131.20000000000002,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 139.0,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "May No One Ever Feel Lonely",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
-    }
-   ]
-  },
-  {
-   "id": "corner3a",
+   "id": "corner3",
    "at": [
     70,
     890
@@ -1703,40 +1635,6 @@
     {
      "picture": "emblem",
      "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner3b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 199.3,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 207.3,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "May No One Ever Feel Lonely",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
     }
    ]
   },
@@ -1800,11 +1698,22 @@
   {
    "name": "Greeting",
    "colour": "#FF4B5A",
-   "start": 26.7,
-   "turn": 36.1,
-   "end": 49.0,
-   "side": -1,
+   "start": 29.6,
+   "end": 45.7,
    "source": "first",
+   "other": "second",
+   "beats": [
+    [
+     29.6,
+     36.5,
+     "phrase"
+    ],
+    [
+     38.3,
+     45.7,
+     "meaning"
+    ]
+   ],
    "phrase": "How are you?",
    "meaning": "The first phrase to peace.",
    "example": "The neighbor you meet in the elevator, the friend you pass in the hallway, the grateful people who take care of and protect the neighborhood… Greet those you see every day or pass by casually with a heartfelt hello."
@@ -1812,11 +1721,22 @@
   {
    "name": "Consideration",
    "colour": "#FF56AA",
-   "start": 50.9,
-   "turn": 65.4,
-   "end": 83.6,
-   "side": 1,
+   "start": 55.6,
+   "end": 75.8,
    "source": "dark",
+   "other": "giver",
+   "beats": [
+    [
+     55.6,
+     64.0,
+     "phrase"
+    ],
+    [
+     66.8,
+     75.8,
+     "meaning"
+    ]
+   ],
    "phrase": "Can I give you a hand with anything?",
    "meaning": "Consideration begins with paying attention to those around you.",
    "example": "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
@@ -1824,11 +1744,21 @@
   {
    "name": "Respect",
    "colour": "#637AFF",
-   "start": 85.4,
-   "turn": 110.8,
-   "end": 129.8,
-   "side": -1,
+   "start": 87.2,
+   "end": 106.8,
    "source": "heard",
+   "beats": [
+    [
+     87.2,
+     96.4,
+     "phrase"
+    ],
+    [
+     99.5,
+     106.8,
+     "meaning"
+    ]
+   ],
    "phrase": "I'd love to hear more about your thoughts.",
    "meaning": "When opinions differ, listen carefully to others.",
    "example": "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."
@@ -1836,11 +1766,27 @@
   {
    "name": "Concession",
    "colour": "#3DB4FF",
-   "start": 139.9,
-   "turn": 154.8,
-   "end": 173.6,
-   "side": 1,
+   "start": 135.4,
+   "end": 170.4,
    "source": "yields",
+   "other": "passes",
+   "beats": [
+    [
+     135.4,
+     143.8,
+     "phrase"
+    ],
+    [
+     154.1,
+     161.2,
+     "When feeling impatient,"
+    ],
+    [
+     163.1,
+     170.4,
+     "take a breath and yield to others."
+    ]
+   ],
    "phrase": "Please, after you.",
    "meaning": "When feeling impatient, take a breath and yield to others.",
    "example": "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations. A moment of patience brings peace to your day."

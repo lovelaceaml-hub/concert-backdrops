@@ -165,23 +165,28 @@ cam = [
 # ---------------- the words
 W = "The Words of Mother’s Love That Bring Peace"
 def corner(i, t0, t1):
-    return [dict(id=f"corner{i}a", at=[70, 890], align="left", shadow=0.0, grow=0.0, enter=dict(style="write", t=t0, takes=1.2), exit=dict(style="wipe", t=t1, takes=1.0),
-                 lines=[dict(picture="emblem", height=110)]),
-            dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
-                 lines=[dict(text="May No One Ever Feel Lonely", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-# Each long strip carries a salutation, its meaning and, on a second breath, its everyday example.
-# The ink finishes forming 2.1 s after the start. The explanation then holds until the next cue.
+    return dict(id=f"corner{i}", at=[70, 890], align="left", shadow=0., grow=0.,
+                enter=dict(style="write", t=t0, takes=1.2),
+                exit=dict(style="wipe", t=t1, takes=1.0),
+                lines=[dict(picture="emblem", height=110)])
+# Only one complete thought appears in the sky at a time; gestures occupy the intervals.
+# The full everyday examples are retained as direction for the performers.
 inscriptions = [
-    dict(name="Greeting", colour="#FF4B5A", start=26.7, turn=36.1, end=49.0, side=-1, source="first",
+    dict(name="Greeting", colour="#FF4B5A", start=29.6, end=45.7, source="first", other="second",
+         beats=[[29.6,36.5,"phrase"],[38.3,45.7,"meaning"]],
          phrase="How are you?", meaning="The first phrase to peace.",
          example="The neighbor you meet in the elevator, the friend you pass in the hallway, the grateful people who take care of and protect the neighborhood… Greet those you see every day or pass by casually with a heartfelt hello."),
-    dict(name="Consideration", colour="#FF56AA", start=50.9, turn=65.4, end=83.6, side=1, source="dark",
+    dict(name="Consideration", colour="#FF56AA", start=55.6, end=75.8, source="dark", other="giver",
+         beats=[[55.6,64.0,"phrase"],[66.8,75.8,"meaning"]],
          phrase="Can I give you a hand with anything?", meaning="Consideration begins with paying attention to those around you.",
          example="Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."),
-    dict(name="Respect", colour="#637AFF", start=85.4, turn=110.8, end=129.8, side=-1, source="heard",
+    dict(name="Respect", colour="#637AFF", start=87.2, end=106.8, source="heard",
+         beats=[[87.2,96.4,"phrase"],[99.5,106.8,"meaning"]],
          phrase="I'd love to hear more about your thoughts.", meaning="When opinions differ, listen carefully to others.",
          example="In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."),
-    dict(name="Concession", colour="#3DB4FF", start=139.9, turn=154.8, end=173.6, side=1, source="yields",
+    dict(name="Concession", colour="#3DB4FF", start=135.4, end=170.4, source="yields", other="passes",
+         beats=[[135.4,143.8,"phrase"],[154.1,161.2,"When feeling impatient,"],
+                [163.1,170.4,"take a breath and yield to others."]],
          phrase="Please, after you.", meaning="When feeling impatient, take a breath and yield to others.",
          example="At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations. A moment of patience brings peace to your day."),
 ]
@@ -190,10 +195,10 @@ words = [
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
              dict(text="The Words of Mother’s Love", font="serif", size=74, colour="cream", space=22), dict(text="That Bring Peace", font="serif-italic", size=74, colour="cream"),
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
- dict(id="title", at=[640, 410], grains=14000, enter=dict(style="gather", t=7.44, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=18.6, takes=2.4),
+ dict(id="title", at=[640, 410], grains=14000, enter=dict(style="gather", t=7.44, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=14.2, takes=1.6),
       lines=[dict(text="May No One Ever", font="serif-bold", size=132, colour="cream"), dict(text="Feel Lonely", font="serif-bold-italic", size=132, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- *corner(1, 16.8, 25.4), *corner(2, 130.9, 139.0), *corner(3, 199.0, 207.3),
+ corner(1, 78.2, 84.4), corner(2, 124.5, 131.0), corner(3, 199.0, 207.3),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=242.0, takes=2.6, far=30), exit=dict(style="up", t=500, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="gold"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
