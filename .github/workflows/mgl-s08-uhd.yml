@@ -1,7 +1,7 @@
-name: Song 08 cinematic UHD
+name: Song 08 Living Light UHD with full approved explanations
 on:
   push:
-    branches: [codex/uhd-s08]
+    branches: [codex/s08-living-light-full-copy]
     paths: [tools/mgl/s08_uhd_request.json]
 permissions:
   contents: read
