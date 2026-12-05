@@ -38,9 +38,9 @@
   "row": 0.16,
   "hero_turn": 0.6,
   "lod": [
-   80,
-   1300,
-   5000
+   60,
+   850,
+   3500
   ],
   "lod_reach": [
    2.4,
@@ -432,6 +432,32 @@
   53.8,
   57.6
  ],
+ "word_planes": {
+  "consideration": {
+   "metres": 0.74,
+   "blocks": [
+    "consid",
+    "consid1",
+    "considMeaning"
+   ]
+  },
+  "concession": {
+   "metres": 14.0,
+   "blocks": [
+    "conc",
+    "conc1",
+    "concMeaning"
+   ]
+  },
+  "respect": {
+   "metres": 4.2,
+   "blocks": [
+    "resp",
+    "resp1",
+    "respMeaning"
+   ]
+  }
+ },
  "card_solid": 131.4,
  "words": [
   {

@@ -204,7 +204,7 @@ cfg = dict(
  about="Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
  # rings of the field: inner radius, outer radius, plants a square metre, 1 where each place is a clump of three
- field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[80, 1300, 5000],
+ field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[60, 850, 3500],
             lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=38.0, motes=7000),
  sky=dict(sun_turn=24, wind_turn=100, warm_colour=[1.0, 0.50, 0.13], glow_colour=[1.0, 0.56, 0.17], sheen=0.9),
  motes=[[0.9, 0.0005, 0.6], [5.0, 0.003, 0.7], [22.0, 0.016, 0.6]],
@@ -231,6 +231,9 @@ cfg = dict(
  shapes=dict(centre=[0, 9.4, -40], count=2400, emblem_height=9.0, ahead_of=-5.0, from_z=-24.0, wide=1.5, spread=1.7, emblem_at=LIFT, emblem_takes=3.8,
              grain0=0.03, grain1=0.25, glow=1.3, mark_at=MARK, mark_takes=2.0, mark_glow=0.5, card_at=CARD, card_takes=4.4, card=[960, 392, 320]),
  harvest_times=[43.8, 49.1, 51.7, 52.1, 53.8, 57.6],
+ word_planes=dict(consideration=dict(metres=.74, blocks=["consid", "consid1", "considMeaning"]),
+                  concession=dict(metres=14., blocks=["conc", "conc1", "concMeaning"]),
+                  respect=dict(metres=4.2, blocks=["resp", "resp1", "respMeaning"])),
  card_solid=CARDWORDS, words=words,
  grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)

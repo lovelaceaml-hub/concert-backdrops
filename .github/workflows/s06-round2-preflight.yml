@@ -2,7 +2,10 @@ name: Song 6 second-round preflight
 on:
   push:
     branches: [codex/mgl-s06-round2]
-    paths: [.github/workflows/s06-round2-preflight.yml]
+    paths:
+      - .github/workflows/s06-round2-preflight.yml
+      - tools/mgl/s06*.py
+      - tools/mgl/presets/s06.json
 permissions:
   contents: read
 env:

@@ -19,6 +19,7 @@ import moderngl as gl
 import kit
 import lettering
 from s06_harvest import Harvesters
+from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -862,7 +863,7 @@ class Grains:
 
     def setup_words(self, stage):
         from p3d import brand
-        L = self.letters = lettering.Lettering(stage)
+        L = self.letters = FieldLetters(stage)
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         for name, h in zip(NAMES, NINE):
             c = rgb(h); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)
@@ -872,6 +873,13 @@ class Grains:
             b = lettering.Block(L, spec, cols, {"emblem": logo})
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b
+        self.letter_planes = {}
+        for name, cue in self.cfg["word_planes"].items():
+            for key in cue["blocks"]:
+                block = self.blocks[key]
+                middle = (block.enter["t"] + block.exit["t"]) * .5
+                reference = self.lens(middle, L.aspect, (0, 0))
+                self.letter_planes[key] = (reference, cue["metres"], cols[name])
         self.emblem = L.picture(logo, 1.0)
 
     # ---- things that are a plain function of the time
@@ -1107,8 +1115,13 @@ class Grains:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
+        lens = self.lens(t, L.aspect, (0, 0))
         for b in self.blocks.values():
-            b.draw(t, self.blocks)
+            if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
+                if b.id in self.letter_planes:
+                    L.field(lens, *self.letter_planes[b.id])
+                b.draw(t, self.blocks)
+                L.screen()
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
