@@ -716,6 +716,12 @@ class ExpressionLight:
             begin,end=pages[0]["beat"][0]-.65,pages[-1]["beat"][3]+.65
             if begin<t<end:
                 fade=kit.smooth(begin,begin+.65,t)*(1.-kit.smooth(end-.65,end,t))
+                current=next((page for page in pages
+                              if page["beat"][0]<=t<=page["beat"][3]),None)
+                if current and current["anchor"]:
+                    px,py=current["anchor"]
+                    ease=kit.smooth(current["beat"][0],current["beat"][1],t)
+                    x,y=x+(px-x)*ease,y+(py-y)*ease
                 return x/1920,1-y/1080,fade
         return .5,.5,0.
 
