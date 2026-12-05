@@ -34,9 +34,9 @@ void main() {
 
 FRAG = "#version 330\n" + kit.NOISE + """
 in vec2 uv;
-uniform sampler2D page, example;
+uniform sampler2D page;
 uniform vec3 dye;
-uniform float time, opening, changing, ending, mirror, colourSweep;
+uniform float time, opening, ending, mirror, colourSweep;
 out vec4 o;
 void main() {
     float x = uv.x, y = uv.y;
@@ -50,19 +50,13 @@ void main() {
     float fade = smoothstep(-.1,.28,opening) * (1.-smoothstep(.48,1.,ending));
     float reveal = smoothstep(-.08,.05,opening*1.50-x*.8-y*.26);
     vec3 a = texture(page, uv).rgb;
-    vec3 b = texture(example, uv).rgb;
-    // Each word rises in the silk's own vertical direction, 0.13 seconds after the previous one.
+    // Individual words settle into the local warp before the passing rim light departs.
     float wordIndex=max(0.,floor(texture(page,uv).a*255.+.5)-1.);
-    float arrive=smoothstep(0.,.38,2.1*opening-.13*wordIndex);
-    a.g=texture(page,uv+vec2(0.,(1.-arrive)*.021)).g*arrive;
-    // First the phrase lifts away; its smaller meaning lingers before the example comes through.
-    a.g *= 1.-smoothstep(.0,.42,changing);
-    a.b *= 1.-smoothstep(.16,.62,changing);
-    b.b *= smoothstep(.36,.88,changing-.06*x-.04*y);
-    float name = a.r * smoothstep(-.12,.2,opening-x*.18);
-    float phrase = a.g * reveal * (1.-smoothstep(.0,.48,ending));
-    float body = (a.b * smoothstep(.0,.30,opening-.46-.15*x) + b.b) *
-                 (1.-smoothstep(.22,.76,ending));
+    float arrive=smoothstep(0.,.34,2.1*opening-.13*wordIndex);
+    float name = a.r * reveal * (1.-smoothstep(.27,.82,ending));
+    float phrase = texture(page,uv+vec2(0.,(1.-arrive)*.018)).g * arrive *
+                   reveal * (1.-smoothstep(.0,.50,ending));
+    float body = a.b * reveal * (1.-smoothstep(.16,.75,ending));
     float ink = clamp(name+phrase+body,0.,1.);
     float light = exp(-pow((x-.56-.25*sin(time*.16))*2.8,2.));
     vec3 silk=mix(vec3(.023,.019,.044),dye*.13+vec3(.038,.015,.032),.53+.21*fold);
@@ -85,12 +79,10 @@ void main() {
                  +vec3(.63,.34,.13)*(.65*vine+.26*leaflet);
     vec3 letters = (dye*1.24+vec3(.12,.09,.06))*name
                  + vec3(1.44,1.24,.95)*phrase + vec3(1.02,.98,.88)*body;
-    float underInk = max(texture(page,uv-vec2(.001,.004)).g*(1.-smoothstep(.0,.42,changing)),
-                         texture(example,uv-vec2(.001,.004)).b*smoothstep(.36,.88,changing));
     float outer=smoothstep(.15,.035,min(x,1.-x));
     float piping=exp(-200.*abs(y-.071))+.68*exp(-170.*abs(y-.922));
     fog+=foil*(.043*piping+.042*outer*(.6+.4*sin(70.*x)));
-    float hazeAlpha = bank * fade * (.92+.055*y);
+    float hazeAlpha = bank * fade * (.81+.085*y);
     rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*phrase*glint*.60*colourSweep;
     float alpha = hazeAlpha*(1.-ink) + ink*fade;
     if (mirror < 0.) { rgb *= .37; alpha *= .52; }
@@ -99,8 +91,8 @@ void main() {
 """
 
 
-def make_page(text, paragraph=False):
-    """Separate name, salutation and explanatory ink so their arrivals can overlap."""
+def make_page(text, value, label, meaning):
+    """Weave one spoken or explanatory thought into the same fold as the rose."""
     density=2
     channels = [Image.new("L", (WIDTH*density, HEIGHT*density)) for _ in range(4)]
 
@@ -108,7 +100,7 @@ def make_page(text, paragraph=False):
         font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size*density)
         draw = ImageDraw.Draw(channels[channel])
         if tracking:
-            x = TEXT_LEFT
+            x = (WIDTH-font.getlength(value)/density-(len(value)-1)*tracking)/2
             for ch in value:
                 draw.text((x*density, top*density), ch, font=font, fill=255, anchor="lt")
                 x += font.getlength(ch)/density + tracking
@@ -124,28 +116,27 @@ def make_page(text, paragraph=False):
         lines.append(line)
         sequence=0
         for line in lines:
+            left = (WIDTH*density-font.getlength(line))*.5
             if channel==1:
                 placements=ImageDraw.Draw(channels[3])
                 prefix=""
                 for word in line.split():
-                    x=TEXT_LEFT*density+font.getlength(prefix)
+                    x=left+font.getlength(prefix)
                     w=font.getlength(word)
                     placements.rectangle((int(x-1),int((top-4)*density),int(x+w+1),
                                           int((top+size*.99)*density)),fill=sequence+1)
                     prefix+=word+" "
                     sequence+=1
-            draw.text((TEXT_LEFT*density, top*density), line, font=font, fill=255, anchor="lt")
+            draw.text((left, top*density), line, font=font, fill=255, anchor="lt")
             top += round(leading * size)
         if top > HEIGHT - 24:
             raise ValueError(f"{text['name']} copy exceeds the silk ribbon.")
         return top
 
-    typeset(0, text["name"].upper(), 39, 53, "sans-medium", tracking=4)
-    if paragraph:
-        typeset(2, text["example"], 112, 42, "sans", leading=1.13)
-    else:
-        y = typeset(1, text["phrase"], 110, 72, "serif-bold-italic", leading=1.02)
-        typeset(2, text["meaning"], y + 14, 43, "sans")
+    if label:
+        typeset(0, text["name"].upper(), 55, 40, "sans-medium", tracking=4)
+    typeset(2 if meaning else 1, value, 124 if label else 136,
+            68 if meaning else 84, "serif" if meaning else "serif-bold-italic", leading=1.06)
     return Image.merge("RGBA", channels)
 
 
@@ -161,19 +152,29 @@ class Inscriptions:
             index_buffer=stage.ctx.buffer(tris.astype("i4").tobytes()))
         self.cues = []
         for cue in cues:
-            pages = []
-            for paragraph in (False, True):
-                page = make_page(cue, paragraph)
+            start,turn,end=cue["start"],cue["turn"],cue["end"]
+            # The folded end leaves the frame between readings. In the interval
+            # the camera can stay with the offered hand and the rose it receives.
+            if turn > end:
+                beats=[(start,end,"Everything will go well.",False,False)]
+            elif cue["name"]=="Encouragement":
+                beats=[(start,start+7.0,"I'll pray (or root) for you.",True,False),
+                       (start+7.8,turn+.7,"Everything will go well.",False,False),
+                       (turn+4.,end,cue["meaning"],False,True)]
+            else:
+                beats=[(start,turn-1.45,cue["phrase"],True,False),
+                       (turn+1.0,end,cue["meaning"],False,True)]
+            colour = tuple((c/255.)**2.2 for c in bytes.fromhex(cue["colour"][1:]))
+            for onset,release,value,label,meaning in beats:
+                page = make_page(cue,value,label,meaning)
                 tex = stage.ctx.texture(page.size, 4, page.tobytes(), alignment=1)
                 tex.build_mipmaps()
                 tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
                 tex.repeat_x = tex.repeat_y = False
-                pages.append(tex)
-            colour = tuple((c/255.)**2.2 for c in bytes.fromhex(cue["colour"][1:]))
-            self.cues.append((cue, pages, colour))
+                self.cues.append((dict(cue,start=onset,end=release),tex,colour,meaning))
 
     def draw(self, garden, lens, t, mirror):
-        for cue, pages, dye in self.cues:
+        for cue, page, dye, meaning in self.cues:
             if not cue["start"] <= t < cue["end"]:
                 continue
             # The source rose sets the ribbon's depth and drift; the front fold stays clear of the petals.
@@ -184,15 +185,13 @@ class Inscriptions:
             side = cue["side"]
             offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
             # Keep the hands and both faces clear during the gardener's approach.
-            height=.514+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
+            height=(.65 if meaning else .54)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
             center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
-            pages[0].use(6)
-            pages[1].use(7)
+            page.use(6)
             kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(lens.r),
                     vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.30,
-                    mirror=mirror, time=t, turn=side, page=6, example=7, dye=dye,
+                    mirror=mirror, time=t, turn=side, page=6, dye=dye,
                     colourSweep=float(cue["name"]=="Inclusiveness"),
-                    opening=min(1., (t-cue["start"])/2.1),
-                    changing=max(0.,min(1., (t-cue["turn"])/1.65)),
-                    ending=max(0., (t-cue["end"]+1.35)/1.35))
+                    opening=min(1., (t-cue["start"])/1.26),
+                    ending=max(0., (t-cue["end"]+.73)/.73))
             self.surface.render()
