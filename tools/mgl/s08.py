@@ -1,6 +1,7 @@
 """Out of Heaven, Favor From God. A garden fed by a single thread of light."""
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -1474,9 +1475,10 @@ class Scene:
 
     def over(self, stage, t):
         L = self.letters
+        remotion_expressions = os.environ.get("S08_REMOTION_EXPRESSIONS") == "1"
         L.exposure = self.track("exposure", t)
         for expression in self.expressions:
-            if expression.start<=t<expression.end:
+            if not remotion_expressions and expression.start<=t<expression.end:
                 lens=self.lens(t,L.aspect,(0,0))
                 expression.draw(stage,lens,t,self.expression_program,self.expression_quad)
         sh = self.shapes
