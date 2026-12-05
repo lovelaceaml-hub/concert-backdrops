@@ -21,6 +21,7 @@ import moderngl as gl
 from PIL import Image, ImageFilter
 import kit
 import lettering
+import s10_principals
 from stars import NINE, NAMES, rgb, DUST_VERT, DUST_FRAG, RAYS_FRAG
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -100,7 +101,15 @@ class Body:
             self.add(_ell(rng, np.asarray(wr, float) + kit.unit(np.subtract(wr, el)) * 0.05, (0.036, 0.045, 0.036), self.n(55)), group=group)
     def head(self, y, z=0.0):
         rng = self.rng
-        self.add(_ell(rng, (0, y, z), (0.092, 0.115, 0.10), self.n(400)))
+        self.add(_ell(rng, (0, y, z), (0.092, 0.115, 0.10), self.n(400)), group=5)
+        # A brow, bridge and chin describe a profile when a player turns to listen.
+        for a, b in [((-.064, .03, .070), (0, .035, .096)),
+                     ((.064, .03, .070), (0, .035, .096)),
+                     ((0, .035, .096), (0, -.015, .119)),
+                     ((0, -.024, .105), (0, -.073, .072))]:
+            origin = np.array([0., y, z])
+            self.add(_line(rng, origin + a, origin + b, self.n(24), .0018),
+                     size=.010, group=5)
         self.add(_tube(rng, (0, y - 0.18, z - 0.005), (0, y - 0.09, z), 0.05, 0.046, self.n(60)))
     def voice(self, y):
         P = np.tile(np.array([[0.0, y, 0.09]]), (self.n(150), 1))
@@ -127,6 +136,14 @@ def singer(rng, density, pose):
     if pose == 0:                                             # the open folder
         for sx in (1, -1):
             b.add(_plate(rng, (sx * 0.085, 1.09, 0.33), (0.08, 0, sx * -0.022), (0, 0.095, 0.075), b.n(170)), size=0.015, kind=THING)
+    # A spun thread follows each pleat from the shoulder of the robe into its hem.
+    for azimuth in np.linspace(0, 2 * np.pi, 12, endpoint=False):
+        u = np.linspace(0, 1, b.n(62))
+        angle = azimuth + .095 * np.sin(np.pi * u)
+        radius = (.34 - .15 * u) * (1 + .07 * np.sin(9 * angle))
+        seam = np.column_stack((radius * np.cos(angle), .04 + u,
+                                .84 * radius * np.sin(angle)))
+        b.add(seam, size=.010, kind=STOLE)
     b.voice(1.6)
     return b.done()
 
@@ -227,7 +244,7 @@ def harpist(rng, density):
 
 SKY = kit.NOISE + """
 uniform float t, night, day, sunGain; uniform vec3 SUN, sunCol, dayTop, dayMid, dayLow, dayUp;
-// the pastel day the film ends in: a soft sky with thin high cloud
+// The sunrise gives way to an indigo vault as the threads settle into the emblem.
 vec3 pastel(vec3 r){
  float h=clamp(dot(r,dayUp)*.5+.5,0.,1.);
  vec3 c=mix(mix(dayLow,dayMid,smoothstep(.22,.50,h)),dayTop,smoothstep(.50,.80,h));
@@ -237,14 +254,18 @@ vec3 pastel(vec3 r){
  float cl=smoothstep(.44,.78,f*.7+f2*.3);
  c=mix(c,mix(vec3(1.,.90,.84),vec3(1.,.97,.95),smoothstep(.3,.7,h)),cl*.62);
  c+=vec3(1.,.80,.58)*pow(max(dot(r,SUN),0.),5.)*.10;
- return c;
+ float settle=smoothstep(192.25,196.2,t);
+ vec3 dusk=mix(vec3(.12,.043,.078),vec3(.014,.028,.085),smoothstep(.18,.61,h));
+ vec3 veil=mix(dusk,vec3(.044,.077,.136),.25*cl);
+ return mix(c,veil,settle);
 }
 // deep space: never plain black. A band of coloured cloud and stars in three sizes
 vec3 space(vec3 r){
  vec3 c=vec3(.004,.007,.022)+vec3(.006,.010,.034)*pow(1.-abs(r.y),3.);
  vec3 gn=normalize(vec3(.42,.55,-.72)); float g=dot(r,gn);
- vec3 along=normalize(cross(gn,vec3(0,1,0))); float lon=atan(dot(r,cross(gn,along)),dot(r,along));
- float neb=fbm2(vec2(lon*2.2,g*5.)+3.); float neb2=fbm2(vec2(lon*5.,g*11.)+11.);
+ vec3 along=normalize(cross(gn,vec3(0,1,0)));
+ vec2 arc=vec2(dot(r,along),dot(r,cross(gn,along)));
+ float neb=fbm2(arc*2.2+vec2(3.,g*5.)); float neb2=fbm2(arc*5.+vec2(11.,g*11.));
  float band=exp(-g*g*12.);
  c+=band*(mix(vec3(.022,.035,.11),vec3(.10,.045,.10),neb2)*smoothstep(.2,.75,neb)*2.4+vec3(.012,.018,.045));
  for(int k=0;k<3;k++){
@@ -260,9 +281,11 @@ vec3 space(vec3 r){
  return c;
 }
 vec3 sky(vec3 r){
+ if(day>=1.) return pastel(r);
  vec3 c=space(r)*night;
  float ts=max(dot(r,SUN),0.);
  c+=sunCol*sunGain*(pow(ts,24.)*.06+pow(ts,400.)*.9+smoothstep(.99988,.99997,ts)*26.);
+ if(day<=0.) return c;
  return mix(c,pastel(r),day);
 }
 """
@@ -287,19 +310,29 @@ in vec3 wp, n0; out vec4 color;
 uniform vec3 eye, E, rt, moonCol, MOON; uniform mat3 M;
 uniform float R, mirror, moonGain, earthGlow, cityGain, globe, earthFade, pulse, pxAngle, cloudT;
 uniform sampler2D dayTex, landTex, nightTex, litTex; uniform sampler3D noiseTex;
+// Bend the weather field along latitude bands and around two stationary pressure centres.
+vec3 weather(vec3 d){
+ float lat=d.y;
+ float twist=.26*sin(9.*lat)+.11*sin(17.*lat+.7);
+ vec2 cs=vec2(cos(twist),sin(twist));
+ d.xz=mat2(cs.x,cs.y,-cs.y,cs.x)*d.xz;
+ vec3 axis=normalize(vec3(.60,.42,-.69));
+ float angle=3.8*exp(-13.*dot(d-axis,d-axis))-3.1*exp(-11.*dot(d+axis,d+axis));
+ return d*cos(angle)+cross(axis,d)*sin(angle)+axis*dot(axis,d)*(1.-cos(angle));
+}
 void main(){
  if(mirror<0.&&wp.y<0.) discard;
  vec3 n=normalize(n0); vec3 d=n*M;                       // the place on the globe
  float lon=atan(-d.z,d.x), lat=asin(clamp(d.y,-1.,1.));
  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.14159265);
- vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist; float nv=max(dot(n,v),0.);
+ vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist; float nv=clamp(dot(n,v),0.,1.);
  float lod=log2(max(dist*pxAngle/(R*6.2832/4096.)/max(nv,.25),1.));
  vec3 dayc=pow(textureLod(dayTex,uv,max(lod-1.,0.)).rgb,vec3(2.2));
  vec2 lc=textureLod(landTex,uv,max(lod-1.,0.)).rg;
  float city=textureLod(nightTex,uv,lod).r;
  vec4 lit=textureLod(litTex,uv,0.);
  // cloud: three sizes of weather drifting over the globe
- vec3 q=d*1.9;
+ vec3 q=weather(d)*1.9;
  float c1=texture(noiseTex,q*.37+vec3(cloudT,0.,cloudT*.6)).r, c2=texture(noiseTex,q*1.13+vec3(0.,cloudT*1.7,0.)).g;
  float c3=texture(noiseTex,q*3.7).g, c4=texture(noiseTex,q*11.).g;
  float cloud=smoothstep(.53,.80,c1*.58+(1.-c2)*.30+(1.-c3)*.14+(1.-c4)*.07+.07*cos(lat*7.));
@@ -309,7 +342,12 @@ void main(){
  float ocean=1.-lc.r;
  vec3 hh=normalize(v+SUN); float spec=pow(max(dot(n,hh),0.),70.)*ocean*1.5;
  vec3 surf=dayc*(sunL+moonL)+sunL*spec*(1.-cloud)+ocean*moonL*vec3(.3,.45,.9)*.3*pow(1.-nv,2.);
- vec3 cl=vec3(.92,.95,1.)*(sunL*1.05+moonL*1.15);
+ // A displaced density sample darkens the leeward water under each cloud bank.
+ vec3 lightDir=mix(MOON,SUN,dayAmt)*M;
+ float upwind=texture(noiseTex,(q+.035*lightDir)*1.13+vec3(0.,cloudT*1.7,0.)).g;
+ float relief=clamp(1.+(upwind-c2)*2.6,.66,1.30);
+ surf*=1.-.30*cloud;
+ vec3 cl=mix(vec3(.50,.64,.84),vec3(.97,.95,.88),cloud)*(sunL*1.05+moonL*1.15)*relief;
  vec3 c=mix(surf,cl,cloud*.9);
  // the cities of the night side
  float nightSide=1.-dayAmt;
@@ -331,7 +369,7 @@ void main(){
  }
  if(earthFade>.001) c=mix(c,pastel(-v),earthFade);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -367,12 +405,32 @@ float h1(float n){return fract(sin(n)*43758.5453123);}
 vec3 rotx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
 void main(){
  vec3 q=pp.xyz; float grp=pq.z, ph=fb.y; float kind=pq.y;
- float lit=smoothstep(0.,2.4,t-fb.w); float flare=exp(-max(t-fb.w,0.)*.9)*step(fb.w,t);
+ float lit=smoothstep(0.,2.4,t-fb.w); float flare=exp(-max(t-fb.w,0.)*.9)*smoothstep(0.,.45,t-fb.w);
  float bt=t*6.2831853/beat;
  if(grp>.5&&grp<1.5) q=limb1.xyz+rotx(q-limb1.xyz,limb1.w*(sin(bt*.5)+.35*sin(bt)));
  else if(grp<2.5&&grp>1.5) q=limb2.xyz+rotx(q-limb2.xyz,limb2.w*(sin(bt*.5+.6)+.3*sin(bt*.25)));
  else if(grp>2.5&&grp<3.5) q+=slide*slideAmp*sin(bt*.5+ph*1.7);
- else if(grp>3.5) q.x+=.004*sin(t*40.+pq.x*60.)*lit;
+ else if(grp>3.5&&grp<4.5) q.x+=.004*sin(t*40.+pq.x*60.)*lit;
+ // The principal gives the next desk its entrance. The second player looks
+ // up, acknowledges it, then starts the answer on a separate bow stroke.
+ float cue=smoothstep(19.4,21.8,t)*(1.-smoothstep(25.9,28.,t));
+ float answer=smoothstep(21.9,23.7,t)*(1.-smoothstep(26.4,28.5,t));
+ float role=fc.y;
+ if(abs(role)>.5){
+  float gesture=role>0.?cue:answer;
+  if(grp>4.5){
+   vec3 pivot=vec3(0.,1.115,.005);
+   vec3 h=q-pivot;
+   float yaw=role*.89*gesture;
+   h.xz=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*h.xz;
+   float nod=smoothstep(23.5,24.1,t)*(1.-smoothstep(24.2,25.1,t));
+   q=pivot+rotx(h,role<0.?.32*nod:0.);
+  }
+  if(grp>2.5&&grp<3.5){
+   vec3 elbow=vec3(.37,.86,.20);
+   q=elbow+rotx(q-elbow,role>0.?-.92*cue:-.30*answer);
+  }
+ }
  float k=1.;
  if(kind>3.5){                                   // the voice: grains rising from the singer
   float life=fract(t*(.16+.10*pq.x)+pq.w*7.+ph);
@@ -398,9 +456,23 @@ void main(){
  else if(kind>2.5&&kind<3.5){cool=vec3(1.,.62,.26)*lamps*(1.2+.3*sin(t*3.+ph*9.)); warm=cool+vec3(1.,.7,.3)*.6;}
  else if(kind>3.5){cool=vec3(0.); warm=mix(vec3(1.,.82,.5),tone,.5)*2.2;}
  col=mix(cool,warm,clamp(lv,0.,1.))*(1.+max(lv-1.,0.))*k*fc.x*fade;
+ // Shape the robes and coats with a side key. The instruments retain
+ // their own amber tone against the cooler shadow of the player.
+ if(kind<.5){
+  vec2 side=pp.xz/max(length(pp.xz),.04);
+  float key=.5+.5*dot(side,vec2(-.82,.57));
+  vec3 dye=mix(vec3(.62,.72,.84),tone,.82);
+  col=col*mix(vec3(.17,.24,.40),vec3(.98,.89,.75),key*key)
+      +dye*(.14+.62*key)*lit*fade*fc.x;
+ }else if(kind>1.5&&kind<2.5){
+  col*=mix(vec3(.72,.35,.13),vec3(1.,.91,.64),clamp(3.*g2+g,0.,1.));
+ }
  float px=pp.w*fb.x*grain/dd*pxScale;
  gl_PointSize=clamp(px,1.5,26.);
  col*=min(px*px/2.25,1.);
+ // Let the cast surfaces and the faces read behind the filaments.
+ float attention=smoothstep(18.5,21.5,t)*(1.-smoothstep(27.0,30.0,t));
+ col*=mix(1.,abs(role)>.5?.38:.13,attention);
  big=smoothstep(4.,9.,px)*step(.5,g2+g);
  gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
 }
@@ -438,8 +510,10 @@ void main(){
  vec3 base=vec3(.012,.018,.05); vec3 emit=vec3(0.); float gold=0.;
  float rr=length(wp.xz);
  if(fmat<.5){                    // the deck: polished midnight stone, inlaid with gold
-  float vein=fbm2(wp.xz*.8)+.5*noise2(wp.xz*6.);
-  base=vec3(.010,.016,.046)*(.6+.7*vein);
+  float fold=fbm2(wp.xz*.57);
+  float strata=sin(dot(wp.xz,vec2(1.7,.62))+12.*fold);
+  float seam=1.-smoothstep(.03,.14+fwidth(strata),abs(strata));
+  base=mix(vec3(.014,.027,.046),vec3(.087,.145,.15),fold*fold+seam*.48);
   float ring=abs(fract(r/1.8+.42)-.5)*1.8;
   gold=smoothstep(.030,.016,ring)*step(r,10.2);
   float ray=abs(fract(ang/.2618+.5)-.5)*.2618*r;
@@ -470,12 +544,12 @@ void main(){
  vec3 gc=gcol*(dif*1.3+warm*1.8+sunCol*sunGain*pow(max(dot(n,hs),0.),40.)*6.+earthCol*earthShine*pow(max(dot(n,he),0.),9.)*2.2+skyAmb*2.);
  c=mix(c,gc,clamp(gold,0.,1.))+emit;
  if(fmat<.5&&mirror>0.){        // the deck mirrors the players, the Earth and the sky
-  float fres=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+  float fres=.04+.96*pow(1.-clamp(dot(n,v),0.,1.),5.);
   vec3 rf=reflGain>0.?textureLod(reflTex,gl_FragCoord.xy/res,.6).rgb*reflGain:vec3(0.);   // nothing is read where the mirror was not drawn
   c=c*(1.-fres*.5)+min(rf,vec3(6.))*(fres*.85+.14)*mix(vec3(1.),gcol,clamp(gold,0.,1.));
  }
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -558,7 +632,7 @@ void main(){
  vec3 a=E+ha.xyz*R*1.01;
  vec3 mid=E+normalize(ha.xyz+normalize(hb.xyz-E)*.9)*R*(1.3+.6*hc.w)+(a-E)*.25;
  vec3 p=mix(mix(a,mid,e),mix(mid,hb.xyz,e),e);
- p+=vec3(sin(t*.5+hc.w*40.),cos(t*.43+hc.w*31.),sin(t*.37+hc.w*17.))*.9*e;
+ p+=vec3(sin(t*.5+hc.w*40.),cos(t*.43+hc.w*31.),sin(t*.37+hc.w*17.))*.24*e;
  float stay=step(fract(hc.w*13.7),.22);                 // these stay afloat when the emblem has risen
  float u=clamp(freeT/16.,0.,1.); u=1.-(1.-u)*(1.-u);
  vec3 out_=normalize(hb.xyz-emblemC+vec3(1e-3));
@@ -566,7 +640,9 @@ void main(){
  float dd=length(p-eye);
  float tw=.45+.55*pow(.5+.5*sin(t*(1.5+3.*hc.w)+hc.w*70.),2.);
  float px=hb.w*(1.+.6*sin(3.14159*e))/dd*pxScale; gl_PointSize=clamp(px,1.5,12.);
- float seen=mix(actors,max(actors,.8),stay);
+ // Let departing grains dissolve before the lettering settles onto the sky.
+ float drift=.8*mix(1.,.035,smoothstep(0.,5.,freeT));
+ float seen=mix(actors,max(actors,drift),stay);
  solid=day*smoothstep(0.,.25,e)*seen;                   // fades with its light, so a grain that has gone leaves no dark mark on the day sky
  col=mix(vec3(1.,.66,.26),hc.rgb,smoothstep(.15,.8,e))*smoothstep(0.,.06,s)*mix(tw,.75+.25*tw,solid)*seen*min(px*px/2.25,1.)*(1.+.5*sin(3.14159*e));
  gl_Position=vp*vec4(p.x,p.y*mirror,p.z,1.);
@@ -586,7 +662,252 @@ def arc_sheet(c, r0, y0, r1, y1, a0, a1, n, mat, facing):
     uv = np.stack(np.broadcast_arrays(np.array([0.0, 1.0])[:, None], a[None, :]), axis=-1)
     return kit.sheet(P, mat, uv=uv, facing=facing)
 
+# Each word is a separate textured piece on a shallow arc, measured in design
+# pixels along its flight path. The camera, depth test and mirror
+# see the same inscription from their respective positions.
+INSCRIPTION_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 centre, rightStep, upStep, backStep;
+uniform vec4 rect;
+uniform float mirror, rise;
+out vec2 uv;
+out float along;
+void main(){
+ const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
+ uv=corners[gl_VertexID];
+ vec2 p=rect.xy+uv*rect.zw;
+ along=p.x;
+ float bend=p.x*p.x/5200.;
+ vec3 world=centre+rightStep*p.x+upStep*(bend-p.y-rise)+backStep*bend;
+ gl_Position=vp*vec4(world.x,world.y*mirror,world.z,1.);
+}
+"""
+INSCRIPTION_FRAG = """#version 330
+in vec2 uv;
+in float along;
+uniform sampler2D mask;
+uniform vec3 hue;
+uniform float opacity, pen, daylightInk;
+out vec4 color;
+void main(){
+ float edge=1.-smoothstep(pen-3.,pen+3.,along);
+ float tip=exp(-abs(pen-along)/24.);
+ vec2 ink=texture(mask,uv).rg;
+ vec3 cream=mix(vec3(1.28,1.16,.94),vec3(.012,.018,.071),daylightInk);
+ float a=ink.r*edge;
+ vec3 rgb=mix(cream,hue*2.+.32,tip)*a;
+ float shade=ink.g*.78*edge*(1.-daylightInk);
+ color=vec4(rgb*opacity,max(a,shade)*opacity);
+}
+"""
+
+
+# A hairline of city light joins each inscription to its geographical source.
+# The expanding tip follows a cubic flight path; its wake subsides while reading.
+CITY_THREAD_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 source, centre, rightStep, upStep, backStep;
+uniform float mirror;
+out float pathT, across;
+void main(){
+ pathT=float(gl_VertexID/2)/72.;
+ across=float(gl_VertexID%2)*2.-1.;
+ vec3 end=centre-rightStep*294.+upStep*127.;
+ vec3 p1=mix(source,end,.26)+upStep*115.-backStep*45.;
+ vec3 p2=end+rightStep*115.+upStep*158.;
+ float u=1.-pathT;
+ vec3 pos=u*u*u*source+3.*u*u*pathT*p1+3.*u*pathT*pathT*p2+pathT*pathT*pathT*end;
+ vec3 tangent=u*u*(p1-source)+2.*u*pathT*(p2-p1)+pathT*pathT*(end-p2);
+ vec3 side=cross(backStep,tangent);
+ pos+=side/max(length(side),.00001)*length(upStep)*across*4.;
+ gl_Position=vp*vec4(pos.x,pos.y*mirror,pos.z,1.);
+}
+"""
+CITY_THREAD_FRAG = """#version 330
+in float pathT, across;
+uniform float progress, opacity;
+uniform vec3 hue;
+out vec4 color;
+void main(){
+ float wake=progress-pathT;
+ float tip=exp(-abs(wake)*95.);
+ float edge=1.-smoothstep(.015,.030,-wake);
+ float filament=exp(-abs(across)*(6.-tip*3.));
+ float a=edge*opacity*filament*(.18+.45*exp(-max(wake,0.)*10.)+.37*tip);
+ color=vec4(mix(hue*1.35,vec3(2.2,1.8,1.2),tip)*a,a*.65);
+}
+"""
+
+# A turned gold rim and domed enamel face share the lettering's coordinates.
+# Raised gesture strokes perturb both the geometry and the reflected key light.
+TOKEN_VERT = """#version 330
+in vec2 disk;
+uniform sampler2D mask;
+uniform mat4 vp;
+uniform vec3 centre, rightStep, upStep, backStep;
+uniform float mirror, yaw;
+uniform vec2 tokenAt;
+out vec2 face;
+out vec3 wp;
+void main(){
+ face=disk;
+ float r=length(disk);
+ float height=3.+5.*max(0.,1.-r*r)+2.*exp(-pow((r-.94)/.038,2.));
+ height+=1.5*textureLod(mask,disk*.5+.5,0.).r;
+ float x=49.*disk.x;
+ wp=centre+rightStep*(tokenAt.x+x*cos(yaw)+height*sin(yaw))
+          -upStep*(tokenAt.y+49.*disk.y)-backStep*(height*cos(yaw)-x*sin(yaw));
+ gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
+}
+"""
+TOKEN_FRAG = """#version 330
+in vec2 face; in vec3 wp;
+uniform sampler2D mask;
+uniform vec3 hue, eye, key;
+uniform float opacity;
+out vec4 color;
+void main(){
+ float r=length(face);
+ vec2 uv=face*.5+.5;
+ float carving=texture(mask,uv).r;
+ vec3 normal=cross(dFdx(wp),dFdy(wp));
+ normal*=inversesqrt(max(dot(normal,normal),1e-20));
+ vec3 v=normalize(eye-wp);
+ if(dot(normal,v)<0.) normal=-normal;
+ float sheen=pow(max(dot(normal,normalize(key+v)),0.),46.);
+ float rim=smoothstep(.86,.90,r);
+ vec3 enamel=hue*(.52+.35*(1.-face.y))+vec3(.024,.019,.016);
+ vec3 metal=mix(vec3(.65,.34,.095),vec3(1.40,.96,.50),.5+.5*sin(5.*atan(face.y,face.x)));
+ vec3 lit=mix(enamel,metal,rim);
+ lit=mix(lit,vec3(1.46,1.26,.90),carving)+sheen*vec3(.56,.45,.28);
+ color=vec4(lit*opacity,opacity);
+}
+"""
+
+
+class Inscriptions:
+    def __init__(self, stage, letters, cfg, track):
+        from p3d.brand import symbol_image
+
+        self.timing = cfg["inscription_timing"]
+        ctx = stage.ctx
+        self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
+        self.quad = ctx.vertex_array(self.shader, [])
+        self.thread = ctx.program(vertex_shader=CITY_THREAD_VERT, fragment_shader=CITY_THREAD_FRAG)
+        self.thread_strip = ctx.vertex_array(self.thread, [])
+        self.token = ctx.program(vertex_shader=TOKEN_VERT, fragment_shader=TOKEN_FRAG)
+        # Concentric rings follow the dome and its rolled lip. More radial
+        # samples near the rim preserve the narrow highlight at grazing angles.
+        angles = np.arange(65) * 2 * np.pi / 64
+        radii = np.r_[np.linspace(0, .84, 18), np.linspace(.87, 1., 9)]
+        disk = np.stack([np.outer(radii, np.cos(angles)), np.outer(radii, np.sin(angles))], -1)
+        strips = np.stack([disk[:-1], disk[1:]], axis=2).reshape(len(radii)-1, -1, 2)
+        strips = np.concatenate([strips[:, :1], strips, strips[:, -1:]], axis=1)
+        self.medal = ctx.vertex_array(self.token, [(ctx.buffer(strips.astype("f4").tobytes()), "2f", "disk")])
+
+        self.cues = []
+        for cue in cfg["inscriptions"]:
+            start = cue["start"]
+            stops = np.cumsum(cue["durations"])
+            step = 1 / cue.get("track_rate", 4)
+            times = np.arange(start, start + stops[-1] + step, step)
+            path = np.stack([self.placement(kit.lens_at(track, t-.025, 16/9), cue) for t in times])
+            ink = symbol_image(cue["name"], height=160, glow=False).getchannel("A")
+            # Set the complete symbol inside the bezel without stretching it.
+            ink.thumbnail((152, 152), Image.Resampling.LANCZOS)
+            face = Image.new("L", (192, 192))
+            face.paste(ink, ((192-ink.width)//2, (192-ink.height)//2))
+            icon = ctx.texture(face.size, 1, face.tobytes())
+            icon.build_mipmaps()
+            icon.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            heading, _ = self.typeset(letters, cue["name"].upper(), "sans-medium", 38, -112, -224, .12)
+            phrase, lower = self.typeset(letters, cue["pages"][0], "serif-bold-italic", 61, -32)
+            meaning, _ = self.typeset(letters, cue["pages"][1], "sans-medium", 43, lower+15)
+            pages = [phrase + meaning]
+            for example in cue["pages"][2:]:
+                daylight = cue["name"] == "Compliment"
+                body, _ = self.typeset(letters, example, "sans-medium" if daylight else "serif-bold",
+                                       51 if daylight else 54, -32)
+                pages.append(body)
+            self.cues.append((cue, path, stops, heading, pages, icon))
+
+    @staticmethod
+    def typeset(letters, text, font, size, top, left=-340, tracking=0.):
+        # Break lines in full-size design coordinates, including on small drafts.
+        from PIL import ImageFont
+        design = ImageFont.truetype(str(lettering.TYPE / (lettering.FONTS[font]+".ttf")), size)
+        x = left
+        gap = design.getlength(" ") + tracking * size
+        pieces = []
+        for word in text.split():
+            width = sum(design.getlength(ch) for ch in word) + tracking * size * len(word)
+            if x > left and x + width > 340:
+                top += size * 1.13
+                x = left
+            piece, _ = letters.word(word, font, size, track=tracking)
+            rect = (x-piece["pad"], top-piece["pad"], piece["w"], piece["h"])
+            pieces.append((piece["tex"], rect))
+            x += width + gap
+        return pieces, top + size * 1.13
+
+    @staticmethod
+    def placement(lens, cue):
+        depth = cue["depth"]
+        unit = depth * lens.tan / 540
+        x, y = cue["at"]
+        centre = lens.pos + lens.f * depth + unit * ((x-960)*lens.r + (540-y)*lens.u)
+        return np.array([centre, lens.r*unit, lens.u*unit, lens.f*unit])
+
+    def draw(self, lens, t, mirror, earth_centre, radius, rotation, landings):
+        for cue, path, stops, heading, pages, icon in self.cues:
+            age = t - cue["start"]
+            if not 0 <= age < stops[-1]:
+                continue
+            sample = min(age * cue.get("track_rate", 4), len(path) - 1)
+            i = int(sample)
+            placement = path[i] + (sample-i)*(path[min(i+1,len(path)-1)]-path[i])
+            basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))
+            index = int(np.searchsorted(stops, age, side="right"))
+            local = age - (stops[index-1] if index else 0.)
+            enter = np.clip(local/self.timing["enter"], 0., 1.)
+            remaining = stops[index] - age
+            leave = 1 - lettering.ease(remaining / self.timing["exit"])
+            life = lettering.ease(age/self.timing["enter"]) * lettering.ease((stops[-1]-age)/self.timing["exit"])
+            hue = tuple(rgb(NINE[cue["colour"]-1]))
+            source = earth_centre + 1.012*radius*(rotation@landings[cue["city"]])
+            kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
+                    progress=lettering.ease(age/1.4), opacity=life)
+            self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
+            icon.use(0)
+            kit.put(self.token, **basis, vp=lens.vp, mirror=mirror, eye=tuple(lens.pos), hue=hue, mask=0,
+                    tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
+                    key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
+            self.medal.render(gl.TRIANGLE_STRIP)
+            # The token and its name survive each page change. Only the reading
+            # moves, and the ink turns navy when the last sky reaches daylight.
+            ink = float(cue["name"] == "Compliment" and index >= 1)
+            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
+            for texture, rect in heading:
+                texture.use(0)
+                kit.put(self.shader, rect=rect, pen=1200., opacity=life, rise=0.)
+                self.quad.render(vertices=6)
+            words = pages[index]
+            for order,(texture,rect) in enumerate(words):
+                texture.use(0)
+                lag = .42*order/max(len(words)-1,1)
+                q = lettering.ease((enter-lag)/(1-lag))
+                travel = 14*(1-q)
+                pen = 1200.
+                if index == 0 and cue["arrival"] == "write":
+                    pen = (lettering.ease(enter)-.5)*820
+                elif index == 0 and cue["arrival"] == "settle":
+                    travel -= 7*math.sin(math.pi*q)
+                kit.put(self.shader, rect=rect, pen=pen, rise=travel-4*leave, opacity=q*(1-leave))
+                self.quad.render(vertices=6)
+
+
 class Scene:
+    blur_spin = 2.32
     mirrored = True
 
     def __init__(self, stage, cfg):
@@ -614,9 +935,10 @@ class Scene:
         self.globe = stage.mesh(self.p_earth, ball); self.shell = stage.mesh(self.p_air, ball)
         self.build_maps(C)
         self.build_deck(stage)
-        self.build_figures(C)
+        self.build_figures(stage)
         self.build_glints(C)
         self.build_hearts(C)
+        self.forged_hearts = s10_principals.ForgedHearts(stage, *self.emblem_frame())
         rng = np.random.default_rng(9); ns = self.cfg["sky"].get("ribbon_grains", 5200)
         self.n_rib = ns
         self.ribs = C.vertex_array(self.p_rib, [(C.buffer(rng.random((ns, 4)).astype("f4").tobytes()), "4f", "cs")], skip_errors=True)
@@ -625,6 +947,7 @@ class Scene:
         self.dust = C.vertex_array(self.p_dust, [(C.buffer(dust.astype("f4").tobytes()), "4f", "seed")], skip_errors=True)
         self.n_dust = nd
         self.setup_words(stage)
+        self.inscriptions = Inscriptions(stage, self.letters, cfg, self.track) if cfg.get("inscriptions") else None
         print(f"s10: {self.n_figures} figures of {self.n_grains} grains, {self.n_glints} lights on the Earth, {self.n_hearts} in the hearts", flush=True)
 
     # ---- the Earth's maps, and the map of when each place receives the light
@@ -675,6 +998,15 @@ class Scene:
         parts.append(kit.tube(ring, 0.13, 8, GOLD))
         prof = kit.curve([(0.0, -4.6), (0.5, -3.9), (5.0, -3.1), (11.0, -1.9), (15.5, -0.8), (Rd, -0.06)], 40)
         parts.append(kit.lathe([prof], 96, HULL))
+        # Repoussé flutes follow the bowl profile, catching the Earth along one
+        # shoulder and the footlights along the other as the camera rises.
+        flute = s["fluting"]
+        u = np.linspace(0, 1, len(prof))
+        for azimuth in np.linspace(0, 2 * np.pi, flute["count"], endpoint=False):
+            angle = azimuth + flute["twist"] * u
+            radius = prof[:, 0] + .035
+            path = np.column_stack((radius * np.sin(angle), prof[:, 1], radius * np.cos(angle)))
+            parts.append(kit.tube(path[4:], flute["radius"], 6, GOLD))
         parts.append(kit.lathe([np.array([(0.0, -6.4), (0.16, -5.6), (0.42, -4.9), (0.6, -4.4), (0.2, -4.0)])], 24, GOLD))
         rows, hs = s["choir_rows"], s["choir_heights"]; half = math.radians(s["choir_half"] + 3.0); back = rows[-1] + 0.9
         fronts = [rr - 0.62 for rr in rows] + [back]
@@ -691,20 +1023,24 @@ class Scene:
         self.arc_r = list(s["orch_rows"]) + list(rows)
 
     # ---- the players and singers
-    def build_figures(self, C):
+    def build_figures(self, stage):
+        C = stage.ctx
         s = self.st; rng = np.random.default_rng(s.get("seed", 3)); dn = s.get("density", 1.0); A = self.A; sec = self.cfg["sections"]
         kinds = {"singer0": (singer(rng, dn, 0), dict(slide=(0, 0, 0), amp=0.0)), "singer1": (singer(rng, dn, 1), dict(slide=(0, 0, 0), amp=0.0)),
                  "violin": violinist(rng, dn), "cello": cellist(rng, dn), "trumpet": trumpeter(rng, dn), "harp": harpist(rng, dn),
                  "conductor": (conductor(rng, dn), dict(slide=(0, 0, 0), amp=0.0))}
         who = {k: [] for k in kinds}; self.anchor = {}
-        def put(kind, r, phi, y, section, colour, height, delay):
+        def put(kind, r, phi, y, section, colour, height, delay, role=0):
             p = A + np.array([r * math.sin(phi), y, -r * math.cos(phi)])
-            who[kind].append([*p, -phi, height, rng.uniform(0, 6.283), colour, sec[section] + delay, rng.uniform(0.85, 1.15), 0, 0, 0])
+            who[kind].append([*p, -phi, height, rng.uniform(0, 6.283), colour, sec[section] + delay, rng.uniform(0.85, 1.15), role, 0, 0])
         half = math.radians(s["orch_half"])
         for i, r in enumerate(s["orch_rows"]):
             n = max(int(2 * half * r / s["orch_gap"]), 2)
             for j in range(n):
                 phi = -half + (j + 0.5) / n * 2 * half; deg = math.degrees(phi)
+                # Leave an aisle between the principal desk and its listeners.
+                if i == 0 and j < n // 2:
+                    continue
                 if i == len(s["orch_rows"]) - 1:
                     kind = "harp" if j == 0 else "trumpet"
                 elif i == len(s["orch_rows"]) - 2:
@@ -712,7 +1048,10 @@ class Scene:
                 else:
                     kind = "violin" if deg < 6 else "cello"
                 section = {"violin": "violins", "cello": "cellos", "trumpet": "brass", "harp": "harp"}[kind]
-                put(kind, r, phi, 0.0, section, 0, rng.uniform(0.96, 1.04), abs(phi) * 1.2 + i * 0.25)
+                colour = 1 + min(int((phi + half) / (2 * half) * 9), 8)
+                role = {1: 1, 2: -1}.get(j, 0) if i == 1 else 0
+                put(kind, r, phi, 0.0, section, colour, rng.uniform(0.96, 1.04),
+                    abs(phi) * 1.2 + i * .25, role)
         half = math.radians(s["choir_half"])
         for i, (r, y) in enumerate(zip(s["choir_rows"], s["choir_heights"])):
             n = max(int(2 * half * r / s["choir_gap"]), 2)
@@ -721,6 +1060,10 @@ class Scene:
                 colour = 1 + min(int((phi + half) / (2 * half) * 9), 8)
                 put("singer0" if (i + j) % 3 else "singer1", r, phi, y, f"choir{i}", colour, rng.uniform(0.94, 1.05), abs(phi) * 1.6)
         who["conductor"].append([A[0], 0.16, A[2], math.pi, 1.03, 0.0, 0, sec["conductor"], 1.2, 0, 0, 0])
+        self.principal_program = C.program(vertex_shader=s10_principals.VERT, fragment_shader=s10_principals.FRAG)
+        self.principal_mesh = stage.mesh(self.principal_program, s10_principals.seated_player(),
+                                         (np.asarray(who["violin"], "f4"), "4f 4f 4f", "fa", "fb", "fc"))
+        self.violin_count = len(who["violin"])
         self.figs = []; self.n_figures = 0; self.n_grains = 0
         for kind, (pts, mv) in kinds.items():
             inst = np.array(who[kind], "f4")
@@ -771,7 +1114,7 @@ class Scene:
         idx = np.flatnonzero(keep); m = min(sh.get("count", 30000), len(idx))
         idx = rng.choice(idx, m, replace=False, p=pts["weight"][idx] / pts["weight"][idx].sum())
         x, y = pts["x"][idx], pts["y"][idx]
-        target = centre + (x[:, None] * r + y[:, None] * u) * height + f * rng.normal(0, 1.2, m)[:, None]
+        target = centre + (x[:, None] * r + y[:, None] * u) * height + f * rng.normal(0, .31, m)[:, None]
         ecol = np.asarray(pts["rgb"], float)[idx]
         if ecol.max() > 1.5: ecol = ecol / 255.0
         # each leaves the Earth from the side of the globe nearest its place, on the half that faces the lens
@@ -779,7 +1122,7 @@ class Scene:
         d = kit.unit(-f)[None] * rng.uniform(0.15, 1.0, m)[:, None] + d * 0.8 + (target - self.E) / height * 2.2
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         size = sh.get("grain", 1.5) * rng.uniform(0.6, 1.4, m)
-        data = np.concatenate([d, rng.random((m, 1)), target, size[:, None], ecol ** 2.2 * 1.05, rng.random((m, 1))], 1).astype("f4")
+        data = np.concatenate([d, (.83 * (y-y.min())/max(np.ptp(y),1e-6) + .17*rng.random(m))[:, None], target, size[:, None], ecol ** 2.2 * 1.05, rng.random((m, 1))], 1).astype("f4")
         self.hearts = C.vertex_array(self.p_heart, [(C.buffer(data.tobytes()), "4f 4f 4f", "ha", "hb", "hc")], skip_errors=True)
         self.n_hearts = m
 
@@ -865,6 +1208,9 @@ class Scene:
             kit.put(self.p_plat, reflTex=7, res=(stage.W, stage.H), reflGain=float(1.0 - kit.smooth(125.0, 158.0, far)), **v, **lv)
             self.p_plat["sunGain"].value = v["sunGain"] * self.look("sun_stage", t)
             self.deck.render()
+            if v["fade"] > .02:
+                kit.put(self.principal_program, **v, **lv)
+                self.principal_mesh.render(instances=self.violin_count)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); target.depth_mask = False
         air = self.earth.get("air", 1.05)
         kit.put(self.p_air, grow=air, **v, **lv)
@@ -905,14 +1251,18 @@ class Scene:
         C.blend_equation = gl.FUNC_ADD
         if t >= sh["heart_at"]:
             C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            self.forged_hearts.draw(lv, t, sh)
             kit.put(self.p_heart, pxScale=px, emblemC=tuple(self.emblem_centre), freeT=max(t - sh["card_at"], 0.0), **v, **lv)
             self.hearts.render(gl.POINTS, vertices=self.n_hearts)
             C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         if mirror > 0:
             k = self.cfg["sky"]
             kit.put(self.p_dust, pxScale=px, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5, level=v["level"],
-                    dustCol=tuple(k["dust_colour"]), dustGain=k["dust"] * (0.3 + 0.7 * v["level"]) * (1 - 0.6 * v["day"]), fade=1.0, t=t, **lv)
+                    dustCol=tuple(k["dust_colour"]), dustGain=k["dust"] * (0.3 + 0.7 * v["level"]) * (1 - 0.6 * v["day"]) * (1. - float(kit.smooth(204., 208., t))), fade=1.0, t=t, **lv)
             self.dust.render(gl.POINTS, vertices=self.n_dust)
+        if self.inscriptions:
+            C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            self.inscriptions.draw(lens, t, mirror, self.E, self.R, M, self.landing)
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def air(self, stage, lens, t):
