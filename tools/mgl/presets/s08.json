@@ -1,0 +1,1232 @@
+{
+  "output": {
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 60,
+    "seconds": 224,
+    "hold": 15,
+    "subframes": 2,
+    "samples": 2,
+    "shutter": 0.55
+  },
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        5.7,
+        1.45,
+        11.85
+      ],
+      "look": [
+        0.3,
+        0.43,
+        5.05
+      ],
+      "focus": 7.5,
+      "fov": 42,
+      "blur": 0.68,
+      "exposure": 1
+    },
+    {
+      "t": 7.1,
+      "pos": [
+        5.55,
+        1.57,
+        11.55
+      ],
+      "look": [
+        0.27,
+        0.43,
+        5.03
+      ],
+      "focus": 7.1,
+      "fov": 42,
+      "blur": 0.65,
+      "exposure": 1
+    },
+    {
+      "t": 16.34,
+      "pos": [
+        4.55,
+        2.21,
+        10.7
+      ],
+      "look": [
+        0.17,
+        0.4,
+        4.67
+      ],
+      "focus": 6.1,
+      "fov": 43,
+      "blur": 0.53,
+      "exposure": 1
+    },
+    {
+      "t": 22.5,
+      "pos": [
+        3.45,
+        3.4,
+        8.65
+      ],
+      "look": [
+        0.3,
+        -0.45,
+        1.6
+      ],
+      "focus": 7.8,
+      "fov": 44,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 25.62,
+      "pos": [
+        1.5,
+        4.8,
+        7.0
+      ],
+      "look": [
+        -0.4,
+        -1.5,
+        -0.25
+      ],
+      "focus": 8.5,
+      "fov": 45,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 31.12,
+      "pos": [
+        -1.65,
+        5.0,
+        5.05
+      ],
+      "look": [
+        -2.1,
+        -1.35,
+        -3.7
+      ],
+      "focus": 9.5,
+      "fov": 42,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 38.06,
+      "pos": [
+        -3.84,
+        1.64,
+        4.24
+      ],
+      "look": [
+        -3.26,
+        -1.45,
+        -2.22
+      ],
+      "focus": 6.3,
+      "fov": 39,
+      "blur": 0.64,
+      "exposure": 1
+    },
+    {
+      "t": 38.63,
+      "pos": [
+        -3.88,
+        1.67,
+        4.18
+      ],
+      "look": [
+        -3.3,
+        -1.45,
+        -2.23
+      ],
+      "focus": 6.2,
+      "fov": 39,
+      "blur": 0.66,
+      "exposure": 1
+    },
+    {
+      "t": 48.63,
+      "pos": [
+        -3.94,
+        1.72,
+        4.11
+      ],
+      "look": [
+        -3.37,
+        -1.45,
+        -2.32
+      ],
+      "focus": 6.2,
+      "fov": 39,
+      "blur": 0.66,
+      "exposure": 1
+    },
+    {
+      "t": 56.02,
+      "pos": [
+        -4.6,
+        2.35,
+        2.7
+      ],
+      "look": [
+        -0.8,
+        -1.7,
+        -3.0
+      ],
+      "focus": 6.5,
+      "fov": 43,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 66.02,
+      "pos": [
+        -6.5,
+        3.45,
+        -0.65
+      ],
+      "look": [
+        -1.0,
+        -2.15,
+        -8.6
+      ],
+      "focus": 10.6,
+      "fov": 42,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 76.88,
+      "pos": [
+        -7.2,
+        4.1,
+        -0.9
+      ],
+      "look": [
+        -1.7,
+        -2.9,
+        -9.4
+      ],
+      "focus": 10.4,
+      "fov": 42,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 83.44,
+      "pos": [
+        -7.2,
+        6.2,
+        1.2
+      ],
+      "look": [
+        -1.35,
+        -3.0,
+        -11.1
+      ],
+      "focus": 14.5,
+      "fov": 44,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 87.44,
+      "pos": [
+        -4.8,
+        10.8,
+        2.5
+      ],
+      "look": [
+        -0.3,
+        -3.0,
+        -12.0
+      ],
+      "focus": 18,
+      "fov": 46,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 98.5,
+      "pos": [
+        5.5,
+        5.2,
+        -3.2
+      ],
+      "look": [
+        2.5,
+        -3,
+        -10.8
+      ],
+      "focus": 10.6,
+      "fov": 43,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 107.03,
+      "pos": [
+        5.9,
+        -0.45,
+        -4.27
+      ],
+      "look": [
+        2.86,
+        -3.2,
+        -9.3
+      ],
+      "focus": 6.2,
+      "fov": 38,
+      "blur": 0.55,
+      "exposure": 1
+    },
+    {
+      "t": 117.03,
+      "pos": [
+        5.96,
+        -0.42,
+        -4.35
+      ],
+      "look": [
+        2.9,
+        -3.2,
+        -9.35
+      ],
+      "focus": 6.2,
+      "fov": 38,
+      "blur": 0.55,
+      "exposure": 1
+    },
+    {
+      "t": 121.8,
+      "pos": [
+        6.2,
+        1.2,
+        -4.7
+      ],
+      "look": [
+        3.5,
+        -3.3,
+        -10.4
+      ],
+      "focus": 7.4,
+      "fov": 43,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 132.48,
+      "pos": [
+        8.15,
+        9.2,
+        -1.28
+      ],
+      "look": [
+        -0.65,
+        -3.35,
+        -12.1
+      ],
+      "focus": 17,
+      "fov": 46,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 144.48,
+      "pos": [
+        7.2,
+        7.4,
+        -2.1
+      ],
+      "look": [
+        -0.55,
+        -3.35,
+        -11.5
+      ],
+      "focus": 14.5,
+      "fov": 44,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 153.5,
+      "pos": [
+        8.1,
+        1.75,
+        -7.7
+      ],
+      "look": [
+        4.05,
+        -3.33,
+        -12.3
+      ],
+      "focus": 7.6,
+      "fov": 39,
+      "blur": 0.48,
+      "exposure": 1
+    },
+    {
+      "t": 169.4,
+      "pos": [
+        6.25,
+        2.45,
+        -5.8
+      ],
+      "look": [
+        2.82,
+        -3.4,
+        -12.1
+      ],
+      "focus": 9.2,
+      "fov": 40,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 174.4,
+      "pos": [
+        2.7,
+        5.8,
+        -1.4
+      ],
+      "look": [
+        0.1,
+        -3.3,
+        -12.55
+      ],
+      "focus": 14.5,
+      "fov": 43,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 185.8,
+      "pos": [
+        3.2,
+        12.0,
+        -1.0
+      ],
+      "look": [
+        0,
+        -3.45,
+        -13.4
+      ],
+      "focus": 19,
+      "fov": 43,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 190.8,
+      "pos": [
+        2.8,
+        20,
+        -5.0
+      ],
+      "look": [
+        0,
+        -3.36,
+        -14.15
+      ],
+      "focus": 25,
+      "fov": 39,
+      "blur": 0.3,
+      "exposure": 1
+    },
+    {
+      "t": 194.8,
+      "pos": [
+        0.3,
+        26.5,
+        -11.3
+      ],
+      "look": [
+        0,
+        -3.35,
+        -14.5
+      ],
+      "focus": 30,
+      "fov": 35,
+      "blur": 0.16,
+      "exposure": 1
+    },
+    {
+      "t": 198.5,
+      "pos": [
+        0,
+        28,
+        -13.6
+      ],
+      "look": [
+        0,
+        -3.4,
+        -14.6
+      ],
+      "focus": 31,
+      "fov": 34,
+      "blur": 0.15,
+      "exposure": 1
+    },
+    {
+      "t": 202.22,
+      "pos": [
+        0,
+        28.5,
+        -13.72
+      ],
+      "look": [
+        0,
+        -3.4,
+        -14.5
+      ],
+      "focus": 32,
+      "fov": 36,
+      "blur": 0.2,
+      "exposure": 1
+    },
+    {
+      "t": 209,
+      "pos": [
+        0,
+        29.4,
+        -13.62
+      ],
+      "look": [
+        0,
+        -3.4,
+        -14.58
+      ],
+      "focus": 33,
+      "fov": 36,
+      "blur": 0.24,
+      "exposure": 1
+    },
+    {
+      "t": 224,
+      "pos": [
+        0.13,
+        30.3,
+        -13.57
+      ],
+      "look": [
+        0,
+        -3.4,
+        -14.68
+      ],
+      "focus": 34,
+      "fov": 37,
+      "blur": 0.24,
+      "exposure": 1
+    }
+  ],
+  "look": [
+    {
+      "t": 0,
+      "level": 0.19,
+      "dawn": 0
+    },
+    {
+      "t": 16.34,
+      "level": 0.36,
+      "dawn": 0
+    },
+    {
+      "t": 22.5,
+      "level": 0.55,
+      "dawn": 0
+    },
+    {
+      "t": 25.62,
+      "level": 0.85,
+      "dawn": 0
+    },
+    {
+      "t": 31.12,
+      "level": 0.56,
+      "dawn": 0
+    },
+    {
+      "t": 38.06,
+      "level": 0.17,
+      "dawn": 0
+    },
+    {
+      "t": 40.63,
+      "level": 0.1,
+      "dawn": 0
+    },
+    {
+      "t": 47.63,
+      "level": 0.1,
+      "dawn": 0
+    },
+    {
+      "t": 56.02,
+      "level": 0.39,
+      "dawn": 0
+    },
+    {
+      "t": 76.88,
+      "level": 0.5,
+      "dawn": 0
+    },
+    {
+      "t": 85.44,
+      "level": 0.66,
+      "dawn": 0
+    },
+    {
+      "t": 88.24,
+      "level": 0.9,
+      "dawn": 0
+    },
+    {
+      "t": 98.5,
+      "level": 0.35,
+      "dawn": 0
+    },
+    {
+      "t": 108.03,
+      "level": 0.11,
+      "dawn": 0
+    },
+    {
+      "t": 116.03,
+      "level": 0.11,
+      "dawn": 0
+    },
+    {
+      "t": 121.8,
+      "level": 0.34,
+      "dawn": 0
+    },
+    {
+      "t": 132.48,
+      "level": 0.97,
+      "dawn": 0.04
+    },
+    {
+      "t": 144.48,
+      "level": 0.58,
+      "dawn": 0.07
+    },
+    {
+      "t": 153.5,
+      "level": 0.33,
+      "dawn": 0.07
+    },
+    {
+      "t": 174.4,
+      "level": 0.53,
+      "dawn": 0.1
+    },
+    {
+      "t": 187.8,
+      "level": 0.77,
+      "dawn": 0.07
+    },
+    {
+      "t": 190.8,
+      "level": 1.05,
+      "dawn": 0.1
+    },
+    {
+      "t": 194.8,
+      "level": 1.85,
+      "dawn": 0.18
+    },
+    {
+      "t": 198.5,
+      "level": 1.3,
+      "dawn": 0.34
+    },
+    {
+      "t": 202.22,
+      "level": 0.57,
+      "dawn": 0.76
+    },
+    {
+      "t": 208.2,
+      "level": 0.46,
+      "dawn": 1
+    },
+    {
+      "t": 224,
+      "level": 0.42,
+      "dawn": 1
+    }
+  ],
+  "words": [
+    {
+      "id": "concert",
+      "at": [
+        630,
+        262
+      ],
+      "grow": 0.02,
+      "enter": {
+        "style": "write",
+        "t": 0.5,
+        "takes": 2.2,
+        "step": 0.35
+      },
+      "exit": {
+        "style": "to",
+        "t": 7.1,
+        "takes": 0.8
+      },
+      "glint": "gold",
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 176
+        },
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 40,
+          "track": 0.36,
+          "colour": "gold",
+          "space": 30
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif",
+          "size": 74,
+          "colour": "cream",
+          "space": 22
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-italic",
+          "size": 74,
+          "colour": "cream"
+        },
+        {
+          "rule": 300,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans",
+          "size": 24,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "at": [
+        630,
+        330
+      ],
+      "grains": 14000,
+      "enter": {
+        "style": "gather",
+        "t": 7.1,
+        "takes": 3.3,
+        "from": "concert",
+        "swirl": 150
+      },
+      "exit": {
+        "style": "leave",
+        "t": 17.14,
+        "takes": 2.4
+      },
+      "lines": [
+        {
+          "text": "Out of Heaven,",
+          "font": "serif-bold",
+          "size": 138,
+          "colour": "cream"
+        },
+        {
+          "text": "Favor From God",
+          "font": "serif-bold-italic",
+          "size": 148,
+          "colour": "cream",
+          "leading": 1.05
+        },
+        {
+          "rule": 460,
+          "colour": "gold",
+          "space": 26,
+          "thick": 2.0
+        }
+      ]
+    },
+    {
+      "id": "corner1a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0.0,
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 28.62,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 33.82,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner1b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 28.92,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 33.82,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "text": "Out of Heaven, Favor From God",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner2a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0.0,
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 64.02,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 69.22,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner2b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 64.32,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 69.22,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "text": "Out of Heaven, Favor From God",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner3a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0.0,
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 100.0,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 105.2,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner3b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 100.3,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 105.2,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "text": "Out of Heaven, Favor From God",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner4a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0.0,
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 155.2,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 160.4,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner4b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0.0,
+      "enter": {
+        "style": "write",
+        "t": 155.5,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 160.4,
+        "takes": 1.0
+      },
+      "lines": [
+        {
+          "text": "Out of Heaven, Favor From God",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "at": [
+        960,
+        612
+      ],
+      "shadow": 0.0,
+      "grow": 0.01,
+      "enter": {
+        "style": "rise",
+        "t": 204.02,
+        "takes": 2.8,
+        "far": 30
+      },
+      "exit": {
+        "style": "up",
+        "t": 400,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 42,
+          "track": 0.36,
+          "colour": "ink"
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif-bold",
+          "size": 78,
+          "colour": "ink",
+          "space": 20
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-bold-italic",
+          "size": 78,
+          "colour": "ink"
+        },
+        {
+          "rule": 320,
+          "colour": "ink",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans-medium",
+          "size": 25,
+          "track": 0.6,
+          "colour": "ink",
+          "space": 20
+        }
+      ]
+    }
+  ],
+  "expressions": [
+    {
+      "id": "gratitude",
+      "at": [
+        140,
+        555
+      ],
+      "style": "write",
+      "exit": "wipe",
+      "name": 32,
+      "sizes": [
+        91,
+        70,
+        77
+      ],
+      "times": [
+        20.6,
+        24.0,
+        34.9,
+        45.1,
+        52.2
+      ]
+    },
+    {
+      "id": "compliment",
+      "at": [
+        1800,
+        620
+      ],
+      "style": "drop",
+      "exit": "up",
+      "name": 32,
+      "sizes": [
+        78,
+        97
+      ],
+      "times": [
+        67.18,
+        71.58,
+        78.68,
+        90.64
+      ]
+    },
+    {
+      "id": "encouragement",
+      "at": [
+        95,
+        285
+      ],
+      "style": "gather",
+      "exit": "leave",
+      "name": 32,
+      "sizes": [
+        71,
+        78
+      ],
+      "times": [
+        119.6,
+        124.2,
+        130.78,
+        140.98
+      ]
+    }
+  ],
+  "cascade": [
+    [
+      2.75,
+      0,
+      6.15,
+      1.48,
+      15.69,
+      0
+    ],
+    [
+      1.1,
+      -1.65,
+      1.72,
+      1.28,
+      22.5,
+      0
+    ],
+    [
+      -2.05,
+      -1.65,
+      -0.4,
+      1.1,
+      25.02,
+      0
+    ],
+    [
+      -0.45,
+      -3.45,
+      -4.25,
+      1.06,
+      56.02,
+      1
+    ],
+    [
+      -2.88,
+      -3.45,
+      -6.77,
+      0.92,
+      74.88,
+      1
+    ],
+    [
+      0.05,
+      -3.45,
+      -8.82,
+      0.88,
+      87.44,
+      1
+    ]
+  ],
+  "shapes": {
+    "centre": [
+      0,
+      -3.45,
+      -14.48
+    ],
+    "height": 7.0,
+    "heart_centres": [
+      -3.9,
+      3.9
+    ],
+    "heart_scale": 5.55,
+    "heart_bowls": 15,
+    "globe": 1.38,
+    "heart_at": [
+      130.48,
+      148.5
+    ],
+    "reveal": 174.4,
+    "morph": 196.5,
+    "morph_end": 203.62,
+    "mark": 202.72,
+    "card_at": 203.32,
+    "card_takes": 4.8,
+    "card": [
+      960,
+      384,
+      298
+    ]
+  },
+  "garden": {
+    "seed": 808,
+    "levels": [
+      0,
+      -1.65,
+      -3.45
+    ],
+    "boundaries": [
+      3.3,
+      -0.99
+    ],
+    "light_height": 5.6
+  },
+  "grade": {
+    "glow": 0.063,
+    "glow_from": 0.79,
+    "glow_spread": 0.79,
+    "grain": 0.0018,
+    "vignette": 0.19,
+    "contrast": 0.14,
+    "saturation": 1.08,
+    "peak": [
+      1,
+      0.96,
+      0.88
+    ]
+  }
+}
