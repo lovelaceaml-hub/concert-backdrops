@@ -28,7 +28,8 @@ for (const {output,props} of spec.jobs) {
     } else {
       await renderMedia({composition,serveUrl:url,inputProps:props,outputLocation:output,
         codec:'h264',crf:15,pixelFormat:'yuv420p',muted:true,colorSpace:'bt709',
-        imageFormat:'png',concurrency:2,puppeteerInstance:browser,logLevel:'warn'});
+        imageFormat:'png',concurrency:2,disableSharedMemoryCapture:true,
+        puppeteerInstance:browser,logLevel:'warn'});
     }
   } finally {
     await browser.close({silent:true});
