@@ -91,11 +91,11 @@ PRE = dict(HUSH, rain=0.10, chop=0.18, cover=0.52, moon=0.70, night=0.6, dawn=0.
            sky_top=[0.018, 0.030, 0.10], sky_low=[0.07, 0.07, 0.15], shade=[0.045, 0.055, 0.125], deep=[0.006, 0.014, 0.03])
 LIFT = dict(PRE, rain=0.0, chop=0.10, cover=0.40, moon=0.5, night=0.35, dawn=0.55, sun_height=-3.5, mirror=0.14, haze=0.0040, mist=0.8,
             sky_top=[0.03, 0.05, 0.17], sky_low=[0.14, 0.12, 0.23], shade=[0.06, 0.07, 0.16], deep=[0.008, 0.02, 0.04])
-OPEN = dict(rain=0.0, chop=0.04, cover=0.22, moon=0.15, night=0.08, dawn=1.0, sun=1.0, sun_height=4.6, haze=0.0034, mist=0.7, mirror=0.22,
-            sky_top=[0.06, 0.12, 0.36], sky_low=[0.40, 0.33, 0.45], shade=[0.11, 0.13, 0.28], deep=[0.012, 0.03, 0.06],
+OPEN = dict(rain=0.0, chop=0.10, cover=0.44, moon=0.15, night=0.08, dawn=1.0, sun=1.0, sun_height=4.6, haze=0.0019, mist=0.55, mirror=0.19,
+            sky_top=[0.032, 0.162, 0.34], sky_low=[0.16, 0.27, 0.34], shade=[0.058, 0.084, 0.16], deep=[0.005, 0.026, 0.063],
             sun_colour=[1.0, 0.62, 0.32], hearts=1.0, earth=0.0, emblem=1.0)
-PASTEL = dict(rain=0.0, chop=0.05, cover=0.18, moon=0.0, night=0.0, dawn=0.42, sun=0.85, sun_height=7.0, haze=0.0030, mist=0.22, mirror=0.30,
-              sky_top=[0.13, 0.36, 0.80], sky_low=[0.95, 0.70, 0.56], shade=[0.44, 0.48, 0.64], deep=[0.05, 0.12, 0.20],
+PASTEL = dict(rain=0.0, chop=0.09, cover=0.30, moon=0.0, night=0.0, dawn=0.42, sun=0.85, sun_height=7.0, haze=0.0030, mist=0.22, mirror=0.30,
+              sky_top=[0.062, 0.27, 0.52], sky_low=[0.28, 0.38, 0.43], shade=[0.10, 0.17, 0.23], deep=[0.006, 0.046, 0.091],
               sun_colour=[1.0, 0.86, 0.68], hearts=0.6, earth=0.0, emblem=0.0)
 skies = [(0, RAIN), (75.38, RAIN), (84.6, EASE), (100, EASE), (109.22, HUSH), (139.98, HUSH), (152.26, PRE), (161.52, LIFT), (176.9, LIFT),
          (186.14, OPEN), (208.6, OPEN), (215.4, PASTEL), (END, PASTEL)]
@@ -164,9 +164,27 @@ def corner(i, t0, t1):
                  lines=[dict(picture="emblem", height=110)]),
             dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
                  lines=[dict(text="I’m Sorry, Please Forgive Me", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-def name(id, text, at, t0, t1, style, colour, align="left", rule=250, **more):
-    return dict(id=id, at=at, align=align, enter=dict(style=style, t=t0, takes=1.6, **more), exit=dict(style="wipe" if style == "write" else "up", t=t1, takes=1.0), glint=colour,
-                lines=[dict(text=text, font="sans-medium", size=30, track=0.46, colour=colour), dict(rule=rule, colour=colour, space=12)])
+# The two readings share a height above each pool and the same colour.
+# Separate pages give the meaning and its everyday application time to settle.
+readings = [
+ dict(name="Apology", colour="apology", pool=0, x=.66, example_first=True, start=30.1, change=44.6, end=64.5,
+      phrase=["I’m sorry.", "It must have been hard on you."],
+      meaning=["A phrase that melts the heart by", "understanding the other’s feelings first."],
+      example=["Do you need a peaceful relationship with someone?",
+               "How about reflecting on your words and actions", "from the other person’s perspective?",
+               "Apologize for your mistakes and extend your hand first.", "Peace comes with a humble heart."]),
+ dict(name="Inclusiveness", colour="inclusiveness", pool=1, x=.34, start=66.4, change=83.6, end=99.0,
+      phrase=["It’s okay. I understand."], meaning=["A phrase of forgiveness that embraces faults."],
+      example=["Anyone can make mistakes.", "Kindly embrace those in awkward situations", "with generosity."]),
+ dict(name="Concession", colour="concession", pool=2, x=.62, start=103.8, change=116.0, end=127.6,
+      phrase=["Please, after you."], meaning=["When feeling impatient, take a breath", "and yield to others."],
+      example=["At the subway turnstile, supermarket checkout,", "or behind the wheel… try yielding first in busy situations.",
+               "A moment of patience brings peace to your day."]),
+ dict(name="Respect", colour="respect", pool=3, x=.60, start=129.4, change=144.9, end=160.2,
+      phrase=["I’d love to hear more", "about your thoughts."], meaning=["When opinions differ, listen carefully to others."],
+      example=["In a situation where opinions differ and each person", "asserts their own, please pause for a moment and listen.",
+               "Respect and consideration for others are the keys", "to effective communication."]),
+]
 words = [
  dict(id="concert", at=[1180, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
@@ -175,46 +193,23 @@ words = [
  dict(id="title", at=[1180, 300], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=18.6, takes=2.4),
       lines=[dict(text="I’m Sorry,", font="serif-bold", size=150, colour="cream"), dict(text="Please Forgive Me", font="serif-bold-italic", size=150, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- # Apology: written by a running light, small in the low, as the two rings travel toward each other
- name("apology", "APOLOGY", [1290, 372], 32.6, 39.6, "write", "apology"),
- dict(id="apology1", at=[1500, 330], enter=dict(style="write", t=44.6, takes=3.0, pen=1.2), exit=dict(style="wipe", t=52.6, takes=1.4), glint="apology",
-      lines=[dict(text="“I’m sorry.", font="serif-italic", size=104, colour="cream")]),
- dict(id="apology2", at=[450, 110], enter=dict(style="write", t=54.4, takes=3.6, pen=1.2), exit=dict(style="wipe", t=64.0, takes=1.6), glint="apology",
-      lines=[dict(text="It must have been", font="serif-italic", size=78, colour="cream"), dict(text="hard on you.”", font="serif-italic", size=78, colour="cream")]),
- # Inclusiveness: gathers from grains of light, large at the first climax
- dict(id="incl", at=[520, 250], grains=5000, enter=dict(style="gather", t=66.4, takes=2.2, swirl=60, spread=0.5), exit=dict(style="leave", t=72.0, takes=1.6), glint="inclusiveness",
-      lines=[dict(text="INCLUSIVENESS", font="sans-medium", size=30, track=0.46, colour="inclusiveness"), dict(rule=360, colour="inclusiveness", space=12)]),
- dict(id="incl1", at=[620, 720], grains=12000, enter=dict(style="gather", t=76.0, takes=2.6, swirl=120), exit=dict(style="leave", t=86.6, takes=2.4), glint="inclusiveness",
-      lines=[dict(text="“It’s okay.", font="serif-bold-italic", size=168, colour="cream")]),
- dict(id="incl2", at=[560, 130], grains=14000, enter=dict(style="gather", t=87.4, takes=2.6, swirl=120), exit=dict(style="leave", t=97.2, takes=2.6), glint="inclusiveness",
-      lines=[dict(text="I understand.”", font="serif-bold-italic", size=160, colour="cream")]),
- # Concession: the words rise one after another, small in the second low
- name("conc", "CONCESSION", [520, 352], 105.2, 111.6, "rise", "concession", rule=290),
- dict(id="conc1", at=[640, 330], enter=dict(style="rise", t=113.4, takes=2.6, far=40), exit=dict(style="up", t=125.4, takes=1.8),
-      lines=[dict(text="“Please, after you.”", font="serif-italic", size=96, colour="cream")]),
- # Respect: the words come down into place, growing into the second climax
- name("resp", "RESPECT", [1330, 330], 129.4, 135.4, "drop", "respect", rule=220),
- dict(id="resp1", at=[1280, 300], enter=dict(style="drop", t=137.2, takes=2.2), exit=dict(style="up", t=147.0, takes=1.6),
-      lines=[dict(text="“I’d love to hear more", font="serif-italic", size=92, colour="cream")]),
- dict(id="resp2", at=[800, 190], enter=dict(style="drop", t=149.2, takes=2.4, far=60), exit=dict(style="up", t=160.0, takes=2.0),
-      lines=[dict(text="about your thoughts.”", font="serif-bold-italic", size=136, colour="cream")]),
  *corner(1, 21.0, 26.4), *corner(2, 118.6, 124.6), *corner(3, 196.9, 202.6),
- dict(id="card", at=[960, 588], shadow=0.0, grow=0.01, enter=dict(style="rise", t=214.6, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
+ dict(id="card", at=[960, 588], shadow=0.0, grow=0.01, enter=dict(style="rise", t=215.7, takes=2.4, far=30), exit=dict(style="up", t=400, takes=1),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=48, track=0.31, colour="ink"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=33, track=0.48, colour="ink", space=20)]),
 ]
 
 cfg = dict(
  about="I'm Sorry, Please Forgive Me (Song 4), 234 seconds: 219 of music and the 15 second hold. Rain on a still lake before dawn. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4),
  world=dict(seed=4, lake_centre=FLAT, lake_radius=560.0, sun_turn=-9.0, moon_toward=[-0.22, 0.21, -0.9], moon_colour=[0.62, 0.74, 1.0],
-            rain_count=18000, rain_gain=1.25, splash=0.5, sparks_each=5000, spark_gain=2.2, hearts_gain=1.15, glow_in_mist=2.0,
-            heart_left=[1.0, 0.50, 0.10], heart_right=[1.0, 0.22, 0.30], earth_ball=[-1.7, -40.0, -158.0, 35.0], emblem_gain=3.4,
+            rain_count=18000, rain_gain=0.92, splash=0.5, sparks_each=5000, spark_gain=2.2, hearts_gain=0.98, glow_in_mist=1.4,
+            heart_left=[1.0, 0.50, 0.10], heart_right=[1.0, 0.22, 0.30], earth_ball=[-1.7, -40.0, -158.0, 35.0], emblem_gain=1.65,
             clumps_near=30, clumps_far=46, blades=150, head_share=0.12, clear=2.8, reeds_until=30.0),
  shapes=dict(flat_centre=FLAT, flat_size=SIZE, centre=[FLAT[0], 17.0, FLAT[1]], emblem_height=24.0, lift_at=203.06, lift_takes=4.6, lift_spread=3.0,
-             mark_at=210.5, mark_takes=2.2, mark_glow=0.4, card_at=212.8, card_takes=5.2, card=[960, 372, 312]),
- pools=pools, rings=rings, words=words,
+             mark_at=210.5, mark_takes=2.2, mark_glow=0.4, card_at=212.1, card_takes=3.4, card=[960, 372, 312]),
+ pools=pools, rings=rings, words=words, readings=readings,
  grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.24, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
 json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
