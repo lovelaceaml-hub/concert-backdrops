@@ -1,0 +1,52 @@
+name: Review native wardrobe crops for Songs 3, 6 and 9
+on:
+  push:
+    branches: [codex/uhd-936-cloud-review]
+    paths: [.github/workflows/uhd-wardrobe-crops.yml]
+permissions: {contents: read}
+jobs:
+  crops:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 3e8f12e8704d4bd32b7dfee6c2a9341703ee016f}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Crop the private native frames without re-rendering
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/wardrobe-review"
+          mkdir -p "$d"
+          folder='UHD Cloud Review/Daylight and Robes native crops'
+          crop() {
+            id="$1"; label="$2"; box="$3"
+            python tools/drive_sync.py get-id "$id" --as "$d/input.jpg"
+            ffmpeg -v error -y -i "$d/input.jpg" -vf "crop=$box" -q:v 4 "$d/$label.jpg"
+            python tools/drive_sync.py put "$d/$label.jpg" --path "$folder"
+          }
+          crop 1GKUvoktrsdw4wapuPZj-w_GELtJwbxJX '03 Gratitude coat front' 2000:1300:1120:260
+          crop 19_M8YXfhRwg_1RT5vrBF6gQtCyP0kS-E '03 Gratitude exchange profile' 2170:1400:990:260
+          crop 1xk9Kke4gZ6qomknSCFH_oTMbw0A_HTTf '06 Harvest close profile' 1650:1320:1790:370
+          crop 1bC5PPDB9BcTmn2ys_Cdc2mDjXi_1Y1Ia '06 Harvest three quarters' 2700:1470:550:330
+          crop 1OrylD6r_5tGG5BPKl-fOVZGeSG-XxnkL '09 Aperture profiles' 1920:1380:120:305
+          crop 110-8djsumTbTqrS5sdf_KTdsXnBncORJ '09 Greeting costume fronts' 2500:1430:900:300
+          for pair in '5700:shared meal' '12060:acceptance'; do
+            first=${pair%%:*}; name=${pair#*:}
+            python tools/mgl/s03.py "$d/native.mp4" --size 3840x2160 --fps 60 --frames "$first:$((first+3))"
+            ffmpeg -v error -y -i "$d/native.mp4" -vf 'crop=2450:1530:850:280' -frames:v 1 -q:v 4 "$d/03 $name.jpg"
+            python tools/drive_sync.py put "$d/03 $name.jpg" --path "$folder"
+          done
