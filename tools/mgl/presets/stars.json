@@ -1323,61 +1323,36 @@
    "id": "greet",
    "inscription": true,
    "at": [
-    975,
-    765
+    1010,
+    245
    ],
-   "glint": "greeting",
+   "grow": 0.004,
    "enter": {
-    "style": "write",
-    "t": 20.8,
-    "takes": 1.3
+    "style": "rise",
+    "t": 21.3,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 26.5,
-    "takes": 0.65
+    "t": 29.4,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
      "text": "GREETING",
      "font": "sans-medium",
-     "size": 58,
-     "track": 0.22,
-     "colour": "greeting"
+     "size": 39,
+     "track": 0.24,
+     "colour": "greeting",
+     "space": 3
     },
     {
-     "text": "The first phrase to peace.",
-     "font": "serif-bold",
-     "size": 58,
-     "colour": "cream",
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "greet1",
-   "inscription": true,
-   "at": [
-    936,
-    765
-   ],
-   "enter": {
-    "style": "write",
-    "t": 27.2,
-    "takes": 2.2,
-    "pen": 0.65
-   },
-   "exit": {
-    "style": "up",
-    "t": 35.1,
-    "takes": 0.85
-   },
-   "glint": "greeting",
-   "lines": [
-    {
      "text": "“How are you?”",
-     "font": "serif-italic",
-     "size": 136,
+     "font": "serif-bold-italic",
+     "size": 103,
+     "space": 12,
      "colour": "cream"
     }
    ]
@@ -1386,37 +1361,29 @@
    "id": "greetStory",
    "inscription": true,
    "at": [
-    960,
-    710
+    1030,
+    323
    ],
+   "grow": 0.004,
    "enter": {
     "style": "rise",
-    "t": 36.1,
-    "takes": 1.5,
-    "far": 18
+    "t": 34.4,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 48.6,
-    "takes": 1.0,
-    "far": 15
+    "t": 42.9,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
-     "text": "The neighbor you meet in the elevator, the friend you pass in the hallway,",
-     "font": "sans",
-     "size": 42
-    },
-    {
-     "text": "the grateful people who take care of and protect the neighborhood…",
-     "font": "sans",
-     "size": 42
-    },
-    {
-     "text": "Greet those you see every day or pass by casually with a heartfelt hello.",
-     "font": "serif-bold-italic",
-     "size": 52,
-     "space": 12
+     "text": "The first phrase to peace.",
+     "font": "serif",
+     "size": 70,
+     "space": 0,
+     "colour": "cream"
     }
    ]
   },
@@ -1424,61 +1391,36 @@
    "id": "comp",
    "inscription": true,
    "at": [
-    970,
-    760
+    965,
+    257
    ],
+   "grow": 0.004,
    "enter": {
     "style": "rise",
-    "t": 54.4,
-    "takes": 1.25,
-    "far": 17
+    "t": 55.9,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 61.0,
-    "takes": 0.9
+    "t": 62.8,
+    "takes": 0.68,
+    "far": 11
    },
-   "glint": "compliment",
    "lines": [
     {
      "text": "COMPLIMENT",
      "font": "sans-medium",
-     "size": 57,
-     "track": 0.22,
-     "colour": "compliment"
+     "size": 39,
+     "track": 0.24,
+     "colour": "compliment",
+     "space": 3
     },
     {
-     "text": "Warm compliments bring happiness to both sides.",
-     "font": "serif-bold",
-     "size": 58,
-     "colour": "cream",
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "comp1",
-   "inscription": true,
-   "at": [
-    610,
-    692
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 62.9,
-    "takes": 1.6,
-    "far": 26
-   },
-   "exit": {
-    "style": "up",
-    "t": 75.6,
-    "takes": 1.15
-   },
-   "lines": [
-    {
      "text": "“You’re amazing.",
-     "font": "serif-italic",
-     "size": 102,
+     "font": "serif-bold-italic",
+     "size": 103,
+     "space": 12,
      "colour": "cream"
     }
    ]
@@ -1487,25 +1429,28 @@
    "id": "comp2",
    "inscription": true,
    "at": [
-    670,
-    809
+    955,
+    312
    ],
+   "grow": 0.004,
    "enter": {
     "style": "rise",
-    "t": 69.5,
-    "takes": 1.35,
-    "far": 34
+    "t": 65.1,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 75.9,
-    "takes": 1.15
+    "t": 72.9,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
      "text": "You’re doing great!”",
      "font": "serif-bold-italic",
-     "size": 120,
+     "size": 103,
+     "space": 0,
      "colour": "cream"
     }
    ]
@@ -1514,31 +1459,36 @@
    "id": "compStory",
    "inscription": true,
    "at": [
-    960,
-    737
+    972,
+    270
    ],
+   "grow": 0.004,
    "enter": {
     "style": "rise",
-    "t": 77.9,
-    "takes": 1.5,
-    "far": 20
+    "t": 79.0,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 88.8,
-    "takes": 1.0
+    "t": 87.1,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
-     "text": "Affirm others’ efforts and growth with heartfelt praise.",
-     "font": "sans",
-     "size": 46
+     "text": "Warm compliments bring happiness",
+     "font": "serif",
+     "size": 70,
+     "space": 0,
+     "colour": "cream"
     },
     {
-     "text": "Sometimes one kind word is enough to warm two hearts at once.",
-     "font": "serif-bold-italic",
-     "size": 58,
-     "space": 10
+     "text": "to both sides.",
+     "font": "serif",
+     "size": 70,
+     "space": 0,
+     "colour": "cream"
     }
    ]
   },
@@ -1546,96 +1496,37 @@
    "id": "enc",
    "inscription": true,
    "at": [
-    960,
-    735
+    967,
+    244
    ],
-   "grains": 5900,
+   "grow": 0.004,
    "enter": {
-    "style": "gather",
-    "t": 113.0,
-    "takes": 1.6,
-    "swirl": 35,
-    "spread": 0.3
+    "style": "rise",
+    "t": 113.2,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 119.3,
-    "takes": 1
+    "t": 121.5,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
      "text": "ENCOURAGEMENT",
      "font": "sans-medium",
-     "size": 57,
-     "track": 0.22,
-     "colour": "encouragement"
+     "size": 39,
+     "track": 0.24,
+     "colour": "encouragement",
+     "space": 3
     },
-    {
-     "text": "Offer sincere support and encouragement.",
-     "font": "serif-bold",
-     "size": 57,
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "enc1",
-   "inscription": true,
-   "at": [
-    1000,
-    766
-   ],
-   "grains": 9000,
-   "enter": {
-    "style": "gather",
-    "t": 120.6,
-    "takes": 1.8,
-    "swirl": 50,
-    "spread": 0.45
-   },
-   "exit": {
-    "style": "leave",
-    "t": 127.2,
-    "takes": 1.5
-   },
-   "lines": [
     {
      "text": "“I’ll pray (or root) for you.",
-     "font": "serif-italic",
-     "size": 98,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "encStory1",
-   "inscription": true,
-   "at": [
-    960,
-    780
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 128.0,
-    "takes": 1.0,
-    "far": 16
-   },
-   "exit": {
-    "style": "up",
-    "t": 135.0,
-    "takes": 0.85
-   },
-   "lines": [
-    {
-     "text": "Knowing that there are people who support and cheer me on",
-     "font": "sans",
-     "size": 47
-    },
-    {
-     "text": "gives me strength in any situation.",
      "font": "serif-bold-italic",
-     "size": 58,
-     "space": 5
+     "size": 103,
+     "space": 12,
+     "colour": "cream"
     }
    ]
   },
@@ -1643,26 +1534,28 @@
    "id": "enc2",
    "inscription": true,
    "at": [
-    960,
-    748
+    949,
+    284
    ],
-   "grains": 14000,
+   "grow": 0.004,
    "enter": {
-    "style": "gather",
-    "t": 135.8,
-    "takes": 2.1,
-    "swirl": 90
+    "style": "rise",
+    "t": 128.9,
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
-    "style": "leave",
-    "t": 143.2,
-    "takes": 1.5
+    "style": "up",
+    "t": 137.0,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
      "text": "Everything will go well.”",
      "font": "serif-bold-italic",
-     "size": 130,
+     "size": 103,
+     "space": 0,
      "colour": "cream"
     }
    ]
@@ -1671,32 +1564,36 @@
    "id": "encStory2",
    "inscription": true,
    "at": [
-    960,
-    747
+    985,
+    287
    ],
+   "grow": 0.004,
    "enter": {
     "style": "rise",
     "t": 144.6,
-    "takes": 1.15,
-    "far": 17
+    "takes": 0.9,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 151.6,
-    "takes": 1.0,
-    "far": 12
+    "t": 152.2,
+    "takes": 0.68,
+    "far": 11
    },
    "lines": [
     {
-     "text": "Please send your heartfelt support and encouragement",
-     "font": "sans",
-     "size": 47
+     "text": "Offer sincere support",
+     "font": "serif",
+     "size": 70,
+     "space": 0,
+     "colour": "cream"
     },
     {
-     "text": "to those who are going through a difficult situation.",
-     "font": "serif-bold-italic",
-     "size": 58,
-     "space": 5
+     "text": "and encouragement.",
+     "font": "serif",
+     "size": 70,
+     "space": 0,
+     "colour": "cream"
     }
    ]
   },
