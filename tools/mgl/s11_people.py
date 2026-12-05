@@ -446,6 +446,8 @@ def meeting(t, plan, host):
     if plan.get("lead"):
         yaw = (1 - leave) * yaw + leave * (2.95 if host else -3.07)
         root[2] -= (1.33 if host else 0.72) * leave
+        if host:
+            root[1] += 0.225 * kit.smooth(0.72, 0.98, leave)
     breath = math.sin(t * 2.08 + side) * 0.007
     bow = (0.13 * reply if not host else 0.055 * reply) + breath
     greet = [0.310, 1.235, 0.412] if not plan.get("lead") else [0.42, 1.30, 0.340]
