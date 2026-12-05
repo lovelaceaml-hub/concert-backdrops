@@ -9,19 +9,19 @@ import kit
 VERT = """#version 330
 in vec3 pos, nrm; in vec2 st; in float part, bone;
 uniform mat4 joints[32], vp; uniform vec3 eye;
-out vec3 normal, view, attached; out vec2 uv; flat out int material;
+out vec3 normal, view, attached, modelNormal; out vec2 uv; flat out int material, jointId;
 void main(){
  mat4 joint=joints[int(bone+.5)];
  vec3 world=(joint*vec4(pos,1.)).xyz;
  normal=normalize(mat3(joint)*vec3(nrm.x,nrm.y/max(dot(joint[1].xyz,joint[1].xyz),.0001),nrm.z));
- attached=vec3(pos.x,pos.y*.38,pos.z);
+ attached=vec3(pos.x,pos.y*.38,pos.z); modelNormal=nrm; jointId=int(bone+.5);
  view=eye-world; uv=st; material=int(part+.5);
  gl_Position=vp*vec4(world,1.);
 }
 """
 
 FRAG = """#version 330
-in vec3 normal, view, attached; in vec2 uv; flat in int material;
+in vec3 normal, view, attached, modelNormal; in vec2 uv; flat in int material, jointId;
 uniform vec3 dye; uniform float presence,t; uniform bool solidSheaf; out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
 // Curved rows of fine stars are fixed to the performer in model space.
@@ -42,10 +42,12 @@ vec2 costumeStars(vec2 st, float t) {
     return vec2((core+shoulder)*glint, k);
 }
 vec2 stellarField(vec3 local,vec3 normal,float t) {
-    vec3 weights=abs(normal);
-    vec2 plane=weights.x>weights.y && weights.x>weights.z ? local.zy :
-               weights.y>weights.z ? local.xz : local.xy;
-    return costumeStars(plane*64.,t);
+    // Three costume-space projections crossfade across a cheek or wrist.
+    // Their origins never depend on the camera or the angle of a moving bone.
+    vec3 w=pow(abs(normalize(normal)),vec3(4.)); w/=max(.001,w.x+w.y+w.z);
+    float scale=jointId==1 || jointId==7 || jointId==15 ? 138. : 103.;
+    vec3 p=local*scale;
+    return costumeStars(p.zy,t)*w.x + costumeStars(p.xz+13.3,t)*w.y + costumeStars(p.xy+37.7,t)*w.z;
 }
 void main(){
  vec3 n=normalize(normal), v=normalize(view), key=normalize(vec3(-.3,.65,.58));
@@ -67,17 +69,22 @@ void main(){
   col*=1.-.69*eyelid;
  }
  if(material==2) col=dye*.08+warm*(.10+.34*lit+.74*rim+.19*fibre);
- if(material==3) col=warm*(.13+.30*lit+.63*rim)+vec3(.34,.16,.04)*fibre;
+ if(material==3) col=mix(vec3(.36,.17,.043),warm,lit)*(.13+.38*lit+.48*rim)+vec3(.21,.116,.033)*fibre;
  // Let the first and last glimmers resolve outward along the embroidery.
  if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
  // Broken rims and bone-attached points describe the hand and moving hem against the field.
  if(!solidSheaf){
- vec2 pearl=stellarField(attached,n,t);
- float edge=1.-smoothstep(.06,.40,abs(dot(n,v)));
- float thread=fibre*.18*smoothstep(.15,.95,pearl.y);
- float strength=edge*(.40+1.65*pearl.x)+pearl.x*smoothstep(.43,.94,pearl.y)*(.52+.82*edge)+thread;
- if(strength<.15) discard;
- col=mix(vec3(1.45,.76,.34),vec3(1.16,1.13,1.01),.30+.52*pearl.x)*strength;
+ vec2 pearl=stellarField(attached,modelNormal,t);
+ float edge=1.-smoothstep(.045,.41,abs(dot(n,v)));
+ bool accent=jointId==1 || jointId==4 || jointId==7 || jointId==15 || jointId==11 || jointId==19;
+ float filament=fibre*.108*smoothstep(.28,.88,pearl.y);
+ float pin=pearl.x*(.74+1.81*edge+(accent?.71:0.));
+ float strength=.14*edge*edge+pin+filament;
+ if(material==4) strength+=.36+.55*pearl.x;
+ if(strength<.115) discard;
+ vec3 amber=mix(vec3(1.46,.82,.37),vec3(1.18,.76,.47),clamp(dye.b,0.,1.));
+ col=mix(amber,vec3(1.26,1.23,1.16),clamp(.19+.81*pearl.x+(accent?.11:0.),0.,1.))*strength;
+
  }
  color=vec4(col*presence,length(view));
 }
@@ -103,12 +110,29 @@ class Harvesters:
         rng = np.random.default_rng(823)
         parts = []
 
-        def profile(bone, surface, rows, count=24):
+        def profile(bone, surface, rows, count=32, x_offset=0.):
+            # Interpolate each sculpted contour with slope-limited cubic sections.
+            # This rounds the chin and knuckles without introducing dents at a pinched joint.
+            rows=np.asarray(rows,float)
+            y=rows[:,0]
+            secant=np.diff(rows[:,1:],axis=0)/np.diff(y)[:,None]
+            tangent=np.zeros((len(y),3))
+            tangent[0],tangent[-1]=secant[0],secant[-1]
+            a,b=secant[:-1],secant[1:]
+            np.divide(2*a*b,a+b,out=tangent[1:-1],where=a*b>0)
+            smooth=[]
+            for k in range(len(y)-1):
+                length=y[k+1]-y[k]
+                for u in (0.,.25,.50,.75):
+                    v=(2*u**3-3*u*u+1)*rows[k,1:]+(u**3-2*u*u+u)*length*tangent[k]
+                    v+=(-2*u**3+3*u*u)*rows[k+1,1:]+(u**3-u*u)*length*tangent[k+1]
+                    smooth.append([y[k]+length*u,*v])
+            rows=[*smooth,rows[-1]]
             rings = []
             arc = np.linspace(0., math.tau, count+1)
             for y, width, depth, forward in rows:
                 folds = 1. + (.052 if surface == 0 else .008)*np.cos(arc*8.+y*1.7)
-                rings.append(np.stack([width*folds*np.sin(arc), np.full_like(arc,y),
+                rings.append(np.stack([x_offset+width*folds*np.sin(arc), np.full_like(arc,y),
                                        forward+depth*folds*np.cos(arc)], 1))
             V,T = kit.sheet(np.array(rings), surface)
             # Across the surface first, joint height second. Duplicate the seam.
@@ -118,15 +142,24 @@ class Harvesters:
 
         profile(0,0,[(0,.22,.14,-.01),(.14,.22,.14,-.015),(.58,.16,.115,0),(.84,.22,.127,.007),(.93,.206,.099,0),(.977,.151,.077,0),(1.,.068,.053,0)])
         # Chin, mouth, cheek, nose bridge, forehead and crown, read in profile.
-        profile(1,1,[(0,.041,.053,.009),(.09,.071,.074,.014),(.26,.096,.097,.013),(.40,.103,.107,.014),(.55,.107,.108,.003),(.74,.106,.100,-.006),(.91,.078,.075,-.01),(1,.008,.009,-.013)],32)
+        profile(1,1,[(0,.041,.053,.009),(.09,.071,.074,.014),(.26,.096,.097,.013),(.40,.103,.107,.014),(.55,.107,.108,.003),(.74,.106,.100,-.006),(.91,.078,.075,-.01),(1,.008,.009,-.013)],52)
         profile(2,2,[(0,.078,.056,-.063),(.23,.107,.075,-.054),(.61,.117,.105,-.026),(.85,.102,.097,-.024),(1,.012,.012,-.023)])
         profile(3,1,[(0,.035,.037,0),(.72,.049,.045,0),(1,.044,.039,0)])
         profile(4,1,[(0,.020,.016,.003),(.25,.022,.030,.009),(.72,.013,.018,0),(1,.006,.007,0)],12)
+        # Short paired lids catch starlight on the edge of the eye socket.
+        for sign in (-1.,1.):
+            lid=np.array([[sign*.045,.57,.107],[sign*.063,.583,.101],[sign*.080,.572,.087],[sign*.094,.551,.063]])
+            V,T=kit.tube(lid,[.001,.003,.0026,.0008],7,4)
+            parts.append((np.column_stack([V,np.ones(len(V))]).astype("f4"),T))
         for side in range(2):
             j=5+side*8
             profile(j,0,[(-.07,.030,.029,0),(.01,.076,.080,0),(.13,.089,.091,0),(.55,.072,.070,0),(.90,.063,.064,0),(1.04,.042,.045,0)])
             profile(j+1,0,[(-.07,.037,.040,0),(.02,.064,.060,0),(.40,.066,.062,0),(.82,.045,.043,0),(.96,.052,.048,0),(1,.034,.032,0)])
-            profile(j+2,1,[(0,.034,.030,0),(.32,.047,.032,0),(.67,.041,.025,0),(1,.019,.017,0)])
+            profile(j+2,1,[(0,.032,.029,0),(.29,.044,.029,0),(.53,.042,.021,.002),(.68,.030,.013,.005)])
+            for finger,reach in enumerate((.94,1.03,1.,.87)):
+                offset=(finger-1.5)*.018
+                profile(j+2,1,[(.54,.0095,.014,.005),(.71,.0092,.013,.008),
+                               (reach-.055,.0075,.009,.014),(reach,.005,.006,.018)],14,offset)
             profile(j+3,0,[(-.08,.047,.052,0),(.04,.095,.096,0),(.23,.10,.10,0),(.70,.079,.077,0),(.96,.063,.068,0),(1.05,.046,.049,0)])
             profile(j+4,0,[(-.07,.041,.045,0),(.03,.063,.062,0),(.29,.072,.068,0),(.83,.049,.054,0),(1,.043,.049,0)])
             profile(j+5,2,[(0,.065,.087,.060),(.26,.070,.114,.057),(.66,.058,.087,.020),(1,.041,.047,0)])

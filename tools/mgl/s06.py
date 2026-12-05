@@ -843,8 +843,9 @@ class Grains:
         V, T = kit.sheet(P, 0)
         # Concentric square rings join the macro soil without gaps. Offset their vertices in
         # the shader so the wheat canopy has a travelling silhouette in the crane shot.
-        radii = np.geomspace(PATCH, 4000., 165)
-        side = np.linspace(-1., 1., 80, endpoint=False)
+        # Keep the narrow terrace lip and watercourse on the same slope at grazing angles.
+        radii = np.unique(np.r_[np.geomspace(PATCH, 4000., 165), np.arange(10.,94.,.23)])
+        side = np.linspace(-1., 1., 126, endpoint=False)
         edge = np.concatenate([np.stack([side, -np.ones_like(side)], 1),
                                np.stack([np.ones_like(side), side], 1),
                                np.stack([-side, np.ones_like(side)], 1),

@@ -64,9 +64,15 @@ void main(){
    c=vec3(.019,.022,.024)+vec3(.11,.063,.029)*max(dot(n,SUN),0.)*(.22+sunGain);
  }else{
    // Layered olive crowns take cool skylight above and a warm edge from the same sunrise.
-   float scatter=.67+.33*h(floor(st*vec2(36.,17.)));
+   vec2 leaf=P.xz*29.+P.yy*vec2(13.,21.);
+   vec2 cell=floor(leaf), f=fract(leaf), blend=f*f*(3.-2.*f);
+   float leaves=mix(mix(h(cell),h(cell+vec2(1.,0.)),blend.x),mix(h(cell+vec2(0.,1.)),h(cell+1.),blend.x),blend.y);
+   float coverage=.13+.21*(1.-abs(dot(n,v)));
+   if(leaves<coverage && fwidth(leaf.x)<1.3) discard;
+   float scatter=.55+.55*leaves;
    c=(vec3(.012,.031,.030)+skyTop*.24*max(.1,n.y))*scatter;
    c+=vec3(.19,.17,.073)*(.13+.70*sunGain)*max(dot(n,SUN),0.)*scatter;
+   c+=vec3(.023,.038,.044)*(.2+.8*leaves)*(.24+.76*abs(n.y));
    c+=sunCol*pow(max(dot(-v,SUN),0.),9.)*sunGain*.16*(.25+.75*abs(n.y));
  }
  float distanceToEye=length(eye-P);

@@ -1,4 +1,4 @@
-name: Song 6 native motion comparison
+name: Song 6 native harvest and reading comparison
 on:
   push:
     branches: [codex/uhd-s06]
