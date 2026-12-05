@@ -1,0 +1,71 @@
+name: Inspect the Song 4 shoreline motion comparisons privately
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s04-motion-review-evidence.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Verify native proof and render private frame-by-frame review sheets
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          from googleapiclient.http import MediaFileUpload
+          from tools import drive_sync
+          api = drive_sync.service()
+          parent = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          root = Path('/tmp/motion-evidence')
+          root.mkdir()
+          def run(*args):
+              subprocess.run(args,check=True)
+          def inspect(clip):
+              return json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames',
+                  '-show_streams','-of','json',str(clip)]))['streams']
+          def publish(local):
+              checksum = hashlib.sha256(local.read_bytes()).hexdigest()
+              q = f"'{parent}' in parents and name = '{local.name}' and trashed = false"
+              found = api.files().list(q=q,fields='files(id,sha256Checksum)').execute()['files']
+              if found:
+                  row, = found
+              else:
+                  row = api.files().create(body={'name':local.name,'parents':[parent]},
+                      media_body=MediaFileUpload(str(local),mimetype='image/jpeg',resumable=True),
+                      fields='id,sha256Checksum').execute()
+              assert row['sha256Checksum'] == checksum
+              print('PRIVATE_REVIEW_SHEET',row['id'],checksum)
+          for i,file_id in enumerate(['1d_Aa21goJYva0Wy53nXX9Ud8HMLufFWz']):
+              clip = drive_sync.get_id(api,file_id,root / f'comparison-{i}.mp4')
+              video, = inspect(clip)
+              assert video['codec_type']=='video' and video['avg_frame_rate']=='10/1' and int(video['nb_read_frames'])==80
+              run('ffmpeg','-nostdin','-v','error','-xerror','-i',str(clip),'-map','0:v','-f','null','-')
+              tile = root / f'S04-Shoreline-Comparison-Ordered-Frames.jpg'
+              run('ffmpeg','-v','error','-i',str(clip),'-vf','fps=1,scale=768:-2,tile=2x4',
+                  '-frames:v','1','-q:v','3',str(tile))
+              publish(tile)
+          clip = drive_sync.get_id(api,'1ulyn0jUL8pv-1y9evZZAjeScOkyiiczh',root/'native.mp4')
+          video, = inspect(clip)
+          assert (video['width'],video['height'],video['avg_frame_rate'],int(video['nb_read_frames'])) == (3840,2160,'60/1',8)
+          run('ffmpeg','-nostdin','-v','error','-xerror','-i',str(clip),'-map','0:v','-f','null','-')
+          tile = root / 'S04-Shoreline-Performance-Native-UHD-Frame.jpg'
+          run('ffmpeg','-v','error','-i',str(clip),'-vf','scale=1600:-2',
+              '-frames:v','1','-q:v','2',str(tile))
+          publish(tile)
+          print('Checked the eight-second 10 fps comparison and an eight-frame native 3840x2160 60 fps proof.')
+          PY
