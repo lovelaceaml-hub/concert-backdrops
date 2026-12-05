@@ -89,7 +89,7 @@ def finish():
     recording=drive.get_id(drive.service(),REQUEST["music"],JOBS/"recording")
     frames=parts.total(REQUEST["scene"],60); seconds=frames/60
     run("ffmpeg","-nostdin","-v","error","-y","-i",silent,"-i",recording,"-map","0:v:0","-map","1:a:0",
-        "-c:v","copy","-af",f"atrim=duration={seconds-15},apad=whole_dur={seconds-15},afade=t=out:st={seconds-15.05}:d=.05","-t",seconds,
+        "-c:v","copy","-af",f"atrim=duration={seconds-15},apad=whole_dur={seconds-15},afade=t=out:st={seconds-15.05:.3f}:d=0.05","-t",seconds,
         "-c:a","aac","-b:a","256k","-movflags","+faststart",scored)
     def video_hash(movie):
         return subprocess.check_output(["ffmpeg","-v","error","-i",str(movie),"-map","0:v:0","-c","copy","-f","hash","-hash","sha256","-"])
