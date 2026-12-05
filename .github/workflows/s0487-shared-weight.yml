@@ -1,0 +1,78 @@
+name: Shared Weight original terrace motion study
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s0487-shared-weight.yml]
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 42172d9499852f1b0f273a393ee9cf4d22eb49a7
+          path: terrace
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the established CPU rendering kit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 fonts-dejavu-core
+          pip install --quiet -r terrace/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render 480 native 720p frames at 60 fps
+        run: |
+          cp tools/mgl/uhd_shared_weight_study.py terrace/tools/mgl/
+          python terrace/tools/mgl/uhd_shared_weight_study.py /tmp/Shared-Weight-S08-8s-60fps-silent.mp4 --size 1280x720 --fps 60 --subframes 1 --frames 2026:2506
+      - name: Verify exact silent frame count and continuity
+        run: |
+          CLIP=/tmp/Shared-Weight-S08-8s-60fps-silent.mp4
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$CLIP" > /tmp/study.json
+          python - <<'PY'
+          import json
+          result=json.load(open('/tmp/study.json'))
+          stream, = result['streams']
+          assert stream['codec_type']=='video'
+          assert (stream['width'],stream['height'],stream['avg_frame_rate'],int(stream['nb_read_frames'])) == (1280,720,'60/1',480)
+          assert float(result['format']['duration']) == 8
+          print('VERIFIED 1280x720 60 fps, 480 frames, one video stream, eight seconds.')
+          PY
+          ffmpeg -nostdin -xerror -v error -i "$CLIP" -map 0:v -f null -
+          ffmpeg -nostdin -loglevel error -i "$CLIP" -vf "fps=1,scale=192:108,tile=4x2" -frames:v 1 -q:v 4 /tmp/study.jpg
+          base64 -w 320 /tmp/study.jpg | sed 's/^/REVIEW_FRAME=/'
+      - name: Save silent study in the private reference folder and match Drive checksum
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from googleapiclient.http import MediaFileUpload
+          from tools import drive_sync
+          api = drive_sync.service()
+          parent = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          local = Path('/tmp/Shared-Weight-S08-8s-60fps-silent.mp4')
+          q = f"'{parent}' in parents and name = '{local.name}' and trashed = false"
+          found = api.files().list(q=q,fields='files(id,sha256Checksum,size)').execute()['files']
+          sha = hashlib.sha256(local.read_bytes()).hexdigest()
+          if found:
+              item, = found
+          else:
+              item = api.files().create(body={'name':local.name,'parents':[parent]},
+                  media_body=MediaFileUpload(str(local),mimetype='video/mp4',resumable=True),
+                  fields='id,size,sha256Checksum').execute()
+          assert int(item['size']) == local.stat().st_size and item['sha256Checksum'] == sha
+          print('VERIFIED_PRIVATE_STUDY',item['id'],sha)
+          PY
