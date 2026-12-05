@@ -232,7 +232,7 @@ words = [
  dict(id="title", at=[960, 300], grains=14000, enter=dict(style="gather", t=6.99, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=19.6, takes=2.6),
       lines=[dict(text="Our Mother", font="serif-bold", size=160, colour="cream"), dict(text="Saves the World", font="serif-bold-italic", size=160, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- *corner(1, 52.4, 58.6), *corner(2, 108.0, 113.4), *corner(3, 150.2, 156.6),
+ *corner(1, 52.4, 58.6), *corner(2, 109.9, 112.7), *corner(3, 150.2, 156.6),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.8, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
