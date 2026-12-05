@@ -1125,4 +1125,6 @@ class Rose:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s02", Rose)
+    from flight_path import directed
+    from s02_flight_score import ROUTES, PALETTE, HOLDS
+    kit.render("s02", directed(Rose, ROUTES, PALETTE, 2, HOLDS))

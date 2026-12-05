@@ -165,6 +165,10 @@ class Inscriptions:
             # the camera can stay with the offered hand and the rose it receives.
             if turn > end:
                 beats=[(start,end,"Everything will go well.",False,False)]
+            elif cue["name"]=="Inclusiveness":
+                beats=[(start,start+5.55,"It's okay.",True,False),
+                       (start+5.9,start+11.48,"I understand.",False,False),
+                       (turn+2.1,end,cue["meaning"],False,True)]
             elif cue["name"]=="Encouragement":
                 beats=[(start,start+7.0,"I'll pray (or root) for you.",True,False),
                        (start+7.8,turn+.7,"Everything will go well.",False,False),
@@ -187,27 +191,20 @@ class Inscriptions:
                 continue
             # The source rose sets the ribbon's depth and drift; the front fold stays clear of the petals.
             world = garden.place(cue["source"])
-            contact = world-lens.pos
-            dist = np.clip((contact @ lens.f) * .20, 1.45, 3.8)
-            span = dist*lens.tan
-            side = cue["side"]
-            offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
-            # Keep the hands and both faces clear during the gardener's approach.
-            height=(.68 if meaning else .45)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
-            center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
             pivot=garden.lens((cue["start"]+cue["end"])*.5,lens.aspect,(0,0))
-            # The stems take up slack as the lens travels past their attachment;
-            # the free end turns toward the viewer later than the woven middle.
-            anchor=pivot.pos+pivot.f*dist+pivot.r*span*(side*.44)+pivot.u*span*height
-            center+=lens.r*span*.15*np.tanh((anchor-center)@lens.r/span)
-            center+=lens.u*span*.08*np.tanh((anchor-center)@lens.u/span)
-            across=kit.unit(lens.r*.78+pivot.r*.22+side*.13*lens.f+side*.025*lens.u)
-            vertical=kit.unit(np.cross(-lens.f,across))
+            contact=world-pivot.pos
+            dist=np.clip((contact@pivot.f)*.30,2.4,5.2)
+            span=dist*pivot.tan
+            side=cue["side"] * (-1 if meaning else 1)
+            height=.51 if meaning else .39
+            center=pivot.pos+pivot.f*dist+pivot.r*span*(side*.39)+pivot.u*span*height
+            across=kit.unit(pivot.r+side*.17*pivot.f+side*.032*pivot.u)
+            vertical=kit.unit(np.cross(-pivot.f,across))
             page.use(6)
             kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(across),
-                    vertical=tuple(vertical), normal=tuple(lens.f), scale=span*2.30,
+                    vertical=tuple(vertical), normal=tuple(pivot.f), scale=span*2.18,
                     mirror=mirror, time=t, turn=side, page=6, dye=dye,
                     colourSweep=float(cue["name"]=="Inclusiveness"),
-                    opening=min(1., (t-cue["start"])/1.26),
-                    ending=max(0., (t-cue["end"]+.73)/.73))
+                    opening=min(1., (t-cue["start"])/.70),
+                    ending=max(0., (t-cue["end"]+.42)/.42))
             self.surface.render()
