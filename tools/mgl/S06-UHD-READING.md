@@ -10,4 +10,4 @@ The full campaign copy is carried by Remotion in the air above the wheat. Letter
 
 Minimum fully formed hold is 4.11 seconds. See the [matched playback workflow](../../.github/workflows/s06-remotion-reading-check.yml) and [exact lighting attribution](data/s06/lighting/SOURCES.md).
 
-The master uses the same scene, reading schedule and preset as the screened full-copy revision `77c588a`. The shorter reading study, including the nine-second sheaf handoff, is preserved at `2cdf981`. [Complete moving comparison](https://drive.google.com/file/d/16mo0U-I8EFOTojNdb6pM2TeiItlpaaKD/view) · [Master run](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47542734458)
+The master uses the same scene, reading schedule and preset as the screened full-copy revision `77c588a`. The shorter reading study, including the nine-second sheaf handoff, is preserved at `2cdf981`. [Complete moving comparison](https://drive.google.com/file/d/16mo0U-I8EFOTojNdb6pM2TeiItlpaaKD/view) · [Master run](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47548746304)
