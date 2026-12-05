@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [reaction]
+        check: [reaction, native]
     env:
       CHECK: ${{ matrix.check }}
       LIBGL_ALWAYS_SOFTWARE: '1'
@@ -20,7 +20,7 @@ jobs:
       LP_NUM_THREADS: '4'
       OPENBLAS_NUM_THREADS: '1'
       PYTHONHASHSEED: '0'
-      DELIVERY: Song 10 - ModernGL working files/Dawn correction
+      DELIVERY: Song 10 - ModernGL working files/Dawn final review
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -43,24 +43,24 @@ jobs:
           renderer=tools/mgl/s10-remotion/render.py
           browser=$(command -v google-chrome)
           if [[ "$CHECK" == reaction ]]; then
-            clip="private/S10 Dawn correction - silent reaction.mp4"
-            python "$renderer" "$clip" --frames 1188:1668 --scale .5 --fps 30 --browser-executable "$browser"
+            clip="private/S10 Dawn final review - silent reaction.mp4"
+            python "$renderer" "$clip" --frames 1188:1668 --scale .5 --fps 60 --browser-executable "$browser"
             python tools/drive_sync.py put "$clip" --path "$DELIVERY"
-            ffmpeg -v error -i "$clip" -vf 'fps=1,scale=480:270,tile=2x4' -frames:v 1 "private/S10 Dawn correction - reaction in order.jpg"
-            python tools/drive_sync.py put "private/S10 Dawn correction - reaction in order.jpg" --path "$DELIVERY"
+            ffmpeg -v error -i "$clip" -vf 'fps=1,scale=480:270,tile=2x4' -frames:v 1 "private/S10 Dawn final review - reaction in order.jpg"
+            python tools/drive_sync.py put "private/S10 Dawn final review - reaction in order.jpg" --path "$DELIVERY"
             scan=0
             python tools/mgl/flashscan.py "$clip" | tee checks/reaction.txt || scan=$?
             if [[ "$scan" != 0 ]]; then
               python tools/drive_sync.py put checks/reaction.txt --path "$DELIVERY"
             fi
             python tools/drive_sync.py get-id 1Cw6dg-XGCsLkXkOSYjYY2shiHbevtNnV --as checks/before.mp4 >/dev/null
-            compare="private/S10 Dawn correction - before and after.mp4"
-            ffmpeg -v error -ss 19.8 -i checks/before.mp4 -i "$clip" -filter_complex_threads 1 -filter_complex "[0:v]fps=30,scale=960:540,setsar=1[left];[1:v]setsar=1[right];[left][right]hstack=shortest=1" -an -t 8 -c:v libx264 -preset fast -crf 17 -movflags +faststart "$compare"
+            compare="private/S10 Dawn final review - before and after.mp4"
+            ffmpeg -v error -ss 19.8 -i checks/before.mp4 -i "$clip" -filter_complex_threads 1 -filter_complex "[0:v]fps=30,scale=960:540,setsar=1[left];[1:v]fps=30,setsar=1[right];[left][right]hstack=shortest=1" -an -t 8 -c:v libx264 -preset fast -crf 17 -movflags +faststart "$compare"
             python tools/drive_sync.py put "$compare" --path "$DELIVERY"
             exit "$scan"
           elif [[ "$CHECK" == lighting ]]; then
             for frames in 0:192 4440:4632 10800:10992; do
-              clip="private/S10 Dawn correction - scene ${frames%:*}.mp4"
+              clip="private/S10 Dawn final review - scene ${frames%:*}.mp4"
               python "$renderer" "$clip" --frames "$frames" --scale .5 --fps 15 --browser-executable "$browser"
               python tools/drive_sync.py put "$clip" --path "$DELIVERY"
               frame="${clip%.mp4}.jpg"
@@ -68,11 +68,16 @@ jobs:
               python tools/drive_sync.py put "$frame" --path "$DELIVERY"
             done
           else
-            for frame in 780 1275 1440 1530 2448 10920; do
+            for frame in 1440 1530 10920; do
               python "$renderer" checks/native.mp4 --frames "$frame:$((frame + 2))" --browser-executable "$browser"
               ffprobe -v error -show_entries stream=width,height,avg_frame_rate,nb_frames -of json checks/native.mp4 > "checks/frame-$frame.json"
-              ffmpeg -v error -i checks/native.mp4 -frames:v 1 "private/S10 Dawn correction - native frame $frame.jpg"
-              python tools/drive_sync.py put "private/S10 Dawn correction - native frame $frame.jpg" --path "$DELIVERY"
+              ffmpeg -v error -i checks/native.mp4 -frames:v 1 "private/S10 Dawn final review - native frame $frame.jpg"
+              python tools/drive_sync.py put "private/S10 Dawn final review - native frame $frame.jpg" --path "$DELIVERY"
+              if [[ "$frame" == 1440 || "$frame" == 1530 ]]; then
+                crop="private/S10 Dawn final review - native orchestra and reflection $frame.jpg"
+                ffmpeg -v error -i checks/native.mp4 -vf 'crop=1536:1280:1100:850' -frames:v 1 "$crop"
+                python tools/drive_sync.py put "$crop" --path "$DELIVERY"
+              fi
               rm checks/native.mp4
             done
           fi
