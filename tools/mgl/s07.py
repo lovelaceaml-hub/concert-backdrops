@@ -136,11 +136,11 @@ vec3 sky(vec3 r){
 """
 
 SKY_FRAG = "#version 330\n" + SKY + """
-in vec2 uv; out vec4 o; uniform vec3 fw, rt, up; uniform float tanfov, aspect, mirror;
+in vec2 uv; out vec4 o; uniform vec3 fw, rt, up; uniform float tanfov, aspect, mirror, skyDist;
 void main(){
  vec2 q=uv*2.-1.;
  vec3 ray=normalize(fw+rt*q.x*tanfov*aspect+up*q.y*tanfov);
- o=vec4(sky(vec3(ray.x,ray.y*mirror,ray.z)),3000.);
+ o=vec4(sky(vec3(ray.x,ray.y*mirror,ray.z)),skyDist);
 }
 """
 
@@ -804,7 +804,9 @@ class Lake:
             C.disable(gl.BLEND); target.use()
         self.light.use(3); stage.mirror_tex.use(4)
         C.disable(gl.DEPTH_TEST)
-        kit.put(self.p_sky[0], **v, **lv); self.p_sky[1].render(vertices=3)
+        # the painted sky and hills stay in focus: they are soft already, and a small lens blur on the hard line of the
+        # hills made it jump a few pixels on some frames (171 one-frame faults in the first full render)
+        kit.put(self.p_sky[0], skyDist=float(lens.focus), **v, **lv); self.p_sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
         if mirror > 0:
             sh = self.cfg["shapes"]; gg = self.look("globe", t); globe = (0.5, 0.5, 0.1)
