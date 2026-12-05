@@ -137,6 +137,29 @@ void main(){
 FRAG = """#version 330
 uniform vec3 eye,nine[10];uniform float level,fade,t;
 in vec3 normal,world,local; flat in float surface,colour,role; out vec4 pixel;
+// Curved rows of fine stars are fixed to the performer in model space.
+// Use the strongest projection to keep foreshortened faces from stretching the pattern.
+float hashedCell(vec2 c) {
+    vec3 h = fract(vec3(c.xyx) * vec3(.1031,.11369,.13787));
+    h += dot(h, h.yzx + 19.19);
+    return fract((h.x+h.y)*h.z);
+}
+vec2 costumeStars(vec2 st, float t) {
+    vec2 c=floor(st), f=fract(st);
+    float k=hashedCell(c);
+    vec2 delta=f-(.20+.60*vec2(k,hashedCell(c+13.17)));
+    float dist=length(delta), aa=clamp(length(fwidth(st))*.42,.04,.43);
+    float core=(1.-smoothstep(.035,.08+aa,dist))/(1.+2.4*aa);
+    float shoulder=exp(-34.*dist*dist)*.23;
+    float glint=.63+.37*pow(.5+.5*cos(t*1.25+k*51.),5.);
+    return vec2((core+shoulder)*glint, k);
+}
+vec2 stellarField(vec3 local,vec3 normal,float t) {
+    vec3 weights=abs(normal);
+    vec2 plane=weights.x>weights.y && weights.x>weights.z ? local.zy :
+               weights.y>weights.z ? local.xz : local.xy;
+    return costumeStars(plane*64.,t);
+}
 void main(){
  vec3 v=normalize(eye-world),n=normalize(normal);
  if(dot(n,v)<0.)n=-n;
@@ -161,6 +184,16 @@ void main(){
  float grazing=pow(1.-max(dot(n,v),0.),3.8);
  vec3 hem=mix(vec3(1.,.62,.26),vec3(.68,.80,1.),.22+.26*max(0.,n.y));
  lit+=hem*grazing*(.62+level*.40);
+ // Strings, bows and songbooks keep solid surfaces so the gesture reads through the light.
+ if(surface!=6.){
+   float edge=1.-smoothstep(.055,.39,abs(dot(n,v)));
+   vec2 speck=stellarField(local,n,t);
+   float filigree=line*smoothstep(.16,.91,speck.y)*.26;
+   float strength=edge*(.40+1.65*speck.x)+speck.x*smoothstep(.45,.96,speck.y)*(.46+.87*edge)+filigree;
+   if(strength<.15) discard;
+   vec3 champagne=mix(vec3(1.42,.79,.38),vec3(1.10,1.09,.99),.27+.56*speck.x);
+   lit=champagne*strength*(.60+.76*level)+dye*.06*edge;
+ }
  pixel=vec4(lit*fade,length(eye-world));
 }"""
 
