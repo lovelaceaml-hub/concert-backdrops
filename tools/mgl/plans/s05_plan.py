@@ -18,11 +18,11 @@ END = MUSIC_END + HOLD
 
 def camera(t, pos, look, fov, focus, blur, exposure, roll=0):
     return dict(t=t, pos=pos, look=look, fov=fov, focus=focus, blur=blur,
-                exposure=exposure, roll=roll)
+                exposure=exposure*1.20, roll=roll)
 
 
 def look(t, level, warm, crowd, mist, pastel=0, prism=0, gates=None):
-    return dict(t=t, level=level, warm=warm, crowd=crowd, mist=mist, pastel=pastel,
+    return dict(t=t, level=.35+.83*level, warm=max(.54,warm), crowd=crowd, mist=mist, pastel=pastel,
                 prism=prism, gates=.15+.38*warm+.37*prism if gates is None else gates,
                 sun_az=.26-.15*prism, sun_el=.135+.075*warm)
 
@@ -220,7 +220,7 @@ def main(out):
              gesture=[80.25,81.89,84.85,87.70], response=[82.91,84.75,87.97,90.80]),
     ]
     cfg = dict(output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, samples=2),
-               grade=dict(glow=.105, glow_from=1.16, glow_spread=.90, vignette=.21, grain=.0027,
+               grade=dict(glow=.105, glow_from=1.16, glow_spread=.90, vignette=.13, grain=.0027,
                           contrast=.18, saturation=1.080, tint=[1.025, 1, .985], peak=[1, .938, .811]),
                field=dict(seed=516, flowers=11000, grasses=17600, bubbles=820, dew=1080),
                shapes=dict(centre=[.1, 18.0, -88.7], count=1010, height=11.9,

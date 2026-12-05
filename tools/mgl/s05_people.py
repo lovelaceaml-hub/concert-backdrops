@@ -1,25 +1,22 @@
 """Two fully skinned meadow performers, evaluated at absolute song time."""
 
-from io import BytesIO
 import math
 from pathlib import Path
 
 import moderngl as gl
 import numpy as np
-from PIL import Image
 
 import kit
+from light_figure import silhouette
 
 
 VERTEX = """#version 330
 in vec3 position, normal;
-in vec2 uv;
 in vec4 joints, weights;
 uniform mat4 bones[53], model, vp;
 uniform bool reflected;
 uniform float waterline;
 out vec3 p,n,restP;
-out vec2 st;
 void main(){
     ivec4 j=ivec4(joints);
     mat4 skin=weights.x*bones[j.x]+weights.y*bones[j.y]+weights.z*bones[j.z]+weights.w*bones[j.w];
@@ -27,7 +24,6 @@ void main(){
     p=at.xyz;
     restP=position;
     n=mat3(model)*mat3(skin)*normal;
-    st=uv;
     if(reflected) at.y=2.*waterline-at.y;
     gl_Position=vp*at;
 }
@@ -35,85 +31,28 @@ void main(){
 
 MATERIAL = """#version 330
 in vec3 p,n,restP;
-in vec2 st;
-uniform sampler2D baseMap, normalMap, behindCast;
+uniform sampler2D behindCast;
 uniform vec2 viewport;
 uniform bool hasPlate;
-uniform vec3 eye,sun,forward;
-uniform vec4 surface;
-uniform float warmth, light, mist, waterline, time, persona;
-uniform bool reflected, bump, shadowOnly;
+uniform vec3 eye,forward;
+uniform float mist,waterline,time,persona;
+uniform bool reflected,shadowOnly;
 out vec4 outColour;
-float hashCell(vec2 cell) {
-    vec3 v=fract(cell.xyx*vec3(.1031,.1113,.0973));
-    v+=dot(v,v.yzx+33.33);
-    return fract((v.x+v.y)*v.z);
-}
-float surfaceStars(vec2 chart,float seed){
-    vec2 tile=floor(chart);
-    float phase=hashCell(tile+seed);
-    vec2 delta=fract(chart)-(.18+.64*vec2(phase,hashCell(tile.yx+seed+37.)));
-    float aa=clamp(length(fwidth(chart)),.02,.43);
-    float radius=.042+.085*phase;
-    return (1.-smoothstep(max(0.,radius-aa*.45),radius+aa*.65,length(delta)))*
-           min(1.,radius/(.36*aa+.01))*smoothstep(.44,.82,phase);
-}
 void main(){
-    vec4 albedo=texture(baseMap,st);
-    if(surface.x>.5 && albedo.a<.46) discard;
     if(shadowOnly){outColour=vec4(1.); return;}
     if(reflected && p.y<waterline+.012) discard;
-    vec3 N=n*inversesqrt(max(dot(n,n),.000001));
-    if(!gl_FrontFacing && surface.x>.5) N=-N;
-    if(bump){
-        vec3 dx=dFdx(p), dy=dFdy(p);
-        vec2 tx=dFdx(st), ty=dFdy(st);
-        vec3 a=cross(dy,N), b=cross(N,dx);
-        vec3 T=a*tx.x+b*ty.x, B=a*tx.y+b*ty.y;
-        float rescale=inversesqrt(max(max(dot(T,T),dot(B,B)),.000001));
-        vec3 cloth=texture(normalMap,st).xyz*2.-1.;
-        N=normalize(N*max(.36,cloth.z)+.58*rescale*(T*cloth.x+B*cloth.y));
-    }
-    vec3 V=normalize(eye-p);
-    vec3 H=(sun+V)*inversesqrt(max(dot(sun+V,sun+V),.000001));
-    float phi=atan(restP.y+.012,restP.x+.014);
-    float z=restP.z;
-    float facing=clamp(abs(dot(N,V)),0.,1.);
-    float rim=pow(1.-facing,2.65);
-    float key=.5+.5*dot(N,normalize(vec3(-.62,.64,.47)));
-    vec2 celestial=vec2(phi/6.283185+.5,z);
-    float dust=surfaceStars(celestial*vec2(135.,102.),9.);
-    float jewels=surfaceStars(celestial*vec2(46.,42.),21.);
-    float filament=phi*.89+z*2.27+.48*sin(phi*.96+z*5.4)+restP.y*.80;
-    float thread=filament*4.15;
-    float aa=clamp(fwidth(thread),.012,.27);
-    float fine=1.-smoothstep(.008,.015+aa*.76,abs(fract(thread+.5)-.5));
-    float gate=smoothstep(-.32,.68,sin(filament*2.75-z*4.13)+.37*sin(z*18.+phi));
-    float sewn=fine*gate*(.16+.84*pow(1.-facing,.8));
-    float hair=surface.x, skin=surface.y;
-    float head=smoothstep(1.39,1.60,z);
-    float eyes=surface.z;
-    float hand=skin*smoothstep(.25,.43,abs(restP.x));
-    vec3 blue=mix(vec3(.009,.019,.061),vec3(.016,.033,.086),persona);
-    vec3 background=hasPlate ? texture(behindCast,gl_FragCoord.xy/viewport).rgb : vec3(.035,.048,.107);
-    // The valley remains visible through the glass-dark interiors.
-    vec3 day=blue*(.67+.38*key)+min(background,vec3(2.))*mix(.12,.046,rim)*vec3(.60,.70,.96);
-    float faceTrace=(1.-facing)*skin*(.025+.16*head)+eyes*.08+hair*.021;
-    vec3 gold=mix(vec3(1.24,.49,.21),vec3(1.6,1.14,.69),key);
-    vec3 rose=mix(vec3(1.12,.32,.44),vec3(1.48,.48,.36),persona);
-    float ripple=.74+.26*sin(filament*4.1+z*7.-time*.69);
-    float ivory=rim*(.82+1.6*key)+sewn*(.26+.62*jewels)+faceTrace;
-    day+=mix(rose,gold,.35+.59*key)*ivory*ripple;
-    day+=gold*pow(rim,2.35)*(.40+2.1*dust);
-    float stardust=dust*(.11+.52*rim+.17*head)+jewels*(.14+.82*rim+.28*hand);
-    day+=vec3(1.85,1.47,.95)*stardust*(.65+.35*ripple);
-    day+=vec3(.36,.43,.68)*dust*pow(1.-facing,.65);
-    float d=length(p-eye);
-    day=mix(day,vec3(.27,.36,.49),clamp(d*.0035*mist,0.,.20));
-    outColour=vec4(clamp(day,0.,24.),max(dot(p-eye,forward),.05));
+    float facing=clamp(abs(dot(normalize(n),normalize(eye-p))),0.,1.);
+    float rim=pow(1.-facing,2.6);
+    vec3 tint=mix(vec3(1.,.65,.59),vec3(.69,.74,1.),persona);
+    vec3 white=vec3(1.,.94,.85);
+    vec3 plate=hasPlate?texture(behindCast,gl_FragCoord.xy/viewport).rgb:vec3(.06,.07,.12);
+    float drift=.94+.06*sin(restP.z*10.-time*.7);
+    vec3 light = mix(plate,tint,.80)*(.36+.31*(1.-facing))*drift;
+    light+=mix(tint,white,.65)*rim*1.68;
+    light=mix(light,vec3(.27,.36,.49),clamp(length(p-eye)*.0035*mist,0.,.16));
+    outColour=vec4(light,max(dot(p-eye,forward),.05));
 }
 """
-
 
 STAR_VERTEX = """#version 330
 in vec3 position, normal;
@@ -131,12 +70,12 @@ void main(){
     vec3 V=normalize(eye-p);
     vec3 N=normalize(mat3(model)*mat3(skin)*normal);
     float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),1.7);
-    float face=smoothstep(1.42,1.65,position.z);
-    float palm=smoothstep(.27,.41,abs(position.x))*smoothstep(.62,1.,position.z);
+    
+    
     float pulse=.55+.45*pow(.5+.5*cos(seed*211.+time*(.68+.64*seed)),4.);
-    brightness=(.075+rim*1.2+face*.13+palm*.4)*pulse;
+    brightness=(.045+rim*.58)*pulse;
     tint=seed;
-    float size=.006+.018*rim+.012*palm+.015*pow(seed,13.);
+    float size=.004+.012*rim+.008*pow(seed,13.);
     gl_Position=vp*vec4(p+V*.002,1.);
     gl_PointSize=clamp(screenH*size/(2.*tanFov*length(eye-p)),1.3,screenH*.026);
 }
@@ -195,8 +134,6 @@ def as_gl(m):
 
 class Actor:
     def __init__(self, ctx, program, stars, name):
-        self.parts = []
-        clouds=[]
         rng=np.random.default_rng(752 if name=="flora" else 753)
         folder = Path(__file__).with_name("s05_assets")
         with np.load(folder / f"{name}.npz") as src:
@@ -207,39 +144,33 @@ class Actor:
             self.rest[:,:3,3] = src["translation"]
             for matrix, q in zip(self.rest,src["rotation"]):
                 matrix[:3,:3] = quaternion_rotation(q)
-            for i in range(int(src["mesh_count"])):
-                vbo = ctx.buffer(src[f"vertices_{i}"].tobytes())
-                ibo = ctx.buffer(src[f"elements_{i}"].tobytes())
-                vao = ctx.vertex_array(program,[(vbo,"3f 3f 2f 4f 4f",
-                                       "position","normal","uv","joints","weights")],ibo)
-                base = self.texture(ctx,src[f"tex_{i}"])
-                normal = self.texture(ctx,src[f"normal_{i}"]) if len(src[f"normal_{i}"]) else None
-                self.parts.append((vao,base,normal,tuple(src[f"surface_{i}"])))
-                surface=src[f"surface_{i}"]
-                if surface[2]>.5:
-                    continue
-                vertex=src[f"vertices_{i}"]
-                tri=src[f"elements_{i}"].reshape(-1,3)
-                corners=vertex[tri,:3]
-                area=np.linalg.norm(np.cross(corners[:,1]-corners[:,0],corners[:,2]-corners[:,0]),axis=1)
-                weights=np.bincount(tri.ravel(),weights=np.repeat(area,3),minlength=len(vertex))
-                weights*=1.+1.8*(vertex[:,2]>1.49)+2.2*(np.abs(vertex[:,0])>.28)
-                count=min(np.count_nonzero(weights),850 if surface[1]>.5 else 440)
-                if count:
-                    indices=rng.choice(len(vertex),count,replace=False,p=weights/weights.sum())
-                    clouds.append(np.column_stack((vertex[indices,:6],vertex[indices,8:16],rng.random(count))))
-        points=np.ascontiguousarray(np.concatenate(clouds),"f4")
+        bind = self.absolute(self.rest)
+        names = {"trunk":"spine_01", "chest":"spine_03", "head":"head"}
+        for i, side in enumerate(("l", "r")):
+            for key, candidates in {
+                "shoulder":("upperarm",), "elbow":("lowerarm",), "wrist":("hand",),
+                "finger":("middle_02","middle_01"), "hip":("thigh",),
+                "knee":("calf","lowerleg","shin"), "ankle":("foot",), "toe":("ball","toe","foot")
+            }.items():
+                names[key+str(i)] = next((bone+"_"+side for bone in candidates
+                    if bone+"_"+side in self.bones), None)
+                if names[key+str(i)] is None:
+                    raise ValueError(f"Missing {key} joint for meadow light figure")
+        joints = {key:self.bones[bone] for key,bone in names.items()}
+        points = {key:bind[joint,:3,3].copy() for key,joint in joints.items()}
+        for i in ("0","1"):
+            if np.linalg.norm(points["toe"+i]-points["ankle"+i]) < .03:
+                points["toe"+i] = points["ankle"+i] + np.array([0.,-.13,-.025])
+        rest, normals, bone, weight, faces = silhouette(points,joints,np.array([0.,0.,1.]),np.array([0.,-1.,0.]))
+        bone = np.pad(bone,((0,0),(0,2)))
+        weight = np.pad(weight,((0,0),(0,2)))
+        vertices = np.ascontiguousarray(np.column_stack((rest,normals,bone,weight)),"f4")
+        self.mesh = ctx.vertex_array(program,[(ctx.buffer(vertices.tobytes()),"3f 3f 4f 4f",
+                    "position","normal","joints","weights")],ctx.buffer(faces.astype("i4").tobytes()))
+        indices = rng.choice(len(vertices), 420, replace=False)
+        points = np.ascontiguousarray(np.column_stack((vertices[indices],rng.random(len(indices)))),"f4")
         self.stars=ctx.vertex_array(stars,[(ctx.buffer(points.tobytes()),"3f 3f 4f 4f 1f",
                                           "position","normal","joints","weights","seed")])
-
-
-    @staticmethod
-    def texture(ctx, data):
-        image = Image.open(BytesIO(data.tobytes())).convert("RGBA")
-        texture = ctx.texture(image.size, 4, image.tobytes())
-        texture.repeat_x = texture.repeat_y = False
-        texture.build_mipmaps()
-        return texture
 
     def absolute(self, local):
         # The bundled rig lists each parent before its children.
@@ -379,17 +310,12 @@ class MeadowPeople:
         render = self.program
         kit.put(render,vp=values["vp"] if shadow is None else shadow,shadowOnly=shadow is not None,
                 reflected=reflection,waterline=values["waterline"],eye=values["eye"],
-                sun=values["sun"],forward=values["fw"],warmth=values["warm"],
-                light=values["level"],mist=values["mist"],baseMap=8,normalMap=9,behindCast=10,
+                forward=values["fw"],mist=values["mist"],behindCast=10,
                 viewport=values.get("viewport",(1.,1.)),hasPlate=shadow is None and not reflection)
         for identity,(actor,model,bones,_,_) in enumerate(cast):
             kit.put(render,model=model,bones=bones,time=values["time"],persona=float(identity))
-            for mesh,base,normal,surface in actor.parts:
-                base.use(8)
-                if normal is not None:
-                    normal.use(9)
-                kit.put(render,surface=surface,bump=normal is not None)
-                mesh.render()
+
+            actor.mesh.render()
 
     def draw_stars(self, stage, cast, lens, time):
         ctx=stage.ctx
