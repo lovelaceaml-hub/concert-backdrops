@@ -2,12 +2,12 @@
 import re
 
 
-def page(kind, first, last, *lines, anchor=None):
+def page(kind, first, last, *lines, anchor=None, size_limit=None):
     # The final glyph is at rest once 0.86 s has passed. The last 0.54 s is the exit.
     beat = [first, round(first+.86, 2), round(last-.54, 2), last]
     if beat[2]-beat[1] < 4.:
         raise ValueError(f"Short reading hold at {first}")
-    return dict(kind=kind, lines=lines, beat=beat, anchor=anchor)
+    return dict(kind=kind, lines=lines, beat=beat, anchor=anchor, sizeLimit=size_limit)
 
 
 READING = [
@@ -42,7 +42,7 @@ READING = [
         page("meaning",195.38,201.72,"When feeling impatient,","take a breath and yield to others."),
         page("example",202.05,208.05,"At the subway turnstile,","supermarket checkout, or behind the wheel…"),
         page("example",208.4,214.12,"try yielding first","in busy situations."),
-        page("example",214.45,220.6,"A moment of patience","brings peace to your day.",anchor=[1615,170]),
+        page("example",214.45,220.6,"A moment of patience","brings peace to your day.",anchor=[1555,124],size_limit=60),
     ]),
 ]
 

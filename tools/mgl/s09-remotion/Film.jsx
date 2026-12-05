@@ -92,7 +92,7 @@ function PhraseGroup({schedule,copy,t}) {
   const isQuote=kind==='saying';
   const [x,y]=page.anchor??schedule.anchor;
   const longest=Math.max(...lines.map(line=>line.length));
-  const size=isQuote ? Math.min(100,1480/longest) : Math.min(68,2220/longest);
+  const size=isQuote ? Math.min(100,1480/longest) : Math.min(page.sizeLimit??68,2220/longest);
   const active=(1-outgoing);
   const top=y+(1-incoming)*10-outgoing*5;
   return <div style={{position:'absolute',left:x,top,width:910,
