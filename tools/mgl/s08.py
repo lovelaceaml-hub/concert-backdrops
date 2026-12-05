@@ -783,7 +783,7 @@ class Scene:
         self.streams.render()
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
-        C.depth_mask = False
+        stage.ms.depth_mask = False
         kit.put(self.spray, **flow, height=float(stage.H))
         self.drops.render(gl.POINTS)
         globe_light = float(kit.smooth(self.shapes["morph"] - .5, self.shapes["morph"] + 2.2, t)
@@ -796,7 +796,7 @@ class Scene:
             fade = 1. - float(kit.smooth(self.shapes["mark"], self.shapes["morph_end"] + .95, t))
             kit.put(self.p_emblem, **view, t=t, morph=morph, fade=fade, height=float(stage.H))
             self.grains.render(gl.POINTS)
-        C.depth_mask = True
+        stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
 
     def over(self, stage, t):
