@@ -87,7 +87,7 @@ in vec2 uv;
 out vec4 pixel;
 uniform sampler2D sceneColor;
 uniform vec3 eye, fw, rt, up, sunrise, sanctuary, beacon;
-uniform float tanfov, aspect, t, level, dawn, pulse, pastel, shaft, guide, mist, skyDist, heavens, column;
+uniform float tanfov, aspect, t, level, dawn, pulse, pastel, shaft, guide, mist, skyDist, heavens, column, titleLight;
 """
     + kit.NOISE
     + """
@@ -135,6 +135,8 @@ void main() {
         key+=heavens*vec3(2.25,1.14,.49)*lightColumns*towards;
         key+=(shaft+.48*pulse)*across*vec3(1.90,1.02,.42);
         key+=leader*vec3(1.25,.64,.22);
+        vec3 residue=(p-vec3(-13.1,1.3,-10.5))*vec3(.16,.79,.063);
+        key+=titleLight*exp(-dot(residue,residue))*vec3(.082,.038,.015);
         float stepSize=stride*max(.1,2.*u);
         float absorbed=1.-exp(-stepSize*density);
         result+=trans*absorbed*key;
@@ -406,7 +408,7 @@ out vec4 pixel;
 uniform sampler2D reflected;
 uniform vec2 size;
 uniform vec3 eye, sunrise, sanctuary;
-uniform float t, level, dawn, pastel, reflections;
+uniform float t, level, dawn, pastel, reflections, titleLight;
 """
     + kit.NOISE
     + SKY_LIGHT
@@ -440,6 +442,9 @@ void main() {
     colour+=shine*vec3(.32,.15,.062)*level + flare*dawn*fresnel*vec3(.53,.24,.084);
     colour+=glass*(1.-min(.92,dawn))*vec3(.16,.22,.36)*.42;
     colour+=vec3(.010,.023,.036)*(.5+.5*a*b)*fade*level;
+    vec2 warmPath=vec2((p.x+13.1)*.175,(p.z+11.0)*.052);
+    float amberWater=exp(-dot(warmPath,warmPath))*(.52+.48*pow(max(0.,a*.55+c*.45),2.));
+    colour+=titleLight*amberWater*fresnel*vec3(.056,.025,.009);
     float mist = max(smoothstep(62.,131.,depth),.96*pastel);
     if(mist>0.) colour = mix(colour,skyColour(-v,sunrise,t,level,dawn,pastel),mist);
     if(any(isnan(colour))||any(isinf(colour))) discard;
@@ -1798,6 +1803,66 @@ def assembly_points(cfg, rng):
     return np.column_stack((start, end, art["rgb"][keep] ** 2.2, info))
 
 
+def ink_measure(piece):
+    """Return the visible glyph bounds and horizontal ink center in design pixels."""
+    coverage = np.asarray(piece["cover"], dtype=np.float64)
+    ys, xs = np.where(coverage > 0.10)
+    if not len(xs):
+        return None
+    sx = piece["w"] / coverage.shape[1]
+    sy = piece["h"] / coverage.shape[0]
+    weights = coverage[ys, xs]
+    midpoint = float(np.average(xs + 0.5, weights=weights) * sx)
+    area = float(weights.sum() * sx * sy)
+    return (
+        xs.min() * sx,
+        ys.min() * sy,
+        (xs.max() + 1) * sx,
+        (ys.max() + 1) * sy,
+        midpoint,
+        area,
+    )
+
+
+def shift_block(block, y_shift):
+    for item in block.items:
+        item[2] += y_shift
+    refresh_block_bounds(block)
+
+
+def refresh_block_bounds(block):
+    left = min(item[1] for item in block.items)
+    top = min(item[2] for item in block.items)
+    right = max(item[1] + item[0]["w"] for item in block.items)
+    bottom = max(item[2] + item[0]["h"] for item in block.items)
+    block.box = (left, top, right, bottom)
+    block.pivot = ((left + right) / 2, (top + bottom) / 2)
+
+
+def center_title_lines(block, center):
+    """Center the rendered ink per line, accounting for italic and glyph bearings."""
+    top, bottom = math.inf, -math.inf
+    for line in range(block.lines):
+        items = [item for item in block.items if item[4] == line]
+        measured = [(item, ink_measure(item[0])) for item in items]
+        measured = [(item, box) for item, box in measured if box is not None]
+        if not measured:
+            continue
+        inner_left = min(item[1] + box[0] for item, box in measured)
+        inner_right = max(item[1] + box[2] for item, box in measured)
+        mass = sum(box[5] for _, box in measured)
+        centroid = sum((item[1] + box[4]) * box[5] for item, box in measured) / mass
+        optical_x = 0.86 * (inner_left + inner_right) / 2 + 0.14 * centroid
+        offset = center - optical_x
+        for item in items:
+            item[1] += offset
+            item[6] += offset
+        top = min(top, *(item[2] + box[1] for item, box in measured))
+        bottom = max(bottom, *(item[2] + box[3] for item, box in measured))
+    refresh_block_bounds(block)
+    return top, bottom
+
+
 class Scene:
     mirrored = True
     blur_spin = 2.32
@@ -2025,6 +2090,22 @@ class Scene:
                 block.spec["_glint"] = colours[spec["glint"]]
             self.blocks[spec["id"]] = block
 
+        center_x, center_y = self.cfg["title_centre"]
+        for name in ("concert", "title"):
+            block = self.blocks[name]
+            top, bottom = center_title_lines(block, center_x)
+            shift_block(block, center_y - 0.5 * (top + bottom))
+
+        card = self.blocks["card"]
+        top, bottom = center_title_lines(card, center_x)
+        emblem_x, emblem_y, emblem_h = self.coda["card_emblem"]
+        emblem_top = (
+            emblem_y - 0.5 * emblem_h + emblem_h * ink_measure(self.full_logo)[1]
+        )
+        offset = center_y - 0.5 * (min(top, emblem_top) + bottom)
+        self.card_emblem = (emblem_x, emblem_y + offset, emblem_h)
+        shift_block(card, offset)
+
     def shot_index(self, t):
         # Samples on either side of a shutter interval use the same shot.
         frame = math.floor(t * 60.0 + 0.5)
@@ -2068,6 +2149,7 @@ class Scene:
             * gain
             for start, stop, gain in self.zion["beacons"]
         )
+        title_light = kit.smooth(0.5, 3.5, t) * (1.0 - kit.smooth(17.6, 20.8, t))
         sunrise = kit.unit([0.475, 0.125 + 0.097 * dawn, -0.875])
         return dict(
             t=t,
@@ -2080,6 +2162,7 @@ class Scene:
             pulse=pulse,
             crescendo=crest,
             column=column,
+            titleLight=title_light,
             sunrise=tuple(sunrise),
         )
 
@@ -2322,7 +2405,7 @@ class Scene:
                 - (off @ lens.u) * scale
                 + (brand.GC[1] - brand.A_YC) * display_radius / brand.RD
             )
-            end_x, end_y, end_h = c["card_emblem"]
+            end_x, end_y, end_h = self.card_emblem
             x = box_x + (end_x - box_x) * shift
             y = box_y + (end_y - box_y) * shift
             h = raw_height + (end_h - raw_height) * shift
