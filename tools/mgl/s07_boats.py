@@ -60,6 +60,19 @@ void main(){
  if(material==0){
    float grain=noise3(local*vec3(55.,23.,4.));
    c=vec3(.19,.092,.044)*(.38+grain*.38)*(key+.58*candle+spill*candle);
+ }else if(joint==1){
+   // The robe is an opaque matte light form in the direct and reflected draws.
+   // No illuminated point field or stitched contour crosses its smooth front.
+   vec3 dawnDir=normalize(vec3(-.57,.66,.50));
+   float dawn=max(dot(n,dawnDir),0.);
+   float water=clamp(.50-.50*n.y,0.,1.);
+   float angle=atan(local.z,local.x);
+   float hem=smoothstep(.20,.63,.26-local.y);
+   float drape=cos(angle*7.+.36*sin(angle*3.))*.038*hem;
+   vec3 warm=vec3(.49,.33,.22), cool=vec3(.15,.10,.12);
+   vec3 cloth=mix(cool,warm,.17+.68*dawn)+dye*(.075+.070*dawn);
+   c=cloth*(.91+drape)+vec3(.82,.48,.26)*rim*.095
+     +vec3(.052,.075,.10)*water+candle*spill*.34;
  }else{
    float angle=atan(local.z,local.x);
    float phase=angle*11.+local.y*10.+1.8*sin(5.*local.y+angle*.3);
@@ -67,7 +80,7 @@ void main(){
    vec2 pearl=stellarField(local,n,t);
    float edge=1.-smoothstep(.035,.40,abs(dot(n,v)));
    float dash=.48+.52*smoothstep(-.75,.72,sin(local.y*115.+angle*5.));
-   float strand=thread*.43*dash*smoothstep(.14,.88,pearl.y);
+   float strand=thread*.55*dash*smoothstep(.14,.88,pearl.y);
    float tracing=material==3&&joint!=2 ? .79*dash : 0.;
    float strength=edge*(.50+1.3*pearl.x)*(.66+.34*dash)
                  + pearl.x*smoothstep(.25,.92,pearl.y)*(.82+.75*edge)+strand+tracing;
@@ -104,10 +117,10 @@ def figure(tied_hair):
         m.append(kit.tube(rail,.024,6,0))
     for f in np.linspace(-.87,.87,8):
         m.append(kit.sheet(np.stack([np.stack([(f+d)*w,y-.043,z],1) for d in (-.115,.115)]),0))
-    # Coats have a narrow neck, a real shoulder line, and loose pleats below the hips.
-    m.append(shaped([(0,.09,.0),(.045,.205,0),(.24,.165,-.01),(.42,.139,0),(.53,.181,.013),
-                     (.62,.191,.002),(.665,.125,.005),(.68,.077,0)],1,1,.75))
-    m.append(shaped([(-.35,.23,0),(-.29,.24,0),(-.05,.205,0),(.17,.17,0)],1,1,.76))
+    # Single straight robe from shoulders to hem, with loose clearance.
+    m.append(shaped([(-.347,.266,0),(-.31,.270,0),(-.15,.255,0),(.05,.236,0),
+                     (.30,.221,0),(.48,.216,0),(.60,.210,0),(.64,.193,0),(.682,.074,0)],
+                    1,1,.89))
     m.append(shaped([(0,.06,0),(.12,.06,0)],2,2,.95))
     m.append(shaped([(.077,.041,.044),(.091,.072,.036),(.14,.097,.02),(.195,.112,.005),
                      (.24,.115,-.002),(.293,.099,-.012),(.327,.065,-.015),(.34,.02,-.017)],2,2,1.03))
@@ -135,16 +148,6 @@ def figure(tied_hair):
         m.append(kit.tube(lobe, [.003,.009,.009,.007,.002],7,10))
     lip=np.array([[-.039,.139,.106],[-.012,.135,.115],[.010,.134,.116],[.034,.140,.108]])
     m.append(kit.tube(lip,[.001,.003,.003,.001],6,10))
-    # Lapped collar and asymmetric fall of the robe. Curves follow rather than fill the garment.
-    collar=np.array([[-.11,.658,.052],[-.099,.616,.108],[-.055,.545,.14],
-                     [.045,.427,.101],[.116,.278,.084],[.138,.141,.069]])
-    m.append(kit.tube(collar,[.003,.009,.006,.005,.004,.002],7,7))
-    for i in range(6):
-        y=np.linspace(-.32,.09,25)
-        ang=.38+i*.94+.23*np.sin((y+.35)*4+i*.3)
-        radius=.183+.059*(.09-y)/.41
-        line=np.stack([radius*np.cos(ang),y,radius*.76*np.sin(ang)],axis=-1)
-        m.append(kit.tube(line,.004,5,7))
     for bone in (3,5):
         m.append(shaped([(0.,.075,0),(.18,.082,0),(.56,.060,0),(.91,.048,0),(1.,.047,0)],bone,1))
     for bone in (4,6):
@@ -244,7 +247,7 @@ class Companions:
             knees, feet=[],[]
             for side in (-1,1):
                 hip=hips+np.array([side*.103,0,0])
-                knee=np.array([side*.112,.393,.07+.13*(1.-greeting)])
+                knee=np.array([side*.112,.393,.057+.056*(1.-greeting)])
                 ankle=np.array([side*.120,0.,.038 if side==1 else -.095])
                 knees.append(segment(hip,knee))
                 feet.append(segment(knee,ankle))
