@@ -1,0 +1,43 @@
+name: Song 9 native replacement for the final Concession line
+on:
+  push:
+    branches: [codex/uhd-936-cloud-review]
+    paths: [.github/workflows/s09-final-two-parts.yml]
+permissions: {contents: read}
+jobs:
+  replace:
+    strategy:
+      fail-fast: false
+      matrix: {part: [44, 45]}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      OPENBLAS_NUM_THREADS: '1'
+      LP_NUM_THREADS: '4'
+      REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: '3a211d92038cd572a180d0b126126710dbec23b1'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s09-remotion --no-audit --no-fund
+      - name: Verify the current sunrise staging at full size
+        if: matrix.part == 44
+        run: |
+          mkdir -p "$RUNNER_TEMP/song9"
+          file="$RUNNER_TEMP/song9/Song 9 final position native.jpg"
+          python tools/mgl/s09.py "$RUNNER_TEMP/song9/poster.png" --size 3840x2160 --fps 60 --still 218.5
+          ffmpeg -nostdin -v error -i "$RUNNER_TEMP/song9/poster.png" -vf 'scale=1500:-2' -q:v 4 "$file"
+          python tools/drive_sync.py put "$file" --path 'Song 09 - ModernGL working files/Cinematic UHD60 typography'
+      - name: Render only the revised native 291-frame section
+        run: python tools/mgl/s09_uhd_render.py render film "$PART"
