@@ -87,6 +87,8 @@ def render(scene, emblem):
         config.write_text(json.dumps(dict(cfg, words=[], word_planes={})))
         plate_args = [sys.argv[0], str(plate), "--preset", str(config),
                       "--frames", f"{first}:{last}", "--size", f"{width}x{height}", "--fps", str(fps)]
+        if args.subframes:
+            plate_args.extend(["--subframes",str(args.subframes)])
         original = sys.argv
         try:
             sys.argv = plate_args

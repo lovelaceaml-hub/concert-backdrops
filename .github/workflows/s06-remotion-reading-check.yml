@@ -33,19 +33,10 @@ jobs:
           set -euo pipefail
           d="$RUNNER_TEMP/s06-reading"
           mkdir -p "$d"
-          folder="Song 06 - ModernGL working files/Cinematic UHD60 lettering"
+          folder="Song 06 - ModernGL working files/Cinematic UHD60 proofs/run-${{ github.run_id }}"
           python tools/drive_sync.py get-id 1X1ISvfUakcCHfyQBclU74UAhm8eGM3Cw --as "$d/previous.mp4"
           python tools/mgl/s06.py "$d/latest.mp4" --size 640x360 --fps 24 --subframes 1 --frames 432:1458
           ffmpeg -nostdin -v error -ss 18 -i "$d/previous.mp4" -i "$d/latest.mp4" -filter_complex '[0:v]fps=24,scale=640:360,setsar=1[a];[1:v]setsar=1[b];[a][b]hstack=shortest=1[v]' -map '[v]' -map 0:a:0 -t 42.75 -c:v libx264 -preset fast -crf 17 -c:a aac -movflags +faststart "$d/Song 6 complete Consideration - before and after.mp4"
           ffmpeg -nostdin -v error -i "$d/Song 6 complete Consideration - before and after.mp4" -vf 'fps=1/3,scale=720:-2,tile=2x7' -frames:v 1 -q:v 6 "$d/Song 6 complete Consideration - moving frames.jpg"
           python tools/drive_sync.py put "$d/Song 6 complete Consideration - before and after.mp4" --path "$folder"
           python tools/drive_sync.py put "$d/Song 6 complete Consideration - moving frames.jpg" --path "$folder"
-          for pair in 'title:720' 'phrase:1410' 'reaction:3000' 'example:3390'; do
-            name=${pair%%:*}; first=${pair#*:}
-            movie="$d/$name.mp4"
-            python tools/mgl/s06.py "$movie" --size 3840x2160 --fps 60 --frames "$first:$((first+18))"
-            python tools/mgl/flashscan.py "$movie"
-            frame="$d/Song 6 $name - Remotion UHD frame.jpg"
-            ffmpeg -nostdin -v error -i "$movie" -frames:v 1 -q:v 5 "$frame"
-            python tools/drive_sync.py put "$frame" --path "$folder"
-          done
