@@ -486,7 +486,7 @@ class Stars:
         self.n_dust = nd
         papers = [np.array([0.93, 0.86, 0.72])] + [0.55 * rgb(h) + 0.45 * np.array([0.9, 0.84, 0.74]) for h in NINE]
         glows = [np.array([1.0, 0.62, 0.25])] + [0.55 * rgb(h) / max(rgb(h).max(), 1e-3) + np.array([0.45, 0.30, 0.14]) for h in NINE]
-        glows[9] = np.array([0.50, 0.60, 1.0])        # Compliment's navy glows a lighter blue
+        glows[9] = np.array([0.30, 0.46, 1.0])        # Compliment's navy glows a lighter blue
         for p in (self.p_star, self.p_halo, self.p_far):
             if "tints" in p: p["tints"].write(np.array(papers, "f4").tobytes())
             if "glows" in p: p["glows"].write(np.array(glows, "f4").tobytes())
@@ -617,7 +617,7 @@ class Stars:
     def setup_words(self, stage):
         from p3d import brand
         L = self.letters = lettering.Lettering(stage)
-        cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.035, 0.06, 0.22)}
+        cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         light = {8: "#6F8CFF"}                               # Compliment's navy is lettered in a lighter blue
         for i, (name, h) in enumerate(zip(NAMES, NINE)):
             c = rgb(light.get(i, h)); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)

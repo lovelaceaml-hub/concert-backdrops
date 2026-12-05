@@ -1,9 +1,9 @@
 {
  "about": "Changing this file on a working branch starts the ModernGL film render (.github/workflows/mgl-film.yml).",
  "shot": "stars",
- "quality": "draft",
+ "quality": "film",
  "parts": 20,
- "name": "01 All You Stars of Zion - Paper Stars - draft 2",
- "folder": "Song 01 - Paper Stars working files",
+ "name": "01 All You Stars of Zion - Paper Stars - 1080p60",
+ "folder": "",
  "music": "1wmWrkUIuIU_zE1Hogp_hPUFYBH0J5YJR"
 }

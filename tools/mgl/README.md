@@ -37,18 +37,43 @@ bash tools/mgl/shot.sh cranes --size 640x360 --fps 30 --subframes 1
 
 Both are free test subjects, tied to no song. They are there to prove depth, materials and camera with this kit. The finished clips are at the top of the Drive folder **Concert Backdrops - Songs**, named "ModernGL test ...".
 
+## A whole film: Song 1, All You Stars of Zion (Paper Stars)
+
+`stars.py` is the first whole song made on this kit, on Anthony's word of December 5 ("Song 1", "Paper stars", "Whole film now"): 203 seconds, 188 of music and the 15 second hold. A blue-hour sea of cloud with 2,600 folded paper stars, each with punched light holes, a gold foil edge, a cap and a tassel, and 29,000 small lights out to the horizon. One star is lit on the first brass; a comet carries its light to a second; the light then passes from star to star with the music until the whole sky glows. At the last climax the sun rises through a heart of stars, the heart becomes the emblem, and the day turns pastel for the end card.
+
+Every time and number is in `presets/stars.json`: the camera journey, the sky from night to dawn, which stars carry the light (`heroes`), the comets, the waves of light, the glitter bursts, the words and how each arrives and leaves, and the heart and emblem.
+
+Looking at any moment (a row of frames at these seconds):
+
+```bash
+bash tools/mgl/shot.sh stars --sheet 12,36,70,102,138,161,176,190 --size 960x540
+```
+
+A whole film takes hours on one machine, so it is rendered in parts side by side on GitHub (free for this public repository). Change `tools/mgl/request.json` on a working branch and push: the `ModernGL film` job renders the parts on 20 machines at once, joins them without encoding again, checks the frame count, size, rate and one-frame faults, and saves the film at the top of the private Drive folder (or the folder named in the request). A draft (960 x 540, 30 frames a second) took about 7 minutes. No part, film or recording is kept on GitHub: only the check report and a small sheet of stills.
+
+Part of a film by hand, by the whole film's frame numbers:
+
+```bash
+bash tools/mgl/shot.sh stars --frames 3000:3200
+```
+
+`lettering.py` sets the words: blocks of lines in a 1920 x 1080 design space, each with its own way of arriving (written with a running light, rising, dropping, gathering from thousands of grains, one title turning into the next) and of leaving. The type is Cormorant Garamond and Jost (open licence, in `type/`).
+
 ## What is in the kit
 
 | File | What it holds |
 | --- | --- |
 | `kit.py` | the shared part: camera tracks from a preset, mesh builders (lathe, sweep, tube, sheet, box), the stage (smooth edges, floor mirror, motion blur from shutter samples, lens blur by distance, glow, film grade with peaks held to warm cream, grain) and the encoder |
-| `hall.py`, `cranes.py` | the two scenes: geometry, shaders and the effect at the cue |
+| `hall.py`, `cranes.py` | the two test scenes: geometry, shaders and the effect at the cue |
+| `stars.py` | Song 1's whole film |
+| `lettering.py`, `type/` | the words laid sharp over a film, and their type |
+| `parts.py`, `request.json` | a film in parts: which frames each part holds, the join and its checks, and the request that starts the cloud render |
 | `presets/*.json` | every number worth changing: size, length, the cue time, colours, the flock or the lamps, and the camera keys (time, position, look-at, lens, focus, blur, exposure) |
 | `shot.sh` | the one command |
 | `flashscan.py` | the one-frame fault scan for a finished clip |
 | `requirements.txt` | moderngl 5.13.0, glcontext 3.2.0, numpy 2.5.5, Pillow 11.3.0 |
 
-To change a shot, edit its preset: move `cue` and the effect moves with it; edit the `camera` keys to re-block the move. A new scene is a new file with a class that has `draw(stage, lens, t, mirror)` and, if wanted, `lens`, `air` and `grade`, ending in `kit.render("name", Scene)`.
+To change a shot, edit its preset: move `cue` and the effect moves with it; edit the `camera` keys to re-block the move. A new scene is a new file with a class that has `draw(stage, lens, t, mirror)` and, if wanted, `lens`, `air`, `over` (sharp things laid on top, such as lettering) and `grade`, ending in `kit.render("name", Scene)`. Keep everything a plain function of the time, so any part can be rendered on its own.
 
 ## Check a finished clip for one-frame faults
 
