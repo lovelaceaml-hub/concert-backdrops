@@ -1,0 +1,26 @@
+[
+  {
+    "label": "S08-handoff",
+    "id": "1VAQsj6rr0BdhxsGXdGyWEyECfYwID8un",
+    "crops": {
+      "full": "scale=1440:-2",
+      "detail": "crop=1680:1152:1570:370"
+    }
+  },
+  {
+    "label": "S08-shoulder",
+    "id": "1K_sMgNarJtC1kx8hFtfsHQEsVcjQSJcs",
+    "crops": {
+      "full": "scale=1440:-2",
+      "detail": "crop=1680:1152:840:350"
+    }
+  },
+  {
+    "label": "S04-offered-hand",
+    "id": "1hTASh-l1i2TWeNv1QSDTdPns7sNkmdDU",
+    "crops": {
+      "full": "scale=1440:-2",
+      "detail": "crop=1510:1200:200:260"
+    }
+  }
+]
