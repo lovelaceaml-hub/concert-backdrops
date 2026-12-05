@@ -33,9 +33,9 @@ def camera():
     a, b, c, d, e, f, g, h, i, j, k = SECTIONS
     # t, heading, radius, elevation, left framing, fov, light, day, exposure, globe heading
     rows = [
-        (a, -27, 13.65, 1.67, 4.60, 38, .31, 0, .95, -12),
-        (7.10, -17, 12.85, 1.12, 4.23, 39, .29, 0, .95, -10),
-        (b, -6, 12.3, .72, 3.85, 39, .30, 0, .95, -9),
+        (a, -27, 13.65, 1.67, 2.35, 38, .31, 0, .95, -12),
+        (7.10, -17, 12.85, 1.12, 2.02, 39, .29, 0, .95, -10),
+        (b, -6, 12.3, .72, 1.85, 39, .30, 0, .95, -9),
         (22.0, -4.9, 12.1, .68, 3.85, 39, .26, 0, .92, -8),
         (c, -4.0, 12.0, .64, 3.60, 39, .38, 0, .96, -7),
         (38.70, 5, 11.6, 1.05, 3.32, 39, .53, 0, .98, -4),
@@ -77,6 +77,10 @@ def camera():
              198.50: 2.5, 213.98: 5.5, LOUD_WINDOW: -5.5, 223.28: -7, 229.72: -2.7}
     for key in keys:
         key["roll"] = banks.get(round(key["t"], 2), 0.)
+        if key["t"] <= b:
+            key["look"][1] = 1.17
+            key["focus"] = 17.
+            key["blur"] = 1.26
     # Rack focus from the entering lip to the far lip and space beyond it.
     for key in keys:
         if 122.98 <= key["t"] <= 145.7:
@@ -90,11 +94,12 @@ def build():
         (PRESETS / "stars.json").read_text())["words"]}
     words = [template["concert"], template["title"]]
     for block in words:
-        block["at"][0] = 610
+        block["at"][0] = 960
+        block["grow"] = 0.
     title = words[1]
     title["lines"][0].update(text="Let's Save the World", size=110)
     del title["lines"][1]
-    title["at"] = [578, 465]
+    title["at"] = [960, 450]
     for i, (start, end) in enumerate([(46.32, 51.72), (176.36, 182.36),
                                      (238.70, 244.58)], start=1):
         for letter in "ab":
@@ -106,6 +111,8 @@ def build():
             words.append(block)
     card = template["card"]
     card["enter"]["t"] = 271.90
+    card["at"][1] = 560
+    card["grow"] = 0.
     words.append(card)
 
     # Tile numbers refer to the row-major faces +Z, +X, -Z, -X, +Y, -Y.
@@ -130,7 +137,7 @@ def build():
                    grain=.0035, contrast=.18, saturation=.96, peak=[1., .96, .88]),
         puzzle=dict(radius=3.12, depth=.19, gap=.021, bevel=.042, face_steps=28,
                     map_size=3072, placements=placements, sunrise=[213.98, 221.66],
-                    foreground=[7, 20.40, 6.75, -3.32, 1.72],
+                    foreground=[7, 20.40, 6.75, -3.32, 1.72], title_clear=[17.4, 21.10],
                     windows=[127.82, 145.7], wave_life=8.4, wave_speed=.72,
                     filaments=[[47, 69, 1.06, 1.36, 2, 0],
                                [101, 122, -.95, -.42, 2, 1],
@@ -143,7 +150,7 @@ def build():
                                  [3, 188.40, 193.50, 207.74, 1450, 110]]),
         shapes=dict(seed=919, star_count=9500, actor_count=9500, heart=[247, 257],
                     emblem=[263.2, 270.6], mark=[269.4, 271.8], rise=[270.8, 275],
-                    card=[960, 392, 320], height=5.65, tilt=189.52),
+                    card=[960, 354, 310], height=5.65, tilt=189.52),
         words=words,
     )
 
