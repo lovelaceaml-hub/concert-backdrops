@@ -15,7 +15,7 @@ ROOT = Path.cwd()
 SOURCE = ROOT / "source"
 PYTHON = sys.executable
 JOBS = ROOT / "work"
-REQUEST = json.loads((ROOT / "tools/mgl/uhd/remotion-request.json").read_text())
+REQUEST = json.loads((ROOT / os.environ.get("UHD_DELIVERY_REQUEST", "tools/mgl/uhd/remotion-request.json")).read_text())
 sys.path.insert(0, str(SOURCE / "tools"))
 sys.path.insert(0, str(SOURCE / "tools/mgl"))
 
@@ -76,7 +76,7 @@ def finish():
                     raise RuntimeError(f"Baseline render has not published parts {sorted(remaining)}")
                 time.sleep(45)
     def fetch(i):
-        folder=destination() if i in changed else REQUEST["previous_parts"]
+        folder=(REQUEST.get("revised_parts") or destination()) if i in changed else REQUEST["previous_parts"]
         return drive.get(drive.service(),f"part{i:03}.mp4",folder,repo_parts)
     with ThreadPoolExecutor(max_workers=3) as pool:
         for path in pool.map(fetch,range(REQUEST["parts"])):
@@ -89,7 +89,7 @@ def finish():
     recording=drive.get_id(drive.service(),REQUEST["music"],JOBS/"recording")
     frames=parts.total(REQUEST["scene"],60); seconds=frames/60
     run("ffmpeg","-nostdin","-v","error","-y","-i",silent,"-i",recording,"-map","0:v:0","-map","1:a:0",
-        "-c:v","copy","-af",f"atrim=duration={seconds-15},apad=whole_dur={seconds-15},afade=t=out:st={seconds-15.05}:d=.05","-t",seconds,
+        "-c:v","copy","-af",f"atrim=duration={seconds-15},apad=whole_dur={seconds-15},afade=t=out:st={seconds-15.05:.3f}:d=0.05","-t",seconds,
         "-c:a","aac","-b:a","256k","-movflags","+faststart",scored)
     def video_hash(movie):
         return subprocess.check_output(["ffmpeg","-v","error","-i",str(movie),"-map","0:v:0","-c","copy","-f","hash","-hash","sha256","-"])
@@ -111,6 +111,7 @@ def finish():
         "audio_end_seconds": audio_end,
         "silent_tail_seconds": seconds - audio_end,
     }, indent=2) + "\n")
+    print((delivery / "music-check.json").read_text(), flush=True)
     sums=[record(p)+"  "+p.name for p in (silent,scored)]
     (delivery/"SHA256SUMS.txt").write_text("\n".join(sums)+"\n")
     for movie,digest in zip((silent,scored),sums):
