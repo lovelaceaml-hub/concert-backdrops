@@ -15,6 +15,7 @@ data/s10 (Natural Earth, public domain; see SOURCES.txt there).
 """
 from os import environ
 import math
+import json
 import sys
 from pathlib import Path
 import numpy as np
@@ -861,7 +862,15 @@ class Inscriptions:
         self.medal = ctx.vertex_array(self.token, [(ctx.buffer(strips.astype("f4").tobytes()), "2f", "disk")])
 
         self.cues = []
+        schedule = {}
+        if self.remotion_type:
+            score = json.loads((Path(__file__).parent / "s10-remotion" / "score.json").read_text())
+            schedule = {group["name"]: group for group in score["groups"]}
         for cue in cfg["inscriptions"]:
+            if schedule:
+                group = schedule[cue["name"]]
+                total = (group["end"] - group["start"]) / 60
+                cue = dict(cue, start=group["start"] / 60, durations=[4.5, total - 4.5], track_rate=60)
             start = cue["start"]
             stops = np.cumsum(cue["durations"])
             step = 1 / cue.get("track_rate", 4)

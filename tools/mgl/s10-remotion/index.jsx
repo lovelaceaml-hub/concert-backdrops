@@ -95,64 +95,44 @@ function Lines({block, t}) {
 const hues = ['#FF4B5A', '#FFAF4C', '#FFCD01', '#28BB4A', '#3DB4FF',
   '#637AFF', '#A768FF', '#FF56AA', '#304D9B'];
 
-function StaggeredWords({text, progress, finalInk, font, size}) {
-  const words = text.split(' ');
-  return <div style={{fontFamily: font, fontSize: size, lineHeight: 1.16, color: finalInk}}>
-    {words.map((word, index) => {
-      const offset = .42 * index / Math.max(1, words.length - 1);
-      const ink = smooth((progress - offset) / (1 - offset));
-      return <React.Fragment key={index}>{index > 0 && ' '}<span style={{
-        display: 'inline-block', opacity: ink, transform: `translateY(${12 * (1 - ink)}px)`,
-      }}>{word}</span></React.Fragment>;
-    })}
+function WorldThought({thought, frame, projection}) {
+  const elapsed = frame - thought.start;
+  const end = thought.enter + thought.hold;
+  if (elapsed < 0 || elapsed >= end + thought.exit) return null;
+  const progress = Math.min(1, elapsed / thought.enter);
+  const clear = 1 - fade(elapsed, end, thought.exit);
+  const {x, y, scale, angle} = projection ?? {x: thought.at[0], y: thought.at[1], scale: 1, angle: 0};
+  const tint = hues[thought.colour - 1];
+  const large = thought.role === 'phrase';
+  const daylight = thought.label === 'Compliment' || thought.id.startsWith('compliment-');
+  const ink = daylight ? INK : CREAM;
+  const units = thought.text.split(' ');
+  const face = large ? 'serif-bold-italic' : thought.role === 'meaning' ? 'sans-medium' : 'serif-bold';
+  const size = large ? 94 : thought.role === 'meaning' ? 65 : 64;
+  return <div style={{position: 'absolute', left: x, top: y, width: large ? 1020 : 850,
+    transform: `translate(-50%, -50%) scale(${scale}) rotate(${angle}deg)`,
+    textAlign: 'center', color: ink, opacity: clear,
+    textShadow: daylight ? '0 1px 10px #f1ded0' : '0 2px 0 #76523e, 0 11px 28px rgba(5,9,34,.82)'}}>
+    {thought.label && <div style={{fontFamily: 'sans-medium', fontSize: 31,
+      color: daylight ? INK : `color-mix(in srgb, ${tint} 68%, ${CREAM})`,
+      letterSpacing: 7, marginBottom: 12, opacity: smooth(progress)}}>
+      {thought.label.toUpperCase()}
+    </div>}
+    <div style={{position: 'relative', fontFamily: face, fontSize: size, lineHeight: 1.11,
+      textWrap: 'balance', fontKerning: 'normal'}}>
+      {large && <GatheringLight progress={progress} tint={tint} />}
+      {units.map((word, index) => {
+        const lag = .36 * index / Math.max(1, units.length - 1);
+        const rise = smooth((progress - lag) / (1 - lag));
+        return <React.Fragment key={index}>{index > 0 && ' '}<span style={{
+          display: 'inline-block', opacity: rise, transform: `translateY(${10 * (1 - rise)}px)`,
+        }}>{word}</span></React.Fragment>;
+      })}
+    </div>
   </div>;
 }
 
-function Inscription({cue, t}) {
-  const age = t - cue.start;
-  const total = cue.durations.reduce((sum, seconds) => sum + seconds, 0);
-  if (age < 0 || age >= total) return null;
-  let start = 0;
-  const page = cue.durations.findIndex((seconds) => {
-    if (age < start + seconds) return true;
-    start += seconds;
-    return false;
-  });
-  if (page < 0) return null;
-  const {enter, exit} = score.inscription_timing;
-  const progress = Math.min(1, (age - start) / enter);
-  const read = 1 - fade(age, start + cue.durations[page] - exit, exit);
-  const life = fade(age, 0, enter) * (1 - fade(age, total - exit, exit));
-  const [x, y] = cue.at;
-  const tint = hues[cue.colour - 1];
-  const daylight = cue.name === 'Compliment' && page > 0;
-  const finalInk = daylight ? INK : CREAM;
-  return <>
-    <div style={{position: 'absolute', left: x - 112, top: y - 224, opacity: life,
-      color: daylight ? INK : `color-mix(in srgb, ${tint} 70%, ${CREAM})`,
-      fontFamily: 'sans-medium', fontSize: 38, letterSpacing: 5.2,
-      textShadow: daylight ? undefined : shadow}}>
-      {cue.name.toUpperCase()}
-    </div>
-    <div style={{position: 'absolute', left: x - 340, top: y - 32, width: 680,
-      opacity: read, textShadow: daylight ? undefined : shadow}}>
-      {page === 0 ? <>
-        <GatheringLight progress={progress} tint={tint} quiet />
-        <div style={{opacity: 1 - fade(age, start + cue.durations[page] - exit - .06, exit)}}>
-          <StaggeredWords text={cue.pages[0]} progress={progress} finalInk={finalInk}
-            font="serif-bold-italic" size={61} />
-        </div>
-        <div style={{marginTop: 14}}>
-          <StaggeredWords text={cue.pages[1]} progress={Math.max(0, (progress - .18) / .82)}
-            finalInk={finalInk} font="sans-medium" size={43} />
-        </div>
-      </> : <StaggeredWords text={cue.pages[page + 1]} progress={progress}
-        finalInk={finalInk} font={daylight ? 'sans-medium' : 'serif-bold'} size={daylight ? 51 : 54} />}
-    </div>
-  </>;
-}
-
-function Film({startFrame, fps, width}) {
+function Film({startFrame, fps, width, projection}) {
   const frame = useCurrentFrame();
   const absoluteFrame = frame * (FPS / fps) + startFrame;
   const t = absoluteFrame / FPS;
@@ -167,7 +147,8 @@ function Film({startFrame, fps, width}) {
   }}>
     <style>{getFontCss()}</style>
     {score.words.map((block) => <Lines block={block} t={t} key={block.id} />)}
-    {score.inscriptions.map((cue) => <Inscription key={cue.name} cue={cue} t={t} />)}
+    {score.thoughts.map((thought) => <WorldThought key={thought.id} thought={thought}
+      frame={absoluteFrame} projection={projection?.[absoluteFrame]} />)}
   </div></AbsoluteFill>;
 }
 
