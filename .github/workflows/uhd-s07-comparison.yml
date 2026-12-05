@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        study: [native]
+        study: [native, thought]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
       GALLIUM_DRIVER: llvmpipe
@@ -45,19 +45,19 @@ jobs:
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
         run: |
           set -euo pipefail
-          movie='shots/07 May No One Ever Feel Lonely - saying and meaning study.mp4'
-          python tools/mgl/s07.py "$movie" --frames 690:1110 --size 1008x568 --fps 24
+          movie='shots/07 May No One Ever Feel Lonely - saying and meaning with outgoing camera.mp4'
+          python tools/mgl/s07.py "$movie" --frames 690:1224 --size 1008x568 --fps 24
           ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of json "$movie" > shots/reading.json
           python tools/mgl/flashscan.py "$movie" | tee shots/reading-scan.txt
           python tools/drive_sync.py put "$movie" --path 'Song 07 - ModernGL working files'
-          ffmpeg -v error -i "$movie" -vf 'fps=1,scale=620:-2,tile=3x6' -frames:v 1 -q:v 2 shots/reading.jpg
+          ffmpeg -v error -i "$movie" -vf 'fps=1,scale=620:-2,tile=4x6' -frames:v 1 -q:v 2 shots/reading.jpg
       - name: Screen one continuous second at native 3840 by 2160 and 60 fps
         if: matrix.study == 'native'
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
         run: |
           set -euo pipefail
-          movie='shots/07 May No One Ever Feel Lonely - native UHD yielding passage proof.mp4'
-          python tools/mgl/s07.py "$movie" --frames 8862:8922 --size 3840x2160 --fps 60
+          movie='shots/07 May No One Ever Feel Lonely - native UHD traveling camera proof.mp4'
+          python tools/mgl/s07.py "$movie" --frames 2874:2934 --size 3840x2160 --fps 60
           ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of json "$movie" | tee shots/native.json
           jq -e '.streams[0] | .width==3840 and .height==2160 and .r_frame_rate=="60/1" and .nb_read_packets=="60"' shots/native.json
           python tools/mgl/flashscan.py "$movie" | tee shots/scan.txt
