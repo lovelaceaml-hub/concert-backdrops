@@ -32,34 +32,42 @@
     "gratitude": [
       [
         "Express your gratitude for the hands",
-        "that prepared a warm meal for you",
+        "that prepared a warm meal for you"
+      ],
+      [
         "and the kindness that drove you",
         "safely to your destination."
       ],
       [
         "As warm hearts come and go,",
-        "happiness blooms in your familiar",
-        "daily life."
+        "happiness blooms in your familiar daily life."
       ]
     ],
     "compliment": [
       [
         "Affirm others’ efforts and growth",
-        "with heartfelt praise. Sometimes one",
-        "kind word is enough to warm",
-        "two hearts at once."
+        "with heartfelt praise."
+      ],
+      [
+        "Sometimes one kind word is enough",
+        "to warm two hearts at once."
       ]
     ],
     "encouragement": [
       [
-        "Knowing that there are people who",
-        "support and cheer me on gives me",
-        "strength in any situation."
+        "Knowing that there are people",
+        "who support and cheer me on"
+      ],
+      [
+        "gives me strength in any situation."
       ],
       [
         "Please send your heartfelt support",
-        "and encouragement to those who",
-        "are going through a difficult situation."
+        "and encouragement"
+      ],
+      [
+        "to those who are going through",
+        "a difficult situation."
       ]
     ]
   },
@@ -83,7 +91,7 @@
     "gratitude": {
       "label": [
         20.04,
-        59.5
+        36.99
       ],
       "phrases": [
         [
@@ -100,22 +108,40 @@
         ]
       ],
       "meaning": [
-        37.82,
-        43.48
+        42.05,
+        47.55
       ],
       "body": [
         [
-          44.09,
-          52.58
+          48.14,
+          53.94
         ],
         [
-          53.18,
-          59.3
+          54.57,
+          60.06
+        ],
+        [
+          60.68,
+          66.34
         ]
       ],
       "gather": [
         32.1,
         33.38
+      ],
+      "bodyAnchors": [
+        [
+          494,
+          442
+        ],
+        [
+          514,
+          468
+        ],
+        [
+          510,
+          400
+        ]
       ]
     },
     "compliment": {
@@ -136,7 +162,21 @@
       "body": [
         [
           85.78,
-          94.35
+          91.4
+        ],
+        [
+          92.05,
+          97.88
+        ]
+      ],
+      "bodyAnchors": [
+        [
+          510,
+          444
+        ],
+        [
+          514,
+          407
         ]
       ]
     },
@@ -147,7 +187,7 @@
       ],
       "phrases": [
         [
-          120.0,
+          120,
           126.05
         ]
       ],
@@ -157,18 +197,44 @@
       ],
       "body": [
         [
-          146.95,
-          154.58
+          133.04,
+          138.75
         ],
         [
-          155.2,
-          162.62
+          146.95,
+          152.41
+        ],
+        [
+          153.04,
+          158.58
+        ],
+        [
+          159.15,
+          164.63
+        ]
+      ],
+      "bodyAnchors": [
+        [
+          510,
+          434
+        ],
+        [
+          509,
+          407
+        ],
+        [
+          520,
+          454
+        ],
+        [
+          518,
+          462
         ]
       ]
     }
   },
   "cornerTimes": {
     "corner1": null,
-    "corner4": 165.0
+    "corner4": 166
   }
 }
