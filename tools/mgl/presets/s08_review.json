@@ -5,7 +5,7 @@
       360
     ],
     "fps": 24,
-    "seconds": 85.375,
+    "seconds": 113.41666666666667,
     "hold": 0,
     "subframes": 1,
     "samples": 2,
@@ -906,12 +906,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 37.33,
+        "t": 54.02,
         "takes": 1.2
       },
       "exit": {
         "style": "wipe",
-        "t": 42.53,
+        "t": 59.22,
         "takes": 1.0
       },
       "lines": [
@@ -931,12 +931,12 @@
       "grow": 0.0,
       "enter": {
         "style": "write",
-        "t": 37.63,
+        "t": 54.32,
         "takes": 1.6
       },
       "exit": {
         "style": "wipe",
-        "t": 42.53,
+        "t": 59.22,
         "takes": 1.0
       },
       "lines": [
@@ -1200,14 +1200,24 @@
       ],
       "title": 20.6,
       "phrase": 24.0,
-      "release": 34.4,
+      "release": 32.65,
       "sizes": [
         88,
         82,
         82
       ],
       "yaw": 0.105,
-      "sweep": true
+      "sweep": true,
+      "paragraphs": [
+        [
+          33.85,
+          41.1
+        ],
+        [
+          41.78,
+          51.2
+        ]
+      ]
     },
     {
       "id": "compliment",
@@ -1217,13 +1227,19 @@
       ],
       "title": 67.18,
       "phrase": 71.58,
-      "release": 82.08,
+      "release": 80.08,
       "sizes": [
         92,
         89
       ],
       "yaw": -0.09,
-      "sweep": false
+      "sweep": false,
+      "paragraphs": [
+        [
+          81.23,
+          89.54
+        ]
+      ]
     },
     {
       "id": "encouragement",
@@ -1232,14 +1248,24 @@
         402
       ],
       "title": 119.6,
-      "phrase": 124.2,
-      "release": 134.48,
+      "phrase": 120.75,
+      "release": 127.53,
       "sizes": [
         82,
         81
       ],
       "yaw": 0.11,
-      "sweep": false
+      "sweep": false,
+      "paragraphs": [
+        [
+          128.62,
+          134.1
+        ],
+        [
+          134.72,
+          140.3
+        ]
+      ]
     }
   ],
   "cascade": [
@@ -1292,6 +1318,10 @@
       1
     ]
   ],
+  "closing_line": {
+    "at": 1016,
+    "start": 207.64
+  },
   "air": {
     "thread_in": [
       14.64,
@@ -1383,7 +1413,7 @@
     "spans": [
       [
         452,
-        1267
+        1507
       ],
       [
         1555,
@@ -1392,6 +1422,10 @@
       [
         2821,
         3383
+      ],
+      [
+        4943,
+        5376
       ]
     ]
   }
