@@ -1,0 +1,42 @@
+name: Song 5 full expression review at the approved UHD production revision
+on:
+  push:
+    branches: [codex/s05-temporal-uhd]
+    paths: [.github/workflows/s05-review-extended-proof.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 028f559b13f94327ef090b59758de3b2c8e1658e, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium --only-shell
+      - name: Review 18 to 48 seconds of the exact production frames
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/parts out/proof
+          python tools/drive_sync.py get-id 1owx9FyzdkFVFdXbs1xC8c7vVY67yzlGu --as out/baseline.mp4
+          python tools/mgl/s05_type_assets.py out/assets --fps 12
+          python tools/mgl/s05.py out/assets/plate.mp4 --frames 216:576 --size 960x540 --fps 12 --subframes 1
+          node apps/editor/render-s05.mjs --assets out/assets --fps 12 --width 960 --height 540 --seconds 30 --offset 216 --output out/new.mp4
+          python tools/mgl/flashscan.py out/new.mp4
+          ffmpeg -nostdin -v error -ss 18 -i out/baseline.mp4 -t 30 -vf 'fps=12,scale=960:540' -c:v libx264 -crf 18 -c:a aac out/old.mp4
+          ffmpeg -nostdin -v error -i out/old.mp4 -i out/new.mp4 -filter_complex '[0:v][1:v]hstack=inputs=2:shortest=1[v]' -map '[v]' -map 0:a:0 -c:v libx264 -crf 18 -c:a copy 'out/proof/Song 05 - full Greeting and response - before and after.mp4'
+          ffmpeg -nostdin -v error -ss 3.5 -i out/new.mp4 -t 8 -an -c:v libx264 -crf 18 'out/proof/Song 05 - original silent answering wave.mp4'
+          ffmpeg -nostdin -v error -i 'out/proof/Song 05 - full Greeting and response - before and after.mp4' -vf 'fps=1/2,scale=640:180,tile=2x8' -frames:v 1 -q:v 3 'out/proof/Song 05 - full Greeting temporal comparison.jpg'
+          ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames,r_frame_rate -of json out/new.mp4
+          for proof in out/proof/*; do
+            python tools/drive_sync.py put "$proof" --path "Song 05 - ModernGL working files/UHD production comparison"
+          done
