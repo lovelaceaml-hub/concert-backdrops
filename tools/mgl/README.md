@@ -35,7 +35,7 @@ bash tools/mgl/shot.sh cranes --size 640x360 --fps 30 --subframes 1
 | `hall.py`, The Hall of Lamps, 8.4 s | a moonlit stone hall of 112 hanging glass lamps, one of them a glowing ember close to the lens | at 3.4 s the ember lamp swells to full flame and the light catches from lamp to lamp down the whole hall | a slow drift past the ember lamp, then a crane up and forward under the gilded, starry vault |
 | `cranes.py`, First Light, 8.0 s | 520 folded paper cranes flying up a canyon in the clouds before dawn | at about 4.3 s the flock climbs out of the cloud and the sun rises behind the leader; the blue world turns gold | rides beside the leader, then swings wide and banks to show the whole flock over the cloud sea |
 
-Both are free test subjects, tied to no song. They are there to prove depth, materials and camera with this kit.
+Both are free test subjects, tied to no song. They are there to prove depth, materials and camera with this kit. The finished clips are at the top of the Drive folder **Concert Backdrops - Songs**, named "ModernGL test ...".
 
 ## What is in the kit
 
@@ -71,7 +71,7 @@ Measured on the Claude cloud machine (4 CPU cores, software OpenGL), full size, 
 | Shot | Frames | Time |
 | --- | --- | --- |
 | Song 4 kit control shot (`currents.py`, 8 s) | 480 | 84 s |
-| The Hall of Lamps | 504 | HALL_TIME |
+| The Hall of Lamps | 504 | 28 min 37 s (3.4 s a frame) |
 | First Light | 480 | 16 min 46 s (2.1 s a frame) |
 
 The two new shots take longer than the control shot because each frame is drawn several times for motion blur, with 4x smooth edges, per-pixel lamp light or a marched cloud volume, and a lens blur.
