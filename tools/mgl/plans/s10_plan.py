@@ -304,15 +304,24 @@ inscriptions = [
              "Affirm others’ efforts and growth with heartfelt praise.",
              "Sometimes one kind word is enough to warm two hearts at once."]),
 ]
-# Pair each short introductory phrase with its meaning, leaving more of the
-# recording for reading the longer examples at the back of the hall.
+# Each city has a fixed musical window. The line clears for the character's
+# response before the city's light writes the meaning on a second arc.
+windows = [22.10,22.30,22.65,10.50,17.20,18.95,19.50,20.90,15.75]
 clock = 22.4
-for colour, cue in enumerate(inscriptions, 1):
-    cue.update(start=round(clock, 3), colour=colour)
-    pages = cue["pages"]
-    counts = [len((pages[0] + " " + pages[1]).split()), *[len(page.split()) for page in pages[2:]]]
-    cue["durations"] = [max(5.25, round(.9 + n*.35, 2)) for n in counts]
-    clock += sum(cue["durations"])
+for colour, (cue, window) in enumerate(zip(inscriptions, windows), 1):
+    phrase, meaning, *examples = cue.pop("pages")
+    quotes = [phrase]
+    if cue["name"] in {"Gratitude","Apology","Encouragement","Compliment"}:
+        quotes = [part + ("." if not part.endswith(("!","?",".")) else "")
+                  for part in phrase.replace("! ","!|").replace(". ",".|").split("|")]
+    lines = [*quotes,meaning]
+    interval = min(7.,window/len(lines))
+    durations = [interval] * len(lines)
+    durations[-1] += window - sum(durations)
+    cue.update(start=round(clock,3),colour=colour,lines=lines,
+               durations=[round(d,4) for d in durations], examples=examples)
+    cue["at"][0]=int(960+.89*(cue["at"][0]-960))
+    clock += window
 
 cfg = dict(
  about="Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",

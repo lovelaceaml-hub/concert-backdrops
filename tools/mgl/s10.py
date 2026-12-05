@@ -873,35 +873,42 @@ class Inscriptions:
             icon = ctx.texture(face.size, 1, face.tobytes())
             icon.build_mipmaps()
             icon.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
-            heading, _ = self.typeset(letters, cue["name"].upper(), "sans-medium", 38, -112, -224, .12)
-            phrase, lower = self.typeset(letters, cue["pages"][0], "serif-bold-italic", 61, -32)
-            meaning, _ = self.typeset(letters, cue["pages"][1], "sans-medium", 43, lower+15)
-            pages = [phrase + meaning]
-            for example in cue["pages"][2:]:
-                daylight = cue["name"] == "Compliment"
-                body, _ = self.typeset(letters, example, "sans-medium" if daylight else "serif-bold",
-                                       51 if daylight else 54, -32)
-                pages.append(body)
+            heading=self.typeset(letters,cue["name"].upper(),"sans-medium",38,-138,.14)
+            pages=[]
+            for index,line in enumerate(cue["lines"]):
+                meaning=index==len(cue["lines"])-1
+                pages.append(self.typeset(letters,line,"serif" if meaning else "serif-bold-italic",
+                                          71 if meaning else 88,-40 if index==0 else -65))
             self.cues.append((cue, path, stops, heading, pages, icon))
 
     @staticmethod
-    def typeset(letters, text, font, size, top, left=-340, tracking=0.):
-        # Break lines in full-size design coordinates, including on small drafts.
+    def typeset(letters, text, font, size, top, tracking=0.):
         from PIL import ImageFont
-        design = ImageFont.truetype(str(lettering.TYPE / (lettering.FONTS[font]+".ttf")), size)
-        x = left
-        gap = design.getlength(" ") + tracking * size
-        pieces = []
-        for word in text.split():
-            width = sum(design.getlength(ch) for ch in word) + tracking * size * len(word)
-            if x > left and x + width > 340:
-                top += size * 1.13
-                x = left
-            piece, _ = letters.word(word, font, size, track=tracking)
-            rect = (x-piece["pad"], top-piece["pad"], piece["w"], piece["h"])
-            pieces.append((piece["tex"], rect))
-            x += width + gap
-        return pieces, top + size * 1.13
+        while True:
+            design=ImageFont.truetype(str(lettering.TYPE/(lettering.FONTS[font]+".ttf")),size)
+            space=design.getlength(" ")+tracking*size
+            lines=[[]]
+            width=0.
+            for word in text.split():
+                advance=sum(design.getlength(ch) for ch in word)+tracking*size*len(word)
+                if lines[-1] and width+space+advance>800:
+                    lines.append([])
+                    width=0.
+                width+=advance+(space if lines[-1] else 0.)
+                lines[-1].append((word,advance))
+            if len(lines)<=2 or size<=43:
+                break
+            size-=2
+        pieces=[]
+        for line in lines:
+            x=-.5*(sum(w for _,w in line)+space*(len(line)-1))
+            for word,width in line:
+                piece,_=letters.word(word,font,size,track=tracking)
+                rect=(x-piece["pad"],top-piece["pad"],piece["w"],piece["h"])
+                pieces.append((piece["tex"],rect))
+                x+=width+space
+            top+=size*1.12
+        return pieces
 
     @staticmethod
     def placement(lens, cue):
@@ -922,31 +929,37 @@ class Inscriptions:
             basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))
             index = int(np.searchsorted(stops, age, side="right"))
             local = age - (stops[index-1] if index else 0.)
-            enter = np.clip(local/self.timing["enter"], 0., 1.)
-            remaining = stops[index] - age
-            leave = 1 - lettering.ease(remaining / self.timing["exit"])
-            life = lettering.ease(age/self.timing["enter"]) * lettering.ease((stops[-1]-age)/self.timing["exit"])
+            duration=cue["durations"][index]
+            # Minimum short-beat exposure is 5.25 - .26 - .65 - .24 = 4.10 s.
+            # Longer city cues leave an open stage before and after the reading.
+            rest=min(2.2,max(.26,duration-6.3))
+            if local < rest or local > rest+8.:
+                continue
+            local-=rest
+            visible=min(duration-rest,8.)
+            enter=np.clip(local/.65,0.,1.)
+            leave=1-lettering.ease((visible-local)/.24)
+            life=lettering.ease(enter)*(1-leave)
             hue = tuple(rgb(NINE[cue["colour"]-1]))
             source = earth_centre + 1.012*radius*(rotation@landings[cue["city"]])
             # The celestial inscription draws a local penumbra in the air behind
             # its words. The light thread and the medallion are drawn in front.
             ink = float(cue["name"] == "Compliment" and index >= 1)
-            strength = .78 if cue["name"] == "Greeting" else .44
-            kit.put(self.veil, **basis, vp=lens.vp, mirror=mirror, rect=(-575.,-230.,1120.,650.),
+            strength = .50 if cue["name"] == "Greeting" else .28
+            kit.put(self.veil, **basis, vp=lens.vp, mirror=mirror, rect=(-490.,-169.,980.,395.),
                     rise=0., opacity=life*strength, daylightInk=ink)
             self.veil_quad.render(vertices=6)
             kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
-                    progress=lettering.ease(age/1.4), opacity=life)
+                    progress=lettering.ease(local/1.1), opacity=life*(.65 if index==0 else .17))
             self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
             icon.use(0)
             kit.put(self.token, **basis, vp=lens.vp, mirror=mirror, eye=tuple(lens.pos), hue=hue, mask=0,
-                    tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
-                    key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
+                    tokenAt=(-331,-101), yaw=.24*math.cos(age*.24)-.37*(1-life),
+                    key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life*float(index==0))
             self.medal.render(gl.TRIANGLE_STRIP)
-            # The token and its name survive each page change. Only the reading
-            # moves, and the ink turns navy when the last sky reaches daylight.
+            # The name and enamel seal introduce the speaker on the first arc.
             kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
-            for texture, rect in heading:
+            for texture, rect in heading if index==0 else ():
                 texture.use(0)
                 kit.put(self.shader, rect=rect, pen=1200., opacity=life, rise=0., nameInk=1.)
                 self.quad.render(vertices=6)
@@ -958,7 +971,7 @@ class Inscriptions:
                 travel = 14*(1-q)
                 pen = 1200.
                 if index == 0 and cue["arrival"] == "write":
-                    pen = (lettering.ease(enter)-.5)*820
+                    pen = (lettering.ease(enter)-.5)*1000
                 elif index == 0 and cue["arrival"] == "settle":
                     travel -= 7*math.sin(math.pi*q)
                 kit.put(self.shader, rect=rect, pen=pen, rise=travel-4*leave, opacity=q*(1-leave), nameInk=0.)
