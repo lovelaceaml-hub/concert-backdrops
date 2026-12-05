@@ -41,16 +41,17 @@ jobs:
           - { clip: encouragement-b, frames: '7974:8146', scale: '1', fps: '60' }
           - { clip: encouragement-c, frames: '8146:8310', scale: '1', fps: '60' }
           - { clip: encouragement-d, frames: '8310:8480', scale: '1', fps: '60' }
+          - { clip: encouragement-e, frames: '8480:8610', scale: '1', fps: '60' }
           - { clip: closing-a, frames: '15210:15420', scale: '1', fps: '60' }
           - { clip: closing-b, frames: '15420:15618', scale: '1', fps: '60' }
           - { clip: closing-c, frames: '15618:15810', scale: '1', fps: '60' }
           - { clip: hold, frames: '16080:16200', scale: '1', fps: '60' }
-          - { clip: motion-0, frames: '6540:7010', scale: '0.5', fps: '30' }
-          - { clip: motion-1, frames: '7010:7480', scale: '0.5', fps: '30' }
-          - { clip: motion-2, frames: '7480:7950', scale: '0.5', fps: '30' }
-          - { clip: motion-3, frames: '7950:8420', scale: '0.5', fps: '30' }
-          - { clip: motion-4, frames: '8420:8890', scale: '0.5', fps: '30' }
-          - { clip: motion-5, frames: '8890:9360', scale: '0.5', fps: '30' }
+          - { clip: motion-0, frames: '6540:7040', scale: '0.5', fps: '30' }
+          - { clip: motion-1, frames: '7040:7540', scale: '0.5', fps: '30' }
+          - { clip: motion-2, frames: '7540:8040', scale: '0.5', fps: '30' }
+          - { clip: motion-3, frames: '8040:8540', scale: '0.5', fps: '30' }
+          - { clip: motion-4, frames: '8540:9040', scale: '0.5', fps: '30' }
+          - { clip: motion-5, frames: '9040:9540', scale: '0.5', fps: '30' }
           - { clip: film-0, frames: '0:1416', scale: '0.25', fps: '10' }
           - { clip: film-1, frames: '1416:2832', scale: '0.25', fps: '10' }
           - { clip: film-2, frames: '2832:4248', scale: '0.25', fps: '10' }
@@ -126,7 +127,7 @@ jobs:
             case "$set" in
               title) parts="title"; label=S11-Pangyo-Title-1080p60 ;;
               gratitude) parts="gratitude-a gratitude-b gratitude-c"; label=S11-Pangyo-Gratitude-1080p60 ;;
-              encouragement) parts="encouragement-a encouragement-b encouragement-c encouragement-d"; label=S11-Pangyo-Encouragement-Heart-1080p60 ;;
+              encouragement) parts="encouragement-a encouragement-b encouragement-c encouragement-d encouragement-e"; label=S11-Pangyo-Encouragement-Heart-1080p60 ;;
               closing) parts="closing-a closing-b closing-c hold"; label=S11-Pangyo-Finale-1080p60 ;;
               motion) parts="$(printf 'motion-%s ' {0..5})"; label=S11-Pangyo-All-Campaign-Copy ;;
               film) parts="$(printf 'film-%s ' {0..11})"; label=S11-Pangyo-Full-Cut ;;
@@ -141,7 +142,7 @@ jobs:
             python tools/mgl/flashscan.py "proof/$label.mp4" > "qa/$label-flashes.txt" || cat "qa/$label-flashes.txt"
             python tools/drive_sync.py put "proof/$label.mp4" --path "$PROOF_FOLDER" >/dev/null
           done
-          for spec in 'title:4:Title' 'gratitude-b:1.3:Gratitude' 'encouragement-b:1.1:Encouragement' 'encouragement-d:1:Heart' 'hold:.7:Closing' 'S11-Pangyo-All-Campaign-Copy:12:Gratitude-1' 'S11-Pangyo-All-Campaign-Copy:19:Gratitude-2' 'S11-Pangyo-All-Campaign-Copy:36:Encouragement-1' 'S11-Pangyo-All-Campaign-Copy:42:Encouragement-2'; do
+          for spec in 'title:4:Title' 'gratitude-b:1.3:Gratitude' 'encouragement-b:1.1:Encouragement' 'encouragement-d:1:Heart-and-Meaning' 'hold:.7:Closing' 'S11-Pangyo-All-Campaign-Copy:12:Gratitude-1' 'S11-Pangyo-All-Campaign-Copy:19:Gratitude-2' 'S11-Pangyo-All-Campaign-Copy:38:Encouragement-1' 'S11-Pangyo-All-Campaign-Copy:45:Encouragement-2'; do
             IFS=: read -r src at title <<< "$spec"
             ffmpeg -v error -ss "0$at" -i "proof/$src.mp4" -frames:v 1 "qa/S11-$title.png"
             python tools/drive_sync.py put "qa/S11-$title.png" --path "$PROOF_FOLDER" >/dev/null
