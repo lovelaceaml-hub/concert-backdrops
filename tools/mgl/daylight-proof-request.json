@@ -1,9 +1,9 @@
 [
   {
     "song": "s07",
-    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "source": "318f95ecf804e117ef108694b9944f397c5f2eb8",
     "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "welcome",
+    "label": "dawn-relief-welcome",
     "mode": "motion",
     "windows": [
       [
@@ -14,56 +14,9 @@
   },
   {
     "song": "s07",
-    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "source": "318f95ecf804e117ef108694b9944f397c5f2eb8",
     "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "response",
-    "mode": "motion",
-    "windows": [
-      [
-        49.5,
-        8
-      ]
-    ]
-  },
-  {
-    "song": "s07",
-    "source": "feb1bce93379f5be85694085da6db30700270969",
-    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "yielding",
-    "mode": "motion",
-    "windows": [
-      [
-        145,
-        7.5
-      ]
-    ]
-  },
-  {
-    "song": "s07",
-    "source": "feb1bce93379f5be85694085da6db30700270969",
-    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "lighting",
-    "mode": "motion",
-    "windows": [
-      [
-        2,
-        3
-      ],
-      [
-        89,
-        3
-      ],
-      [
-        215.5,
-        3
-      ]
-    ]
-  },
-  {
-    "song": "s07",
-    "source": "feb1bce93379f5be85694085da6db30700270969",
-    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "native",
+    "label": "dawn-relief-native",
     "mode": "native",
     "windows": [
       [
