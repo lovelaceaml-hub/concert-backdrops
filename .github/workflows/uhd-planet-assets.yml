@@ -1,0 +1,36 @@
+name: Acquire licensed Earth maps for the concert
+on:
+  push:
+    branches: [codex/uhd-planet-sources]
+    paths: [.github/workflows/uhd-planet-assets.yml]
+permissions:
+  contents: read
+jobs:
+  maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch the December Blue Marble and the cloud plate
+        shell: python
+        run: |
+          import hashlib, json, pathlib, re, urllib.request
+          from html import unescape
+          folder = pathlib.Path("maps")
+          folder.mkdir()
+          page = "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/"
+          data = urllib.request.urlopen(page,timeout=40).read().decode()
+          urls = [unescape(u) for u in re.findall(r'href="([^"]+)"', data)]
+          day = next(u for u in urls if "200412" in u and "5400x2700" in u and ".jpg" in u)
+          urls = {"bmng-december.jpg":day, "earth-clouds.jpg":"https://www.solarsystemscope.com/textures/download/8k_earth_clouds.jpg"}
+          for name,url in urls.items():
+              raw = urllib.request.urlopen(url,timeout=80).read()
+              assert raw.startswith(b'\xff\xd8')
+              (folder/name).write_bytes(raw)
+              print(name,url,len(raw),hashlib.sha256(raw).hexdigest())
+          (folder/"sources.json").write_text(json.dumps(urls,indent=2))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licensed-earth-maps
+          path: maps/
+          retention-days: 1
