@@ -1,0 +1,36 @@
+name: Check the delivered Song 6 masters
+on:
+  push:
+    branches: [codex/uhd-final-check-s06]
+    paths: [.github/workflows/s06-private-master-check.yml]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 77c588af43016f689db7962c0992b7697a09a025
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - run: python tools/mgl/uhd/check_sixth_delivery.py
+        env:
+          PYTHONPATH: source/tools
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-uhd-song-6-readback
+          path: |
+            out/check.json
+            out/SHA256SUMS.txt
+            out/contact.jpg
+          retention-days: 5
