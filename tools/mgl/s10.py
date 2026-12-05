@@ -933,6 +933,8 @@ class Inscriptions:
             # Minimum short-beat exposure is 5.25 - .26 - .65 - .24 = 4.10 s.
             # Longer city cues leave an open stage before and after the reading.
             rest=min(2.2,max(.26,duration-6.3))
+            if index==0:
+                rest=cue.get("first_rest",rest)
             if local < rest or local > rest+8.:
                 continue
             local-=rest

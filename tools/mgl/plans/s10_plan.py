@@ -320,6 +320,9 @@ for colour, (cue, window) in enumerate(zip(inscriptions, windows), 1):
     durations[-1] += window - sum(durations)
     cue.update(start=round(clock,3),colour=colour,lines=lines,
                durations=[round(d,4) for d in durations], examples=examples)
+    if cue["name"] == "Greeting":
+        # Hear the musicians play in close-up before the camera finds room in the sky.
+        cue.update(durations=[13.8,8.3], first_rest=7.6)
     cue["at"][0]=int(960+.89*(cue["at"][0]-960))
     clock += window
 

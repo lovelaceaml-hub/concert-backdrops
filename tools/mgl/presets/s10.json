@@ -169,14 +169,15 @@
     "The first phrase to peace."
    ],
    "durations": [
-    7.0,
-    15.1
+    13.8,
+    8.3
    ],
    "examples": [
     "The neighbor you meet in the elevator, the friend you pass in the hallway,",
     "the grateful people who take care of and protect the neighborhood…",
     "Greet those you see every day or pass by casually with a heartfelt hello."
-   ]
+   ],
+   "first_rest": 7.6
   },
   {
    "name": "Gratitude",
