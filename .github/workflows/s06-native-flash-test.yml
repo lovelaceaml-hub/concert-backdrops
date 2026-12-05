@@ -1,0 +1,47 @@
+name: Song 6 native field flash diagnosis
+on:
+  push:
+    branches: [codex/uhd-s06-flash-proof]
+    paths: [.github/workflows/s06-native-flash-test.yml]
+permissions: {contents: read}
+jobs:
+  reading:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+      S06_REMOTION: '1'
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s06-remotion --no-audit --no-fund
+      - name: Scan the field plate and the composited frames around the two spikes
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/s06-native-test"
+          mkdir -p "$d"
+          folder="Song 06 - ModernGL working files/Cinematic UHD60 proofs/run-${{ github.run_id }}"
+          S06_DIAGNOSTIC_PLATE="$d/native-plate.mp4" python tools/mgl/s06.py "$d/native-composite.mp4" --size 3840x2160 --fps 60 --frames 3400:3415
+          for source in native-plate native-composite; do
+            if python tools/mgl/flashscan.py "$d/$source.mp4"; then
+              echo "$source passed the flash scan"
+            else
+              echo "$source reported a flash"
+            fi
+            ffmpeg -nostdin -v error -i "$d/$source.mp4" -vf 'scale=420:-2,tile=3x5' -frames:v 1 -q:v 5 "$d/$source motion frame test.jpg"
+            python tools/drive_sync.py put "$d/$source motion frame test.jpg" --path "$folder"
+            python tools/drive_sync.py put "$d/$source.mp4" --path "$folder"
+          done

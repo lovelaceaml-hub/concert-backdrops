@@ -95,6 +95,9 @@ def render(scene, emblem):
             kit.render("s06", scene)
         finally:
             sys.argv = original
+        diagnostic = os.environ.get("S06_DIAGNOSTIC_PLATE")
+        if diagnostic:
+            shutil.copyfile(plate, diagnostic)
         images = root / "ink"
         images.mkdir()
         props = dict(width=width, height=height, fps=fps, frames=count, offset=first / fps, words=words)
