@@ -42,7 +42,7 @@ READING = [
         page("meaning",195.38,201.72,"When feeling impatient,","take a breath and yield to others."),
         page("example",202.05,208.05,"At the subway turnstile,","supermarket checkout, or behind the wheel…"),
         page("example",208.4,214.12,"try yielding first","in busy situations."),
-        page("example",214.45,220.6,"A moment of patience","brings peace to your day.",anchor=[1574,542]),
+        page("example",214.45,220.6,"A moment of patience","brings peace to your day.",anchor=[1615,170]),
     ]),
 ]
 
