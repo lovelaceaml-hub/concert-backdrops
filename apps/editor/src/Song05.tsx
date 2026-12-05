@@ -306,8 +306,13 @@ function readCue(
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
     for (let k = 0; k < part.lines.length; k++) {
       const line = part.lines[k];
+      const meaningClearance =
+        part.kind === "meaning" && part.lines.length > 2 ? 30 : 0;
       const yy =
-        y0 + part.y + (k - (part.lines.length - 1) / 2) * part.size * 1.16;
+        y0 +
+        part.y +
+        meaningClearance +
+        (k - (part.lines.length - 1) / 2) * part.size * 1.16;
       const [left, baseline] = optical(c, line, x0, yy);
       const width = c.measureText(line).width;
       const edge = left - 28 + (width + 56) * ease(phase);
