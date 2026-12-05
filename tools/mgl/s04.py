@@ -14,6 +14,7 @@ of the story and the rings each warm place sends out on the music's downbeats. I
 sky itself (cloud, moon, dawn) and, through the kit's floor mirror, the hills, the reeds, the
 rain and the emblem.
 """
+from functools import lru_cache
 import math
 import sys
 from pathlib import Path
@@ -22,6 +23,8 @@ import moderngl as gl
 from PIL import Image
 import kit
 import lettering
+import s04_lakelight as lake_light
+from s04_shore import Shore
 from stars import NINE, NAMES, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +51,7 @@ vec3 sky(vec3 r,float direct){
  float h=max(r.y,0.); float toSun=max(dot(r,SUN),0.), toMoon=max(dot(r,MOON),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.5));
  vec3 dawnCol=sunCol*vec3(1.05,.62,.38);
- c=mix(c,dawnCol,exp(-h*5.5)*(.14+.86*pow(toSun,3.))*.9*dawn);
+ c=mix(c,dawnCol,exp(-h*9.)*(.08+.72*pow(toSun,9.))*.76*dawn);
  c+=dawn*sunCol*vec3(1.,.7,.4)*(pow(toSun,24.)*.45+pow(toSun,220.)*1.0);
  if(direct>.5&&night>.003&&r.y>.02){
   vec3 q=r*140.; vec3 id=floor(q); float hs=hash3(id);
@@ -60,7 +63,7 @@ vec3 sky(vec3 r,float direct){
  float fine; float d=deck(r,fine);
  vec3 cl=shadeCol*(.30+1.45*fine*fine);
  cl+=moonCol*moonGain*(pow(toMoon,5.)*.5*(1.-.75*d)+.05*fine);
- vec3 under=mix(vec3(.95,.48,.42),sunCol*vec3(1.25,.82,.5),pow(toSun,2.))*(.45+.75*fine);
+ vec3 under=mix(vec3(.18,.30,.39),sunCol*vec3(1.25,.82,.5),pow(toSun,2.))*(.45+.75*fine);
  cl=mix(cl,under,dawn*clamp(exp(-h*3.5)*(.22+.78*toSun*toSun)+.4*pow(toSun,4.),0.,1.));
  return mix(c,cl,d*.96);
 }
@@ -72,7 +75,7 @@ float fogTau(float y0,vec3 r,float d){
 }
 vec3 fogCol(vec3 r){
  float toSun=max(dot(r,SUN),0.), toMoon=max(dot(r,MOON),0.);
- return mix(skyLow,shadeCol,.35)*.85+moonCol*moonGain*(pow(toMoon,6.)*.12+.01)+sunCol*vec3(1.05,.62,.38)*dawn*(.07+.6*pow(toSun,3.));
+ return mix(skyLow,shadeCol,.35)*.85+moonCol*moonGain*(pow(toMoon,6.)*.12+.01)+sunCol*vec3(1.05,.62,.38)*dawn*(.012+.25*pow(toSun,7.));
 }
 vec3 fogged(vec3 c,float y0,vec3 r,float d){return mix(fogCol(r),c,exp(-fogTau(y0,r,d)));}
 """
@@ -95,7 +98,7 @@ void main(){wp=pos; gl_Position=vp*vec4(pos,1.);}
 WATER_FRAG = "#version 330\n#define NR %d\n#define NP %d\n" % (NR, NP) + WORLD + """
 in vec3 wp; out vec4 color;
 uniform vec3 eye, deepCol, heartColL, heartColR; uniform mat4 vp;
-uniform sampler2D reflTex, rippleTex, heartTex, landTex;
+uniform sampler2D reflTex, rippleTex, heartTex, landTex, dayMap;
 uniform float rain, chop, pxAngle, mirrorAmt, heartsGain, earthGain, splash, moonVeil;
 uniform vec4 ringA[NR], ringB[NR], ringC[NR], poolA[NP], poolB[NP], heartRect, earthBall;
 
@@ -143,8 +146,8 @@ vec4 earth(vec3 o,vec3 r){
  vec2 e=vec2(lon/6.2832+.5,.5-asin(clamp(m.y,-1.,1.))/3.14159);
  float land=textureLod(landTex,e,0.).r;
  float sunl=smoothstep(-.25,.7,dot(n,normalize(vec3(-.45,.8,.42))));
- float rough=texture(cloudTex,e*vec2(14.,7.)).g;
- vec3 col=mix(vec3(.008,.085,.42),mix(vec3(.08,.28,.10),vec3(.42,.35,.19),rough),land)*(.10+1.05*sunl);
+ vec3 surface=pow(texture(dayMap,e).rgb,vec3(1.8));
+ vec3 col=mix(vec3(.006,.043,.12),surface,.33+.64*land)*(.19+1.14*sunl);
  float cl=texture(cloudTex,e*vec2(4.,2.)+vec2(t*.0015,0.)).r*texture(cloudTex,e*vec2(9.,4.5)+.3).g;
  col=mix(col,vec3(.80,.82,.86)*(.14+.9*sunl),smoothstep(.24,.52,cl)*.8);
  float fres=pow(1.-max(dot(n,-r),0.),3.);
@@ -177,7 +180,14 @@ void main(){
  vec3 skyR=sky(R,0.);
  skyR=mix(fogCol(R),skyR,exp(-fogTau(0.,R,5000.)));
  vec3 Rm=vec3(R.x,-R.y,R.z); vec4 cp=vp*vec4(wp+Rm*60.,1.); vec2 uvr=cp.xy/max(cp.w,1e-3)*.5+.5;
- vec4 tx=textureLod(reflTex,uvr,clamp(.5+3.4*sqrt(chop)+.5*log2(1.+sqrt(sig2)*60.),0.,5.));
+ // In the lee of the slate ledge the water is sheltered. The shallow ripples
+ // stretch the two figures' reflections without blurring away the offered hand.
+ vec2 lee=(p-vec2(-16.27,-57.6))/vec2(2.25,3.8);
+ float sheltered=exp(-dot(lee,lee));
+ vec4 floorClip=vp*vec4(wp,1.);
+ vec2 floorUV=floorClip.xy/max(floorClip.w,.001)*.5+.5;
+ float mip=clamp(.5+3.4*sqrt(chop)+.5*log2(1.+sqrt(sig2)*60.),0.,5.);
+ vec4 tx=textureLod(reflTex,mix(uvr,floorUV,sheltered*.82),mix(mip,.8,sheltered));
  if(any(isnan(tx))||any(isinf(tx))) tx=vec4(0.,0.,0.,1e4);
  float open=smoothstep(300.,9800.,tx.a);
  vec3 refl=tx.rgb+skyR*open;
@@ -190,7 +200,10 @@ void main(){
   D=exp(-tan2/sig2)/(3.14159*sig2*nh*nh*nh*nh);
   refl+=open*sunCol*sunGain*min(D*.0025/max(nv,.06),10.);
  }
+ F=mix(F,.69,sheltered*(1.-open)*.84);
  vec3 body=deepCol*(.6+.4*nv);
+ float reply=smoothstep(40.,48.,t)*(1.-smoothstep(74.,99.,t));
+ body+=vec3(.11,.064,.024)*sheltered*(.14+.86*reply);
  // warm light in the water: a web of light over each warm place, its colour toward the rim
  float ca=texture(rippleTex,p/2.6+vec2(t*.021,-t*.017)).r, cb=texture(rippleTex,p/1.1-vec2(t*.03,t*.012)).g;
  float web=pow(1.-abs(ca+cb-1.),6.);
@@ -215,7 +228,7 @@ void main(){
    float edge=4.*m*(1.-m);
    float wavesH=pow(.5+.5*cos(hm.b*26.-t*1.3),2.);
    float deepIn=hm.b*hm.b;
-   vec3 heart=heartsGain*mix(hc,vec3(1.,.78,.48),.45*deepIn)*(m*(.08+.62*deepIn)*(.70+.45*wavesH+1.1*web)+edge*.30);
+   vec3 heart=.44*heartsGain*mix(hc,vec3(1.,.78,.48),.45*deepIn)*(m*(.08+.62*deepIn)*(.70+.45*wavesH+1.1*web)+edge*.30);
    float window=max(m,hm.a)*earthGain;
    if(window>.003){
     vec3 Ir=normalize(I+vec3(slope.x,0.,slope.y)*.35);
@@ -242,10 +255,16 @@ HILL_FRAG = "#version 330\n" + WORLD + """
 in vec3 wp, wn; out vec4 color; uniform vec3 realEye;
 void main(){
  vec3 toE=realEye-wp; float dist=length(toE); vec3 V=toE/dist; vec3 n=normalize(wn);
- float tex=texture(cloudTex,wp.xz/160.).g*.6+texture(cloudTex,wp.xz/37.).r*.4;
- vec3 alb=mix(vec3(.035,.06,.05),vec3(.075,.085,.06),tex)*(.8+.4*tex);
- vec3 c=alb*(skyTop*2.+shadeCol*1.5+moonCol*moonGain*max(dot(n,MOON),0.)*1.2+sunCol*sunGain*max(dot(n,SUN),0.)*2.+sunCol*dawn*.5);
- c=fogged(c,realEye.y,-V,dist);
+ float fissure=texture(cloudTex,wp.xz/66.+wp.y*.007).g;
+ float forest=texture(cloudTex,wp.xz/175.).r;
+ float flank=max(0.,1.-n.y);
+ float stone=smoothstep(.12,.53,flank+fissure*.23);
+ vec3 alb=mix(vec3(.032,.084,.080)*(.54+.85*forest),vec3(.18,.195,.22)*(.54+.83*fissure),stone);
+ float snow=smoothstep(105.,175.,wp.y+31.*(fissure-.5))*smoothstep(.45,.85,n.y);
+ alb=mix(alb,vec3(.33,.43,.50),snow*.60);
+ vec3 c=alb*(skyTop*1.05+shadeCol*.75+moonCol*moonGain*max(dot(n,MOON),0.)*.98+
+             sunCol*(sunGain*(.23+2.2*max(dot(n,SUN),0.)) + dawn*.13));
+ c=mix(fogCol(-V)*.70,c,exp(-fogTau(realEye.y,-V,dist)*.39));
  color=vec4(c,dist);
 }
 """
@@ -373,7 +392,7 @@ void main(){
  p+=vec3(sin(sd*40.),.6+.4*sin(sd*23.),cos(sd*31.))*sin(3.14159*s)*2.4;
  float heart=step(eb.a,1.5);
  float tw=pow(.5+.5*sin(t*(1.5+4.*sd)+sd*90.),6.);
- float k0=heartsGain*heart*(.04+1.1*tw)*(1.-earthGain*(1.-smoothstep(.29,.33,distance(ea.xy,vec2(-.015,.162)))));   // none over the Earth
+ float k0=.12*heartsGain*heart*(.04+1.1*tw)*(1.-earthGain*(1.-smoothstep(.29,.33,distance(ea.xy,vec2(-.015,.162)))));   // none over the Earth
  float k=mix(k0,emblemGain,smoothstep(0.,.45,s))*emblemFade;
  float dist=length(p-realEye); float px=mix(.11,.17,s)/dist*pxScale;
  gl_PointSize=clamp(px,1.4,9.); k*=min(px*px/2.,1.);
@@ -419,6 +438,7 @@ void main(){
 
 class Lake:
     mirrored = True
+    blur_spin = 2.32
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; self.w = cfg["world"]
@@ -433,6 +453,12 @@ class Lake:
         land = Image.open(ROOT / "assets" / "p3d" / "brand" / "land_2048.png").convert("L").resize((1024, 512), Image.LANCZOS)
         self.land = C.texture((1024, 512), 1, np.asarray(land, "u1").tobytes())
         self.land.filter = (gl.LINEAR, gl.LINEAR); self.land.repeat_y = False
+        with Image.open(ROOT / "assets/earth/day_8192.jpg") as earth:
+            day = earth.resize((2048,1024),Image.Resampling.LANCZOS).convert("RGB")
+        self.day = C.texture(day.size,3,day.tobytes())
+        self.day.build_mipmaps()
+        self.day.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+        self.day.repeat_y = False
         self.build_emblem(C)
         self.p_sky = stage.screen(SKY_FRAG); self.p_air = stage.screen(AIR_FRAG)
         self.p_water = C.program(vertex_shader=WATER_VERT, fragment_shader=WATER_FRAG)
@@ -462,6 +488,12 @@ class Lake:
         sp = np.concatenate(sp)
         self.sparks = C.vertex_array(self.p_spark, [(C.buffer(sp.astype("f4").tobytes()), "4f", "sa")], skip_errors=True)
         self.n_sparks = len(sp)
+        self.shore = Shore(stage)
+        self.inscriptions = lake_light.Inscriptions(stage,cfg,self.pool_rgb)
+        self.p_crest = C.program(vertex_shader=lake_light.CREST_VERT, fragment_shader=lake_light.CREST_FRAG)
+        u, v = np.meshgrid(np.linspace(0,1,194), np.linspace(0,1,136), indexing="ij")
+        self.crest = stage.mesh(self.p_crest,kit.sheet(np.stack([u,0*u,v],-1),uv=np.stack([u,v],-1)))
+        self.p_card = stage.screen(lake_light.CARD_FRAG)
         self.setup_words(stage)
         print(f"lake: {self.n_blades} reed blades, {self.n_heads} seed heads, {nr} rain streaks, {self.n_emblem} emblem lights, "
               f"{len(self.rings)} rings, {len(self.pools)} warm places", flush=True)
@@ -520,7 +552,8 @@ class Lake:
     def build_hills(self):
         """The far shore: a ring of wooded hills round the lake, lower where the dawn will come."""
         w = self.w; cx, cz = w["lake_centre"]
-        ang = np.linspace(0, 2 * np.pi, 281); rad = w["lake_radius"] + np.array([0, 12, 30, 60, 100, 150, 210, 280, 360, 450, 560, 700, 880, 1100, 1400.0])
+        ang = np.linspace(0, 2 * np.pi, 641)
+        rad = w["lake_radius"] + np.r_[np.linspace(0,210,24), np.linspace(225,750,38), np.linspace(775,1550,44)]
         A, R = np.meshgrid(ang, rad, indexing="ij")
         X = cx + R * np.sin(A); Z = cz - R * np.cos(A)
         rise = kit.smooth(0, 320, R - w["lake_radius"])
@@ -528,6 +561,15 @@ class Lake:
         saddle = 0.22 + 0.78 * (1 - np.exp(-(az / 0.42) ** 2))
         h = rise * saddle * (30 + 170 * self.noise_at(X, Z, 2600, 0) ** 1.4 + 55 * self.noise_at(X, Z, 700, 1) + 22 * self.noise_at(X, Z, 210, 0)) + rise * 4
         h += 3.0 * self.noise_at(X, Z, 140, 1) * kit.smooth(0, 40, R - w["lake_radius"])
+        # A near wooded headland, a broken middle escarpment and a higher glacial
+        # watershed. Their different slopes separate by both light and aerial depth.
+        shore = R-w["lake_radius"]
+        near = np.exp(-((shore-57-23*np.sin(5*A)) / 48)**2)
+        middle = np.exp(-((shore-325-105*np.sin(3*A+.8))/150)**2)
+        far = np.exp(-((shore-960-168*np.sin(2*A))/310)**2)
+        ridge = np.abs(self.noise_at(X+Z*.2,Z,630)-.49)*2
+        h = h*.62 + rise*(45*middle+far*(85+160*ridge))*(.25+.75*saddle)
+        h += kit.smooth(0,40,shore)*near*(11+29*self.noise_at(X,Z,215,1))
         h[-1] = h[0]
         return kit.sheet(np.stack([X, h, Z], axis=-1), facing=(cx, 1e6, cz))
 
@@ -606,6 +648,7 @@ class Lake:
             Cc[j] = (r["lam"], r["life"], r.get("crests", 3.0), 0.0)
         return A, B, Cc
 
+    @lru_cache(maxsize=3)
     def values(self, t):
         L, w, sh = self.look, self.w, self.sh
         el = math.radians(L("sun_height", t)); az = math.radians(w["sun_turn"])
@@ -627,16 +670,16 @@ class Lake:
                 "liftT": sh["lift_at"], "liftDur": sh["lift_takes"], "liftSpread": sh["lift_spread"], "flatSize": sh["flat_size"],
                 "upSize": sh["emblem_height"], "upHeight": sh["centre"][1], "centre": (fc[0], 0.0, fc[1]),
                 "emblemFade": L("emblem", t), "emblemGain": w["emblem_gain"],
-                "cloudTex": 2, "rippleTex": 3, "heartTex": 4, "landTex": 5, "reflTex": 1}
+                "cloudTex": 2, "rippleTex": 3, "heartTex": 4, "landTex": 5, "dayMap": 7, "reflTex": 1}
 
     def lens(self, t, aspect, jitter):
         tr = self.track
         return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.12, far=7000.0, jitter=jitter)
+                        roll=tr("roll", t), near=0.12, far=7000.0, jitter=(0.,0.))
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens, mirror)
-        self.cloud.use(2); self.ripple.use(3); self.heart_tex.use(4); self.land.use(5)
+        self.cloud.use(2); self.ripple.use(3); self.heart_tex.use(4); self.land.use(5); self.day.use(7)
         px = stage.H / (2 * lens.tan)
         if mirror > 0:
             C.disable(gl.DEPTH_TEST)
@@ -651,6 +694,20 @@ class Lake:
         self.blades.render(instances=self.n_blades)
         if self.n_heads:
             self.heads.render(instances=self.n_heads)
+        self.shore.draw(t,v,lv)
+        rise = kit.smooth(172.28,184.0,t)
+        fade = 1.-kit.smooth(204.,209.,t)
+        if rise*fade > .002:
+            C.enable(gl.BLEND)
+            C.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+            C.fbo.depth_mask = False
+            for i in (1,0):
+                kit.put(self.p_crest,**v,**lv,crestIndex=float(i),rise=float(rise),fade=float(fade),
+                        lift=float(kit.smooth(202.8,210.,t)))
+                self.crest.render()
+            C.fbo.depth_mask = True
+            C.disable(gl.BLEND)
+        self.inscriptions.draw(stage,lens,t,mirror,self.pools)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target = C.fbo; target.depth_mask = False
         C.enable(gl.PROGRAM_POINT_SIZE)
@@ -668,7 +725,7 @@ class Lake:
     def air(self, stage, lens, t):
         v = self.values(t)
         self.cloud.use(2); self.heart_tex.use(4); stage.hdr.use(0)
-        stage.run(self.p_air, stage.scratch_fbo, src=0, seedf=float(int(t * 6000) % 89), **v, **kit.lens_values(lens))
+        stage.run(self.p_air, stage.scratch_fbo, src=0, seedf=3.0, **v, **kit.lens_values(lens))
         stage.add_scratch()
 
     def over(self, stage, t):
@@ -676,6 +733,10 @@ class Lake:
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.sh
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
+        card = kit.smooth(sh["card_at"],sh["card_at"]+sh["card_takes"],t)
+        if card > 0:
+            kit.put(self.p_card[0],opacity=float(card))
+            self.p_card[1].render(vertices=3)
         if show > 0:
             # the emblem stands where the lights made it, then rises to its place on the end card
             lens = self.lens(t, L.aspect, (0, 0)); c = np.array(sh["centre"], float) - lens.pos
