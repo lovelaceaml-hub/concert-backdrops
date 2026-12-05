@@ -49,6 +49,12 @@ for name, gender, age, weight, height, race, skin, hair, outfit, shoes in forms:
             factor = 1024 / max(image.size)
             image.scale(round(image.size[0]*factor), round(image.size[1]*factor))
             image.pack()
+    # Freeze the fitted face and body before removing helper vertices and exporting skin weights.
+    # Outfit and eye meshes were already fitted to this shape above.
+    bpy.ops.object.select_all(action="DESELECT")
+    human.select_set(True)
+    bpy.context.view_layer.objects.active = human
+    bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
     # Keep the armature and weights. Bake the skin masks so the clothing has no competing surface.
     ExportService.bake_modifiers_remove_helpers(human, bake_masks=True, bake_subdiv=False,
                                                  remove_helpers=True, also_proxy=True)

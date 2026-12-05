@@ -6,7 +6,7 @@ import struct
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 root = Path(sys.argv[-2]).resolve()
 out = Path(sys.argv[-1])
@@ -36,9 +36,23 @@ for source in sorted((root / "cast").glob("*.glb")):
         im = im.convert("RGBA" if alpha else "RGB")
         im.thumbnail((512,512) if normal else (1024,1024), Image.Resampling.LANCZOS)
         if wardrobe:
+            # Borrow fabric from the unprinted torso panel. Keep the photographed weave and cut.
+            cx, cy, donor_x, half_x, half_y = ((.790,.225,.241,.083,.079) if source.stem=="flora"
+                                                  else (.559,.166,.180,.067,.066))
+            ww, hh = im.size
+            rect = lambda x: tuple(round(v) for v in ((x-half_x)*ww,(cy-half_y)*hh,
+                                                       (x+half_x)*ww,(cy+half_y)*hh))
+            sample = im.crop(rect(donor_x))
+            mask = Image.new("L",sample.size)
+            ImageDraw.Draw(mask).ellipse((0,0,sample.width-1,sample.height-1), fill=255)
+            mask = mask.filter(ImageFilter.GaussianBlur(3.))
+            im.paste(sample,rect(cx)[:2],mask)
             h, s, v = (np.array(channel) for channel in im.convert("HSV").split())
             # Preserve the photographed weave and seams while changing the blue fabric.
-            cloth = (h > 122) & (h < 192) & (s > 49)
+            yy = np.indices(h.shape)[0] / h.shape[0]
+            trim = (h < 31) & (s > 105) & (yy < .39)
+            cloth = ((h > 122) & (h < 192) & (s > 49)) | trim
+            v[trim] = np.clip(v[trim].astype(float) * .56, 0, 255)
             h[cloth] = 14 if source.stem == "flora" else 111
             s[cloth] = np.minimum(s[cloth], 151 if source.stem == "flora" else 125)
             v[cloth] = np.clip(v[cloth].astype(float)*(1.28 if source.stem=="flora" else .93),0,255)
