@@ -13,6 +13,7 @@ from stars import NAMES, NINE, rgb
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
+from s09_people import Performances  # noqa: E402
 
 EXPRESSIONS = [
     (0, ("How are you?",), ("The first phrase to peace.",), (
@@ -803,6 +804,7 @@ class Scene:
             self.table[2, tile, 3] = expression
         self.palette = np.asarray([rgb(NINE[x[0]]) for x in EXPRESSIONS], "f4")
         self.puzzle["colours"].write(self.palette.tobytes())
+        self.people = Performances(stage, self.track, spec.get("performances", ()), self.palette)
 
         self.earth_colour, self.earth_detail = self.earth_maps(ctx, spec["map_size"])
         noise = np.stack([kit.fractal_noise((256, 512), 2.2, shape["seed"]),
@@ -936,7 +938,11 @@ class Scene:
 
     def lens(self, t, aspect, jitter):
         # Keep the coastline and foil pinstripes in place between shutter samples.
-        return kit.lens_at(self.track, t, aspect, jitter=(0, 0))
+        track = self.track
+        on_people = self.people.focus(t)
+        focus = (1. - on_people) * track("focus", t) + on_people * 6.5
+        return kit.Lens(track("pos", t), track("look", t), track("fov", t), focus,
+                        track("blur", t), aspect, roll=track("roll", t))
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx
@@ -979,6 +985,7 @@ class Scene:
             C.enable(gl.CULL_FACE)
             self.globe.render()
             C.disable(gl.CULL_FACE)
+        self.people.draw(lens, t)
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         stage.ms.depth_mask = False
