@@ -3,7 +3,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
 import {bundle} from '@remotion/bundler';
-import {openBrowser, selectComposition, renderMedia, renderStill} from '@remotion/renderer';
+import {openBrowser, selectComposition, renderFrames, renderStill} from '@remotion/renderer';
 
 const spec = JSON.parse(await readFile(process.argv[2], 'utf8'));
 const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE ||
@@ -26,10 +26,9 @@ for (const {output,props} of spec.jobs) {
       await renderStill({composition,serveUrl:url,inputProps:props,output,
         frame:0,imageFormat:'png',puppeteerInstance:browser});
     } else {
-      await renderMedia({composition,serveUrl:url,inputProps:props,outputLocation:output,
-        codec:'h264',crf:15,pixelFormat:'yuv420p',muted:true,colorSpace:'bt709',
-        imageFormat:'png',concurrency:2,disableSharedMemoryCapture:true,
-        puppeteerInstance:browser,logLevel:'warn'});
+      await renderFrames({composition,serveUrl:url,inputProps:props,outputDir:output,
+        imageFormat:'png',concurrency:2,puppeteerInstance:browser,
+        onFrameUpdate:() => {},logLevel:'warn'});
     }
   } finally {
     await browser.close({silent:true});
