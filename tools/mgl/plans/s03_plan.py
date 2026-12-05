@@ -23,8 +23,8 @@ ROSE = dict(PREDAWN, cover=0.46, night=0.25, moon=0.3, dawn=0.85, sun_height=-2.
             cloud=[0.36, 0.20, 0.26], amb=[0.26, 0.17, 0.21], fill=[0.060, 0.044, 0.056], mist=0.6)
 SUNUP = dict(ROSE, cover=0.42, night=0.0, moon=0.0, dawn=1.0, sun_disc=1.0, sun=1.0, sun_height=6.0, sky_top=[0.10, 0.18, 0.44],
              sky_low=[0.60, 0.44, 0.42], cloud=[0.70, 0.46, 0.42], amb=[0.46, 0.36, 0.34], fill=[0.15, 0.115, 0.105], mist=0.7, rays=0.16)
-PASTEL = dict(SUNUP, cover=0.36, dawn=0.40, sun_disc=0.8, sun=0.85, sun_height=11.0, sun_colour=[1.0, 0.86, 0.68], sky_top=[0.25, 0.49, 0.86],
-              sky_low=[0.90, 0.76, 0.66], cloud=[0.96, 0.86, 0.84], amb=[0.80, 0.74, 0.72], fill=[0.42, 0.38, 0.36], mist=0.8, rays=0.07)
+PASTEL = dict(SUNUP, cover=0.36, dawn=0.40, sun_disc=0.8, sun=0.85, sun_height=11.0, sun_colour=[1.0, 0.86, 0.68], sky_top=[0.082, 0.205, 0.47],
+              sky_low=[0.55, 0.34, 0.27], cloud=[0.62, 0.46, 0.45], amb=[0.80, 0.74, 0.72], fill=[0.42, 0.38, 0.36], mist=0.8, rays=0.07)
 skies = [(0, RAIN), (84.8, RAIN), (117.8, EASING), (150.0, EASING), (160.0, CLEAR), (198.8, CLEAR), (228.8, PREDAWN), (249.8, ROSE),
          (279.8, ROSE), (300.8, SUNUP), (326.0, SUNUP), (345.0, PASTEL), (LENGTH, PASTEL)]
 # the lamp: low in the hushes, full at the climaxes
@@ -92,8 +92,8 @@ cam = [
  K(21.6, [-0.44, 0.290, 0.98], [-0.20, 0.110, 0.05], 34, 0.95, 0.9, 1.0),
  K(27.4, [-0.38, 0.215, 0.76], [-0.17, 0.035, 0.22], 31, 0.60, 1.1, 1.1),
  K(36.8, [-0.365, 0.205, 0.745], [-0.165, 0.032, 0.22], 31, 0.58, 1.1, 1.1),
- K(48.8, [-0.335, 0.195, 0.725], [-0.16, 0.030, 0.22], 30.5, 0.55, 1.15, 1.1),
- K(60.8, [-0.30, 0.185, 0.705], [-0.155, 0.028, 0.215], 30, 0.53, 1.15, 1.1),
+ K(48.8, [-0.26, 0.186, 0.72], [-0.13, 0.121, 0.15], 30.5, 0.55, 1.15, 1.1),
+ K(60.8, [-0.22, 0.185, 0.71], [-0.10, 0.111, 0.14], 30, 0.53, 1.15, 1.1),
  K(66.8, [-0.20, 0.195, 0.72], [-0.07, 0.030, 0.15], 31, 0.60, 1.1, 1.05),
  K(72.78, [-0.05, 0.250, 0.80], [0.01, 0.150, -0.02], 32, 0.82, 1.0, 1.0),
  K(76.4, [-0.01, 0.300, 0.88], [0.03, 0.290, -0.02], 33, 0.90, 0.9, 1.0),
@@ -141,14 +141,6 @@ def corner(i, t0, t1):
                  lines=[dict(picture="emblem", height=110)]),
             dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
                  lines=[dict(text="I Reminisce About Your Love", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-def name(id, text, colour, at, t0, t1, enter, align="left", rule=260):
-    return dict(id=id, at=at, align=align, enter=dict(t=t0, **enter), exit=dict(style="wipe" if enter["style"] == "write" else "up", t=t1, takes=0.9), glint=colour,
-                lines=[dict(text=text, font="sans-medium", size=30, track=0.46, colour=colour), dict(rule=rule, colour=colour, space=12)])
-def phrase(id, text, at, size, t0, t1, enter, exit, font="serif-italic", align="center", glint=None, grains=None):
-    d = dict(id=id, at=at, align=align, enter=dict(t=t0, **enter), exit=dict(t=t1, **exit), lines=[dict(text=text, font=font, size=size, colour="cream")])
-    if glint: d["glint"] = glint
-    if grains: d["grains"] = grains
-    return d
 words = [
  dict(id="concert", at=[1240, 250], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
@@ -157,31 +149,35 @@ words = [
  dict(id="title", at=[1240, 330], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=19.4, takes=2.4),
       lines=[dict(text="I Reminisce", font="serif-bold", size=150, colour="cream"), dict(text="About Your Love", font="serif-bold-italic", size=150, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- # Gratitude: written by the thread's own light
- name("grat", "GRATITUDE", "gratitude", [660, 150], 54.8, 61.6, dict(style="write", takes=1.6), rule=250),
- phrase("grat1", "“Thank you.", [1400, 300], 104, 74.6, 83.6, dict(style="write", takes=2.6, pen=1.2), dict(style="wipe", takes=1.2), glint="gratitude"),
- phrase("grat2", "It’s all thanks to you.", [1300, 810], 104, 87.8, 96.6, dict(style="write", takes=3.0, pen=1.2), dict(style="wipe", takes=1.2), glint="gratitude"),
- phrase("grat3", "You’ve worked hard.”", [1260, 800], 136, 103.2, 113.6, dict(style="write", takes=3.0, pen=1.4), dict(style="wipe", takes=1.4), font="serif-bold-italic", glint="gratitude"),
- # Apology: the words come down like the easing rain
- name("apol", "APOLOGY", "apology", [1640, 800], 117.8, 122.9, dict(style="drop", takes=1.5), align="right", rule=220),
- phrase("apol1", "“I’m sorry.", [1330, 800], 144, 124.0, 135.4, dict(style="drop", takes=2.0, far=60), dict(style="up", takes=1.5)),
- phrase("apol2", "It must have been", [1320, 820], 112, 138.9, 146.6, dict(style="drop", takes=1.8), dict(style="up", takes=1.2)),
- phrase("apol3", "hard on you.”", [1320, 800], 156, 147.9, 155.6, dict(style="drop", takes=1.7, far=70), dict(style="up", takes=1.2), font="serif-bold-italic"),
- # Inclusiveness: the words rise like the letters lifting
- name("incl", "INCLUSIVENESS", "inclusiveness", [1180, 150], 178.6, 184.8, dict(style="rise", takes=1.6), rule=360),
- phrase("incl1", "“It’s okay.", [1420, 170], 88, 187.2, 197.2, dict(style="rise", takes=2.0), dict(style="up", takes=1.5)),
- phrase("incl2", "I understand.”", [1300, 800], 146, 222.8, 235.6, dict(style="rise", takes=2.2, far=70), dict(style="up", takes=1.6), font="serif-bold-italic"),
- # Consideration: grains of light gather into the words and leave as they came
- dict(name("cons", "CONSIDERATION", "consideration", [1060, 880], 280.6, 286.6, dict(style="gather", takes=2.0, swirl=60, spread=0.5), rule=370), exit=dict(style="leave", t=286.6, takes=1.6), grains=5000),
- phrase("cons1", "“Can I give you a hand", [1270, 820], 120, 289.4, 299.4, dict(style="gather", takes=2.6, swirl=110, spread=0.8), dict(style="leave", takes=2.2), grains=14000),
- phrase("cons2", "with anything?”", [1240, 790], 172, 301.4, 316.4, dict(style="gather", takes=2.8, swirl=150), dict(style="leave", takes=2.8), font="serif-bold-italic", grains=16000),
- *corner(1, 27.6, 34.6), *corner(2, 198.2, 203.8), *corner(3, 262.2, 268.4),
+ *corner(1, 27.6, 34.6), *corner(2, 201.2, 209.0), *corner(3, 266.2, 274.4),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=348.2, takes=2.6, far=30), exit=dict(style="up", t=900, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="cream", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
 
+# Salutations are followed by the complete explanation, printed on the
+# next folded leaf. A new leaf has 1.1 s to unfurl and .8 s to withdraw.
+correspondence = [
+ dict(name="Gratitude",colour="#FFAF4C",side=1,pages=[
+   (62.0,71.6,["Thank you. It’s all thanks to you. You’ve worked hard.",
+       "Express gratitude even for small efforts and acts of kindness."]),
+   (78.9,95.4,"Express your gratitude for the hands that prepared a warm meal for you and the kindness that drove you safely to your destination."),
+   (98.0,113.6,"As warm hearts come and go, happiness blooms in your familiar daily life.")]),
+ dict(name="Apology",colour="#FFCD01",side=1,pages=[
+   (117.8,134.8,["I’m sorry. It must have been hard on you.",
+       "A phrase that melts the heart by understanding the other’s feelings first."]),
+   (135.2,147.4,"Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person’s perspective?"),
+   (148.0,158.0,"Apologize for your mistakes and extend your hand first. Peace comes with a humble heart.")]),
+ dict(name="Inclusiveness",colour="#28BB4A",side=-1,pages=[
+   (178.6,198.6,["It’s okay. I understand.","A phrase of forgiveness that embraces faults."]),
+   (210.8,234.6,"Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.")]),
+ dict(name="Consideration",colour="#FF56AA",side=1,pages=[
+   (280.6,296.0,["Can I give you a hand with anything?",
+       "Consideration begins with paying attention to those around you."]),
+   (296.6,308.0,"Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time."),
+   (308.6,318.0,"Sometimes the smallest act of kindness becomes someone’s greatest encouragement.")]),
+]
 hits = [[15.6, .6], [72.78, .5], [102.78, .7], [117.78, .8], [123.78, .7], [129.76, .7], [138.78, .9], [156.84, 1], [165.78, 1.1], [249.8, 1.1],
         [267.8, .9], [273.8, 1], [279.8, 1], [288.8, 1], [300.8, 1], [306.84, .9], [309.78, .9], [318.78, 1], [321.62, 1.2]]
 
@@ -199,7 +195,8 @@ cfg = dict(
           dict(t=179.6, takes=8.6, to="heart", via=[[-0.08, 0.004, 0.21], [0.05, 0.003, 0.27], [0.16, 0.003, 0.20], [0.27, 0.003, 0.27]])],
  shapes=dict(centre=[0.0, 1.02, -0.72], emblem_height=0.64, emblem_bird=0.021, emblem_at=327.68, emblem_takes=6.0, emblem_spread=3.2,
              mark_at=MARK_AT, mark_takes=MARK_TAKES, mark_glow=0.5, card_at=341.0, card_takes=6.4, card=[960, 392, 320]),
- birds=birds, hits=hits, words=words,
+ birds=birds, hits=hits, words=words, correspondence=correspondence,
+ performance=dict(anchor=[-.145,.001,.140],scale=.119,present=[38.0,81.0]),
  grade=dict(glow=0.075, glow_from=1.2, glow_spread=0.85, vignette=0.30, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
 json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
