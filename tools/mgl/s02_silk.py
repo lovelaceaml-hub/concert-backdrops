@@ -34,9 +34,9 @@ void main() {
 
 FRAG = "#version 330\n" + kit.NOISE + """
 in vec2 uv;
-uniform sampler2D page, example;
+uniform sampler2D page;
 uniform vec3 dye;
-uniform float time, opening, changing, ending, mirror, colourSweep;
+uniform float time, opening, ending, mirror, colourSweep;
 out vec4 o;
 void main() {
     float x = uv.x, y = uv.y;
@@ -50,19 +50,14 @@ void main() {
     float fade = smoothstep(-.1,.28,opening) * (1.-smoothstep(.48,1.,ending));
     float reveal = smoothstep(-.08,.05,opening*1.50-x*.8-y*.26);
     vec3 a = texture(page, uv).rgb;
-    vec3 b = texture(example, uv).rgb;
     // Each word rises in the silk's own vertical direction, 0.13 seconds after the previous one.
     float wordIndex=max(0.,floor(texture(page,uv).a*255.+.5)-1.);
-    float arrive=smoothstep(0.,.38,2.1*opening-.13*wordIndex);
+    float arrive=smoothstep(0.,.38,2.55*opening-.13*wordIndex);
     a.g=texture(page,uv+vec2(0.,(1.-arrive)*.021)).g*arrive;
-    // First the phrase lifts away; its smaller meaning lingers before the example comes through.
-    a.g *= 1.-smoothstep(.0,.42,changing);
-    a.b *= 1.-smoothstep(.16,.62,changing);
-    b.b *= smoothstep(.36,.88,changing-.06*x-.04*y);
-    float name = a.r * smoothstep(-.12,.2,opening-x*.18);
+    float name = a.r * smoothstep(-.12,.2,opening-x*.18) * (1.-smoothstep(.18,.70,ending));
     float phrase = a.g * reveal * (1.-smoothstep(.0,.48,ending));
-    float body = (a.b * smoothstep(.0,.30,opening-.46-.15*x) + b.b) *
-                 (1.-smoothstep(.22,.76,ending));
+    float body = a.b * smoothstep(.09,.61,opening-.12*x) *
+                 (1.-smoothstep(.22,.88,ending));
     float ink = clamp(name+phrase+body,0.,1.);
     float light = exp(-pow((x-.56-.25*sin(time*.16))*2.8,2.));
     vec3 silk=mix(vec3(.023,.019,.044),dye*.13+vec3(.038,.015,.032),.53+.21*fold);
@@ -85,8 +80,9 @@ void main() {
                  +vec3(.63,.34,.13)*(.65*vine+.26*leaflet);
     vec3 letters = (dye*1.24+vec3(.12,.09,.06))*name
                  + vec3(1.44,1.24,.95)*phrase + vec3(1.02,.98,.88)*body;
-    float underInk = max(texture(page,uv-vec2(.001,.004)).g*(1.-smoothstep(.0,.42,changing)),
-                         texture(example,uv-vec2(.001,.004)).b*smoothstep(.36,.88,changing));
+    float relief = texture(page,uv-vec2(.0015,.004)).b;
+    letters *= .88+.24*light;
+    rgb *= 1.-.21*max(relief-body,0.);
     float outer=smoothstep(.15,.035,min(x,1.-x));
     float piping=exp(-200.*abs(y-.071))+.68*exp(-170.*abs(y-.922));
     fog+=foil*(.043*piping+.042*outer*(.6+.4*sin(70.*x)));
@@ -100,7 +96,7 @@ void main() {
 
 
 def make_page(text, paragraph=False):
-    """Separate name, salutation and explanatory ink so their arrivals can overlap."""
+    """Print only the current thought onto one side of the silk."""
     density=2
     channels = [Image.new("L", (WIDTH*density, HEIGHT*density)) for _ in range(4)]
 
@@ -140,12 +136,12 @@ def make_page(text, paragraph=False):
             raise ValueError(f"{text['name']} copy exceeds the silk ribbon.")
         return top
 
-    typeset(0, text["name"].upper(), 39, 53, "sans-medium", tracking=4)
-    if paragraph:
-        typeset(2, text["example"], 112, 42, "sans", leading=1.13)
+    if text["mode"] == "phrase":
+        typeset(0, text["name"].upper(), 49, 41, "sans-medium", tracking=4)
+        typeset(1, text["copy"], 135, 71, "serif-bold-italic", leading=1.03)
     else:
-        y = typeset(1, text["phrase"], 110, 72, "serif-bold-italic", leading=1.02)
-        typeset(2, text["meaning"], y + 14, 43, "sans")
+        typeset(2, text["copy"], 103 if text["mode"] == "meaning" else 124,
+                66 if text["mode"] == "meaning" else 58, "serif", leading=1.11)
     return Image.merge("RGBA", channels)
 
 
@@ -161,38 +157,36 @@ class Inscriptions:
             index_buffer=stage.ctx.buffer(tris.astype("i4").tobytes()))
         self.cues = []
         for cue in cues:
-            pages = []
-            for paragraph in (False, True):
-                page = make_page(cue, paragraph)
-                tex = stage.ctx.texture(page.size, 4, page.tobytes(), alignment=1)
-                tex.build_mipmaps()
-                tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
-                tex.repeat_x = tex.repeat_y = False
-                pages.append(tex)
+            page = make_page(cue)
+            tex = stage.ctx.texture(page.size, 4, page.tobytes(), alignment=1)
+            tex.build_mipmaps()
+            tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            tex.repeat_x = tex.repeat_y = False
             colour = tuple((c/255.)**2.2 for c in bytes.fromhex(cue["colour"][1:]))
-            self.cues.append((cue, pages, colour))
+            self.cues.append((cue, tex, colour))
 
     def draw(self, garden, lens, t, mirror):
-        for cue, pages, dye in self.cues:
-            if not cue["start"] <= t < cue["end"]:
+        for cue, page, dye in self.cues:
+            first, last = cue["start"], cue["end"]
+            if not first <= t < last:
                 continue
-            # The source rose sets the ribbon's depth and drift; the front fold stays clear of the petals.
-            world = garden.place(cue["source"])
-            contact = world-lens.pos
-            dist = np.clip((contact @ lens.f) * .20, 1.45, 3.8)
-            span = dist*lens.tan
+            # Fix the silk relative to the rose for the duration of this thought.
+            # The moving camera sees its curved surface and its pool reflection.
+            reference = garden.lens((first + last) * .5, lens.aspect, (0,0))
+            contact = garden.place(cue["source"]) - reference.pos
+            dist = cue["depth"]
+            span = dist * reference.tan
             side = cue["side"]
-            offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
-            # Keep the hands and both faces clear during the gardener's approach.
-            height=.514+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
-            center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
-            pages[0].use(6)
-            pages[1].use(7)
-            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(lens.r),
-                    vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.30,
-                    mirror=mirror, time=t, turn=side, page=6, example=7, dye=dye,
-                    colourSweep=float(cue["name"]=="Inclusiveness"),
-                    opening=min(1., (t-cue["start"])/2.1),
-                    changing=max(0.,min(1., (t-cue["turn"])/1.65)),
-                    ending=max(0., (t-cue["end"]+1.35)/1.35))
+            offset = np.clip(contact @ reference.r / max(dist,1.), -.4, .4)
+            height = .47 if cue["mode"] == "phrase" else .56
+            center = (reference.pos + reference.f*dist
+                      + reference.r*span*(.39*side+.11*offset)
+                      + reference.u*span*height)
+            page.use(6)
+            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(reference.r),
+                    vertical=tuple(reference.u), normal=tuple(reference.f), scale=span*cue["scale"],
+                    mirror=mirror, time=t, turn=side, page=6, dye=dye,
+                    colourSweep=float(cue["name"]=="Inclusiveness" and cue["mode"]=="phrase"),
+                    opening=min(1., (t-first)/(2.55 if cue["mode"]=="phrase" else .85)),
+                    ending=max(0., (t-last+.35)/.35))
             self.surface.render()

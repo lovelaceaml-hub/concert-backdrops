@@ -1,0 +1,66 @@
+name: Song 02 private temporal typography screening
+on:
+  push:
+    branches: [codex/s02-temporal-uhd]
+    paths: [.github/workflows/s02-temporal-proof.yml]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '1'
+  PYTHONHASHSEED: '0'
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - name: Set up software OpenGL and headless Remotion
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium --only-shell
+      - name: Pull the actual prior music master and verify the plan
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/proof
+          python tools/drive_sync.py get-id 1un7GlQ48XkLTJWqz2QiVNjF67TWSpHap --as out/baseline.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -of json out/baseline.mp4
+          ffmpeg -nostdin -v error -ss 35.5 -i out/baseline.mp4 -t 37 -vf fps=12,scale=960:540 -c:v libx264 -preset fast -crf 17 -c:a aac out/before.mp4
+          python tools/mgl/plans/s02_plan.py out/generated.json
+          python -c 'import json; assert json.load(open("out/generated.json"))==json.load(open("tools/mgl/presets/s02.json")), "plan and preset differ"'
+      - name: Render the complete expression and response, then native UHD
+        run: |
+          set -euo pipefail
+          python tools/mgl/uhd/ink.py capture . s02 out/preview-ink --ink-height 540
+          node apps/editor/render-uhd-ink.mjs out/preview-ink
+          python tools/mgl/uhd/ink.py run . s02 out/preview-ink out/after.mp4 --frames 426:870 --size 960x540 --fps 12
+          python tools/mgl/flashscan.py out/after.mp4
+          ffmpeg -nostdin -v error -i out/before.mp4 -i out/after.mp4 -filter_complex '[0:v][1:v]hstack=inputs=2[v]' -map '[v]' -map 0:a:0 -c:v libx264 -preset fast -crf 17 -c:a copy 'out/proof/Song 02 - complete expression and response - before and after.mp4'
+          ffmpeg -nostdin -v error -ss 13.5 -i out/after.mp4 -t 8 -an -c:v libx264 -crf 18 'out/proof/Song 02 - original silent performance.mp4'
+          ffmpeg -nostdin -v error -i 'out/proof/Song 02 - complete expression and response - before and after.mp4' -vf 'fps=1/2,scale=640:180,tile=2x10' -frames:v 1 -q:v 3 'out/proof/Song 02 - private temporal comparison.jpg'
+          python tools/mgl/uhd/ink.py capture . s02 out/native-ink
+          node apps/editor/render-uhd-ink.mjs out/native-ink
+          python tools/mgl/uhd/ink.py run . s02 out/native-ink 'out/proof/Song 02 - native UHD Remotion typography.mp4' --frames 2370:2386 --size 3840x2160 --fps 60
+          python tools/mgl/flashscan.py 'out/proof/Song 02 - native UHD Remotion typography.mp4'
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,r_frame_rate -of json 'out/proof/Song 02 - native UHD Remotion typography.mp4'
+      - name: Save evidence only to private Drive
+        if: always()
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          shopt -s nullglob
+          for proof in out/proof/*; do
+            python tools/drive_sync.py put "$proof" --path "Song 02 - ModernGL working files/UHD temporal lettering"
+          done

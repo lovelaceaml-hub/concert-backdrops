@@ -164,11 +164,11 @@ def corner(i, t0, t1):
             dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
                  lines=[dict(text="The Rose", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
 words = [
- dict(id="concert", at=[640, 250], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
+ dict(id="concert", at=[960, 250], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
              dict(text="The Words of Mother’s Love", font="serif", size=74, colour="cream", space=22), dict(text="That Bring Peace", font="serif-italic", size=74, colour="cream"),
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
- dict(id="title", at=[640, 400], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=17.4, takes=2.4),
+ dict(id="title", at=[960, 400], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=17.4, takes=2.4),
       lines=[dict(text="The Rose", font="serif-bold", size=190, colour="cream"), dict(rule=460, colour="gold", space=30, thick=2.0)]),
  *corner(1, 22.0, 29.0), *corner(2, 102.2, 110.0), *corner(3, 185.5, 193.0),
  dict(id="card", at=[960, 536], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.6, takes=2.4, far=30), exit=dict(style="up", t=400, takes=1),
@@ -186,25 +186,28 @@ for k in cam:
 cam.append(dict(t=54.4, pos=[1.22,1.99,7.08],look=[1.43,1.91,1.25],
                 fov=33.5,focus=5.79,blur=.69,roll=0,exposure=.96))
 cam.sort(key=lambda key:key["t"])
+# A phrase, a text-free response, then a succession of individual thoughts.
 readings = [
- dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1,
-      start=36.2,turn=47.3,end=55.7,phrase="It's okay. I understand.",
-      meaning="A phrase of forgiveness that embraces faults.",
-      example="Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."),
- dict(name="Respect", colour="#637AFF",source="resp",side=1,start=71.0,turn=83.5,end=99.0,
-      phrase="I'd love to hear more about your thoughts.",meaning="When opinions differ, listen carefully to others.",
-      example="In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."),
- dict(name="Encouragement",colour="#A768FF",source="enc",side=-1,start=131.2,turn=144.8,end=158.9,
-      phrase="I'll pray (or root) for you. Everything will go well.",meaning="Offer sincere support and encouragement.",
-      example="Knowing that there are people who support and cheer me on gives me strength in any situation. Please send your heartfelt support and encouragement to those who are going through a difficult situation."),
+ dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1, mode="phrase", start=36.2, end=44.05, copy="It's okay. I understand.", depth=3.8, scale=2.22),
+ dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1, mode="meaning", start=55.25, end=60.82, copy="A phrase of forgivness that embraces faults.", depth=4.05, scale=1.98),
+ dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1, mode="thought", start=61.04, end=66.45, copy="Anyone can make mistakes.", depth=4.5, scale=1.83),
+ dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1, mode="thought", start=66.67, end=72.16, copy="Kindly embrace those in awkward situations with generosity.", depth=4.6, scale=2.07),
+ dict(name="Respect", colour="#637AFF", source="resp", side=1, mode="phrase", start=72.65, end=80.38, copy="I'd love to hear more about your thoughts.", depth=3.95, scale=2.2),
+ dict(name="Respect", colour="#637AFF", source="resp", side=1, mode="meaning", start=82.31, end=88.6, copy="When opinions differ, listen carefully to others.", depth=4.34, scale=1.98),
+ dict(name="Respect", colour="#637AFF", source="resp", side=1, mode="thought", start=88.94, end=95.52, copy="In a situation where opinions differ and each person asserts their own,", depth=4.7, scale=2.14),
+ dict(name="Respect", colour="#637AFF", source="resp", side=1, mode="thought", start=95.88, end=101.26, copy="please pause for a moment and listen.", depth=5.1, scale=1.87),
+ dict(name="Respect", colour="#637AFF", source="resp", side=1, mode="thought", start=101.59, end=107.57, copy="Respect and consideration for others are the keys to effective communication.", depth=4.8, scale=2.18),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="phrase", start=131.2, end=138.61, copy="I'll pray (or root) for you. Everything will go well.", depth=3.95, scale=2.23),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="meaning", start=141.29, end=147.38, copy="Offer sincere support and encouragement", depth=4.41, scale=2.04),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="thought", start=147.85, end=154.06, copy="Knowing that there are people who support and cheer me on", depth=5.2, scale=2.11),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="thought", start=154.41, end=160.18, copy="gives me strength in any situation.", depth=5.4, scale=1.92),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="thought", start=171.3, end=177.55, copy="Please send your heartfelt support and encouragement", depth=4.78, scale=2.07),
+ dict(name="Encouragement", colour="#A768FF", source="enc", side=-1, mode="thought", start=178.04, end=184.6, copy="to those who are going through a difficult situation.", depth=4.5, scale=2.07),
 ]
-# The last refrain returns to the phrase after the hush.
-reprise=dict(readings[-1], start=171.3,turn=200.,end=185.4)
-readings.append(reprise)
 
 cfg = dict(
  about="The Rose (Song 2), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=227.0, subframes=2, shutter=0.5, samples=4),
+ output=dict(size=[3840, 2160], fps=60, seconds=227.0, subframes=2, shutter=0.5, samples=4),
  garden=dict(seed=21, bush_leaves=34, hedges=[[31.0, 2.5, 1.5, 3.0, 5.0], [21.0, 1.5, 0.9, 1.25, 7.0]], pool=13.5, pool_front=0.40, reach=52.0, front=4.0, bushes=46, apart=3.4, clear=3.2, petals=20, mesh=[9, 13], near_open=FINAL, islands=islands,
              near=len(NEAR), isles=len(ISLES), motes=1400, dust=7000,
              hero=dict(at=[0.0, 2.45, 0.0], lean=[0.05, 0.16], petals=52, mesh=[27, 39], colour=[0.88, 0.40, 0.38], colour_in=[0.80, 0.13, 0.15],
