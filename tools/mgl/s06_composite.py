@@ -10,6 +10,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 import kit
+from s06_reading import reading_words
 
 HERE = Path(__file__).resolve().parent
 TYPE = HERE / "s06-remotion"
@@ -19,10 +20,10 @@ def run(*cmd, cwd=None):
 
 def projected_words(scene, cfg, first, last, fps, aspect):
     """Place the reading near the same curved field plane as the native stroke pass."""
-    words = [dict(word) for word in cfg["words"]]
+    words, planes = reading_words(cfg)
     by_id = {word["id"]: word for word in words}
     track = kit.Track(cfg["camera"])
-    for plane in cfg["word_planes"].values():
+    for plane in planes.values():
         depth = plane["metres"]
         for key in plane["blocks"]:
             word = by_id[key]
