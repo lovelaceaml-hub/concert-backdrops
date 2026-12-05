@@ -678,8 +678,9 @@ class Stars:
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens)
-        if self.lamp_t != round(t * 30):
-            self.lamp_map(t, v["level"]); self.lamp_t = round(t * 30)
+        q = round(t * 30)                                   # the lamp map is drawn at this 30th of a second, wherever a part starts
+        if self.lamp_t != q:
+            self.lamp_map(q / 30.0, self.values(q / 30.0)["level"]); self.lamp_t = q
         self.noise.use(2); self.height.use(3); self.lamp.use(4)
         C.disable(gl.DEPTH_TEST)
         stage.run(self.p_sky, stage.scratch_fbo, seedf=float(int(t * 6000) % 97), **v, **lv)
