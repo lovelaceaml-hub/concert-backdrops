@@ -11,6 +11,7 @@ env:
   GALLIUM_DRIVER: llvmpipe
   LP_NUM_THREADS: '4'
   PROOF_FOLDER: Status/Render/S11 Pangyo Remotion ${{ github.run_id }}
+  PRIOR_FOLDER: Status/Render/S11 Pangyo Remotion 47493616509
 jobs:
   prepare:
     runs-on: ubuntu-24.04
@@ -33,37 +34,12 @@ jobs:
       max-parallel: 20
       matrix:
         include:
-          - { clip: title, frames: '410:674', scale: '1', fps: '60' }
-          - { clip: gratitude-a, frames: '6600:6774', scale: '1', fps: '60' }
-          - { clip: gratitude-b, frames: '6774:6936', scale: '1', fps: '60' }
           - { clip: gratitude-c, frames: '6936:7044', scale: '1', fps: '60' }
-          - { clip: encouragement-a, frames: '7812:7974', scale: '1', fps: '60' }
-          - { clip: encouragement-b, frames: '7974:8146', scale: '1', fps: '60' }
-          - { clip: encouragement-c, frames: '8146:8310', scale: '1', fps: '60' }
-          - { clip: encouragement-d, frames: '8310:8480', scale: '1', fps: '60' }
-          - { clip: encouragement-e, frames: '8480:8610', scale: '1', fps: '60' }
-          - { clip: closing-a, frames: '15210:15420', scale: '1', fps: '60' }
-          - { clip: closing-b, frames: '15420:15618', scale: '1', fps: '60' }
-          - { clip: closing-c, frames: '15618:15810', scale: '1', fps: '60' }
-          - { clip: hold, frames: '16080:16200', scale: '1', fps: '60' }
           - { clip: motion-0, frames: '6540:7040', scale: '0.5', fps: '30' }
           - { clip: motion-1, frames: '7040:7540', scale: '0.5', fps: '30' }
           - { clip: motion-2, frames: '7540:8040', scale: '0.5', fps: '30' }
-          - { clip: motion-3, frames: '8040:8540', scale: '0.5', fps: '30' }
-          - { clip: motion-4, frames: '8540:9040', scale: '0.5', fps: '30' }
-          - { clip: motion-5, frames: '9040:9540', scale: '0.5', fps: '30' }
-          - { clip: film-0, frames: '0:1416', scale: '0.25', fps: '10' }
-          - { clip: film-1, frames: '1416:2832', scale: '0.25', fps: '10' }
-          - { clip: film-2, frames: '2832:4248', scale: '0.25', fps: '10' }
-          - { clip: film-3, frames: '4248:5664', scale: '0.25', fps: '10' }
           - { clip: film-4, frames: '5664:7080', scale: '0.25', fps: '10' }
           - { clip: film-5, frames: '7080:8496', scale: '0.25', fps: '10' }
-          - { clip: film-6, frames: '8496:9912', scale: '0.25', fps: '10' }
-          - { clip: film-7, frames: '9912:11328', scale: '0.25', fps: '10' }
-          - { clip: film-8, frames: '11328:12744', scale: '0.25', fps: '10' }
-          - { clip: film-9, frames: '12744:14160', scale: '0.25', fps: '10' }
-          - { clip: film-10, frames: '14160:15576', scale: '0.25', fps: '10' }
-          - { clip: film-11, frames: '15576:16980', scale: '0.25', fps: '10' }
     env:
       CLIP: ${{ matrix.clip }}
       FRAMES: ${{ matrix.frames }}
@@ -133,7 +109,15 @@ jobs:
               film) parts="$(printf 'film-%s ' {0..11})"; label=S11-Pangyo-Full-Cut ;;
             esac
             for part in $parts; do
-              python tools/drive_sync.py get "$part.mp4" --path "$PROOF_FOLDER" --to proof >/dev/null
+              case "$part" in
+                gratitude-c|motion-0|motion-1|motion-2|film-4|film-5) source="$PROOF_FOLDER" ;;
+                *) source="$PRIOR_FOLDER" ;;
+              esac
+              for attempt in {1..18}; do
+                python tools/drive_sync.py get "$part.mp4" --path "$source" --to proof >/dev/null 2>&1 && break
+                sleep 8
+              done
+              test -s "proof/$part.mp4"
               printf "file '%s.mp4'\n" "$part" >> "proof/$set.txt"
             done
             ffmpeg -v error -f concat -safe 0 -i "proof/$set.txt" -c copy -movflags +faststart "proof/$label.mp4"
