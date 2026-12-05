@@ -129,7 +129,9 @@ def grass():
 AIR = kit.NOISE + """
 uniform float time, level, warm, mist, pastel, prism, gates;
 uniform vec3 eye, sun, palette[9];
-uniform vec2 prismOrigin;
+uniform vec2 prismOrigin,letterGround;
+uniform vec3 letterHue;
+uniform float letterLight;
 float sq(float x){return x*x;}
 vec3 surfaceNormal(vec3 n){
     return dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
@@ -167,8 +169,10 @@ vec3 distanceFog(vec3 col, vec3 p){
     return mix(col,veil,1.-exp(-density));
 }
 vec3 meadowLight(vec3 p){
+    vec2 wordFalloff=(p.xz-letterGround)*vec2(.32,.21);
+    vec3 spill=letterHue*letterLight*exp(-dot(wordFalloff,wordFalloff));
     vec3 tint=vec3(0.);
-    if(prism<.008 || length(p.xz-prismOrigin)>55.) return tint;
+    if(prism<.008 || length(p.xz-prismOrigin)>55.) return spill;
     for(int i=0;i<9;i++){
         float j=float(i);
         vec2 c=prismOrigin+vec2((j-4.)*3.7 + sin(time*.40+j)*2.6, -mod(j*7.7,24.));
@@ -180,7 +184,7 @@ vec3 meadowLight(vec3 p){
         float w=arc*ripple*(.55+.45*sin(j*2.+time*.46));
         tint+=palette[i]*w;
     }
-    return min(tint,vec3(1.))*prism*1.85;
+    return min(tint,vec3(1.))*prism*1.85+spill;
 }
 """
 
@@ -585,6 +589,79 @@ void main(){
 """
 
 
+EXPRESSION_AIR = """#version 330
+in vec2 uv;
+out vec4 o;
+uniform vec2 at;
+uniform vec3 hue;
+uniform float shade;
+void main(){
+    vec2 q=vec2(uv.x,1.-uv.y)-at;
+    vec2 cone=vec2(q.x/.32,(q.y-.021+.07*q.x)/.37);
+    float fog=shade*exp(-dot(cone,cone)*1.38);
+    vec3 ink = mix(vec3(.018,.036,.057),vec3(.026,.033,.049)+hue*.022,.36);
+    o=vec4(ink*fog,fog);
+}
+"""
+
+EXPRESSION_VERTEX = """#version 330
+uniform mat4 vp;
+uniform vec4 rect;
+uniform vec2 origin;
+uniform vec3 at, right, up, forward;
+uniform float metres, lift;
+out vec2 uv;
+out float designX, depth;
+void main(){
+    const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
+    uv=corners[gl_VertexID];
+    vec2 local=rect.xy+uv*rect.zw;
+    vec2 p=local-origin;
+    vec3 w=at+metres*(p.x*right+(lift-p.y)*up+p.x*.037*forward);
+    gl_Position=vp*vec4(w,1.);
+    designX=local.x;
+    depth=gl_Position.w;
+}
+"""
+
+EXPRESSION_FRAGMENT = """#version 330
+in vec2 uv;
+in float designX,depth;
+out vec4 o;
+uniform sampler2D ink;
+uniform vec2 texel;
+uniform vec3 hue;
+uniform float amount, head, chase, faceLight, mist, nameTint;
+uniform int paintDepth;
+void main(){
+    vec2 tx=texture(ink,uv).rg;
+    float sweep=smoothstep(-1.,16.,head-designX);
+    float alpha=clamp(amount*sweep,0.,1.);
+    if(paintDepth==1){
+        if(tx.x*alpha<.55) discard;
+        o=vec4(0.,0.,0.,max(depth,.05));
+        return;
+    }
+    // A bevel catches the high warm key. The cream face stays solid during reading.
+    float forwardEdge=texture(ink,uv-texel*vec2(1.2,1.35)).r;
+    float backEdge=texture(ink,uv+texel*vec2(1.3,1.7)).r;
+    float gold=max(tx.x-forwardEdge,0.);
+    float cool=max(tx.x-backEdge,0.);
+    float travel=(head-designX)/26.;
+    float ribbon=exp(-travel*travel)*chase;
+    float longShadow=texture(ink,uv-texel*vec2(3.4,3.2)).g*.78;
+    float cover=tx.x*alpha;
+    float shade=max(tx.g*.49,longShadow)*alpha*(1.-cover);
+    vec3 ivory=mix(vec3(.99,.91,.75),vec3(.82,.75,.63)+hue*.26,nameTint);
+    vec3 face=ivory*faceLight+vec3(1.0,.78,.45)*gold*.37-hue*cool*.13;
+    face=mix(face,hue*.54+vec3(.62,.48,.35),ribbon*.67);
+    vec3 rim=hue*(gold*.43+tx.g*ribbon*.23)*alpha;
+    vec3 haze=vec3(.039,.066,.097)*(tx.g*.07)*alpha*mist;
+    o=vec4(clamp(face*cover+rim+haze,0.,24.),clamp(cover+shade,0.,1.));
+}
+"""
+
+
 class Instanced:
     """A fixed geometry mesh with one writable stream of visible instances."""
 
@@ -643,6 +720,13 @@ class Scene:
         self.mote_stream = ctx.buffer(reserve=(len(self.track_dust)+len(self.mote_base))*16,dynamic=True)
         self.mote_specks = ctx.vertex_array(self.mote_prog,[(self.mote_stream,"4f","particle")])
         self.setup_words(stage)
+        self.expression_air = stage.screen(EXPRESSION_AIR)
+        self.word_shader = ctx.program(vertex_shader=EXPRESSION_VERTEX,fragment_shader=EXPRESSION_FRAGMENT)
+        self.word_mesh = ctx.vertex_array(self.word_shader,[])
+        self.words_in_meadow = self.setup_expressions()
+        greeting = cfg["greeting_camera"]
+        self.greeting_camera = kit.Track([dict(t=t,sample=sample) for t,sample in greeting])
+        self.greeting_bounds = (greeting[0][0],greeting[-1][0])
 
     def setup_field(self, ctx):
         cfg = self.cfg["field"]
@@ -743,7 +827,7 @@ class Scene:
         self.mote_base = np.column_stack((rng.triangular(-39,0,43,1550),
                                          rng.uniform(.8,7.4,1550),rng.uniform(-143,10,1550),
                                          rng.random(1550),rng.random(1550)))
-        capacity = count + n + len(self.heroes) + len(self.dew)
+        capacity = count + n + len(self.heroes) + len(self.dew) + 12
         self.bubbles = Instanced(ctx, self.film, sphere(15, 28), capacity, "4f 4f 2f", ("bubble", "tint", "seed"))
 
     @staticmethod
@@ -804,6 +888,99 @@ class Scene:
         self.accents = [typography.word(word, "serif-italic", 60)[0] for word in
                         ("Merci", "Danke", "Gracias", "Grazie", "Obrigado")]
 
+    def setup_expressions(self):
+        cues = []
+        for cue in self.cfg["expressions"]:
+            levels = []
+            for part in cue["parts"]:
+                font, size, spacing = part["font"], part["size"], part["tracking"]
+                count = len(part["lines"])
+                x0,y0 = cue["at"]
+                words = []
+                for line,text in enumerate(part["lines"]):
+                    entries = [self.letters.word(word,font,size,spacing) for word in text.split()]
+                    gap = self.letters.font(font,size).getlength(" ")/self.letters.k+spacing*size
+                    width = sum(w for _,w in entries)+gap*(len(entries)-1)
+                    x = x0-width*.5
+                    y = y0+part["y"]+(line-(count-1)*.5)*size*1.16-size*.53
+                    for piece,advance in entries:
+                        words.append((piece,x-piece["pad"],y-piece["pad"]))
+                        x += advance+gap
+                left = min(x+p["pad"] for p,x,_ in words)
+                right = max(x+p["w"]-p["pad"] for p,x,_ in words)
+                levels.append((part,words,left,right))
+            cues.append((cue,levels))
+        return cues
+
+    def expression_state(self, lens, t):
+        active = next((row for row in self.words_in_meadow if row[0]["start"]<=t<row[0]["end"]),None)
+        if active is None:
+            return None
+        cue,_ = active
+        start,end = cue["start"],cue["end"]
+        amount = float(kit.smooth(start,start+.54,t))*(1.-float(kit.smooth(end-.55,end,t)))
+        depth = max(4.1,lens.focus*.91)
+        metres = 2*lens.tan*depth/1080.
+        x,y = cue["at"]
+        x += 9*math.sin((t-start)*.51)*math.sin(math.pi*min((t-start)/(end-start),1.))
+        y += 4*math.sin((t-start)*.69)
+        at = lens.pos+lens.f*depth+metres*((x-lens.aspect*540.)*lens.r+(540.-y)*lens.u)
+        return active,amount,metres,x,y,at,self.palette[cue["colour"]]
+
+    def scatter_word_light(self, stage, lens, state):
+        _,amount,_,x,y,_,hue = state
+        ctx = stage.ctx
+        ctx.disable(gl.DEPTH_TEST)
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        stage.run(self.expression_air,stage.ms,at=(x/(1080.*lens.aspect),y/1080.),
+                  hue=tuple(hue),shade=amount*.46)
+        ctx.disable(gl.BLEND)
+        ctx.enable(gl.DEPTH_TEST)
+
+    def draw_expression(self, stage, lens, t, state):
+        (cue,levels),_,metres,_,_,at,hue = state
+        ctx,program = stage.ctx,self.word_shader
+        values = dict(vp=lens.vp,at=tuple(at),right=tuple(lens.r),up=tuple(lens.u),
+                      forward=tuple(lens.f),origin=tuple(cue["at"]),metres=metres,
+                      hue=tuple(hue),faceLight=1.04+.18*self.look("warm",t),
+                      mist=self.look("mist",t),ink=0)
+        ctx.enable(gl.BLEND)
+        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        stage.ms.depth_mask = False
+        drawn = []
+        for part,words,left,right in levels:
+            entry = min(1.,max(0.,(t-part["start"])/part["arrive"]))
+            exit = float(kit.smooth(part["fade"],part["fade"]+part["leave"],t))
+            if entry<=0. or exit>=1.:
+                continue
+            write = part["style"]=="write"
+            head = left-50+(right-left+110)*lettering.ease(entry) if write else right+100
+            chase = (1-kit.smooth(.81,1.,entry))*kit.smooth(.03,.16,entry) if write else 0.
+            for i,(piece,x,y) in enumerate(words):
+                lag = min(i*.135/part["arrive"],.79)
+                reveal = min(1.,max(0.,(entry-lag)/(1.-lag))) if not write else 1.
+                lift = -22*(1.-lettering.ease(reveal))+8*exit
+                amount = lettering.ease(reveal)*(1.-exit)
+                if amount<=.002:
+                    continue
+                cover = piece["cover"]
+                params = dict(rect=(x,y,piece["w"],piece["h"]),texel=(1./cover.shape[1],1./cover.shape[0]),
+                              lift=lift,amount=amount,head=head,chase=float(chase),
+                              nameTint=1. if part["kind"]=="name" else 0.)
+                drawn.append((piece,params))
+                piece["tex"].use(0)
+                kit.put(program,**values,**params,paintDepth=0)
+                self.word_mesh.render(vertices=6)
+        # Write lens depth for the solid glyph core while explicitly preserving the colour pass.
+        ctx.blend_func = (gl.ZERO,gl.ONE,gl.ONE,gl.ZERO)
+        stage.ms.depth_mask = True
+        for piece,params in drawn:
+            piece["tex"].use(0)
+            kit.put(program,**params,paintDepth=1)
+            self.word_mesh.render(vertices=6)
+        ctx.disable(gl.BLEND)
+
     def values(self, t, lens):
         L = self.look
         warmth = L("warm", t)
@@ -837,6 +1014,8 @@ class Scene:
         elif t > end-ease:
             u = max(0.,(end-t)/ease)
             t = end - ease*u**3*(3.-2.*u)
+        if self.greeting_bounds[0]<t<self.greeting_bounds[1]:
+            t = self.greeting_camera("sample",t)
         return kit.Lens(track("pos",t),track("look",t),track("fov",t),track("focus",t),
                         track("blur",t),aspect,roll=track("roll",t),
                         near=.06,far=1600.)
@@ -907,7 +1086,43 @@ class Scene:
         stage.ms.depth_mask=True
         ctx.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
 
-    def bubble_field(self, lens, t):
+    def bubble_gesture(self,lens,t,cue,hero):
+        """Echo the site gestures in the motion of liquid, with no figures in the scene."""
+        phase = (t-cue["start"]-.22)/2.7
+        if phase<=0. or phase>=1.:
+            return np.empty((0,10))
+        step = np.arange(12,dtype=float)/12
+        side = np.where(np.arange(12)<6,-1.,1.)
+        local = np.mod(step*2.,1.)
+        ease = lettering.ease(phase)
+        color = cue["colour"]
+        if color==0:                         # a wave, carried from left to right
+            x = -.77+step*1.60+.19*math.sin(ease*math.tau)
+            y = .67+.23*np.sin(step*5.2+ease*3.5)
+        elif color==6:                       # two hands brought together, answered by two rising films
+            x = side*(.92-.66*ease)+.11*np.cos(local*math.tau)
+            y = .17+.75*local+.32*ease
+        elif color==7:                       # a heart cradled between two rising arcs
+            a = step*math.tau
+            x = .63*np.sin(a)**3
+            y = .71+.041*(13*np.cos(a)-5*np.cos(2*a)-2*np.cos(3*a)-np.cos(4*a))
+            scale = .65+.35*ease
+            x *= scale
+            y = (y-.65)*scale+.65
+        else:                               # a meeting and a small burst of blue praise
+            a = step*math.tau
+            spread = .19+.65*kit.smooth(.29,.83,phase)
+            x = np.cos(a)*spread
+            y = .84+np.sin(a)*spread*.70
+        radius = hero[3]
+        centres = hero[:3]+radius*(x[:,None]*lens.r+y[:,None]*lens.u)
+        alpha = float(kit.smooth(0.,.18,phase)*(1.-kit.smooth(.60,1.,phase)))
+        tint = .26 + self.palette[color]*.93
+        return np.column_stack((centres,radius*(.027+.032*local),
+                                np.tile(tint,(12,1)),alpha*(.48+.41*local),
+                                step*math.tau,np.zeros(12)))
+
+    def bubble_field(self,lens,t,expression=None):
         crowd = self.look("crowd", t)
         sh = self.cfg["shapes"]
         phase = self.flock_phase
@@ -922,8 +1137,19 @@ class Scene:
         hide_near = kit.smooth(5,11,depth)
         dissolve = 1-kit.smooth(sh["gather_at"],sh["gather_at"]+sh["gather_takes"]-1,t)
         alpha = (dissolve*.83 + (1-dissolve)*.32)*lift*hide_near
+        if expression:
+            _,strength,_,x,y,_,_ = expression
+            rel = field[:,:3]-lens.pos
+            px = lens.aspect*540.+(rel@lens.r)*540./(np.maximum(depth,1.)*lens.tan)
+            py = 540.-(rel@lens.u)*540./(np.maximum(depth,1.)*lens.tan)
+            inside = np.exp(-((px-x)/395.)**2-((py-y-15.)/243.)**2)
+            alpha *= 1.-.87*strength*inside
         count = len(field)
-        parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))), self.answer(t)]
+        heroes = self.answer(t)
+        parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))),heroes]
+        if expression:
+            cue,_ = expression[0]
+            parts.append(self.bubble_gesture(lens,t,cue,heroes[cue["hero"]]))
         if t >= sh["gather_at"]-6.5:
             phase = self.mark_seed[:,0]
             elapsed = t - sh["gather_at"] - self.mark_seed[:,4]*1.8
@@ -1015,6 +1241,13 @@ class Scene:
     def draw(self, stage, lens, t, mirror):
         ctx = stage.ctx
         values = self.values(t,lens)
+        expression = self.expression_state(lens,t)
+        if expression:
+            _,amount,_,_,_,anchor,hue = expression
+            values.update(letterGround=(anchor[0],anchor[2]),letterHue=tuple(hue),
+                          letterLight=.61*amount)
+        else:
+            values.update(letterLight=0.)
         flowers, depth = self.plants_in_view(self.flowers,lens,147)
         light = self.render_shadow(stage,lens,t,values["sun"])
         values.update(lightVP=light,shad=7,reflectionPlate=6,waterline=WATERLINE,
@@ -1032,7 +1265,9 @@ class Scene:
         self.flower_hi.draw(flowers[detailed])
         self.blades.draw(self.plants_in_view(self.grasses,lens,82)[0])
 
-        bubbles = self.bubble_field(lens,t)
+        if expression:
+            self.scatter_word_light(stage,lens,expression)
+        bubbles = self.bubble_field(lens,t,expression)
         if len(bubbles):
             # The resolved opaque plate is sampled through the curved moving films.
             ctx.copy_framebuffer(stage.hdr_fbo,stage.ms)
@@ -1045,6 +1280,8 @@ class Scene:
             self.bubbles.draw(bubbles)
             stage.ms.depth_mask = True
             ctx.disable(gl.BLEND)
+        if expression:
+            self.draw_expression(stage,lens,t,expression)
         self.draw_motes(stage,lens,t)
 
     def air(self, stage, lens, t):

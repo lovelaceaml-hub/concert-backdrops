@@ -304,25 +304,7 @@
    "roll": -1.1
   },
   {
-   "t": 47.0,
-   "pos": [
-    -2.2,
-    5.4,
-    -7.2
-   ],
-   "look": [
-    1.5,
-    5.7,
-    -29
-   ],
-   "fov": 45,
-   "focus": 25,
-   "blur": 1.0,
-   "exposure": 1.03,
-   "roll": -0.8
-  },
-  {
-   "t": 50.96,
+   "t": 47.53,
    "pos": [
     2.6,
     11.0,
@@ -337,10 +319,28 @@
    "focus": 36,
    "blur": 0.72,
    "exposure": 1.05,
-   "roll": 0.75
+   "roll": 0.72
   },
   {
-   "t": 54.5,
+   "t": 54.06,
+   "pos": [
+    2.82,
+    11.16,
+    -11.73
+   ],
+   "look": [
+    2.22,
+    7.15,
+    -39.2
+   ],
+   "fov": 51,
+   "focus": 36,
+   "blur": 0.72,
+   "exposure": 1.03,
+   "roll": 0.69
+  },
+  {
+   "t": 55.43,
    "pos": [
     4.65,
     12.4,
@@ -574,7 +574,7 @@
    "roll": -0.7
   },
   {
-   "t": 114.6,
+   "t": 112.62,
    "pos": [
     -4.4,
     9.9,
@@ -592,7 +592,7 @@
    "roll": -0.4
   },
   {
-   "t": 118.92,
+   "t": 114.47,
    "pos": [
     -0.55,
     16.6,
@@ -608,6 +608,24 @@
    "blur": 0.65,
    "exposure": 1.09,
    "roll": 0.62
+  },
+  {
+   "t": 122.56,
+   "pos": [
+    -0.29,
+    16.77,
+    -41.83
+   ],
+   "look": [
+    2.19,
+    9.19,
+    -69.4
+   ],
+   "fov": 52,
+   "focus": 36,
+   "blur": 0.65,
+   "exposure": 1.09,
+   "roll": 0.6
   },
   {
    "t": 123.91,
@@ -779,7 +797,7 @@
   11,
   19,
   25,
-  30
+  31
  ],
  "look": [
   {
@@ -1194,275 +1212,6 @@
    "shadow": 0.72
   },
   {
-   "id": "greeting",
-   "at": [
-    548,
-    438
-   ],
-   "enter": {
-    "style": "write",
-    "t": 23.94,
-    "takes": 1.8
-   },
-   "glint": "greeting",
-   "exit": {
-    "style": "wipe",
-    "t": 27.92,
-    "takes": 0.75
-   },
-   "lines": [
-    {
-     "text": "GREETING",
-     "font": "sans-medium",
-     "size": 31,
-     "track": 0.42,
-     "colour": "greeting"
-    },
-    {
-     "rule": 205,
-     "colour": "greeting",
-     "space": 10
-    }
-   ]
-  },
-  {
-   "id": "greeting_phrase",
-   "at": [
-    548,
-    425
-   ],
-   "grains": 7000,
-   "glint": "greeting",
-   "enter": {
-    "style": "write",
-    "t": 28.92,
-    "takes": 2.1,
-    "far": 72,
-    "swirl": 73
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 34.5,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "How are you?",
-     "font": "serif-italic",
-     "size": 82,
-     "colour": "cream",
-     "space": 6
-    }
-   ]
-  },
-  {
-   "id": "encouragement",
-   "at": [
-    506,
-    404
-   ],
-   "enter": {
-    "style": "gather",
-    "t": 39,
-    "takes": 1.8
-   },
-   "glint": "encouragement",
-   "exit": {
-    "style": "wipe",
-    "t": 44.3,
-    "takes": 0.75
-   },
-   "lines": [
-    {
-     "text": "ENCOURAGEMENT",
-     "font": "sans-medium",
-     "size": 31,
-     "track": 0.42,
-     "colour": "encouragement"
-    },
-    {
-     "rule": 205,
-     "colour": "encouragement",
-     "space": 10
-    }
-   ]
-  },
-  {
-   "id": "encouragement_phrase",
-   "at": [
-    506,
-    391
-   ],
-   "grains": 7000,
-   "glint": "encouragement",
-   "enter": {
-    "style": "gather",
-    "t": 45.3,
-    "takes": 2.1,
-    "far": 72,
-    "swirl": 73
-   },
-   "exit": {
-    "style": "leave",
-    "t": 52.9,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "I’ll pray (or root) for you.",
-     "font": "serif-italic",
-     "size": 83,
-     "colour": "cream",
-     "space": 6
-    },
-    {
-     "text": "Everything will go well.",
-     "font": "serif-italic",
-     "size": 83,
-     "colour": "cream",
-     "space": 6
-    }
-   ]
-  },
-  {
-   "id": "consideration",
-   "at": [
-    527,
-    413
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 80,
-    "takes": 1.8
-   },
-   "glint": "consideration",
-   "exit": {
-    "style": "wipe",
-    "t": 84.2,
-    "takes": 0.75
-   },
-   "lines": [
-    {
-     "text": "CONSIDERATION",
-     "font": "sans-medium",
-     "size": 31,
-     "track": 0.42,
-     "colour": "consideration"
-    },
-    {
-     "rule": 205,
-     "colour": "consideration",
-     "space": 10
-    }
-   ]
-  },
-  {
-   "id": "consideration_phrase",
-   "at": [
-    527,
-    400
-   ],
-   "grains": 7000,
-   "glint": "consideration",
-   "enter": {
-    "style": "rise",
-    "t": 85.2,
-    "takes": 2.1,
-    "far": 72,
-    "swirl": 73
-   },
-   "exit": {
-    "style": "up",
-    "t": 93.6,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "Can I give you a hand",
-     "font": "serif-italic",
-     "size": 76,
-     "colour": "cream",
-     "space": 6
-    },
-    {
-     "text": "with anything?",
-     "font": "serif-italic",
-     "size": 76,
-     "colour": "cream",
-     "space": 6
-    }
-   ]
-  },
-  {
-   "id": "compliment",
-   "at": [
-    505,
-    411
-   ],
-   "enter": {
-    "style": "drop",
-    "t": 109.1,
-    "takes": 1.8
-   },
-   "glint": "compliment",
-   "exit": {
-    "style": "wipe",
-    "t": 113.25,
-    "takes": 0.75
-   },
-   "lines": [
-    {
-     "text": "COMPLIMENT",
-     "font": "sans-medium",
-     "size": 31,
-     "track": 0.42,
-     "colour": "compliment"
-    },
-    {
-     "rule": 205,
-     "colour": "compliment",
-     "space": 10
-    }
-   ]
-  },
-  {
-   "id": "compliment_phrase",
-   "at": [
-    505,
-    398
-   ],
-   "grains": 7000,
-   "glint": "compliment",
-   "enter": {
-    "style": "drop",
-    "t": 114.25,
-    "takes": 2.1,
-    "far": 72,
-    "swirl": 73
-   },
-   "exit": {
-    "style": "leave",
-    "t": 125.0,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "You’re amazing.",
-     "font": "serif-italic",
-     "size": 107,
-     "colour": "cream",
-     "space": 6
-    },
-    {
-     "text": "You’re doing great!",
-     "font": "serif-italic",
-     "size": 107,
-     "colour": "cream",
-     "space": 6
-    }
-   ]
-  },
-  {
    "id": "corner1a",
    "at": [
     70,
@@ -1694,6 +1443,271 @@
      "track": 0.6,
      "colour": "ink",
      "space": 20
+    }
+   ]
+  }
+ ],
+ "greeting_camera": [
+  [
+   21.24,
+   21.24
+  ],
+  [
+   21.58,
+   21.58
+  ],
+  [
+   24.65,
+   26.74
+  ],
+  [
+   31.15,
+   27.19
+  ],
+  [
+   33.25,
+   33.25
+  ],
+  [
+   33.58,
+   33.58
+  ]
+ ],
+ "expressions": [
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "hero": 0,
+   "at": [
+    520,
+    496
+   ],
+   "start": 22.42,
+   "end": 32.12,
+   "parts": [
+    {
+     "kind": "name",
+     "start": 22.42,
+     "arrive": 1.04,
+     "fade": 31.81,
+     "leave": 0.32,
+     "lines": [
+      "GREETING"
+     ],
+     "font": "sans-medium",
+     "size": 41,
+     "tracking": 0.28,
+     "y": -150,
+     "style": "rise"
+    },
+    {
+     "kind": "phrase",
+     "start": 22.98,
+     "arrive": 1.48,
+     "fade": 31.13,
+     "leave": 0.35,
+     "lines": [
+      "How are you?"
+     ],
+     "font": "serif-bold-italic",
+     "size": 89,
+     "tracking": 0.0,
+     "y": -24,
+     "style": "write"
+    },
+    {
+     "kind": "meaning",
+     "start": 23.65,
+     "arrive": 1.04,
+     "fade": 31.65,
+     "leave": 0.39,
+     "lines": [
+      "The first phrase to peace"
+     ],
+     "font": "sans-medium",
+     "size": 59,
+     "tracking": 0.0,
+     "y": 146,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "hero": 2,
+   "at": [
+    508,
+    480
+   ],
+   "start": 45.3,
+   "end": 55.05,
+   "parts": [
+    {
+     "kind": "name",
+     "start": 45.3,
+     "arrive": 1.04,
+     "fade": 54.74,
+     "leave": 0.32,
+     "lines": [
+      "ENCOURAGEMENT"
+     ],
+     "font": "sans-medium",
+     "size": 41,
+     "tracking": 0.28,
+     "y": -150,
+     "style": "rise"
+    },
+    {
+     "kind": "phrase",
+     "start": 45.86,
+     "arrive": 1.48,
+     "fade": 54.06,
+     "leave": 0.35,
+     "lines": [
+      "I'll pray (or root) for you.",
+      "Everything will go well."
+     ],
+     "font": "serif-bold-italic",
+     "size": 89,
+     "tracking": 0.0,
+     "y": -24,
+     "style": "rise"
+    },
+    {
+     "kind": "meaning",
+     "start": 46.53,
+     "arrive": 1.04,
+     "fade": 54.58,
+     "leave": 0.39,
+     "lines": [
+      "Sincere support"
+     ],
+     "font": "sans-medium",
+     "size": 59,
+     "tracking": 0.0,
+     "y": 146,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": 7,
+   "hero": 6,
+   "at": [
+    524,
+    490
+   ],
+   "start": 83.92,
+   "end": 95.41,
+   "parts": [
+    {
+     "kind": "name",
+     "start": 83.92,
+     "arrive": 1.04,
+     "fade": 95.1,
+     "leave": 0.32,
+     "lines": [
+      "CONSIDERATION"
+     ],
+     "font": "sans-medium",
+     "size": 41,
+     "tracking": 0.28,
+     "y": -150,
+     "style": "rise"
+    },
+    {
+     "kind": "phrase",
+     "start": 84.48,
+     "arrive": 1.48,
+     "fade": 94.42,
+     "leave": 0.35,
+     "lines": [
+      "Can I give you a hand",
+      "with anything?"
+     ],
+     "font": "serif-bold-italic",
+     "size": 89,
+     "tracking": 0.0,
+     "y": -24,
+     "style": "rise"
+    },
+    {
+     "kind": "meaning",
+     "start": 85.15,
+     "arrive": 1.04,
+     "fade": 94.94,
+     "leave": 0.39,
+     "lines": [
+      "Paying attention to",
+      "those around you"
+     ],
+     "font": "sans-medium",
+     "size": 59,
+     "tracking": 0.0,
+     "y": 146,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Compliment",
+   "colour": 8,
+   "hero": 9,
+   "at": [
+    510,
+    481
+   ],
+   "start": 112.25,
+   "end": 123.56,
+   "parts": [
+    {
+     "kind": "name",
+     "start": 112.25,
+     "arrive": 1.04,
+     "fade": 123.25,
+     "leave": 0.32,
+     "lines": [
+      "COMPLIMENT"
+     ],
+     "font": "sans-medium",
+     "size": 41,
+     "tracking": 0.28,
+     "y": -150,
+     "style": "rise"
+    },
+    {
+     "kind": "phrase",
+     "start": 112.81,
+     "arrive": 1.48,
+     "fade": 122.57,
+     "leave": 0.35,
+     "lines": [
+      "You're amazing.",
+      "You're doing great!"
+     ],
+     "font": "serif-bold-italic",
+     "size": 89,
+     "tracking": 0.0,
+     "y": -24,
+     "style": "rise"
+    },
+    {
+     "kind": "meaning",
+     "start": 113.48,
+     "arrive": 1.04,
+     "fade": 123.09,
+     "leave": 0.39,
+     "lines": [
+      "Warm praise that makes",
+      "both sides happy"
+     ],
+     "font": "sans-medium",
+     "size": 59,
+     "tracking": 0.0,
+     "y": 146,
+     "style": "rise"
     }
    ]
   }

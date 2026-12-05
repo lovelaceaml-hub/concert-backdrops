@@ -7,8 +7,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 # Measured from the catalogued concert recording. The runtime needs no private audio or sync data.
 RECORDING_SECONDS = 153.088
-GREET, FIRST, QUIET, REPLY, LOW, BUILD, SECOND, BREATH, FINAL = (
-    23.94, 48.92, 59.58, 68.92, 89.94, 101.44, 118.92, 131.44, 138.94
+FIRST, QUIET, REPLY, LOW, BUILD, SECOND, BREATH, FINAL = (
+    48.92, 59.58, 68.92, 89.94, 101.44, 118.92, 131.44, 138.94
 )
 MUSIC_END = round(RECORDING_SECONDS)
 HOLD = 15
@@ -26,19 +26,18 @@ def look(t, level, warm, crowd, mist, pastel=0, prism=0, gates=None):
                 sun_az=.26-.15*prism, sun_el=.135+.075*warm)
 
 
-def expression(name, start, phrase, at, lines, size, finish, style, exit_style):
-    colour = name.lower()
-    return [
-        dict(id=colour, at=[at[0], at[1] + 13], enter=dict(style=style, t=start, takes=1.8),
-             glint=colour, exit=dict(style="wipe", t=phrase - 1.0, takes=0.75),
-             lines=[dict(text=name.upper(), font="sans-medium", size=31, track=0.42, colour=colour),
-                    dict(rule=205, colour=colour, space=10)]),
-        dict(id=colour + "_phrase", at=at, grains=7000, glint=colour,
-             enter=dict(style=style, t=phrase, takes=2.1, far=72, swirl=73),
-             exit=dict(style=exit_style, t=finish, takes=1.6),
-             lines=[dict(text=line, font="serif-italic", size=size, colour="cream",
-                         space=6) for line in lines]),
+def expression(name, hue, hero, at, start, end, quote, meaning, write=False):
+    """Stage the name, campaign phrase and approved explanation as a readable group."""
+    levels = [
+        ("name", [name.upper()], "sans-medium", 41, .28, -150, 0., .31, .32, "rise"),
+        ("phrase", quote, "serif-bold-italic", 89, 0., -24, .56, .99, .35, "write" if write else "rise"),
+        ("meaning", meaning, "sans-medium", 59, 0., 146, 1.23, .47, .39, "rise"),
     ]
+    return dict(name=name, colour=hue, hero=hero, at=at, start=start, end=end, parts=[
+        dict(kind=kind, start=round(start+delay,2), arrive=1.48 if kind=="phrase" else 1.04, fade=round(end-lead,2),
+             leave=duration, lines=lines, font=font, size=size, tracking=track, y=y, style=style)
+        for kind,lines,font,size,track,y,delay,lead,duration,style in levels
+    ])
 
 
 def main(out):
@@ -51,15 +50,16 @@ def main(out):
     title["lines"] = [dict(text="God Bless You!", font="serif-bold", size=129, colour="cream"),
                       title["lines"][-1]]
     words = [opening, title]
-    words += expression("Greeting", GREET, 28.92, [548, 425], ["How are you?"],
-                        82, 34.5, "write", "wipe")
-    words += expression("Encouragement", 39, 45.3, [506, 391],
-                        ["I’ll pray (or root) for you.", "Everything will go well."],
-                        83, 52.9, "gather", "leave")
-    words += expression("Consideration", 80, 85.2, [527, 400],
-                        ["Can I give you a hand", "with anything?"], 76, 93.6, "rise", "up")
-    words += expression("Compliment", 109.1, 114.25, [505, 398],
-                        ["You’re amazing.", "You’re doing great!"], 107, 125.0, "drop", "leave")
+    expressions = [
+        expression("Greeting",0,0,[520,496],22.42,32.12,
+                   ["How are you?"],["The first phrase to peace"],write=True),
+        expression("Encouragement",6,2,[508,480],45.30,55.05,
+                   ["I'll pray (or root) for you.","Everything will go well."],["Sincere support"]),
+        expression("Consideration",7,6,[524,490],83.92,95.41,
+                   ["Can I give you a hand","with anything?"],["Paying attention to","those around you"]),
+        expression("Compliment",8,9,[510,481],112.25,123.56,
+                   ["You're amazing.","You're doing great!"],["Warm praise that makes","both sides happy"]),
+    ]
     for i, (start, end) in enumerate([(35.5, 38.3), (63.0, 68.5), (99.5, 105)], 1):
         for suffix, delay in [("a", 0), ("b", .3)]:
             block = shared[f"corner{i}{suffix}"]
@@ -87,9 +87,9 @@ def main(out):
          camera(39, [-4.2, 2.32, -4.2], [.50, 3.2, -22], 35, 17.0, 1.8, .96, -.48),
          camera(43.91, [-2.7, 3.22, -6.1], [1.2, 5.0, -28], 36, 19, 1.45, 1.0, 0)],
         [camera(43.92, [-3.7, 3.68, -5.0], [.2, 4.4, -27], 43, 24, 1.15, .97, -1.1),
-         camera(47.0, [-2.2, 5.4, -7.2], [1.5, 5.7, -29], 45, 25, 1.0, 1.03, -.8),
-         camera(50.96, [2.6, 11.0, -11.3], [2.1, 7.1, -39.0], 51, 36, .72, 1.05, .75),
-         camera(54.5, [4.65, 12.4, -14.5], [3.45, 7.1, -42.0], 48, 28, .95, .89, .3),
+         camera(47.53, [2.60, 11.0, -11.30], [2.10, 7.1, -39.00], 51, 36, .72, 1.05, .72),
+         camera(54.06, [2.82, 11.16, -11.73], [2.22, 7.15, -39.20], 51, 36, .72, 1.03, .69),
+         camera(55.43, [4.65, 12.4, -14.50], [3.45, 7.1, -42.00], 48, 28, .95, .89, .3),
          camera(QUIET-4, [4.68, 12.43, -14.58], [3.45, 7.1, -42.0], 48, 28, 1.0, .86, .24),
          camera(QUIET+4, [4.71, 12.42, -14.7], [3.44, 7.09, -42.1], 48, 28, 1.0, .86, .24),
          camera(REPLY, [3.0, 10.3, -17.7], [2.25, 6.8, -44.1], 45, 27, .96, .96, -.15),
@@ -102,8 +102,9 @@ def main(out):
          camera(101.43, [-.8, 4.05, -26.1], [1.71, 4.95, -49], 39, 21, 1.18, .99)],
         [camera(101.44, [-6.0, 4.3, -25.4], [.35, 5.0, -50], 39, 24, 1.14, .99, -.6),
          camera(110, [-5.8, 7.1, -30.2], [1.9, 7.8, -57], 40, 26, 1.06, 1.03, -.7),
-         camera(114.6, [-4.4, 9.9, -35.8], [2.0, 9.15, -62], 44, 28, .88, 1.08, -.4),
-         camera(SECOND, [-.55, 16.6, -41.4], [2.1, 9.1, -69], 52, 36, .65, 1.09, .62),
+         camera(112.62, [-4.4, 9.9, -35.8], [2.0, 9.15, -62], 44, 28, .88, 1.08, -.4),
+         camera(114.47, [-.55, 16.6, -41.4], [2.1, 9.1, -69], 52, 36, .65, 1.09, .62),
+         camera(122.56, [-.29, 16.77, -41.83], [2.19, 9.19, -69.4], 52, 36, .65, 1.09, .60),
          camera(123.91, [1.8, 17.7, -43.8], [1.95, 10.6, -78], 49, 34, .70, 1.05, .4)],
         [camera(123.92, [2.1, 8.6, -39.7], [.85, 7.4, -70.5], 43, 27, 1.12, .98, .25),
          camera(BREATH, [1.48, 8.66, -42.0], [.60, 8.27, -74], 42, 30, 1.0, .91, 0),
@@ -159,7 +160,10 @@ def main(out):
                accents=[[0, 32.1, 36.3], [2, 51.4, 55.5], [6, 93.0, 97.1],
                         [9, 119.4, 123.5], [11, 132.9, 137.6]],
                title_clearance=[1.93,19.6,23.6],
-               camera=path, cuts=cuts, look=lighting, words=words, heroes=heroes)
+               camera=path, cuts=cuts, look=lighting, words=words,
+               greeting_camera=[[21.24,21.24],[21.58,21.58],[24.65,26.74],
+                                [31.15,27.19],[33.25,33.25],[33.58,33.58]],
+               expressions=expressions, heroes=heroes)
     out.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n")
 
 
