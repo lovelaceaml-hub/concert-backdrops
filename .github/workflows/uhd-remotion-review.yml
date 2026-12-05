@@ -1,0 +1,31 @@
+name: Inspect the delivered UHD stage master
+on:
+  push:
+    branches: [codex/uhd-remotion-review]
+    paths: [tools/mgl/uhd/review-request.json]
+permissions: {contents: read}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Read the published score revision
+        id: config
+        run: echo "source=$(jq -er '.source | select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/review-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          pip install -q Pillow google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Extract the settled frame of every reading beat from the private native file
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd/remotion-review.py
