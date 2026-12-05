@@ -10,7 +10,7 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | 2 The Rose | Codex, its own machine | Enhanced full film (December 4, 14:43 UTC) | delivered, waiting for review | #163 |
 | 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | v2 full film, 6:10 (December 4, 11:37 UTC) | delivered, waiting for review | #176 |
 | 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the film rendering in run 47360204555 (its own queue, started 15:02 UTC); v4 code passed the film check (camera 19.3x, light 3.87x) and stays on the branch; no v4 render (Anthony: "I just wanted you to finish that last work") | #188 |
-| 5 God Bless You! | Codex, its own machine | Enhanced full film (December 4, 08:09 UTC) | delivered, waiting for review | #164 |
+| 5 God Bless You! | Codex, Linux CPU and Remotion | Second round delivered, 2:48 at 1080p60 | Native Cinematic UHD60 render requested after a checked motion comparison and 3840×2160 sample. The four expressions are performed by two figures made of starlight. | #164, #219, [#235](https://github.com/lovelaceaml-hub/concert-backdrops/pull/235) |
 | 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | 30-second sample | full render stopped on Anthony's word, finished parts kept in Drive; next version built to the new bible | #182 (closed; Song 6 reports there) |
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
 | 8 Out of Heaven, Favor From God | Codex, its own machine | Enhanced full film, 3:44, and a smaller copy (December 4, 13:05 UTC) | delivered, waiting for review | #160 |
