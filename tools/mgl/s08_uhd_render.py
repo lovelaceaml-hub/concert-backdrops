@@ -16,7 +16,7 @@ import drive_sync as drive
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "out/s08"
 WORKING = "Song 08 - ModernGL working files"
-TITLE = "08 Out of Heaven, Favor From God - Cinematic UHD60"
+TITLE = "08 Out of Heaven, Favor From God - UHD60 - Living Light"
 PARTS = 60
 SIZE = "3840x2160"
 MUSIC = "11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn"
