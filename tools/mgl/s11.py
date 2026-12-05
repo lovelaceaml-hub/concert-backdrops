@@ -1051,19 +1051,39 @@ def zion_points(cfg, rng):
     data, coats = [], []
     model=traveller(True)
     cloth=seed_jewels(model,24000,481)
-    # Procession and choir use the same plain tunic shape as the two leads.
-    verts, faces = model
-    tunic = faces[np.all(verts[faces,8] == 0,axis=1)]
-    profile=verts[tunic.reshape(-1)]
-    cloth_faces=np.column_stack((profile[:,:3]*.83,profile[:,3:6]))
-    def solid_tunic(profile):
-        angle=np.linspace(0,2*np.pi,21)
+    def shell(profile, offset=(0,0,0)):
+        angle=np.linspace(0,2*np.pi,17)
         rings=np.asarray([[rx*np.cos(angle), h+angle*0, rz*np.sin(angle)] for h,rx,rz in profile])
-        vertices,triangles=kit.sheet(rings.transpose(0,2,1))
+        return kit.sheet(rings.transpose(0,2,1)+offset)
+
+    def cast_silhouette(scale, seated=False):
+        # Complete low-detail silhouettes reach from the hem through the head and sleeves.
+        # Their poses share the same body placement as the particles and the reflection.
+        if seated:
+            tunic=[(.52,.25,.157),(.88,.241,.155),(1.16,.245,.154),(1.25,.24,.146),(1.31,.09,.076)]
+            head=shell([(1.30,.054,.053),(1.40,.113,.106),(1.52,.111,.112),(1.61,.016,.016)])
+            shoulder,elbow,hand=(.20,1.20,0),(.28,.96,.16),(.11,1.08,.28)
+        else:
+            tunic=[(.69,.277,.174),(.99,.265,.168),(1.29,.258,.165),(1.46,.270,.161),
+                   (1.52,.224,.135),(1.57,.098,.084)]
+            head=shell([(1.57,.069,.068),(1.68,.108,.125),(1.80,.139,.142),
+                        (1.913,.111,.128),(1.975,.012,.015)])
+            shoulder,elbow,hand=(.246,1.441,.018),(.316,1.173,.084),(.265,.99,.23)
+        elements=[shell(tunic),head]
+        for side in (-1,1):
+            arm=np.asarray([shoulder,elbow,hand])*[side,1,1]
+            elements.append(kit.tube(arm,.050,9,0))
+            if not seated:
+                elements.append(shell([(.095,.053,.063),(.37,.071,.078),(.69,.093,.106),(.81,.086,.095)],
+                                      (side*.128,0,0)))
+                elements.append(shell([(.018,.069,.117),(.068,.065,.121),(.108,.053,.080)],
+                                      (side*.128,0,.04)))
+        vertices,triangles=kit.join(elements)
         flat=vertices[triangles.reshape(-1)]
-        return flat[:,:6]
-    orchestra_coats=solid_tunic([(.52,.25,.157),(.88,.241,.155),(1.16,.245,.154),
-                                 (1.25,.24,.146),(1.31,.090,.076)])
+        return np.column_stack((flat[:,:3]*scale,flat[:,3:6]))
+    cloth_faces=cast_silhouette(.83)
+    orchestra_coats=cast_silhouette(1.,seated=True)
+
     def garment(count):
         sites=cloth[rng.choice(len(cloth),count,replace=False)]
         return [(np.column_stack((sites[:,:3]*.83,sites[:,3:6])),.68)]
