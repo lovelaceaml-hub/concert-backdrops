@@ -567,7 +567,7 @@ void main(){
  float tw=.45+.55*pow(.5+.5*sin(t*(1.5+3.*hc.w)+hc.w*70.),2.);
  float px=hb.w*(1.+.6*sin(3.14159*e))/dd*pxScale; gl_PointSize=clamp(px,1.5,12.);
  float seen=mix(actors,max(actors,.8),stay);
- solid=day*smoothstep(0.,.25,e);
+ solid=day*smoothstep(0.,.25,e)*seen;                   // fades with its light, so a grain that has gone leaves no dark mark on the day sky
  col=mix(vec3(1.,.66,.26),hc.rgb,smoothstep(.15,.8,e))*smoothstep(0.,.06,s)*mix(tw,.75+.25*tw,solid)*seen*min(px*px/2.25,1.)*(1.+.5*sin(3.14159*e));
  gl_Position=vp*vec4(p.x,p.y*mirror,p.z,1.);
 }
