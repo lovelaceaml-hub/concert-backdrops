@@ -1145,6 +1145,7 @@ class Grains:
             if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
                 if b.id in self.letter_planes:
                     L.field(lens, *self.letter_planes[b.id])
+                    L.p_piece["outlined"].value=float(b.spec.get("outlined",False))
                     L.settle = b.spec.get("settle", False) and t < b.enter["t"] + b.enter["takes"]
                 b.draw(t, self.blocks)
                 L.screen()

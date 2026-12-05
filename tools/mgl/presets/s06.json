@@ -438,8 +438,7 @@
    "blocks": [
     "consid",
     "consid1",
-    "considMeaning",
-    "considStory"
+    "considMeaning"
    ]
   },
   "concession": {
@@ -447,8 +446,7 @@
    "blocks": [
     "conc",
     "conc1",
-    "concMeaning",
-    "concStory"
+    "concMeaning"
    ]
   },
   "respect": {
@@ -456,8 +454,7 @@
    "blocks": [
     "resp",
     "resp1",
-    "respMeaning",
-    "respStory"
+    "respMeaning"
    ]
   }
  },
@@ -567,68 +564,72 @@
   {
    "id": "consid",
    "at": [
-    188,
-    210
+    204,
+    186
    ],
    "align": "left",
    "enter": {
     "style": "write",
-    "t": 18.3,
-    "takes": 1.05
+    "t": 18.6,
+    "takes": 1.05,
+    "pen": 0.3
    },
    "exit": {
     "style": "wipe",
-    "t": 23.85,
+    "t": 24.55,
     "takes": 0.7
    },
    "glint": "consideration",
+   "outlined": true,
    "grains": 5000,
    "lines": [
     {
      "text": "CONSIDERATION",
      "font": "sans-medium",
-     "size": 61,
-     "track": 0.2,
+     "size": 49,
+     "track": 0.36,
      "colour": "consideration"
     },
     {
-     "rule": 348,
+     "rule": 305,
      "colour": "consideration",
-     "space": 9,
-     "thick": 2.4
+     "space": 8,
+     "thick": 1.1
     }
    ]
   },
   {
    "id": "consid1",
    "at": [
-    500,
-    162
+    565,
+    74
    ],
    "settle": true,
+   "grow": 0.009,
    "enter": {
     "style": "rise",
-    "t": 24.35,
-    "takes": 1.48,
+    "t": 32.4,
+    "takes": 1.55,
     "lag": 0.68,
-    "far": 31
+    "far": 27
    },
    "exit": {
     "style": "up",
-    "t": 30.5,
-    "takes": 0.85
+    "t": 45.55,
+    "takes": 0.75,
+    "far": 26
    },
    "lines": [
     {
      "text": "“Can I give you a hand",
      "font": "serif-bold-italic",
-     "size": 78,
+     "size": 100,
      "colour": "cream"
     },
     {
      "text": "with anything?”",
-     "font": "serif-bold-italic",
-     "size": 78,
+     "font": "serif-italic",
+     "size": 98,
      "colour": "cream"
     }
    ]
@@ -636,66 +637,68 @@
   {
    "id": "considMeaning",
    "at": [
-    102,
-    106
+    943,
+    58
    ],
-   "align": "left",
+   "grow": 0.0,
    "enter": {
     "style": "rise",
-    "t": 31.0,
-    "takes": 1.3,
-    "far": 20
+    "t": 48.5,
+    "takes": 1.06,
+    "far": 16
    },
    "exit": {
     "style": "wipe",
-    "t": 43.7,
-    "takes": 0.65
+    "t": 54.65,
+    "takes": 0.67
    },
    "lines": [
     {
      "text": "Consideration begins with paying",
-     "font": "sans-medium",
-     "size": 44
+     "font": "serif",
+     "size": 55
     },
     {
      "text": "attention to those around you.",
-     "font": "sans-medium",
-     "size": 44
+     "font": "serif-italic",
+     "size": 55
     }
    ]
   },
   {
    "id": "conc",
    "at": [
-    960,
-    142
+    958,
+    151
    ],
    "align": "center",
    "enter": {
     "style": "drop",
-    "t": 53.4,
-    "takes": 1.1
+    "t": 55.85,
+    "takes": 1.02,
+    "far": 19
    },
    "exit": {
     "style": "up",
-    "t": 59.3,
-    "takes": 0.8
+    "t": 61.35,
+    "takes": 0.7
    },
    "glint": "concession",
+   "outlined": true,
    "grains": 5000,
    "lines": [
     {
      "text": "CONCESSION",
      "font": "sans-medium",
-     "size": 61,
-     "track": 0.2,
+     "size": 49,
+     "track": 0.36,
      "colour": "concession"
     },
     {
-     "rule": 340,
+     "rule": 278,
      "colour": "concession",
-     "space": 9,
-     "thick": 2.4
+     "space": 8,
+     "thick": 1.1
     }
    ]
   },
@@ -703,27 +706,27 @@
    "id": "conc1",
    "at": [
     960,
-    107
+    110
    ],
+   "grow": 0.011,
    "enter": {
     "style": "write",
-    "t": 60.0,
+    "t": 62.5,
     "takes": 1.65,
-    "pen": 0.9
+    "pen": 0.37
    },
    "exit": {
-    "style": "leave",
-    "t": 67.4,
-    "takes": 1.15
+    "style": "up",
+    "t": 70.5,
+    "takes": 0.72,
+    "far": 23
    },
    "glint": "concession",
-   "grains": 8500,
    "lines": [
     {
      "text": "“Please, after you.”",
      "font": "serif-bold-italic",
-     "size": 135,
-     "colour": "cream"
+     "size": 148
     }
    ]
   },
@@ -731,268 +734,134 @@
    "id": "concMeaning",
    "at": [
     960,
-    66
+    88
    ],
+   "grow": 0.0,
    "enter": {
     "style": "rise",
-    "t": 68.1,
+    "t": 72.0,
     "takes": 1.1,
-    "far": 22
+    "far": 18
    },
    "exit": {
     "style": "up",
-    "t": 79.2,
-    "takes": 0.65
+    "t": 79.25,
+    "takes": 0.58,
+    "far": 20
    },
    "lines": [
     {
      "text": "When feeling impatient, take a breath",
-     "font": "sans-medium",
-     "size": 53
+     "font": "serif",
+     "size": 61
     },
     {
      "text": "and yield to others.",
-     "font": "sans-medium",
-     "size": 53
+     "font": "serif-italic",
+     "size": 61
     }
    ]
   },
   {
    "id": "resp",
    "at": [
-    1300,
-    111
+    1260,
+    114
    ],
    "align": "center",
    "enter": {
     "style": "gather",
-    "t": 81.1,
-    "takes": 1.4,
-    "swirl": 55,
-    "spread": 0.4
+    "t": 83.5,
+    "takes": 1.1,
+    "swirl": 36,
+    "spread": 0.21
    },
    "exit": {
     "style": "wipe",
-    "t": 87.1,
+    "t": 89.0,
     "takes": 0.7
    },
    "glint": "respect",
+   "outlined": true,
    "grains": 5000,
    "lines": [
     {
      "text": "RESPECT",
      "font": "sans-medium",
-     "size": 61,
-     "track": 0.2,
+     "size": 49,
+     "track": 0.36,
      "colour": "respect"
     },
     {
-     "rule": 265,
+     "rule": 190,
      "colour": "respect",
-     "space": 9,
-     "thick": 2.4
+     "space": 8,
+     "thick": 1.1
     }
    ]
   },
   {
    "id": "resp1",
    "at": [
-    1125,
-    85
+    1065,
+    70
    ],
    "settle": true,
+   "grow": 0.009,
    "enter": {
     "style": "rise",
-    "t": 87.4,
+    "t": 90.4,
     "takes": 1.8,
     "lag": 0.7,
-    "far": 32
+    "far": 29
    },
    "exit": {
     "style": "up",
-    "t": 95.0,
-    "takes": 0.9
+    "t": 98.8,
+    "takes": 0.7,
+    "far": 21
    },
    "lines": [
     {
      "text": "“I’d love to hear more",
      "font": "serif-bold-italic",
-     "size": 76
+     "size": 102
     },
     {
      "text": "about your thoughts.”",
-     "font": "serif-bold-italic",
-     "size": 76
+     "font": "serif-italic",
+     "size": 102
     }
    ]
   },
   {
    "id": "respMeaning",
    "at": [
-    1190,
-    66
+    1170,
+    93
    ],
+   "grow": 0.0,
    "enter": {
     "style": "rise",
-    "t": 95.4,
+    "t": 100.2,
     "takes": 1.2,
-    "far": 20
+    "far": 17
    },
    "exit": {
     "style": "wipe",
-    "t": 107.6,
+    "t": 107.5,
     "takes": 0.7
    },
    "lines": [
     {
      "text": "When opinions differ,",
-     "font": "sans-medium",
-     "size": 50
+     "font": "serif",
+     "size": 60
     },
     {
      "text": "listen carefully to others.",
-     "font": "sans-medium",
-     "size": 50
-    }
-   ]
-  },
-  {
-   "id": "considStory",
-   "at": [
-    102,
-    237
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 31.85,
-    "takes": 1.45,
-    "pen": 0.13
-   },
-   "exit": {
-    "style": "up",
-    "t": 44.55,
-    "takes": 0.72,
-    "far": 15
-   },
-   "glint": "consideration",
-   "lines": [
-    {
-     "text": "Offer a hand to an older adult carrying something",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.18
-    },
-    {
-     "text": "heavy, a coworker struggling with a heavy workload,",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.18
-    },
-    {
-     "text": "or a neighbor going through a difficult time.",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.18
-    },
-    {
-     "text": "Sometimes the smallest act of kindness becomes",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.18
-    },
-    {
-     "text": "someone’s greatest encouragement.",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.18
-    }
-   ]
-  },
-  {
-   "id": "concStory",
-   "at": [
-    960,
-    219
-   ],
-   "grow": 0.0,
-   "enter": {
-    "style": "rise",
-    "t": 68.8,
-    "takes": 1.5,
-    "far": 14
-   },
-   "exit": {
-    "style": "up",
-    "t": 80.05,
-    "takes": 0.67,
-    "far": 16
-   },
-   "lines": [
-    {
-     "text": "At the subway turnstile, supermarket checkout, or behind the wheel…",
-     "font": "sans",
-     "size": 41,
-     "leading": 1.17
-    },
-    {
-     "text": "try yielding first in busy situations. A moment of patience",
-     "font": "sans",
-     "size": 41,
-     "leading": 1.17
-    },
-    {
-     "text": "brings peace to your day.",
-     "font": "sans",
-     "size": 41,
-     "leading": 1.17
-    }
-   ]
-  },
-  {
-   "id": "respStory",
-   "at": [
-    1160,
-    212
-   ],
-   "grow": 0.0,
-   "enter": {
-    "style": "rise",
-    "t": 96.12,
-    "takes": 1.5,
-    "far": 15
-   },
-   "exit": {
-    "style": "up",
-    "t": 108.45,
-    "takes": 0.7,
-    "far": 16
-   },
-   "lines": [
-    {
-     "text": "In a situation where opinions differ and each person",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.19
-    },
-    {
-     "text": "asserts their own, please pause for a moment and listen.",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.19
-    },
-    {
-     "text": "Respect and consideration for others are the keys",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.19
-    },
-    {
-     "text": "to effective communication.",
-     "font": "sans",
-     "size": 39,
-     "leading": 1.19
+     "font": "serif-italic",
+     "size": 60
     }
    ]
   },
@@ -1007,12 +876,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 18.3,
+    "t": 25.4,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 24.5,
+    "t": 31.0,
     "takes": 1.0
    },
    "lines": [
@@ -1032,12 +901,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 18.6,
+    "t": 25.7,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 24.5,
+    "t": 31.0,
     "takes": 1.0
    },
    "lines": [
@@ -1067,12 +936,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 74.1,
+    "t": 79.9,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 80.4,
+    "t": 85.9,
     "takes": 1.0
    },
    "lines": [
@@ -1092,12 +961,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 74.39999999999999,
+    "t": 80.2,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 80.4,
+    "t": 85.9,
     "takes": 1.0
    },
    "lines": [
@@ -1127,12 +996,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 106.0,
+    "t": 109.5,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 113.0,
+    "t": 116.1,
     "takes": 1.0
    },
    "lines": [
@@ -1152,12 +1021,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 106.3,
+    "t": 109.8,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 113.0,
+    "t": 116.1,
     "takes": 1.0
    },
    "lines": [

@@ -35,7 +35,7 @@ class FieldLetters(lettering.Lettering):
         self.p_grain.release()
         # A little light on the upturned lip of the cream stroke. Preserve its opaque core.
         frag = lettering.PIECE_FRAG.replace("void main(){", "void ink(){", 1) + """
-uniform float inField; uniform vec3 reflected;
+uniform float inField, outlined; uniform vec3 reflected;
 void main(){
  ink();
  if(inField>.5 && picture==0 && o.a>.01){
@@ -43,6 +43,11 @@ void main(){
   float face=texture(tex,uv).r;
   float ridge=clamp(face-texture(tex,uv+texel*vec2(-1.,1.)).r,0.,1.);
   o.rgb+=reflected*ridge*alpha*.30;
+  // A hairline of hammered gold around the category capitals, kept inside the reveal.
+  if(outlined>.5){
+   float rim=clamp(face-texture(tex,uv+1.4*texel*vec2(1.,-1.)).r,0.,1.);
+   o.rgb+=vec3(1.,.83,.50)*rim*o.a*.62;
+  }
  }
 }
 """
@@ -72,5 +77,6 @@ void main(){
 
     def screen(self):
         self.settle = False
+        self.p_piece["outlined"].value=0.
         self.p_piece["inField"].value=0.
         self.p_grain["inField"].value=0.
