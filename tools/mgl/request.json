@@ -1,9 +1,9 @@
 {
  "about": "Changing this file on a working branch starts the ModernGL film render (.github/workflows/mgl-film.yml).",
- "shot": "s06",
- "quality": "film",
- "parts": 30,
- "name": "06 Heavenly Mother Tells Us to Be Grains - ModernGL first round - 1080p60",
- "folder": "",
- "music": "1YqFkD3lQprvotC32xRfC8Dqno0I24hqs"
+ "shot": "s05",
+ "quality": "draft",
+ "parts": 20,
+ "name": "05 God Bless You! - ModernGL first round - draft",
+ "folder": "Song 05 - ModernGL working files",
+ "music": "1sc19zSxMPDEI5bxaaoiCVx7rndRY-F_D"
 }
