@@ -1,0 +1,94 @@
+name: Song 10 checked Concession master
+on:
+  push:
+    branches: [codex/mgl-s10-round2-concession-check]
+    paths: [.github/workflows/s10-concession-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+      PYTHONHASHSEED: "0"
+      LP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      SOURCE_PARTS: ModernGL render parts/run-47499319997-s10-film
+      NAME: 10 Our Mother Saves the World - ModernGL second round - 1080p60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare the same CPU renderer and encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p out/film out/parts
+      - name: Restore the other 27 original picture parts
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          def fetch(i):
+              return ds.get(ds.service(), f"part{i:03}.mp4", os.environ["SOURCE_PARTS"], Path("out/parts"))
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for path in pool.map(fetch, (i for i in range(30) if i not in (13,14,15))):
+                  print(path)
+          PY
+      - name: Render the parts containing the Concession inscription
+        run: |
+          set -euo pipefail
+          for index in 13 14 15; do
+            span=$(python tools/mgl/parts.py frames s10 --index "$index" --parts 30 --fps 60)
+            output=$(printf 'out/parts/part%03d.mp4' "$index")
+            python tools/mgl/s10.py "$output" --frames "$span"
+          done
+      - name: Join every frame and run the full fault scan
+        run: |
+          python tools/mgl/parts.py join out/parts "out/film/$NAME.mp4" --shot s10
+      - name: Score and verify the two private masters
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          python tools/drive_sync.py get-id 1NbsvsPQO_wMWEl9OzJNFH6ZQAs_qg6WG --as out/recording
+          ffmpeg -nostdin -v error -y -i "out/film/$NAME.mp4" -i out/recording -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -movflags +faststart "out/film/$NAME - with music.mp4"
+          cd out/film
+          picture() { ffmpeg -v error -i "$1" -map 0:v:0 -c copy -f hash -hash sha256 -; }
+          test "$(picture "$NAME.mp4")" = "$(picture "$NAME - with music.mp4")"
+          test "$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$NAME - with music.mp4")" = aac
+          sha256sum "$NAME.mp4" "$NAME - with music.mp4" | tee SHA256SUMS.txt
+      - name: Deliver the verified pictures to private Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          for movie in out/film/*.mp4; do
+            for attempt in 1 2 3 4; do
+              python tools/drive_sync.py put "$movie" --path "" && break
+              [ "$attempt" -lt 4 ] || exit 1
+              sleep $((attempt*12))
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mgl-film-s10-film-check
+          path: |
+            out/film/check.json
+            out/film/SHA256SUMS.txt
+            out/film/contact.jpg
+          retention-days: 14
