@@ -29,6 +29,8 @@ jobs:
       name: ${{ steps.plan.outputs.name }}
       folder: ${{ steps.plan.outputs.folder }}
       parts_path: ${{ steps.plan.outputs.parts_path }}
+      source_path: ${{ steps.plan.outputs.source_path }}
+      repair: ${{ steps.plan.outputs.repair }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +39,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
-          tier = json.load(open("tools/mgl/s05_round2_request.json"))["quality"]
+          request = json.load(open("tools/mgl/s05_round2_request.json"))
+          tier = request["quality"]
           name = "05 God Bless You - ModernGL second round"
           working = "Song 05 - ModernGL working files"
           if tier == "draft":
@@ -46,10 +49,18 @@ jobs:
               count, fps, width, height, folder, suffix = 30, 60, 1920, 1080, "", "1080p60"
           else:
               raise SystemExit("Unknown Song 5 render quality")
-          matrix = json.dumps({"part": list(range(count))})
-          parts_path = f"{working}/ModernGL render parts/round2-{os.environ['GITHUB_RUN_ID']}"
+          reuse = request.get("reuse_run")
+          repair_indices = request.get("repair_parts", [])
+          if reuse is not None and (not isinstance(reuse,int) or reuse < 1 or
+              not repair_indices or any(not isinstance(i,int) or i not in range(count) for i in repair_indices)):
+              raise SystemExit("A repaired render needs the earlier run and valid part indices")
+          matrix = json.dumps({"part": sorted(set(repair_indices)) if reuse else list(range(count))})
+          repair = json.dumps(repair_indices)
+          storage = f"{working}/ModernGL render parts"
+          parts_path = f"{storage}/round2-{os.environ['GITHUB_RUN_ID']}"
+          source_path = f"{storage}/round2-{reuse}" if reuse else ""
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              for key in ("matrix","count","tier","fps","width","height","folder","parts_path"):
+              for key in ("matrix","count","tier","fps","width","height","folder","parts_path","source_path","repair"):
                   print(key+"="+str(locals()[key]),file=f)
               print(f"name={name} - {suffix}", file=f)
           PY
@@ -71,9 +82,9 @@ jobs:
 
   preflight:
     needs: plan
-    if: needs.plan.outputs.tier == 'draft'
+    if: needs.plan.outputs.source_path == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -179,6 +190,8 @@ jobs:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
           PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
           COUNT: ${{ needs.plan.outputs.count }}
+          SOURCE_PATH: ${{ needs.plan.outputs.source_path }}
+          REPAIR: ${{ needs.plan.outputs.repair }}
           FOLDER: ${{ needs.plan.outputs.folder }}
           NAME: ${{ needs.plan.outputs.name }}
           WIDTH: ${{ needs.plan.outputs.width }}
@@ -188,14 +201,18 @@ jobs:
           set -euo pipefail
           mkdir -p out/parts out/film
           python - <<'PY'
-          import os, sys
+          import json, os, sys
           from pathlib import Path
           from concurrent.futures import ThreadPoolExecutor
           sys.path.insert(0,"tools")
           import drive_sync as ds
 
+          repair = set(json.loads(os.environ["REPAIR"]))
+          current, source = os.environ["PARTS_PATH"], os.environ["SOURCE_PATH"]
+
           def part(i):
-              return ds.get(ds.service(),f"part{i:03d}.mp4",os.environ["PARTS_PATH"],Path("out/parts"))
+              folder = source if source and i not in repair else current
+              return ds.get(ds.service(),f"part{i:03d}.mp4",folder,Path("out/parts"))
 
           with ThreadPoolExecutor(max_workers=4) as pool:
               for path in pool.map(part,range(int(os.environ["COUNT"]))):

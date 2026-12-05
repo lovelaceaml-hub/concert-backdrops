@@ -372,7 +372,9 @@ function readCue(
             ? "#e9cfad"
             : "#ead8c2",
       );
-      if (phase === 1 || dissolve) {
+      // Keep the same glyph positions throughout a staggered rise, including its hold.
+      // Switching to a new whole-line text run here moves italic edges for one frame.
+      if (dissolve || (phase === 1 && (write || gather))) {
         c.save();
         c.globalAlpha = ease(phase) * (1 - exiting);
         expressionInk(c, line, left, y, face, hue, isName);
@@ -434,7 +436,7 @@ function readCue(
         i++;
         if (progress <= 0) continue;
         c.save();
-        c.globalAlpha = ease(progress);
+        c.globalAlpha = ease(progress) * (1 - exiting);
         const restingY = y + (prose ? 9 : 20) * (1 - ease(progress));
         expressionInk(c, word, px, restingY, face, hue, isName);
         if (isName) {
