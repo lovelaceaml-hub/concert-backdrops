@@ -862,9 +862,19 @@ class Inscriptions:
         for cue in cfg["inscriptions"]:
             start = cue["start"]
             stops = np.cumsum(cue["durations"])
-            step = 1 / cue.get("track_rate", 4)
+            step = .125
             times = np.arange(start, start + stops[-1] + step, step)
-            path = np.stack([self.placement(kit.lens_at(track, t-.025, 16/9), cue) for t in times])
+            # Build a flight corridor from fixed world stations two seconds
+            # apart. The lazy cable hangs behind the carriage between stations.
+            knots=np.arange(start-1.,times[-1]+2.5,2.)
+            stations=np.stack([self.placement(kit.lens_at(track,k,16/9),cue) for k in knots])
+            path=[]
+            for when in times:
+                section=np.searchsorted(knots,when)-1
+                phase=(when-knots[section])/(knots[section+1]-knots[section])
+                eased=phase+.36*(phase*phase*(3.-2.*phase)-phase)
+                path.append(stations[section]*(1-eased)+stations[section+1]*eased)
+            path=np.asarray(path)
             ink = symbol_image(cue["name"], height=160, glow=False).getchannel("A")
             # Set the complete symbol inside the bezel without stretching it.
             ink.thumbnail((152, 152), Image.Resampling.LANCZOS)
@@ -923,7 +933,7 @@ class Inscriptions:
             age = t - cue["start"]
             if not 0 <= age < stops[-1]:
                 continue
-            sample = min(age * cue.get("track_rate", 4), len(path) - 1)
+            sample = min(age * 8., len(path) - 1)
             i = int(sample)
             placement = path[i] + (sample-i)*(path[min(i+1,len(path)-1)]-path[i])
             basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))
@@ -937,6 +947,12 @@ class Inscriptions:
                 rest=cue.get("first_rest",rest)
             if local < rest or local > rest+8.:
                 continue
+            # A reply sits farther along the cable: it has a different depth
+            # and silhouette while still pointing back to the same city.
+            if index:
+                placement=placement.copy()
+                placement[0] += placement[1]*48 + placement[2]*(21 if index%2 else -21) + placement[3]*38
+                basis=dict(zip(("centre","rightStep","upStep","backStep"),map(tuple,placement)))
             local-=rest
             visible=min(duration-rest,8.)
             enter=np.clip(local/.65,0.,1.)
@@ -1396,4 +1412,6 @@ class Scene:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s10", Scene)
+    from flight_path import directed
+    from s10_flight_score import ROUTES, PALETTE, HOLDS
+    kit.render("s10", directed(Scene, ROUTES, PALETTE, 10, HOLDS))

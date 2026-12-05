@@ -83,6 +83,8 @@ Also available: L4 light across a fold, L6 a glowing rim on the Earth, L7 star g
 
 The study was written before December 4 and leans calm; where it does, section 3 wins. Loudness and sections drive the big things (light, camera range, sparkle), not only small motion (its M4). The camera slows for words only for small type in the lows; at a climax the word rides the big move (its C1). Only the patch right behind small type goes calm (its S2). From the church's videos take the deep blue and gold, the lit Earth, glitter that forms things and light breaking through, at full strength on the big moments.
 
+Anthony, December 5, on the camera and the campaign images: “The camera needs to fly.” Let one person's gesture start the move. Follow what they give through near leaves, light, water or bubbles, then show the person who receives it. Reserve the widest reveal for the rise in the recording. A reading has its own quiet position and a complete hold. Song 11 makes the journey through gestures and light between its bookends.
+
 ## 5. Words
 
 - **Lettering is made with `fx.Line`** (`write`, `rise`, `drop`, `leave`) rather than a plain fade. Give each expression its own entrance and each song its own treatment.
