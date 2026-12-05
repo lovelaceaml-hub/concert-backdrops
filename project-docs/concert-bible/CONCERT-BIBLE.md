@@ -148,3 +148,5 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 - **Playback** at the concert is not decided, so every film exports its section markers for show software (`cues.csv`) and the live engine (`cues.py`).
 - **Git:** commit as `lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>`, keeping secrets, lyric text and video out of commits and logs.
 - **Tools:** Blender, the Three.js preview, Remotion, Video Shotcraft and the Blender MCP stay set up and reusable. Build on the current engine rather than replacing it.
+
+For this UHD pass, Anthony specified “People must be sparkling figures like the attached photo” and asked for the research on “text and words and transitions.” Put the stars on the people, let the location show through their clothing and keep the hand movement legible when the camera travels. Time the build to the recording. Use a stable reading surface during each complete phrase and explanation. [Playlist study](../research/EFFECTS-AND-CAMPAIGN-REPORT.md#44-words-and-typography)
