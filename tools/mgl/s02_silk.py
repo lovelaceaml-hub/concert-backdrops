@@ -190,7 +190,7 @@ class Inscriptions:
             side = cue["side"]
             offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
             # Keep the hands and both faces clear during the gardener's approach.
-            height=(.48 if meaning else .45)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
+            height=(.68 if meaning else .45)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
             center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
             pivot=garden.lens((cue["start"]+cue["end"])*.5,lens.aspect,(0,0))
             # The stems take up slack as the lens travels past their attachment;
