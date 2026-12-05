@@ -65,7 +65,8 @@ vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float p
             +(violetAir+silver)*(.19+.72*dawn+.28*level);
     day+=.068*dome*vec3(.75,.67,.85);
     vec3 softDawn=mix(vec3(.105,.195,.33),vec3(.44,.275,.235),horizon);
-    night+=softDawn*(.60+.34*dawn)+cloud*vec3(.115,.090,.075)*(.44+.45*dawn);
+    night+=softDawn*(.60+.37*dawn)+cloud*vec3(.115,.090,.075)*(.44+.53*dawn);
+    night+=vec3(.21,.13,.068)*pow(dawn,2.)*(.41+.59*horizon);
     night+=vec3(.35,.17,.065)*pow(sun,3.8)*(.19+.48*dawn);
     return mix(night,day,pastel);
 }
@@ -1039,9 +1040,10 @@ void main() {
     vec3 n=normalize(coatNormal), v=normalize(coatView);
     float fill=.53+.47*abs(dot(n,normalize(vec3(-.46,.76,.48))));
     float edge=pow(1.-abs(dot(n,v)),3.);
-    vec3 linen=vec3(.17,.23,.31)*fill*(.53+.16*level)
-               +vec3(.63,.36,.22)*edge*.21;
-    pixel=vec4(linen*(.40+.60*smoothstep(.07,.45,coatShow)),coatDistance);
+    vec3 linen=vec3(.15,.20,.28)*fill*(.53+.16*level)
+               +vec3(.34,.21,.13)*pow(fill,4.)*.42
+               +mix(vec3(.47,.48,.69),vec3(1.29,.77,.43),fill)*edge*.32;
+    pixel=vec4(linen*(.42+.58*smoothstep(.07,.45,coatShow)),coatDistance);
 }
 """
 
