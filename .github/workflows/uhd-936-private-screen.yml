@@ -1,0 +1,36 @@
+name: Private contact review of the actual Songs 3 and 9 moving comparisons
+on:
+  push:
+    branches: [codex/uhd-936-cloud-review]
+    paths: [.github/workflows/uhd-936-private-screen.yml]
+permissions: {contents: read}
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Take review frames from the exact delivered comparison clips
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/actual-footage"
+          mkdir -p "$out"
+          python tools/drive_sync.py get-id 1qVPs5ec9hdfF-zYIHW_7EMw3IlbO6Ux8 --as "$out/s09.mp4"
+          python tools/drive_sync.py get-id 1TWBXpEkkLH-ehVW1YQ9H4jKlJ8KCpB0d --as "$out/s03.mp4"
+          ffmpeg -v error -i "$out/s09.mp4" -vf 'fps=3,scale=1024:-2,tile=1x7' -frames:v 1 -q:v 5 "$out/Song 9 actual comparison motion frames.jpg"
+          ffmpeg -v error -i "$out/s03.mp4" -vf 'fps=2,scale=960:-2,tile=1x6' -frames:v 1 -q:v 5 "$out/Song 3 actual comparison motion frames.jpg"
+          for song in s03 s09; do
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of compact "$out/$song.mp4"
+          done
+          for board in "$out/"*.jpg; do
+            python tools/drive_sync.py put "$board" --path "UHD Cloud Review"
+          done
