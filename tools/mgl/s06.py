@@ -18,6 +18,7 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from measured_sky import SKY_PROBE, load_probe
 from s06_harvest import Harvesters
 from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
@@ -266,7 +267,7 @@ vec2 windAt(vec2 p,float seed){
 }
 """
 
-SKYLIB = kit.NOISE + """
+SKYLIB = SKY_PROBE + kit.NOISE + """
 uniform vec3 eye, SUN, sunCol, skyTop, skyLow, mistCol;
 uniform float sunGain, night, dawn, haze, mist, sunUp, amb;
 vec3 hazeCol(vec3 ray){
@@ -293,6 +294,7 @@ void main(){
  float h=max(r.y,0.); float toSun=max(dot(r,SUN),0.);
  vec3 fs=normalize(vec3(SUN.x,0.,SUN.z)); float az=max(dot(normalize(vec3(r.x,0.,r.z)+1e-5),fs),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.45));
+ c+=measuredSky(r,SUN,0.)*(.003+.105*dawn)*mix(vec3(.30,.43,.82),vec3(1.,.82,.72),dawn);
  if(night>.003){
   for(int k=0;k<3;k++){
    float sc=k==0?80.:(k==1?160.:300.); vec3 p=r*sc; vec3 id=floor(p);
@@ -482,6 +484,7 @@ void main(){
  float ao=mix(1.,mix(.22,1.,smoothstep(.0,.95,hrel)),canopy);
  float nearSoil=warm/(1.+dot(wp.xz,wp.xz)*.5)*exp(-wp.y*1.6);
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  vec3 amb=mix(skyLow*.22+warmCol*nearSoil*1.6,skyAmb,.5+.5*n.y)*ao+warmCol*nearSoil*(.5+.5*max(-n.y,0.));
  float sunVis=mix(1.,smoothstep(.30,.92,hrel),canopy)*(1.+sheenGain*sheen);
  float ns=dot(n,SUN);
@@ -555,6 +558,7 @@ void main(){
  float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist);
  float under=grown*smoothstep(.8,3.,r)*canopy;
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  float ns=max(dot(n,SUN),0.);
  vec3 c=alb*(skyAmb*(.35+.65*n.y)*(1.-.55*under)+sunCol*sunGain*ns*(1.-.85*under));
  float bed=.5+.5*sin(p.y*4.9+2.*noise2(p*.13));
@@ -733,6 +737,7 @@ class Grains:
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; f = self.f = cfg["field"]
+        self.sky_probe,self.source_key=load_probe(C,"s06")
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         clods = np.abs(2 * kit.fractal_noise((512, 512), 1.9, 5) - 1) ** 0.55      # rounded clods with cracks between them
         clods = np.clip(clods * 0.75 + 0.25 * kit.fractal_noise((512, 512), 2.6, 8), 0, 1)
@@ -931,7 +936,7 @@ class Grains:
         harvest = kit.smooth(start, start+1.6, t) * (1.-kit.smooth(finish-1.6, finish, t))
         return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
                 "night": L("night", t), "dawn": L("dawn", t), "amb": L("amb", t), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
                 "windBase": L("wind", t), "windGust": L("gust", t), "windDir": (math.sin(wd), -math.cos(wd)), "listen": L("listen", t),
                 "lane": lane, "laneNow": lane_now, "grow": (g["t"], g["speed"], g["curve"], g["takes"]),
                 "level": L("level", t), "pulse": self.pulse(t), "heroK": L("hero", t), "heroGlow": L("hero_glow", t), "H": H,
@@ -1000,6 +1005,7 @@ class Grains:
             if name in prog: prog[name].write(data.tobytes())
 
     def draw(self, stage, lens, t, mirror):
+        self.sky_probe.use(11)
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens); arr = self.arrays(t); L = self.look
         self.height.use(3)
         C.disable(gl.DEPTH_TEST)
