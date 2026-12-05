@@ -73,7 +73,7 @@ def native(scene, times, folder):
 if __name__ == "__main__":
     spec=json.loads(os.environ["PROOF_SPECS"])
     scene=spec["song"]
-    folder=f"{scene.upper()}-Dawn-Robes-Proof-{os.environ['GITHUB_RUN_ID']}"
+    folder=f"{scene.upper()}-Dawn-Robes-Proof-{os.environ['GITHUB_RUN_ID']}/{spec['label']}"
     if spec["mode"]=="native":
         native(scene,spec["windows"],folder)
     else:
