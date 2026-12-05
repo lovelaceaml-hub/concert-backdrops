@@ -1,0 +1,45 @@
+name: Song 10 second-round checks
+on:
+  push:
+    branches: [codex/mgl-s10-round2-preflight]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [0, 1, 2, 3, 4, 5, 6, 7, quiet, detail, drama]
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      CHECK: ${{ matrix.check }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Install the kit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt
+      - name: Check the scene on software OpenGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CHECK" = drama ]]; then
+            python tools/mgl/drama.py s10 --quiet-at 52.68 --loud-at 40.82
+          elif [[ "$CHECK" = quiet || "$CHECK" = detail ]]; then
+            start=3155; [[ "$CHECK" = detail ]] && start=1450
+            python tools/mgl/s10.py sample.mp4 --frames "$start:$((start+30))"
+            python tools/mgl/flashscan.py sample.mp4
+          else
+            start=$((CHECK*2270/8)); end=$(((CHECK+1)*2270/8))
+            python tools/mgl/s10.py sample.mp4 --size 320x180 --fps 10 --subframes 1 --frames "$start:$end"
+            test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 sample.mp4)" = "$((end-start))"
+          fi
