@@ -110,15 +110,18 @@ def make_page(text, value, label, meaning):
                 draw.text((x*density, top*density), ch, font=font, fill=255, anchor="lt")
                 x += font.getlength(ch)/density + tracking
             return top + size
-        lines, line = [], ""
-        for word in value.split():
-            trial = (line + " " + word).strip()
-            if line and font.getlength(trial) > TEXT_WIDTH*density:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        lines.append(line)
+        # Break the silk on a spoken breath; in particular, keep the two
+        # halves of the meaning balanced when the garden moves behind them.
+        breaks = {
+            "A phrase of forgiveness that embraces faults.": ("A phrase of forgiveness", "that embraces faults."),
+            "When opinions differ, listen carefully to others.": ("When opinions differ,", "listen carefully to others."),
+            "Offer sincere support and encouragement.": ("Offer sincere support", "and encouragement."),
+            "I'd love to hear more about your thoughts.": ("I'd love to hear more", "about your thoughts."),
+        }
+        lines = breaks.get(value, (value,))
+        for line in lines:
+            if font.getlength(line) > TEXT_WIDTH*density:
+                raise ValueError(f"Silk line is too wide: {line}")
         sequence=0
         for line in lines:
             left = (WIDTH*density-font.getlength(line))*.5
