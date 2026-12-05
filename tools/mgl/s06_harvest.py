@@ -9,20 +9,44 @@ import kit
 VERT = """#version 330
 in vec3 pos, nrm; in vec2 st; in float part, bone;
 uniform mat4 joints[32], vp; uniform vec3 eye;
-out vec3 normal, view; out vec2 uv; flat out int material;
+out vec3 normal, view, attached; out vec2 uv; flat out int material;
 void main(){
  mat4 joint=joints[int(bone+.5)];
  vec3 world=(joint*vec4(pos,1.)).xyz;
  normal=normalize(mat3(joint)*vec3(nrm.x,nrm.y/max(dot(joint[1].xyz,joint[1].xyz),.0001),nrm.z));
+ attached=vec3(pos.x,pos.y*.38,pos.z);
  view=eye-world; uv=st; material=int(part+.5);
  gl_Position=vp*vec4(world,1.);
 }
 """
 
 FRAG = """#version 330
-in vec3 normal, view; in vec2 uv; flat in int material;
+in vec3 normal, view, attached; in vec2 uv; flat in int material;
 uniform vec3 dye; uniform float presence,t; out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
+// Curved rows of fine stars are fixed to the performer in model space.
+// Use the strongest projection to keep foreshortened faces from stretching the pattern.
+float hashedCell(vec2 c) {
+    vec3 h = fract(vec3(c.xyx) * vec3(.1031,.11369,.13787));
+    h += dot(h, h.yzx + 19.19);
+    return fract((h.x+h.y)*h.z);
+}
+vec2 costumeStars(vec2 st, float t) {
+    vec2 c=floor(st), f=fract(st);
+    float k=hashedCell(c);
+    vec2 delta=f-(.20+.60*vec2(k,hashedCell(c+13.17)));
+    float dist=length(delta), aa=clamp(length(fwidth(st))*.42,.04,.43);
+    float core=(1.-smoothstep(.035,.08+aa,dist))/(1.+2.4*aa);
+    float shoulder=exp(-34.*dist*dist)*.23;
+    float glint=.63+.37*pow(.5+.5*cos(t*1.25+k*51.),5.);
+    return vec2((core+shoulder)*glint, k);
+}
+vec2 stellarField(vec3 local,vec3 normal,float t) {
+    vec3 weights=abs(normal);
+    vec2 plane=weights.x>weights.y && weights.x>weights.z ? local.zy :
+               weights.y>weights.z ? local.xz : local.xy;
+    return costumeStars(plane*64.,t);
+}
 void main(){
  vec3 n=normalize(normal), v=normalize(view), key=normalize(vec3(-.3,.65,.58));
  float rim=pow(1.-abs(dot(n,v)),1.8), lit=max(0.,dot(n,key));
@@ -46,6 +70,13 @@ void main(){
  if(material==3) col=warm*(.13+.30*lit+.63*rim)+vec3(.34,.16,.04)*fibre;
  // Let the first and last glimmers resolve outward along the embroidery.
  if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
+ // Broken rims and bone-attached points describe the hand and moving hem against the field.
+ vec2 pearl=stellarField(attached,n,t);
+ float edge=1.-smoothstep(.06,.40,abs(dot(n,v)));
+ float thread=fibre*.18*smoothstep(.15,.95,pearl.y);
+ float strength=edge*(.40+1.65*pearl.x)+pearl.x*smoothstep(.43,.94,pearl.y)*(.52+.82*edge)+thread;
+ if(strength<.15) discard;
+ col=mix(vec3(1.45,.76,.34),vec3(1.16,1.13,1.01),.30+.52*pearl.x)*strength;
  color=vec4(col*presence,length(view));
 }
 """
