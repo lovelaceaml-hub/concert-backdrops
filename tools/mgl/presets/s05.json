@@ -1223,52 +1223,18 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 34.8,
+    "t": 13.9,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 40.2,
+    "t": 17.7,
     "takes": 1.0
    },
    "lines": [
     {
      "picture": "emblem",
      "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner1b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 35.099999999999994,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 40.2,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "God Bless You!",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
     }
    ]
   },
@@ -1283,52 +1249,18 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 66.4,
+    "t": 73.8,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 72.3,
+    "t": 77.8,
     "takes": 1.0
    },
    "lines": [
     {
      "picture": "emblem",
      "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner2b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 66.7,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 72.3,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "God Bless You!",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
     }
    ]
   },
@@ -1343,52 +1275,18 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 125.0,
+    "t": 137.0,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 131.0,
+    "t": 141.0,
     "takes": 1.0
    },
    "lines": [
     {
      "picture": "emblem",
      "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner3b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 125.3,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 131.0,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "God Bless You!",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
     }
    ]
   },
@@ -1486,56 +1384,56 @@
    "colour": 0,
    "hero": 0,
    "at": [
-    520,
-    496
+    960,
+    265
    ],
-   "start": 20.84,
-   "end": 31.8,
+   "start": 18.74,
+   "end": 31.27,
    "parts": [
     {
      "kind": "name",
-     "start": 20.84,
-     "arrive": 0.7,
-     "fade": 26.58,
-     "leave": 0.35,
+     "start": 18.74,
+     "arrive": 0.6,
+     "fade": 24.41,
+     "leave": 0.27,
      "lines": [
       "GREETING"
      ],
      "font": "sans-medium",
-     "size": 56,
-     "tracking": 0.21,
-     "y": -163,
-     "style": "rise"
+     "size": 34,
+     "tracking": 0.28,
+     "y": -88,
+     "style": "etch"
     },
     {
      "kind": "phrase",
-     "start": 20.96,
-     "arrive": 1.08,
-     "fade": 26.44,
-     "leave": 0.31,
+     "start": 18.93,
+     "arrive": 0.94,
+     "fade": 24.37,
+     "leave": 0.42,
      "lines": [
       "How are you?"
      ],
      "font": "serif-bold-italic",
-     "size": 89,
-     "tracking": 0.0,
-     "y": -24,
-     "style": "write"
+     "size": 112,
+     "tracking": 0,
+     "y": 0,
+     "style": "horizon"
     },
     {
      "kind": "meaning",
-     "start": 26.3,
-     "arrive": 0.76,
-     "fade": 31.42,
-     "leave": 0.38,
+     "start": 25.9,
+     "arrive": 0.83,
+     "fade": 30.91,
+     "leave": 0.36,
      "lines": [
       "The first phrase to peace."
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 108,
-     "style": "dissolve"
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
+     "y": 14,
+     "style": "answer"
     }
    ]
   },
@@ -1544,58 +1442,56 @@
    "colour": 6,
    "hero": 2,
    "at": [
-    508,
-    480
+    960,
+    265
    ],
-   "start": 47.04,
-   "end": 57.35,
+   "start": 47.59,
+   "end": 59.98,
    "parts": [
     {
      "kind": "name",
-     "start": 47.04,
-     "arrive": 0.85,
-     "fade": 56.98,
-     "leave": 0.36,
+     "start": 47.59,
+     "arrive": 0.6,
+     "fade": 53.22,
+     "leave": 0.27,
      "lines": [
       "ENCOURAGEMENT"
      ],
      "font": "sans-medium",
-     "size": 56,
-     "tracking": 0.21,
-     "y": -163,
-     "style": "rise"
+     "size": 34,
+     "tracking": 0.28,
+     "y": -88,
+     "style": "etch"
     },
     {
      "kind": "phrase",
-     "start": 47.12,
-     "arrive": 1.82,
-     "fade": 54.02,
-     "leave": 0.35,
+     "start": 47.78,
+     "arrive": 0.94,
+     "fade": 53.18,
+     "leave": 0.42,
      "lines": [
-      "I'll pray (or root) for you.",
-      "Everything will go well."
+      "I'll pray (or root) for you. Everything will go well."
      ],
      "font": "serif-bold-italic",
-     "size": 89,
-     "tracking": 0.0,
-     "y": -24,
-     "style": "steady-rise"
+     "size": 79,
+     "tracking": 0,
+     "y": 0,
+     "style": "horizon"
     },
     {
      "kind": "meaning",
-     "start": 51.42,
-     "arrive": 1.12,
-     "fade": 56.96,
-     "leave": 0.39,
+     "start": 54.55,
+     "arrive": 0.83,
+     "fade": 59.62,
+     "leave": 0.36,
      "lines": [
-      "Offer sincere support",
-      "and encouragement"
+      "Offer sincere support and encouragement"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
+     "y": 14,
+     "style": "answer"
     }
    ]
   },
@@ -1604,59 +1500,57 @@
    "colour": 7,
    "hero": 6,
    "at": [
-    524,
-    490
+    960,
+    265
    ],
-   "start": 83.92,
-   "end": 93.22,
+   "start": 78.63,
+   "end": 90.92,
    "parts": [
     {
      "kind": "name",
-     "start": 83.92,
-     "arrive": 1.04,
-     "fade": 92.9,
-     "leave": 0.32,
+     "start": 78.63,
+     "arrive": 0.6,
+     "fade": 84.08000000000001,
+     "leave": 0.27,
      "lines": [
       "CONSIDERATION"
      ],
      "font": "sans-medium",
-     "size": 56,
-     "tracking": 0.21,
-     "y": -163,
-     "style": "rise"
+     "size": 34,
+     "tracking": 0.28,
+     "y": -88,
+     "style": "etch"
     },
     {
      "kind": "phrase",
-     "start": 84.48,
-     "arrive": 1.48,
-     "fade": 90.48,
-     "leave": 0.35,
+     "start": 78.82,
+     "arrive": 0.94,
+     "fade": 84.04,
+     "leave": 0.42,
      "lines": [
-      "Can I give you a hand",
-      "with anything?"
+      "Can I give you a hand with anything?"
      ],
      "font": "serif-bold-italic",
-     "size": 89,
-     "tracking": 0.0,
-     "y": -24,
-     "style": "rise"
+     "size": 97,
+     "tracking": 0,
+     "y": 0,
+     "style": "horizon"
     },
     {
      "kind": "meaning",
-     "start": 87.1,
-     "arrive": 1.08,
-     "fade": 92.73,
-     "leave": 0.39,
+     "start": 85.65,
+     "arrive": 0.83,
+     "fade": 90.56,
+     "leave": 0.36,
      "lines": [
-      "Consideration begins with",
-      "paying attention",
+      "Consideration begins with paying attention",
       "to those around you"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 176,
-     "style": "dissolve"
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
+     "y": 14,
+     "style": "answer"
     }
    ]
   },
@@ -1665,58 +1559,56 @@
    "colour": 8,
    "hero": 9,
    "at": [
-    510,
-    481
+    960,
+    265
    ],
-   "start": 112.25,
-   "end": 123.44,
+   "start": 112.84,
+   "end": 125.26,
    "parts": [
     {
      "kind": "name",
-     "start": 112.25,
-     "arrive": 0.86,
-     "fade": 123.1,
-     "leave": 0.34,
+     "start": 112.84,
+     "arrive": 0.6,
+     "fade": 118.5,
+     "leave": 0.27,
      "lines": [
       "COMPLIMENT"
      ],
      "font": "sans-medium",
-     "size": 56,
-     "tracking": 0.21,
-     "y": -163,
-     "style": "rise"
+     "size": 34,
+     "tracking": 0.28,
+     "y": -88,
+     "style": "etch"
     },
     {
      "kind": "phrase",
-     "start": 112.87,
-     "arrive": 1.75,
-     "fade": 120.52,
-     "leave": 0.43,
+     "start": 113.03,
+     "arrive": 0.94,
+     "fade": 118.46,
+     "leave": 0.42,
      "lines": [
-      "You’re amazing.",
-      "You’re doing great!"
+      "You’re amazing. You’re doing great!"
      ],
      "font": "serif-bold-italic",
-     "size": 89,
-     "tracking": 0.0,
-     "y": -24,
-     "style": "gather"
+     "size": 100,
+     "tracking": 0,
+     "y": 0,
+     "style": "horizon"
     },
     {
      "kind": "meaning",
-     "start": 116.6,
-     "arrive": 1.24,
-     "fade": 122.95,
-     "leave": 0.48,
+     "start": 119.91,
+     "arrive": 0.83,
+     "fade": 124.9,
+     "leave": 0.36,
      "lines": [
-      "Warm compliments bring",
-      "happiness to both sides"
+      "Warm compliments bring happiness to both sides"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
+     "y": 14,
+     "style": "answer"
     }
    ]
   }
@@ -1726,30 +1618,28 @@
    "name": "Greeting",
    "colour": 0,
    "at": [
-    515,
-    454
+    960,
+    290
    ],
-   "start": 31.86,
-   "end": 40.3,
+   "start": 31.56,
+   "end": 36.76,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 31.86,
+     "start": 31.56,
      "arrive": 0.62,
-     "fade": 40.05,
-     "leave": 0.25,
+     "fade": 36.43,
+     "leave": 0.33,
      "lines": [
       "The neighbor you meet in the elevator,",
-      "the friend you pass in the hallway,",
-      "the grateful people who take care",
-      "of and protect the neighborhood…"
+      "the friend you pass in the hallway,"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1757,29 +1647,57 @@
    "name": "Greeting",
    "colour": 0,
    "at": [
-    518,
-    464
+    960,
+    290
    ],
-   "start": 40.37,
-   "end": 47.0,
+   "start": 37.0,
+   "end": 42.18,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 40.37,
+     "start": 37.0,
      "arrive": 0.62,
-     "fade": 46.75,
-     "leave": 0.25,
+     "fade": 41.85,
+     "leave": 0.33,
      "lines": [
-      "Greet those you see every day",
-      "or pass by casually with",
-      "a hearfelt hello."
+      "the grateful people who take care of",
+      "and protect the neighborhood…"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
+    }
+   ]
+  },
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "at": [
+    960,
+    290
+   ],
+   "start": 42.4,
+   "end": 47.53,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 42.4,
+     "arrive": 0.62,
+     "fade": 47.2,
+     "leave": 0.33,
+     "lines": [
+      "Greet those you see every day or pass",
+      "by casually with a hearfelt hello."
+     ],
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
+     "y": 0,
+     "style": "answer"
     }
    ]
   },
@@ -1787,29 +1705,28 @@
    "name": "Encouragement",
    "colour": 6,
    "at": [
-    511,
-    471
+    960,
+    290
    ],
-   "start": 57.45,
-   "end": 65.01,
+   "start": 60.15,
+   "end": 65.44,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 57.45,
+     "start": 60.15,
      "arrive": 0.62,
-     "fade": 64.76,
-     "leave": 0.25,
+     "fade": 65.11,
+     "leave": 0.33,
      "lines": [
-      "Knowing that there are people",
-      "who support and cheer me on",
+      "Knowing that there are people who support and cheer me on",
       "gives me strength in any situation."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1817,30 +1734,55 @@
    "name": "Encouragement",
    "colour": 6,
    "at": [
-    520,
-    464
+    960,
+    290
    ],
-   "start": 65.08,
-   "end": 72.1,
+   "start": 65.74,
+   "end": 70.96,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 65.08,
+     "start": 65.74,
      "arrive": 0.62,
-     "fade": 71.85,
-     "leave": 0.25,
+     "fade": 70.63,
+     "leave": 0.33,
      "lines": [
-      "Please send your heartfelt support",
-      "and encouragement to those who",
-      "are going through",
-      "a difficult situation."
+      "Please send your heartfelt support and encouragement"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "at": [
+    960,
+    290
+   ],
+   "start": 71.15,
+   "end": 76.35,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 71.15,
+     "arrive": 0.62,
+     "fade": 76.02,
+     "leave": 0.33,
+     "lines": [
+      "to those who are going through a difficult situation."
+     ],
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
+     "y": 0,
+     "style": "answer"
     }
    ]
   },
@@ -1848,30 +1790,27 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    522,
-    459
+    960,
+    290
    ],
-   "start": 93.28,
-   "end": 100.73,
+   "start": 91.16,
+   "end": 96.36,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 93.28,
+     "start": 91.16,
      "arrive": 0.62,
-     "fade": 100.48,
-     "leave": 0.25,
+     "fade": 96.03,
+     "leave": 0.33,
      "lines": [
-      "Offer a hand to an older adult",
-      "carrying something heavy,",
-      "a coworker struggling with",
-      "a heavy workload,"
+      "Offer a hand to an older adult carrying something heavy,"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1879,28 +1818,27 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    519,
-    466
+    960,
+    290
    ],
-   "start": 100.79,
-   "end": 105.98,
+   "start": 96.61,
+   "end": 101.84,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 100.79,
+     "start": 96.61,
      "arrive": 0.62,
-     "fade": 105.73,
-     "leave": 0.25,
+     "fade": 101.51,
+     "leave": 0.33,
      "lines": [
-      "or a neighbor going through",
-      "a difficult time."
+      "a coworker struggling with a heavy workload,"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1908,30 +1846,56 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    520,
-    458
+    960,
+    290
    ],
-   "start": 106.05,
-   "end": 111.96,
+   "start": 102.04,
+   "end": 107.21,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 106.05,
+     "start": 102.04,
      "arrive": 0.62,
-     "fade": 111.71,
-     "leave": 0.25,
+     "fade": 106.88,
+     "leave": 0.33,
      "lines": [
-      "Sometimes the smallest act",
-      "of kindness becomes",
-      "someone’s greatest",
-      "encouragement."
+      "or a neighbor going through a difficult time."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
+    }
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": 7,
+   "at": [
+    960,
+    290
+   ],
+   "start": 107.43,
+   "end": 112.7,
+   "closing": false,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 107.43,
+     "arrive": 0.62,
+     "fade": 112.37,
+     "leave": 0.33,
+     "lines": [
+      "Sometimes the smallest act of kindness",
+      "becomes someone’s greatest encouragement."
+     ],
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
+     "y": 0,
+     "style": "answer"
     }
    ]
   },
@@ -1939,28 +1903,27 @@
    "name": "Compliment",
    "colour": 8,
    "at": [
-    517,
-    448
+    960,
+    290
    ],
-   "start": 123.96,
-   "end": 128.88,
+   "start": 125.4,
+   "end": 130.59,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 123.96,
+     "start": 125.4,
      "arrive": 0.62,
-     "fade": 128.63,
-     "leave": 0.25,
+     "fade": 130.26,
+     "leave": 0.33,
      "lines": [
-      "Affirm others’ efforts and growth",
-      "with heartfelt praise."
+      "Affirm others’ efforts and growth with heartfelt praise."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1968,29 +1931,27 @@
    "name": "Compliment",
    "colour": 8,
    "at": [
-    520,
-    451
+    960,
+    290
    ],
-   "start": 128.92,
-   "end": 133.82,
+   "start": 130.82,
+   "end": 136.04,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 128.92,
+     "start": 130.82,
      "arrive": 0.62,
-     "fade": 133.57,
-     "leave": 0.25,
+     "fade": 135.71,
+     "leave": 0.33,
      "lines": [
-      "Sometimes one kind word",
-      "is enough to warm",
-      "two hearts at once."
+      "Sometimes one kind word is enough to warm two hearts at once."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 63,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   },
@@ -1999,27 +1960,27 @@
    "colour": 4,
    "at": [
     960,
-    528
+    290
    ],
-   "start": 133.88,
-   "end": 139.08,
+   "start": 141.2,
+   "end": 146.43,
    "closing": true,
    "parts": [
     {
      "kind": "passage",
-     "start": 133.88,
+     "start": 141.2,
      "arrive": 0.62,
-     "fade": 138.83,
-     "leave": 0.25,
+     "fade": 146.1,
+     "leave": 0.33,
      "lines": [
       "Today, achieve peace through",
       "the ‘Words of Mother's Love.'"
      ],
-     "font": "serif-bold",
-     "size": 73,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 69,
+     "tracking": 0,
      "y": 0,
-     "style": "rise"
+     "style": "answer"
     }
    ]
   }
@@ -2291,22 +2252,22 @@
     ]
    ],
    "attention": [
-    81.8,
-    85.18,
-    93.3,
-    98.5
+    78.5,
+    81.25,
+    91.4,
+    99.5
    ],
    "gesture": [
-    84.18,
-    85.88,
-    88.04,
-    91.14
+    80.25,
+    81.89,
+    84.85,
+    87.7
    ],
    "response": [
-    86.12,
-    87.82,
-    90.3,
-    92.72
+    82.91,
+    84.75,
+    87.97,
+    90.8
    ]
   }
  ],
@@ -2316,8 +2277,8 @@
    101.44
   ],
   "pass": [
-   87.19,
-   87.79
+   84.68,
+   85.4
   ]
  }
 }

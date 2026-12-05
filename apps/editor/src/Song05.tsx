@@ -67,7 +67,7 @@ export type Song05Props = {
     layouts: Record<string, Layout>;
     expressions: Cue[];
     passages: Cue[];
-    frames: [Accent[], Mark | null, number][];
+    frames: [Accent[], Mark | null, number, [number, number] | null][];
   };
 };
 
@@ -280,233 +280,108 @@ function bookend(
   }
 }
 
-function expressionInk(
-  c: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  face: CanvasGradient,
-  hue: string,
-  isName: boolean,
+function outlineName(
+  c: CanvasRenderingContext2D, text: string, x: number, y: number,
+  hue: string, growth: number, opacity: number,
 ) {
-  c.lineJoin = "round";
-  c.strokeStyle = "rgba(16,22,37,.70)";
-  c.lineWidth = isName ? 1.8 : 2.7;
-  c.strokeText(text, x, y + 1.7);
-  c.fillStyle = face;
-  c.fillText(text, x, y);
-  if (isName) {
-    c.strokeStyle = hue + "81";
-    c.lineWidth = 0.75;
-    c.strokeText(text, x, y + 0.4);
-  }
-}
-
-// A single stem on each side of the name takes the colour of the answering
-// bloom. Its glint moves out into the meadow while the actual letters stay still.
-function nameSprigs(
-  c: CanvasRenderingContext2D, x: number, y: number, width: number,
-  hue: string, phase: number, opacity: number,
-) {
-  const growth = ease(phase);
-  if (growth <= 0 || opacity <= 0) return;
-  for (const side of [-1, 1]) {
-    c.save();
-    c.translate(x + side * (width / 2 + 15), y);
-    c.scale(side, 1);
-    c.globalAlpha = opacity * growth;
-    const metal = c.createLinearGradient(0, 0, 54, 0);
-    metal.addColorStop(0, "#fff0c3");
-    metal.addColorStop(0.57, hue);
-    metal.addColorStop(1, "#d9a66c");
-    c.strokeStyle = metal;
-    c.lineWidth = 1.7;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(0, 0);
-    for (let index = 1; index <= 18; index++) {
-      const u = growth * index / 18;
-      c.lineTo(54 * u, -7 * Math.sin(u * Math.PI) + 2 * u);
-    }
-    c.stroke();
-    for (const u of [0.34, 0.60, 0.82]) {
-      const open = ease((growth - u) * 4);
-      if (open === 0) continue;
-      const px = u * 54, py = -7 * Math.sin(u * Math.PI) + 2 * u;
-      const arch = u === 0.60 ? 1 : -1;
-      c.beginPath();
-      c.moveTo(px, py);
-      c.bezierCurveTo(px + 4, py - arch, px + 8, py + arch * 7 * open, px + 12, py + arch * 8 * open);
-      c.bezierCurveTo(px + 5, py + arch * 9 * open, px + 2, py + arch * 2 * open, px, py);
-      c.stroke();
-    }
-    c.restore();
-  }
+  c.save();
+  c.globalAlpha = opacity;
+  const width = c.measureText(text).width + 68;
+  const h = 51, bevel = 11;
+  c.translate(x, y);
+  c.beginPath();
+  c.rect(-width / 2 - 2, -h / 2 - 2, (width + 4) * growth, h + 4);
+  c.clip();
+  c.beginPath();
+  c.moveTo(-width/2 + bevel, -h/2);
+  c.lineTo(width/2 - bevel, -h/2);
+  c.lineTo(width/2, -h/2 + bevel);
+  c.lineTo(width/2, h/2 - bevel);
+  c.lineTo(width/2 - bevel, h/2);
+  c.lineTo(-width/2 + bevel, h/2);
+  c.lineTo(-width/2, h/2 - bevel);
+  c.lineTo(-width/2, -h/2 + bevel);
+  c.closePath();
+  const gold = c.createLinearGradient(-width/2,0,width/2,0);
+  gold.addColorStop(0, hue);
+  gold.addColorStop(.5, "#fff0cd");
+  gold.addColorStop(1,hue);
+  c.lineWidth=1.35;
+  c.strokeStyle=gold;
+  c.stroke();
+  c.fillStyle="#ffe6bc";
+  const [tx,ty]=optical(c,text,0,0);
+  c.shadowColor="rgba(10,16,35,.82)";
+  c.shadowBlur=5;
+  c.fillText(text,tx,ty);
+  c.restore();
 }
 
 function readCue(
-  c: CanvasRenderingContext2D,
-  cue: Cue,
-  t: number,
-  warm: number,
-  dust: Map<string, Spark[]>,
-  reducedResolution: boolean,
+  c: CanvasRenderingContext2D, cue: Cue, t: number, pin: [number,number] | null,
 ) {
-  const age = t - cue.start;
-  const x0 =
-    cue.at[0] +
-    (cue.closing
-      ? 0
-      : 9 *
-        Math.sin(age * 0.51) *
-        Math.sin(Math.PI * clamp(age / (cue.end - cue.start))));
-  const y0 = cue.at[1] + (cue.closing ? 0 : 4 * Math.sin(age * 0.69));
-  const hue = site[cue.colour];
-  if (cue.closing) {
-    // Feather the valley's blue shadow into the space the last line occupies.
-    const line = cue.parts[0];
-    c.save();
-    c.globalAlpha =
-      fade(t, line.start, line.arrive) * (1 - fade(t, line.fade, line.leave));
-    c.translate(x0, y0);
-    c.scale(1, 0.4);
-    const shade = c.createRadialGradient(0, 0, 130, 0, 0, 830);
-    shade.addColorStop(0, "rgba(17,27,44,.62)");
-    shade.addColorStop(0.52, "rgba(17,27,44,.47)");
-    shade.addColorStop(1, "rgba(17,27,44,0)");
-    c.fillStyle = shade;
-    c.fillRect(-830, -830, 1660, 1660);
-    c.restore();
-  }
+  const [x,y]=pin ?? cue.at;
   for (const part of cue.parts) {
-    const phase = clamp((t - part.start) / part.arrive);
-    const exiting = fade(t, part.fade, part.leave);
-    if (phase <= 0 || exiting >= 1) continue;
-    const write = part.style === "write";
-    const gather = part.style === "gather";
-    const dissolve = part.style === "dissolve";
-    const prose = part.kind === "passage";
-    const isName = part.kind === "name";
-    // The smaller preview raster needs a fixed baseline for this italic rise.
-    const steady = reducedResolution && part.style === "steady-rise";
-    applyFont(c, part.font, part.size, part.tracking);
-    if (isName) {
-      const title = part.lines[0];
-      nameSprigs(c, x0, y0 + part.y, c.measureText(title).width, hue, phase, 1 - exiting);
+    const phase=clamp((t-part.start)/part.arrive);
+    const leave=fade(t,part.fade,part.leave);
+    if (phase<=0 || leave>=1) continue;
+    c.save();
+    if (part.kind==="name") {
+      applyFont(c,part.font,part.size,part.tracking);
+      outlineName(c,part.lines[0],x,y+part.y,site[cue.colour],ease(phase),1-leave);
+      c.restore();
+      continue;
     }
-    let i = 0;
-    const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
-    for (const [k, line] of part.lines.entries()) {
-      const yy =
-        (steady ? cue.at[1] : y0) +
-        part.y +
-        (k - (part.lines.length - 1) / 2) * part.size * 1.16;
-      const [left, baseline] = optical(c, line, steady ? cue.at[0] : x0, yy);
-      const y = baseline - 8 * exiting;
-      const face = c.createLinearGradient(
-        0,
-        y - part.size * 0.7,
-        0,
-        y + part.size * 0.2,
-      );
-      face.addColorStop(
-        0,
-        isName && phase < 1 ? "#fff6d6" : isName ? "#fff1d1" : "#fff3dd",
-      );
-      face.addColorStop(
-        1,
-        isName
-          ? cue.colour === 8
-            ? "#9bbaff"
-            : hue
-          : warm > 0.65
-            ? "#e9cfad"
-            : "#ead8c2",
-      );
-      // Keep the same glyph positions throughout a staggered rise, including its hold.
-      // Switching to a new whole-line text run here moves italic edges for one frame.
-      if (dissolve || (phase === 1 && (write || gather))) {
-        c.save();
-        c.globalAlpha = ease(phase) * (1 - exiting);
-        expressionInk(c, line, left, y, face, hue, isName);
-        c.restore();
-        continue;
-      }
-      if (gather) {
-        const dustKey = `${cue.name}:${line}`;
-        if (!dust.has(dustKey)) {
-          dust.set(
-            dustKey,
-            dustPoints(c, {
-              text: line,
-              x: x0,
-              y: yy,
-              font: part.font,
-              size: part.size,
-              track: part.tracking,
-            }).filter((_, index) => index % 2 === 0),
-          );
-        }
-        grains(c, dust.get(dustKey) ?? [], phase, false, 94);
-        c.save();
-        c.globalAlpha = fade(phase, 0.45, 0.55) * (1 - exiting);
-        expressionInk(c, line, left, y, face, hue, isName);
-        c.restore();
-        continue;
-      }
-      if (write) {
-        const edge = left - 28 + (c.measureText(line).width + 56) * ease(phase);
-        c.save();
-        c.beginPath();
-        c.rect(
-          left - 24,
-          y - part.size - 25,
-          Math.max(0, edge - left + 24),
-          part.size * 1.5 + 35,
-        );
-        c.clip();
-        expressionInk(c, line, left, y, face, hue, isName);
-        const ribbon = c.createLinearGradient(edge - 55, 0, edge + 3, 0);
-        ribbon.addColorStop(0, "transparent");
-        ribbon.addColorStop(0.62, hue + "c0");
-        ribbon.addColorStop(1, "#fff2c9");
-        c.fillStyle = ribbon;
-        c.globalAlpha = 1 - fade(phase, 0.86, 0.14);
-        c.fillText(line, left, y);
-        c.restore();
-        continue;
-      }
-      let prefix = "";
+    const saying=part.kind==="phrase";
+    // One plane of type has a solid cream face. Over the first second its
+    // foreshortened face turns toward the lens and the last word settles.
+    applyFont(c,part.font,part.size,part.tracking);
+    const width=Math.max(...part.lines.map(line=>c.measureText(line).width));
+    const size=part.size*Math.min(1,(saying?1635:1450)/Math.max(1,width));
+    applyFont(c,part.font,size,part.tracking);
+    const arrival=ease(phase);
+    c.translate(x,y+part.y);
+    c.scale(1-.047*(1-arrival),1-.085*(1-arrival));
+    const words=part.lines.reduce((n,line)=>n+line.split(" ").length,0);
+    let i=0;
+    for (const [k,line] of part.lines.entries()) {
+      const middle=(k-(part.lines.length-1)/2)*size*1.17;
+      const [left,axis]=optical(c,line,0,middle);
+      let prefix="";
       for (const word of line.split(" ")) {
-        const px = left + c.measureText(prefix).width;
-        prefix += word + " ";
-        const lag = prose
-          ? (0.47 * i) / Math.max(1, count - 1)
-          : Math.min((i * 0.135) / part.arrive, 0.79);
-        const progress = clamp((phase - lag) / (1 - lag));
+        const lag=(saying?.34:.47)*i/Math.max(1,words-1);
+        const unveil=ease(clamp((phase-lag)/(1-lag)));
+        const px=left+c.measureText(prefix).width;
+        prefix+=word+" ";
         i++;
-        if (progress <= 0) continue;
+        if (unveil===0) continue;
         c.save();
-        c.globalAlpha = ease(progress) * (1 - exiting);
-        // Settle the baseline before the final opacity change, keeping the
-        // large italic lines on the same raster rows throughout the hold.
-        const lift = 1 - ease(steady ? progress / 0.85 : progress);
-        const restingY = y + (prose ? 9 : 20) * lift;
-        expressionInk(c, word, px, restingY, face, hue, isName);
-        if (isName) {
-          const edge =
-            left - 32 + (c.measureText(line).width + 64) * ease(phase);
-          const reflection = c.createLinearGradient(edge - 60, 0, edge + 48, 0);
-          reflection.addColorStop(0, "transparent");
-          reflection.addColorStop(0.56, "#fff1bf");
-          reflection.addColorStop(1, "transparent");
-          c.globalAlpha *= 0.8 * Math.sin(Math.PI * phase);
-          c.fillStyle = reflection;
-          c.fillText(word, px, restingY);
+        c.globalAlpha=unveil*(1-leave);
+        const yy=axis+(1-unveil)*(saying?24:34)-7*leave;
+        c.shadowColor="rgba(10,16,36,.84)";
+        c.shadowBlur=saying?9:7;
+        c.shadowOffsetY=2.4;
+        const ink=c.createLinearGradient(0,yy-size*.72,0,yy+size*.16);
+        ink.addColorStop(0,"#fff7e3"); ink.addColorStop(.72,"#ffebca");
+        ink.addColorStop(1,saying?"#ebcda2":"#ede0cc");
+        c.fillStyle=ink;
+        c.lineJoin="round";
+        c.lineWidth=1.45;
+        c.strokeStyle="rgba(22,22,36,.72)";
+        c.strokeText(word,px,yy+.7);
+        c.fillText(word,px,yy);
+        if (saying && cue.name==="Greeting" && phase<1) {
+          const edge=left+c.measureText(line).width*phase;
+          const light=c.createLinearGradient(edge-64,0,edge+22,0);
+          light.addColorStop(0,"transparent"); light.addColorStop(.67,site[cue.colour]); light.addColorStop(1,"transparent");
+          c.shadowBlur=0; c.shadowOffsetY=0;
+          c.fillStyle=light; c.globalAlpha*=Math.sin(Math.PI*phase)*.75;
+          c.fillText(word,px,yy);
         }
         c.restore();
       }
     }
+    c.restore();
   }
 }
 
@@ -516,7 +391,6 @@ const Song05: React.FC<Song05Props> = (props) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLImageElement | null>(null);
   const points = useRef<Spark[]>([]);
-  const phraseDust = useRef(new Map<string, Spark[]>());
   const { delayRender, continueRender } = useDelayRender();
   const handle = useRef<number | null>(null);
   if (Object.keys(props.type.layouts).length && handle.current === null)
@@ -554,7 +428,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     c.clearRect(0, 0, 1920, 1080);
     const i = frame + (props.offset ?? 0),
       t = i / fps;
-    const [accents, closing, warm] = props.type.frames[i] ?? [[], null, 0.5];
+    const [accents, closing, , pin] = props.type.frames[i] ?? [[], null, 0.5, null];
     if (closing) {
       const [x, y, h, alpha] = closing;
       textRow(c, { x, y, height: h, picture: "emblem" }, mark.current, alpha);
@@ -578,7 +452,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     const cue = [...props.type.expressions, ...props.type.passages].find(
       (q) => q.start <= t && t < q.end,
     );
-    if (cue) readCue(c, cue, t, warm, phraseDust.current, height < 1080);
+    if (cue) readCue(c, cue, t, pin);
   }
   useLayoutEffect(paint, [frame, width, height]);
   return (

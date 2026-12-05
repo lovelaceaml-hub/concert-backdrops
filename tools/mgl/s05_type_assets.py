@@ -104,7 +104,10 @@ def assets(out, fps):
             mark = [round((1-k)*x+k*target,2),round((1-k)*y+k*layout.closing_mark_y,2),
                     round((1-k)*scale*sh["height"]+k*ch,2),
                     round(float(kit.smooth(sh["mark_at"],sh["mark_at"]+sh["mark_takes"],t)),4)]
-        frames.append([accents,mark,round(scene.look("warm",t),3)])
+        state=scene.expression_state(lens,t)
+        pin=[round(state[3],2),round(state[4],2)] if state else None
+        reading=any(cue["start"]<=t<cue["end"] for cue in scene.reading_cues)
+        frames.append([[] if reading else accents,mark,round(scene.look("warm",t),3),pin])
     metadata = dict(fps=fps, layouts=layouts, expressions=cfg["expressions"],
                     passages=cfg["passages"], frames=frames)
     (out / "type.json").write_text(json.dumps(metadata, separators=(",", ":")), encoding="utf-8")
@@ -113,6 +116,6 @@ def assets(out, fps):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory",type=Path)
-    parser.add_argument("--fps",type=int,choices=[12,24,30,60],default=24)
+    parser.add_argument("--fps",type=int,choices=[8,12,24,30,60],default=24)
     args=parser.parse_args()
     assets(args.directory,args.fps)

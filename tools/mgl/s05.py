@@ -696,7 +696,7 @@ uniform vec3 hue;
 uniform float shade;
 void main(){
     vec2 q=vec2(uv.x,1.-uv.y)-at;
-    vec2 cone=vec2(q.x/.32,(q.y-.021+.07*q.x)/.37);
+    vec2 cone=vec2(q.x/.52,(q.y-.005+.025*q.x)/.205);
     float fog=shade*exp(-dot(cone,cone)*1.38);
     vec3 ink = mix(vec3(.018,.036,.057),vec3(.026,.033,.049)+hue*.022,.36);
     o=vec4(ink*fog,fog);
@@ -808,6 +808,14 @@ class Scene:
         greeting = cfg["greeting_camera"]
         self.greeting_camera = kit.Track([dict(t=t,sample=sample) for t,sample in greeting])
         self.greeting_bounds = (greeting[0][0],greeting[-1][0])
+        self.horizon_pins={}
+        for cue in self.reading_cues:
+            ref=self.lens(cue["start"]+1,16/9,(0,0))
+            x,y=cue["at"]
+            distance=max(12.,ref.focus*1.7)
+            metres=2*ref.tan*distance/1080.
+            self.horizon_pins[cue["start"]]=ref.pos+ref.f*distance+metres*((x-960.)*ref.r+(540.-y)*ref.u)
+
 
     def setup_field(self, ctx):
         cfg = self.cfg["field"]
@@ -933,16 +941,20 @@ class Scene:
         if active is None:
             return None
         cue = active
-        start,end = cue["start"],cue["end"]
-        amount = float(kit.smooth(start,start+.54,t))*(1.-float(kit.smooth(end-.55,end,t)))
+        amounts=[float(kit.smooth(part["start"],part["start"]+part["arrive"],t))*
+                 (1.-float(kit.smooth(part["fade"],part["fade"]+part["leave"],t)))
+                 for part in cue["parts"]]
+        amount=max(amounts)
+        if amount<.001:
+            return None
         depth = max(4.1,lens.focus*.91)
         metres = 2*lens.tan*depth/1080.
-        x,y = cue["at"]
-        if not cue.get("closing",False):
-            x += 9*math.sin((t-start)*.51)*math.sin(math.pi*min((t-start)/(end-start),1.))
-            y += 4*math.sin((t-start)*.69)
-        else:
-            x = lens.aspect*540.
+        x,y=cue["at"]
+        px,py,_,_=self.screen_position(lens,self.horizon_pins[cue["start"]])
+        # Optical compensation keeps the distant scenic lettering onstage when
+        # the dolly leaves the valley floor. The pin follows the same lens as the cast.
+        x+=36*math.tanh((px-x)/210.)
+        y+=14*math.tanh((py-y)/155.)
         at = lens.pos+lens.f*depth+metres*((x-lens.aspect*540.)*lens.r+(540.-y)*lens.u)
         return active,amount,metres,x,y,at,self.palette[cue["colour"]]
 
@@ -954,7 +966,7 @@ class Scene:
         ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
         story = "hero" not in state[0]
         stage.run(self.expression_air,stage.ms,at=(x/(1080.*lens.aspect),y/1080.),
-                  hue=tuple(hue),shade=amount*(.57 if story else .46))
+                  hue=tuple(hue),shade=amount*(.60 if story else .65))
         ctx.disable(gl.BLEND)
         ctx.enable(gl.DEPTH_TEST)
 
@@ -999,7 +1011,7 @@ class Scene:
         # In each dialogue leave the left two fifths quiet for the inscriptions.
         # An off-axis dolly takes us from the open field into the performers' eyeline.
         timing = {"greeting":(13.92,19.1,28.6,33.92), "blessing":(43.92,47.2,63.8,71.6),
-                  "offer":(76.0,83.3,92.5,99.7), "praise":(104.5,112.05,119.8,123.92)}
+                  "offer":(74.2,78.5,91.5,99.7), "praise":(104.5,112.05,119.8,123.92)}
         for scene in self.cfg["people"]:
             a,b,c,d=timing[scene["kind"]]
             if not a<frame<d:
@@ -1009,11 +1021,11 @@ class Scene:
             x,z=(m0+m1)/2
             y=max(self.people.ground(*m0),self.people.ground(*m1))
             swing=np.clip((frame-b)/(c-b),0.,1.)-.5
-            distance=3.20 if scene["kind"]=="offer" else 2.88
-            close_eye=np.array((x-.58+swing*.67,y+1.32+swing*.085,z+distance))
-            # The two long Encouragement lines need more lateral clearance.
-            margin=.83 if scene["kind"]=="blessing" else .62
-            close_look=np.array((x-margin+swing*.07,y+1.10,z))
+            distance=4.18 if scene["kind"]=="offer" else 4.06
+            close_eye=np.array((x-.42+swing*.55,y+1.20+swing*.052,z+distance))
+            # A human-height camera looks across their shoulders to the quiet horizon.
+            # The sculpted heads fall below the writing, with room for both gestures.
+            close_look=np.array((x-.14+swing*.07,y+1.66,z))
             eye=eye*(1-weight)+close_eye*weight
             aim=aim*(1-weight)+close_look*weight
             focus=focus*(1-weight)+distance*weight
@@ -1241,7 +1253,10 @@ class Scene:
             if expression:
                 cue,strength,_,x,y,_,_ = expression
                 # Keep every moving film, including the hero silhouettes, off the readable face.
-                reserve = np.exp(-((px-x)/(450.+radius*.8))**6
+                visible=[p for p in cue["parts"] if p["start"]<=t<p["fade"]+p["leave"]]
+                halfwidth=max((len(line)*p["size"]*.25 for p in visible for line in p["lines"]),default=0)
+                safe_width=max(450.,min(860.,halfwidth+55.))
+                reserve = np.exp(-((px-x)/(safe_width+radius*.8))**6
                                  -((py-y-26.)/(286.+radius*.7))**6)
                 data[:,7] *= 1.-.97*strength*reserve
             for _,_,_,body,_ in cast:

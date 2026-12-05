@@ -1,5 +1,6 @@
 """Regenerate the Song 5 preset from the measured concert recording's cue times."""
 
+import math
 import json
 from pathlib import Path
 import sys
@@ -26,30 +27,41 @@ def look(t, level, warm, crowd, mist, pastel=0, prism=0, gates=None):
                 sun_az=.26-.15*prism, sun_el=.135+.075*warm)
 
 
-def expression(name, hue, hero, at, quote, meaning, name_time, phrase_time, meaning_time,
-               *, phrase_style="rise", meaning_style="rise", meaning_y=146):
-    """Give each layer its own entrance, settled read, and release."""
-    levels = [
-        ("name", [name.upper()], "sans-medium", 56, .21, -163, name_time, "rise"),
-        ("phrase", quote, "serif-bold-italic", 89, 0., -24, phrase_time, phrase_style),
-        ("meaning", meaning, "sans-medium", 59, 0., meaning_y, meaning_time, meaning_style),
-    ]
+def expression(name, hue, hero, quote, meaning, timing, size=106):
+    """A headline, one saying, a wordless answer, then its meaning on a fresh horizon."""
+    start, phrase_fade, meaning_start, meaning_fade = timing
     parts = [
-        dict(kind=kind, start=start, arrive=arrive, fade=fade, leave=leave,
-             lines=lines, font=font, size=size, tracking=track, y=y, style=style)
-        for kind, lines, font, size, track, y, (start, arrive, fade, leave), style in levels
+        dict(kind="name", start=start-.19, arrive=.60, fade=phrase_fade+.04, leave=.27,
+             lines=[name.upper()],font="sans-medium",size=34,tracking=.28,y=-88,style="etch"),
+        dict(kind="phrase", start=start, arrive=.94, fade=phrase_fade, leave=.42,
+             lines=[quote],font="serif-bold-italic",size=size,tracking=0,y=0,style="horizon"),
+        dict(kind="meaning",start=meaning_start,arrive=.83,fade=meaning_fade,leave=.36,
+             lines=meaning,font="serif",size=71,tracking=0,y=14,style="answer")
     ]
-    return dict(name=name, colour=hue, hero=hero, at=at, start=parts[0]["start"],
-                end=round(max(part["fade"]+part["leave"] for part in parts),2), parts=parts)
+    return dict(name=name,colour=hue,hero=hero,at=[960,265],start=round(start-.19,2),
+                end=round(meaning_fade+.36,2),parts=parts)
 
 
-def passage(name,colour,at,start,end,lines,closing=False):
-    """A complete prose beat, legible before the transition to the next thought."""
-    return dict(name=name,colour=colour,at=at,start=start,end=end,closing=closing,parts=[
-        dict(kind="passage",start=start,arrive=.62,fade=round(end-.25,2),leave=.25,
-             lines=lines,font="serif-bold" if closing else "sans-medium",
-             size=73 if closing else 53,tracking=0.,y=0,style="rise")
+def passage(name,colour,start,end,lines,closing=False):
+    return dict(name=name,colour=colour,at=[960,290],start=start,end=end,closing=closing,parts=[
+        dict(kind="passage",start=start,arrive=.62,fade=round(end-.33,2),leave=.33,
+             lines=lines,font="serif",size=69 if closing else 63,tracking=0,
+             y=0,style="answer")
     ])
+
+
+def verify_reading(cues):
+    """Each complete thought is a separate picture and survives 240 full native frames."""
+    last_end=0.
+    for cue in sorted(cues,key=lambda q:q["start"]):
+        for part in cue["parts"]:
+            if part["kind"]=="name":
+                continue
+            start=part["start"];formed=math.ceil((start+part["arrive"])*60-1e-6)
+            ending=math.ceil(part["fade"]*60-1e-6)
+            if start<last_end-1e-6 or ending-formed<240 or len(part["lines"])>2:
+                raise ValueError(f"Unreadable or overlapping {cue['name']}: {part['lines']}")
+            last_end=part["fade"]+part["leave"]
 
 
 def main(out):
@@ -63,62 +75,50 @@ def main(out):
                       title["lines"][-1]]
     words = [opening, title]
     expressions = [
-        # Coral stroke on the greeting, then let the neighbouring bubble carry the reply.
-        expression("Greeting", 0, 0, [520,496], ["How are you?"], ["The first phrase to peace."],
-                   (20.84,.70,26.58,.35), (20.96,1.08,26.44,.31), (26.30,.76,31.42,.38),
-                   phrase_style="write", meaning_style="dissolve", meaning_y=108),
-        # Two rising lines across the musical lift. The meaning carries into the quiet.
-        expression("Encouragement", 6, 2, [508,480],
-                   ["I'll pray (or root) for you.", "Everything will go well."],
-                   ["Offer sincere support","and encouragement"],
-                   (47.04,.85,56.98,.36), (47.12,1.82,54.02,.35), (51.42,1.12,56.96,.39),
-                   phrase_style="steady-rise"),
-        # Leave room for the heart to reach the second bubble before its meaning appears.
-        expression("Consideration", 7, 6, [524,490],
-                   ["Can I give you a hand","with anything?"],
-                   ["Consideration begins with","paying attention","to those around you"],
-                   (83.92,1.04,92.9,.32), (84.48,1.48,90.48,.35), (87.10,1.08,92.73,.39),
-                   meaning_style="dissolve", meaning_y=176),
-        # Soft, brief gathering light resolves to solid cream before the phrase is read.
-        expression("Compliment", 8, 9, [510,481],
-                   ["You’re amazing.","You’re doing great!"],
-                   ["Warm compliments bring","happiness to both sides"],
-                   (112.25,.86,123.10,.34), (112.87,1.75,120.52,.43), (116.60,1.24,122.95,.48),
-                   phrase_style="gather"),
+        expression("Greeting",0,0,"How are you?",["The first phrase to peace."],
+                   (18.93,24.37,25.90,30.91),size=112),
+        expression("Encouragement",6,2,"I'll pray (or root) for you. Everything will go well.",
+                   ["Offer sincere support and encouragement"],(47.78,53.18,54.55,59.62),size=79),
+        expression("Consideration",7,6,"Can I give you a hand with anything?",
+                   ["Consideration begins with paying attention","to those around you"],
+                   (78.82,84.04,85.65,90.56),size=97),
+        expression("Compliment",8,9,"You’re amazing. You’re doing great!",
+                   ["Warm compliments bring happiness to both sides"],(113.03,118.46,119.91,124.90),size=100),
     ]
     passages = [
-        passage("Greeting",0,[515,454],31.86,40.30,
-                ["The neighbor you meet in the elevator,",
-                 "the friend you pass in the hallway,",
-                 "the grateful people who take care",
-                 "of and protect the neighborhood…"]),
-        passage("Greeting",0,[518,464],40.37,47.0,
-                ["Greet those you see every day","or pass by casually with","a hearfelt hello."]),
-        passage("Encouragement",6,[511,471],57.45,65.01,
-                ["Knowing that there are people","who support and cheer me on","gives me strength in any situation."]),
-        passage("Encouragement",6,[520,464],65.08,72.1,
-                ["Please send your heartfelt support","and encouragement to those who","are going through","a difficult situation."]),
-        passage("Consideration",7,[522,459],93.28,100.73,
-                ["Offer a hand to an older adult","carrying something heavy,","a coworker struggling with","a heavy workload,"]),
-        passage("Consideration",7,[519,466],100.79,105.98,
-                ["or a neighbor going through","a difficult time."]),
-        passage("Consideration",7,[520,458],106.05,111.96,
-                ["Sometimes the smallest act","of kindness becomes","someone’s greatest","encouragement."]),
-        passage("Compliment",8,[517,448],123.96,128.88,
-                ["Affirm others’ efforts and growth","with heartfelt praise."]),
-        passage("Compliment",8,[520,451],128.92,133.82,
-                ["Sometimes one kind word","is enough to warm","two hearts at once."]),
-        passage("Campaign closing",4,[960,528],133.88,139.08,
+        passage("Greeting",0,31.56,36.76,
+                ["The neighbor you meet in the elevator,","the friend you pass in the hallway,"]),
+        passage("Greeting",0,37.00,42.18,
+                ["the grateful people who take care of","and protect the neighborhood…"]),
+        passage("Greeting",0,42.40,47.53,
+                ["Greet those you see every day or pass","by casually with a hearfelt hello."]),
+        passage("Encouragement",6,60.15,65.44,
+                ["Knowing that there are people who support and cheer me on","gives me strength in any situation."]),
+        passage("Encouragement",6,65.74,70.96,
+                ["Please send your heartfelt support and encouragement"]),
+        passage("Encouragement",6,71.15,76.35,
+                ["to those who are going through a difficult situation."]),
+        passage("Consideration",7,91.16,96.36,
+                ["Offer a hand to an older adult carrying something heavy,"]),
+        passage("Consideration",7,96.61,101.84,
+                ["a coworker struggling with a heavy workload,"]),
+        passage("Consideration",7,102.04,107.21,
+                ["or a neighbor going through a difficult time."]),
+        passage("Consideration",7,107.43,112.70,
+                ["Sometimes the smallest act of kindness","becomes someone’s greatest encouragement."]),
+        passage("Compliment",8,125.40,130.59,
+                ["Affirm others’ efforts and growth with heartfelt praise."]),
+        passage("Compliment",8,130.82,136.04,
+                ["Sometimes one kind word is enough to warm two hearts at once."]),
+        passage("Campaign closing",4,141.20,146.43,
                 ["Today, achieve peace through","the ‘Words of Mother's Love.'"],closing=True),
     ]
-    for i, (start, end) in enumerate([(34.8, 40.2), (66.4, 72.3), (125.0, 131.0)], 1):
-        for suffix, delay in [("a", 0), ("b", .3)]:
-            block = shared[f"corner{i}{suffix}"]
-            block["enter"]["t"] = start + delay
-            block["exit"]["t"] = end
-            if suffix == "b":
-                block["lines"][0]["text"] = "God Bless You!"
-            words.append(block)
+    verify_reading(expressions+passages)
+    # Each third still carries its corner emblem. The sayings get their own screen.
+    for i,(start,end) in enumerate([(13.9,17.7),(73.8,77.8),(137.0,141.0)],1):
+        block=shared[f"corner{i}a"]
+        block["enter"]["t"],block["exit"]["t"]=start,end
+        words.append(block)
     card = shared["card"]
     card["grow"] = 0.
     card["enter"]["t"], card["enter"]["takes"] = 149.5, 2.8
@@ -215,8 +215,8 @@ def main(out):
              attention=[105.,111.4,119.9,123.9],
              gesture=[111.6,113.8,116.82,118.77], response=[114.2,116.30,119.4,121.6]),
         dict(kind="offer", at=[73.92,101.44], marks=[[4.54,-31.65,27,86],[5.70,-32.12,-29,-67]],
-             attention=[81.80,85.18,93.3,98.50],
-             gesture=[84.18,85.88,88.04,91.14], response=[86.12,87.82,90.30,92.72]),
+             attention=[78.50,81.25,91.4,99.5],
+             gesture=[80.25,81.89,84.85,87.70], response=[82.91,84.75,87.97,90.80]),
     ]
     cfg = dict(output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, samples=2),
                grade=dict(glow=.105, glow_from=1.16, glow_spread=.90, vignette=.21, grain=.0027,
@@ -233,7 +233,7 @@ def main(out):
                                 [31.15,27.19],[33.25,33.25],[33.58,33.58]],
                heart_reply=[85.24,87.74,6,7], expressions=expressions,
                passages=passages, heroes=heroes, people=people,
-               gift=dict(show=[73.92,101.44], **{"pass":[87.19,87.79]}))
+               gift=dict(show=[73.92,101.44], **{"pass":[84.68,85.40]}))
     out.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n")
 
 
