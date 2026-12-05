@@ -17,7 +17,8 @@ env:
 jobs:
   folder:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    outputs:
+      id: ${{ steps.create.outputs.id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Prepare private Drive folder
+      - name: Prepare a private Drive folder
+        id: create
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
@@ -35,32 +37,32 @@ jobs:
           sys.path.insert(0, "tools")
           import drive_sync
           drive = drive_sync.service()
-          dest = drive_sync.folder(drive, os.environ["DRIVE_PATH"], create=True)
-          print("Private review folder:", dest)
+          folder = drive_sync.folder(drive, os.environ["DRIVE_PATH"], create=True)
+          drive_sync.folder(drive, os.environ["DRIVE_PATH"] + "/parts", create=True)
+          print("Private review folder:", folder)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print(f"id={folder}", file=f)
           PY
-  samples:
+
+  parts:
     needs: folder
     runs-on: ubuntu-24.04
-    timeout-minutes: 32
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: 01 Dawn flowers
-            range: '175:295'
-            still: '3.50'
-          - name: 02 First valley reveal
-            range: '2870:2990'
-            still: '49.30'
-          - name: 03 Dew beside the creek
-            range: '4480:4600'
-            still: '76.00'
-          - name: 04 Crown of bubbles
-            range: '8420:8540'
-            still: '141.90'
-          - name: 05 Emblem gathering
-            range: '8800:8920'
-            still: '147.80'
+          - { name: part00, first: 0, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part01, first: 504, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part02, first: 1008, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part03, first: 1512, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part04, first: 2016, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part05, first: 2520, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part06, first: 3024, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: part07, first: 3528, count: 504, fps: 24, width: 768, height: 432 }
+          - { name: Greeting reply 1080p60, first: 1488, count: 288, fps: 60, width: 1920, height: 1080 }
+          - { name: Heart handoff 1080p60, first: 5100, count: 360, fps: 60, width: 1920, height: 1080 }
+          - { name: Emblem reveal 1080p60, first: 8820, count: 480, fps: 60, width: 1920, height: 1080 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,35 +70,96 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install the ModernGL cloud renderer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install ModernGL and Remotion
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
           python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
-      - name: Render and scan the selected 1080p60 passage
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium --only-shell
+      - name: Render and check the composite
         env:
-          SAMPLE: ${{ matrix.name }}
-          RANGE: ${{ matrix.range }}
-          STILL: ${{ matrix.still }}
+          NAME: ${{ matrix.name }}
+          FIRST: ${{ matrix.first }}
+          COUNT: ${{ matrix.count }}
+          FPS: ${{ matrix.fps }}
+          WIDTH: ${{ matrix.width }}
+          HEIGHT: ${{ matrix.height }}
         run: |
           set -euo pipefail
-          mkdir -p out/proof
-          media="out/Song 05 - $SAMPLE - cinematic sample - 1080p60.mp4"
-          python tools/mgl/s05.py "$media" --frames "$RANGE" | tee out/proof/render.txt
-          python tools/mgl/flashscan.py "$media" | tee out/proof/flashscan.txt
-          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of json "$media" | tee out/proof/streams.json
-          python tools/mgl/s05.py "out/proof/Song 05 - $SAMPLE.jpg" --still "$STILL" --size 1920x1080
-      - name: Save the passed sample to private Drive
+          mkdir -p out/assets out/checks
+          seconds=$(python -c 'import os; print(int(os.environ["COUNT"]) / int(os.environ["FPS"]))')
+          python tools/mgl/s05_type_assets.py out/assets --fps "$FPS"
+          python tools/mgl/s05.py out/assets/plate.mp4 --fps "$FPS" --size "${WIDTH}x${HEIGHT}" --subframes 1 --frames "$FIRST:$((FIRST+COUNT))"
+          node apps/editor/render-s05.mjs --assets out/assets --fps "$FPS" --width "$WIDTH" --height "$HEIGHT" --seconds "$seconds" --offset "$FIRST" --concurrency 3 --output "out/$NAME.mp4"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of json "out/$NAME.mp4" | tee out/checks/streams.json
+          if [ "$FPS" = 60 ]; then
+            python tools/mgl/flashscan.py "out/$NAME.mp4" | tee out/checks/flashscan.json
+            ffmpeg -v error -ss 3.3 -i "out/$NAME.mp4" -frames:v 1 -q:v 2 "out/checks/$NAME.jpg"
+          fi
+      - name: Store the clip in private Drive
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
-          SAMPLE: ${{ matrix.name }}
+          NAME: ${{ matrix.name }}
+          FPS: ${{ matrix.fps }}
         run: |
-          media="out/Song 05 - $SAMPLE - cinematic sample - 1080p60.mp4"
-          python tools/drive_sync.py put "$media" --path "$DRIVE_PATH"
-      - name: Keep the check and still on GitHub
+          dest="$DRIVE_PATH"
+          [ "$FPS" = 24 ] && dest="$DRIVE_PATH/parts"
+          python tools/drive_sync.py put "out/$NAME.mp4" --path "$dest"
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }} proof
-          path: out/proof/
-          if-no-files-found: ignore
+          name: "${{ matrix.name }} checks"
+          path: out/checks/
+
+  preview:
+    needs: [folder, parts]
+    if: always() && needs.folder.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install finishing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install -q google-api-python-client==2.187.0 google-auth==2.43.0 numpy==2.5.5 Pillow
+      - name: Assemble and verify the complete preview
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/parts out/checks
+          for i in $(seq 0 7); do
+            python tools/drive_sync.py get "part0$i.mp4" --path "$DRIVE_PATH/parts" --to out/parts
+            printf "file 'parts/part0%s.mp4'\n" "$i" >> out/concat.txt
+          done
+          name='Song 5 - Remotion Directed Typography - Full Preview'
+          ffmpeg -v error -f concat -safe 0 -i out/concat.txt -c copy -movflags +faststart "out/$name.mp4"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration -of json "out/$name.mp4" | tee out/checks/streams.json
+          python - <<'PY'
+          import json
+          v=json.load(open("out/checks/streams.json"))
+          assert len(v["streams"])==1 and v["streams"][0]["codec_type"]=="video"
+          assert v["streams"][0]["nb_frames"]=="4032" and float(v["format"]["duration"])==168
+          PY
+          python tools/mgl/flashscan.py "out/$name.mp4" | tee out/checks/flashscan.json
+          python tools/drive_sync.py put "out/$name.mp4" --path "$DRIVE_PATH"
+          for t in 05 13 24 29 36 44 50 55 61 68 86 89 96 103 108 115 121 127 131 136 141 148 154 166; do
+            ffmpeg -v error -ss "$t" -i "out/$name.mp4" -frames:v 1 -q:v 2 "out/checks/Frame-$t.jpg"
+          done
+          echo "[Review folder](https://drive.google.com/drive/folders/${{ needs.folder.outputs.id }})" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Film and typography checks
+          path: out/checks/
