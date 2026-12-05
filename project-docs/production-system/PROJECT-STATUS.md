@@ -15,7 +15,7 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
 | 8 Out of Heaven, Favor From God | Codex, its own machine | Enhanced full film, 3:44, and a smaller copy (December 4, 13:05 UTC) | delivered, waiting for review | #160 |
 | 9 Let's Save the World | Codex, its own machine | Enhanced full film, 4:50 (December 4, 11:35 UTC) | delivered, waiting for review | #156 |
-| 10 Our Mother Saves the World | Claude cloud, the ModernGL route (`tools/mgl/s10.py`) | none yet | first-round film being built (December 5), first in the round because it has no film | #207 |
+| 10 Our Mother Saves the World | Claude cloud, the ModernGL route (`tools/mgl/s10.py`) | first-round film, 1080p60, 3:47 (December 5, 04:50 UTC) | delivered, waiting for review; its first film | #207 |
 | 11 Almighty God Who Knows the Future | Claude | 4:35 comparison film | scene-by-scene interview; [next-cut plan](S11-NEXT-CUT.md) | |
 
 **First round (Anthony, December 5):** "I need you to just go through all the songs first because we don't have time to keep doing takes. Then after first round of all songs can start second round." On the ModernGL route the order is 10, 6, then 2, 3, 4, 5, 7, 8, 9, then 11; These films stand beside the ones in the table and replace nothing. Each is at the top of the Drive folder under the name "NN Title - ModernGL first round - 1080p60", silent and "- with music".
@@ -28,7 +28,7 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | 4 | delivered December 5, 04:04 UTC: 3:54, passed its checks on the first full render | camera 9.9x, light 7.2x | dawn half pinker and flatter, hearts read flat on the water, plain hills, pale end card |
 | 6 | first full render failed its scan (7 one-frame faults: the out-of-focus ears boiled); fixed (the blur's pattern held still), the two stretches re-scanned clean, second full render running | camera 57.6x, light 3.8x | field becomes dashes from the crane, pale strip before the hills, bowing stalks hard to read |
 | 7 | first full render failed its scan (171 one-frame faults: the line of the hills jumped under a small blur); fixed (painted sky kept in focus), four stretches re-scanned clean, second full render running | camera 10.7x, light 2.5x | big phrases over far lanterns, corner logos all in the first 103 s, pale pastel ending |
-| 10 | draft failed its scan (8 one-frame faults in the ending: the Earth's cloud edges shimmered); fixed (no sub-pixel jitter), the ending re-scanned clean, full film rendering | camera 11.1x, light 2.4x | world journey not yet seen in motion at full size, figures silvery and crowded |
+| 10 | delivered December 5, 04:50 UTC: 3:47, passed its checks on its full render. The draft had failed its scan (8 one-frame faults in the ending: the Earth's cloud edges shimmered); fixed with no sub-pixel jitter | camera 11.1x, light 2.4x | figures silvery and crowded, hearts speckled while they form, second corner logo short |
 | 5, 8, 9, 11 | Codex tasks (Sol 6.2, medium) that Anthony starts from [the song briefs](../../tools/mgl/FIRST-ROUND-SONGS.md); checked and rendered in the ModernGL chat when they arrive | | |
 
 Each PR holds the newest Drive link, review frames and notes. Older status pages and handoffs are in [the archive](../archive).
