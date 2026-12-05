@@ -1,0 +1,45 @@
+name: Preserve separately named lakeshore comparison clips
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [tools/mgl/daylight-proof-recovery.json]
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Restore exact checked versions to distinct private files
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from googleapiclient.http import MediaIoBaseDownload
+          from tools import drive_sync
+          api=drive_sync.service()
+          rows=json.loads(Path('tools/mgl/daylight-proof-recovery.json').read_text())
+          for row in rows:
+              fid,rev=row['id'],row['revision']
+              assert drive_sync.inside_songs_folder(api,fid)
+              api.revisions().update(fileId=fid,revisionId=rev,body={'keepForever':True}).execute()
+              local=Path('/tmp')/row['name']
+              with local.open('wb') as stream:
+                  task=MediaIoBaseDownload(stream,api.revisions().get_media(fileId=fid,revisionId=rev))
+                  done=False
+                  while not done:
+                      _,done=task.next_chunk(num_retries=3)
+              assert hashlib.sha256(local.read_bytes()).hexdigest()==row['sha256']
+              target=drive_sync.put(api,local,'Working/Corrected-Dawn-Robes-Native-Review')
+              meta=api.files().get(fileId=target,fields='id,sha256Checksum,permissions(type)').execute()
+              assert meta['sha256Checksum']==row['sha256'] and all(x['type']!='anyone' for x in meta['permissions'])
+              print('PRIVATE_RESTORED_PROOF',target,local.name)
+          PY
