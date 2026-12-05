@@ -47,7 +47,9 @@ jobs:
           tier = request["quality"]
           name = "05 God Bless You - ModernGL second round"
           working = "Song 05 - ModernGL working files"
-          if cinematic and tier == "uhd":
+          if cinematic and tier != "uhd":
+              raise SystemExit("This branch only accepts cinematic UHD requests")
+          if cinematic:
               count, fps, width, height, folder = 84, 60, 3840, 2160, ""
               name = "05 God Bless You - Cinematic UHD60"
           elif tier == "draft":
@@ -94,7 +96,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.source_path == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,7 +115,9 @@ jobs:
           set -euo pipefail
           mkdir -p out/checks
           python tools/mgl/drama.py s05 --quiet-at 59.58 --loud-at 49.37 | tee out/checks/drama.json
-          python tools/mgl/s05.py out/small.mp4 --fps 10 --size 320x180 --subframes 1
+          small_fps=10
+          if [ "$TARGET_SIZE" = "3840x2160" ]; then small_fps=2; fi
+          python tools/mgl/s05.py out/small.mp4 --fps "$small_fps" --size 320x180 --subframes 1
           ffmpeg -v error -i out/small.mp4 -vf 'fps=1/7,scale=320:180,tile=6x4' -frames:v 1 -q:v 4 out/checks/small.jpg
           for scene in quiet bloom; do
             if [ "$scene" = quiet ]; then range=3560:3590; at=59.58; else range=8430:8460; at=140.78; fi
@@ -125,7 +129,9 @@ jobs:
         if: always()
         with:
           name: Song 5 ${{ needs.plan.outputs.tier }} preflight
-          path: out/checks
+          path: |
+            out/checks/*.json
+            out/checks/*.txt
 
   parts:
     needs: plan
@@ -235,6 +241,9 @@ jobs:
           ffmpeg -nostdin -v error -y -i "out/film/$NAME.mp4" -i music/recording -map 0:v -map 1:a             -c:v copy -af 'atrim=duration=153,afade=t=out:st=152.9:d=0.1,apad=whole_dur=168' -t 168 -c:a aac -b:a 256k             -movflags +faststart "out/film/$NAME - with music.mp4"
           python tools/mgl/s05_round2_delivery.py "out/film/$NAME.mp4" "out/film/$NAME - with music.mp4" "$FPS" --size "${WIDTH}x${HEIGHT}" > out/film/delivery.json
           (cd out/film && sha256sum -- *.mp4 | tee SHA256SUMS.txt)
+          if [ "$WIDTH" = 3840 ]; then
+            python tools/drive_sync.py put out/film/contact.jpg --path "$PARTS_PATH"
+          fi
           for f in out/film/*.mp4; do
             for attempt in 1 2 3 4; do
               python tools/drive_sync.py put "$f" --path "$FOLDER" && break
@@ -248,6 +257,5 @@ jobs:
           name: Song 5 ${{ needs.plan.outputs.tier }} delivery checks
           path: |
             out/film/check.json
-            out/film/contact.jpg
             out/film/delivery.json
             out/film/SHA256SUMS.txt
