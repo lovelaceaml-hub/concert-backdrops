@@ -29,6 +29,7 @@ void main(){
 class FieldLetters(lettering.Lettering):
     def __init__(self,stage):
         super().__init__(stage)
+        self.settle = False
         self.quad.release()
         self.p_piece.release()
         self.p_grain.release()
@@ -49,6 +50,13 @@ void main(){
         self.p_grain=self.ctx.program(vertex_shader=world_vertex(lettering.GRAIN_VERT),fragment_shader=lettering.GRAIN_FRAG)
         self.quad=self.ctx.vertex_array(self.p_piece,[])
 
+    def put(self, piece, x, y, **style):
+        # Ease slightly past the resting baseline once as each spoken word opens.
+        alpha=style.get("alpha",1.)
+        if self.settle and 0.<alpha<1. and piece["kind"]==0:
+            y-=23.*alpha*np.sin(np.pi*alpha)
+        super().put(piece,x,y,**style)
+
     def field(self,lens,reference,distance,colour):
         world=np.eye(4)
         world[:3,0]=reference.r*reference.tan*reference.aspect*distance
@@ -63,5 +71,6 @@ void main(){
         self.p_piece["reflected"].value=tuple(colour)
 
     def screen(self):
+        self.settle = False
         self.p_piece["inField"].value=0.
         self.p_grain["inField"].value=0.

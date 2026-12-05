@@ -41,9 +41,9 @@ def grain(t):
     return a + (b - a) * e
 
 # ---------------- the look of the sky and the field through the film
-NIGHT = dict(sun_height=-9, sun=0.0, night=1.0, dawn=0.07, haze=0.0015, mist=0.02, mist_colour=[0.03, 0.05, 0.13], sky_top=[0.005, 0.012, 0.05],
-             sky_low=[0.02, 0.045, 0.13], sun_colour=[1.0, 0.62, 0.3], rays=0.0, amb=1.0)
-FIRST = dict(NIGHT, sun_height=-7, night=0.75, dawn=0.46, haze=0.002, mist=0.02, mist_colour=[0.10, 0.11, 0.22], sky_top=[0.012, 0.028, 0.11], sky_low=[0.06, 0.09, 0.22])
+NIGHT = dict(sun_height=-9, sun=0.0, night=1.0, dawn=0.07, haze=0.0015, mist=0.02, mist_colour=[0.03, 0.05, 0.13], sky_top=[0.0035, 0.011, 0.044],
+             sky_low=[0.012, 0.032, 0.107], sun_colour=[1.0, 0.62, 0.3], rays=0.0, amb=1.0)
+FIRST = dict(NIGHT, sun_height=-7, night=0.75, dawn=0.35, haze=0.002, mist=0.02, mist_colour=[0.10, 0.11, 0.22], sky_top=[0.012, 0.028, 0.11], sky_low=[0.032, 0.068, 0.19])
 REST = dict(NIGHT, sun_height=-7, night=0.85, dawn=0.22, mist=0.02, mist_colour=[0.07, 0.09, 0.19], sky_top=[0.009, 0.018, 0.07], sky_low=[0.055, 0.065, 0.16])
 HUSH = dict(NIGHT, sun_height=-7, night=0.95, dawn=0.14, mist=0.03, mist_colour=[0.045, 0.055, 0.16], sky_top=[0.006, 0.011, 0.05], sky_low=[0.03, 0.04, 0.125])
 PRE = dict(NIGHT, sun_height=-2.6, night=0.4, dawn=0.85, mist=0.02, mist_colour=[0.30, 0.20, 0.24], sky_top=[0.03, 0.05, 0.17], sky_low=[0.26, 0.17, 0.22])
@@ -172,27 +172,45 @@ words = [
       lines=[dict(text="Heavenly Mother Tells Us", font="serif-bold", size=104, colour="cream"), dict(text="to Be Grains", font="serif-bold-italic", size=132, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
  # Dew collects on the seedling, a passage opens across the field, and the ears bow.
- name("consid", "Consideration", [188, 210], "left", dict(style="write", t=23.1, takes=1.15), dict(style="wipe", t=29.0, takes=.7), 348),
- dict(id="consid1", at=[490, 183], enter=dict(style="rise", t=29.4, takes=1.15), exit=dict(style="up", t=36.4, takes=.85),
+ name("consid", "Consideration", [188, 210], "left", dict(style="write", t=18.3, takes=1.05), dict(style="wipe", t=23.85, takes=.7), 348),
+ dict(id="consid1", at=[500, 162], settle=True, enter=dict(style="rise", t=24.35, takes=1.48, lag=.68, far=31), exit=dict(style="up", t=30.50, takes=.85),
       lines=[dict(text="“Can I give you a hand", font="serif-bold-italic", size=78, colour="cream"),
              dict(text="with anything?”", font="serif-bold-italic", size=78, colour="cream")]),
- dict(id="considMeaning", at=[505, 213], enter=dict(style="rise", t=36.9, takes=.95), exit=dict(style="wipe", t=44.3, takes=.9),
+ dict(id="considMeaning", at=[102, 106], align="left", enter=dict(style="rise", t=31.0, takes=1.3, far=20), exit=dict(style="wipe", t=43.7, takes=.65),
       lines=[dict(text="Consideration begins with paying", font="sans-medium", size=44),
              dict(text="attention to those around you.", font="sans-medium", size=44)]),
  name("conc", "Concession", [960, 142], "center", dict(style="drop", t=53.4, takes=1.1), dict(style="up", t=59.3, takes=.8), 340),
  dict(id="conc1", at=[960, 107], enter=dict(style="write", t=60.0, takes=1.65, pen=.9), exit=dict(style="leave", t=67.4, takes=1.15), glint="concession", grains=8500,
       lines=[dict(text="“Please, after you.”", font="serif-bold-italic", size=135, colour="cream")]),
- dict(id="concMeaning", at=[960, 133], enter=dict(style="rise", t=68.1, takes=1.1), exit=dict(style="up", t=76.0, takes=1.0),
+ dict(id="concMeaning", at=[960, 66], enter=dict(style="rise", t=68.1, takes=1.1, far=22), exit=dict(style="up", t=79.2, takes=.65),
       lines=[dict(text="When feeling impatient, take a breath", font="sans-medium", size=53),
              dict(text="and yield to others.", font="sans-medium", size=53)]),
  name("resp", "Respect", [1300, 111], "center", dict(style="gather", t=81.1, takes=1.4, swirl=55, spread=.4), dict(style="wipe", t=87.1, takes=.7), 265),
- dict(id="resp1", at=[1125, 57], grains=6500, enter=dict(style="gather", t=87.4, takes=1.6, swirl=52, spread=.35), exit=dict(style="up", t=95.0, takes=.9),
+ dict(id="resp1", at=[1125, 85], settle=True, enter=dict(style="rise", t=87.4, takes=1.8, lag=.70, far=32), exit=dict(style="up", t=95.0, takes=.9),
       lines=[dict(text="“I’d love to hear more", font="serif-bold-italic", size=76),
              dict(text="about your thoughts.”", font="serif-bold-italic", size=76)]),
- dict(id="respMeaning", at=[1254, 101], enter=dict(style="rise", t=95.4, takes=1.20), exit=dict(style="wipe", t=104.3, takes=1.0),
+ dict(id="respMeaning", at=[1190, 66], enter=dict(style="rise", t=95.4, takes=1.20, far=20), exit=dict(style="wipe", t=107.6, takes=.7),
       lines=[dict(text="When opinions differ,", font="sans-medium", size=50),
              dict(text="listen carefully to others.", font="sans-medium", size=50)]),
- *corner(1, 46.0, 52.2), *corner(2, 74.1, 80.4), *corner(3, 106.0, 113.0),
+ dict(id="considStory", at=[102, 237], align="left", grow=0., enter=dict(style="write", t=31.85,takes=1.45,pen=.13), exit=dict(style="up",t=44.55,takes=.72,far=15),glint="consideration",
+      lines=[dict(text=t,font="sans",size=39,leading=1.18) for t in (
+       "Offer a hand to an older adult carrying something",
+       "heavy, a coworker struggling with a heavy workload,",
+       "or a neighbor going through a difficult time.",
+       "Sometimes the smallest act of kindness becomes",
+       "someone’s greatest encouragement.")]),
+ dict(id="concStory", at=[960, 219], grow=0., enter=dict(style="rise",t=68.8,takes=1.5,far=14), exit=dict(style="up",t=80.05,takes=.67,far=16),
+      lines=[dict(text=t,font="sans",size=41,leading=1.17) for t in (
+       "At the subway turnstile, supermarket checkout, or behind the wheel…",
+       "try yielding first in busy situations. A moment of patience",
+       "brings peace to your day.")]),
+ dict(id="respStory", at=[1160, 212], grow=0., enter=dict(style="rise",t=96.12,takes=1.5,far=15), exit=dict(style="up",t=108.45,takes=.7,far=16),
+      lines=[dict(text=t,font="sans",size=39,leading=1.19) for t in (
+       "In a situation where opinions differ and each person",
+       "asserts their own, please pause for a moment and listen.",
+       "Respect and consideration for others are the keys",
+       "to effective communication.")]),
+ *corner(1, 18.3, 24.5), *corner(2, 74.1, 80.4), *corner(3, 106.0, 113.0),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=CARDWORDS, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
@@ -202,7 +220,7 @@ words = [
 HERO_EAR = [0.0, 1.24, 0.0]
 cfg = dict(
  about="Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
+ output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
  # rings of the field: inner radius, outer radius, plants a square metre, 1 where each place is a clump of three
  field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[60, 850, 3500],
             lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=38.0, motes=7000),
@@ -231,11 +249,11 @@ cfg = dict(
  shapes=dict(centre=[0, 9.4, -40], count=2400, emblem_height=9.0, ahead_of=-5.0, from_z=-24.0, wide=1.5, spread=1.7, emblem_at=LIFT, emblem_takes=3.8,
              grain0=0.03, grain1=0.25, glow=1.3, mark_at=MARK, mark_takes=2.0, mark_glow=0.5, card_at=CARD, card_takes=4.4, card=[960, 392, 320]),
  harvest_times=[43.8, 49.1, 51.7, 52.1, 53.8, 57.6],
- word_planes=dict(consideration=dict(metres=.74, blocks=["consid", "consid1", "considMeaning"]),
-                  concession=dict(metres=14., blocks=["conc", "conc1", "concMeaning"]),
-                  respect=dict(metres=4.2, blocks=["resp", "resp1", "respMeaning"])),
+ word_planes=dict(consideration=dict(metres=.74, blocks=["consid", "consid1", "considMeaning", "considStory"]),
+                  concession=dict(metres=14., blocks=["conc", "conc1", "concMeaning", "concStory"]),
+                  respect=dict(metres=4.2, blocks=["resp", "resp1", "respMeaning", "respStory"])),
  card_solid=CARDWORDS, words=words,
- grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
+ grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.8, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
 json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 print("keys:", len(cam), "camera,", len(look), "look,", len(words), "word blocks")

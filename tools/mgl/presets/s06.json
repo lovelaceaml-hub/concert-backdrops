@@ -2,8 +2,8 @@
  "about": "Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 150.0,
@@ -438,7 +438,8 @@
    "blocks": [
     "consid",
     "consid1",
-    "considMeaning"
+    "considMeaning",
+    "considStory"
    ]
   },
   "concession": {
@@ -446,7 +447,8 @@
    "blocks": [
     "conc",
     "conc1",
-    "concMeaning"
+    "concMeaning",
+    "concStory"
    ]
   },
   "respect": {
@@ -454,7 +456,8 @@
    "blocks": [
     "resp",
     "resp1",
-    "respMeaning"
+    "respMeaning",
+    "respStory"
    ]
   }
  },
@@ -570,12 +573,12 @@
    "align": "left",
    "enter": {
     "style": "write",
-    "t": 23.1,
-    "takes": 1.15
+    "t": 18.3,
+    "takes": 1.05
    },
    "exit": {
     "style": "wipe",
-    "t": 29.0,
+    "t": 23.85,
     "takes": 0.7
    },
    "glint": "consideration",
@@ -599,17 +602,20 @@
   {
    "id": "consid1",
    "at": [
-    490,
-    183
+    500,
+    162
    ],
+   "settle": true,
    "enter": {
     "style": "rise",
-    "t": 29.4,
-    "takes": 1.15
+    "t": 24.35,
+    "takes": 1.48,
+    "lag": 0.68,
+    "far": 31
    },
    "exit": {
     "style": "up",
-    "t": 36.4,
+    "t": 30.5,
     "takes": 0.85
    },
    "lines": [
@@ -630,18 +636,20 @@
   {
    "id": "considMeaning",
    "at": [
-    505,
-    213
+    102,
+    106
    ],
+   "align": "left",
    "enter": {
     "style": "rise",
-    "t": 36.9,
-    "takes": 0.95
+    "t": 31.0,
+    "takes": 1.3,
+    "far": 20
    },
    "exit": {
     "style": "wipe",
-    "t": 44.3,
-    "takes": 0.9
+    "t": 43.7,
+    "takes": 0.65
    },
    "lines": [
     {
@@ -723,17 +731,18 @@
    "id": "concMeaning",
    "at": [
     960,
-    133
+    66
    ],
    "enter": {
     "style": "rise",
     "t": 68.1,
-    "takes": 1.1
+    "takes": 1.1,
+    "far": 22
    },
    "exit": {
     "style": "up",
-    "t": 76.0,
-    "takes": 1.0
+    "t": 79.2,
+    "takes": 0.65
    },
    "lines": [
     {
@@ -789,15 +798,15 @@
    "id": "resp1",
    "at": [
     1125,
-    57
+    85
    ],
-   "grains": 6500,
+   "settle": true,
    "enter": {
-    "style": "gather",
+    "style": "rise",
     "t": 87.4,
-    "takes": 1.6,
-    "swirl": 52,
-    "spread": 0.35
+    "takes": 1.8,
+    "lag": 0.7,
+    "far": 32
    },
    "exit": {
     "style": "up",
@@ -820,18 +829,19 @@
   {
    "id": "respMeaning",
    "at": [
-    1254,
-    101
+    1190,
+    66
    ],
    "enter": {
     "style": "rise",
     "t": 95.4,
-    "takes": 1.2
+    "takes": 1.2,
+    "far": 20
    },
    "exit": {
     "style": "wipe",
-    "t": 104.3,
-    "takes": 1.0
+    "t": 107.6,
+    "takes": 0.7
    },
    "lines": [
     {
@@ -847,6 +857,146 @@
    ]
   },
   {
+   "id": "considStory",
+   "at": [
+    102,
+    237
+   ],
+   "align": "left",
+   "grow": 0.0,
+   "enter": {
+    "style": "write",
+    "t": 31.85,
+    "takes": 1.45,
+    "pen": 0.13
+   },
+   "exit": {
+    "style": "up",
+    "t": 44.55,
+    "takes": 0.72,
+    "far": 15
+   },
+   "glint": "consideration",
+   "lines": [
+    {
+     "text": "Offer a hand to an older adult carrying something",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.18
+    },
+    {
+     "text": "heavy, a coworker struggling with a heavy workload,",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.18
+    },
+    {
+     "text": "or a neighbor going through a difficult time.",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.18
+    },
+    {
+     "text": "Sometimes the smallest act of kindness becomes",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.18
+    },
+    {
+     "text": "someone’s greatest encouragement.",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.18
+    }
+   ]
+  },
+  {
+   "id": "concStory",
+   "at": [
+    960,
+    219
+   ],
+   "grow": 0.0,
+   "enter": {
+    "style": "rise",
+    "t": 68.8,
+    "takes": 1.5,
+    "far": 14
+   },
+   "exit": {
+    "style": "up",
+    "t": 80.05,
+    "takes": 0.67,
+    "far": 16
+   },
+   "lines": [
+    {
+     "text": "At the subway turnstile, supermarket checkout, or behind the wheel…",
+     "font": "sans",
+     "size": 41,
+     "leading": 1.17
+    },
+    {
+     "text": "try yielding first in busy situations. A moment of patience",
+     "font": "sans",
+     "size": 41,
+     "leading": 1.17
+    },
+    {
+     "text": "brings peace to your day.",
+     "font": "sans",
+     "size": 41,
+     "leading": 1.17
+    }
+   ]
+  },
+  {
+   "id": "respStory",
+   "at": [
+    1160,
+    212
+   ],
+   "grow": 0.0,
+   "enter": {
+    "style": "rise",
+    "t": 96.12,
+    "takes": 1.5,
+    "far": 15
+   },
+   "exit": {
+    "style": "up",
+    "t": 108.45,
+    "takes": 0.7,
+    "far": 16
+   },
+   "lines": [
+    {
+     "text": "In a situation where opinions differ and each person",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.19
+    },
+    {
+     "text": "asserts their own, please pause for a moment and listen.",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.19
+    },
+    {
+     "text": "Respect and consideration for others are the keys",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.19
+    },
+    {
+     "text": "to effective communication.",
+     "font": "sans",
+     "size": 39,
+     "leading": 1.19
+    }
+   ]
+  },
+  {
    "id": "corner1a",
    "at": [
     70,
@@ -857,12 +1007,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 46.0,
+    "t": 18.3,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 52.2,
+    "t": 24.5,
     "takes": 1.0
    },
    "lines": [
@@ -882,12 +1032,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 46.3,
+    "t": 18.6,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 52.2,
+    "t": 24.5,
     "takes": 1.0
    },
    "lines": [
@@ -1085,7 +1235,7 @@
  "grade": {
   "glow": 0.075,
   "glow_from": 1.15,
-  "glow_spread": 0.85,
+  "glow_spread": 0.8,
   "vignette": 0.26,
   "grain": 0.006,
   "contrast": 0.2,
@@ -1115,14 +1265,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1172,14 +1322,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1229,14 +1379,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1286,14 +1436,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1343,14 +1493,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1400,14 +1550,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1457,14 +1607,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1514,14 +1664,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1571,14 +1721,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1628,14 +1778,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1685,14 +1835,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1742,14 +1892,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1799,14 +1949,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1856,14 +2006,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1913,14 +2063,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1970,14 +2120,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -2027,14 +2177,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -2075,7 +2225,7 @@
    "sun_height": -8.8779,
    "sun": 0.0,
    "night": 0.9847,
-   "dawn": 0.0938,
+   "dawn": 0.0871,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -2084,14 +2234,14 @@
     0.1355
    ],
    "sky_top": [
-    0.0054,
-    0.013,
-    0.0537
+    0.004,
+    0.012,
+    0.048
    ],
    "sky_low": [
-    0.0224,
-    0.0477,
-    0.1355
+    0.0132,
+    0.0342,
+    0.1121
    ],
    "sun_colour": [
     1.0,
@@ -2132,7 +2282,7 @@
    "sun_height": -8.8489,
    "sun": 0.0,
    "night": 0.9811,
-   "dawn": 0.0995,
+   "dawn": 0.0912,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -2141,14 +2291,14 @@
     0.1368
    ],
    "sky_top": [
-    0.0055,
-    0.0132,
-    0.0545
+    0.0041,
+    0.0123,
+    0.049
    ],
    "sky_low": [
-    0.023,
-    0.0484,
-    0.1368
+    0.0135,
+    0.0347,
+    0.1133
    ],
    "sun_colour": [
     1.0,
@@ -2189,7 +2339,7 @@
    "sun_height": -8.3305,
    "sun": 0.0,
    "night": 0.9163,
-   "dawn": 0.2006,
+   "dawn": 0.1637,
    "haze": 0.0017,
    "mist": 0.02,
    "mist_colour": [
@@ -2198,14 +2348,14 @@
     0.1601
    ],
    "sky_top": [
-    0.0073,
-    0.0174,
-    0.0701
+    0.0063,
+    0.0167,
+    0.0661
    ],
    "sky_low": [
-    0.0334,
-    0.0601,
-    0.1601
+    0.0187,
+    0.0441,
+    0.1348
    ],
    "sun_colour": [
     1.0,
@@ -2246,7 +2396,7 @@
    "sun_height": -7.4607,
    "sun": 0.0,
    "night": 0.8076,
-   "dawn": 0.3702,
+   "dawn": 0.2855,
    "haze": 0.0019,
    "mist": 0.02,
    "mist_colour": [
@@ -2255,14 +2405,14 @@
     0.1993
    ],
    "sky_top": [
-    0.0104,
-    0.0243,
-    0.0962
+    0.01,
+    0.0241,
+    0.0948
    ],
    "sky_low": [
-    0.0508,
-    0.0796,
-    0.1993
+    0.0274,
+    0.0597,
+    0.1709
    ],
    "sun_colour": [
     1.0,
@@ -2303,7 +2453,7 @@
    "sun_height": -7.0459,
    "sun": 0.0,
    "night": 0.7557,
-   "dawn": 0.451,
+   "dawn": 0.3436,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2314,12 +2464,12 @@
    "sky_top": [
     0.0118,
     0.0276,
-    0.1086
+    0.1085
    ],
    "sky_low": [
-    0.0591,
-    0.089,
-    0.2179
+    0.0315,
+    0.0672,
+    0.1881
    ],
    "sun_colour": [
     1.0,
@@ -2360,7 +2510,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2374,9 +2524,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2417,7 +2567,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2431,9 +2581,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2474,7 +2624,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2488,9 +2638,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2531,7 +2681,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2545,9 +2695,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2588,7 +2738,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2602,9 +2752,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2645,7 +2795,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.7863,
-   "dawn": 0.3729,
+   "dawn": 0.3028,
    "haze": 0.0018,
    "mist": 0.02,
    "mist_colour": [
@@ -2659,9 +2809,9 @@
     0.0955
    ],
    "sky_low": [
-    0.0582,
-    0.0809,
-    0.1982
+    0.0403,
+    0.0669,
+    0.1791
    ],
    "sun_colour": [
     1.0,
@@ -2702,7 +2852,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8228,
-   "dawn": 0.2852,
+   "dawn": 0.2553,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2716,9 +2866,9 @@
     0.0809
    ],
    "sky_low": [
-    0.0564,
-    0.0718,
-    0.1763
+    0.0488,
+    0.0658,
+    0.1681
    ],
    "sun_colour": [
     1.0,
@@ -2759,7 +2909,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8268,
-   "dawn": 0.2757,
+   "dawn": 0.2502,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2773,9 +2923,9 @@
     0.0793
    ],
    "sky_low": [
-    0.0562,
-    0.0708,
-    0.1739
+    0.0497,
+    0.0657,
+    0.167
    ],
    "sun_colour": [
     1.0,
@@ -2816,7 +2966,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8379,
-   "dawn": 0.2491,
+   "dawn": 0.2358,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2830,9 +2980,9 @@
     0.0749
    ],
    "sky_low": [
-    0.0556,
-    0.068,
-    0.1673
+    0.0522,
+    0.0654,
+    0.1636
    ],
    "sun_colour": [
     1.0,
@@ -2873,7 +3023,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8476,
-   "dawn": 0.2258,
+   "dawn": 0.2231,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -2887,9 +3037,9 @@
     0.071
    ],
    "sky_low": [
-    0.0551,
-    0.0656,
-    0.1614
+    0.0544,
+    0.0651,
+    0.1607
    ],
    "sun_colour": [
     1.0,

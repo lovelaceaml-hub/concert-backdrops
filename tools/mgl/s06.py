@@ -20,6 +20,7 @@ import kit
 import lettering
 from measured_sky import SKY_PROBE, load_probe
 from s06_harvest import Harvesters
+from s06_terraces import BANKS, STEPS, Terraces
 from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
@@ -228,15 +229,20 @@ def hero_grain():
 
 # ------------------------------------------------------------------ shaders
 
-TERRAIN = """
+TERRAIN = STEPS + """
 // Long folded shoulders of the valley. Keep the original macro set level near the seed.
 float fieldHeight(vec2 p){
  float r=length(p);
  float swale=sin(p.x*.043+p.y*.026+.8*sin(p.y*.071))*.48+sin(p.y*.051-p.x*.012)*.31;
  float foothill=(.52+.24*sin(p.x*.023+p.y*.017)+.24*cos(p.y*.032-p.x*.009));
- return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8;
+ return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8+bankHeight(p);
 }
 // A gust has a rolling crown, a broader trough and a break where the next gust catches it.
+float cropCoverage(vec2 p){
+ float u=bankPlace(p)+.36;
+ float d=min(min(abs(u-15.8),abs(u-27.5)),min(abs(u-47.),abs(u-76.)));
+ return smoothstep(.66,1.28,d);
+}
 float windCrown(vec2 p,float clock){
  float along=dot(p,vec2(.91,.42)), across=dot(p,vec2(-.42,.91));
  return .5+.5*sin(along*.73-clock*1.55+1.65*sin(across*.24+clock*.19)+.44*sin(along*.17-across*.57));
@@ -527,7 +533,7 @@ void main(){
  float r=length(wp.xz);
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
  float crown=windCrown(wp.xz,t);
- wp.y+=fieldHeight(wp.xz)+grown*canopy*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
+ wp.y+=fieldHeight(wp.xz)+grown*canopy*cropCoverage(wp.xz)*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
  gl_Position=vp*vec4(wp,1.);
 }
 """
@@ -555,7 +561,7 @@ void main(){
  alb+=vec3(.05,.045,.04)*smoothstep(.93,.99,texture(heightTex,q*9.1+.7).g)*near;            // small pale stones
  // the field far away, where single stalks can no longer be told apart
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
- float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist);
+ float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist)*cropCoverage(p);
  float under=grown*smoothstep(.8,3.,r)*canopy;
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
  skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
@@ -759,6 +765,7 @@ class Grains:
         self.lift_sum = np.cumsum([self.look("lift", t) * 0.1 for t in self.lift_t])
         self.build_field(stage)
         self.build_ground(stage)
+        self.terraces = Terraces(stage)
         self.grain = stage.mesh(self.p_obj, hero_grain())
         self.harvesters = Harvesters(C)
         srng = np.random.default_rng(9); ns = 2600
@@ -784,6 +791,10 @@ class Grains:
         P = np.concatenate(rows); P = P[np.hypot(P[:, 0], P[:, 1]) > f.get("clear", 0.11)]
         # sown in rows, a little unevenly
         row = f.get("row", 0.16); P[:, 1] = np.round(P[:, 1] / row) * row + rng.normal(0, row * 0.16, len(P))
+        # Leave the watercourses clear of stems so the stones have a visible waterline.
+        along = -P[:,1] + 3.8*np.sin(P[:,0]*.083) + .94*np.sin(P[:,0]*.27+.6)
+        bank = np.min(np.abs(along[:,None] + .36 - np.array([d for d,_ in BANKS])),axis=1)
+        P = P[bank > .85]
         # the field thins toward its edge, and the air along the camera's low passes is kept clear
         rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (f["rings"][-1][1] - f.get("thin_from", 38.0)), 0, 1)
         P = P[rng.random(len(P)) > 0.85 * edge * edge * (3 - 2 * edge)]
@@ -1021,6 +1032,7 @@ class Grains:
         stage.scratch.use(0)
         kit.put(self.p_back[0], src=0); self.p_back[1].render(vertices=3)
         self.common(self.p_ground, v, lv, arr); self.ground.render()
+        self.terraces.draw(v, lens)
         # the wheat
         self.common(self.p_plant, v, lv, arr)
         self.drawn = []
@@ -1133,6 +1145,7 @@ class Grains:
             if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
                 if b.id in self.letter_planes:
                     L.field(lens, *self.letter_planes[b.id])
+                    L.settle = b.spec.get("settle", False) and t < b.enter["t"] + b.enter["takes"]
                 b.draw(t, self.blocks)
                 L.screen()
 
