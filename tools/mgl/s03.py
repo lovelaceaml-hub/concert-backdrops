@@ -18,9 +18,11 @@ import sys
 from pathlib import Path
 import numpy as np
 import moderngl as gl
+from PIL import Image
 import kit
 import lettering
 from s03_correspondents import Correspondents
+from s03_atelier import casement_detail, marquetry_window, lakeside
 from s03_folio import Folio, PressedEmblem, endpaper
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -175,6 +177,7 @@ def window_leaf():
     # a brass handle on the meeting stile
     parts.append(kit.tube(np.array([(0.03, yc - 0.05, z + 0.03), (0.03, yc, z + 0.045), (0.03, yc + 0.05, z + 0.03)]), 0.006, 8, BRASS))
     glass = kit.quad((0.0, WY0, z), (WX, WY0, z), (WX, WY1, z), (0.0, WY1, z), 0, facing=(0.4, 1, 5))
+    parts.append(casement_detail(WX,WY0,WY1,WZ))
     return kit.join(parts), glass
 
 def room():
@@ -351,7 +354,7 @@ void main(){
 
 ROOM_FRAG = "#version 330\n" + LIGHT + SCRIPT + """
 in vec3 wp, wn; in vec2 uv; flat in float fmat;
-uniform vec3 threadHead; uniform float threadK;
+uniform vec3 threadHead; uniform float threadK; uniform sampler2D hideNormal, textileMap;
 out vec4 color;
 float star8(vec2 p,float r){
  float k=.3926991; float a=mod(atan(p.y,p.x),2.*k)-k; vec2 q=length(p)*vec2(cos(a),abs(sin(a)));
@@ -376,6 +379,19 @@ void main(){
   float gx=(noise2(vec2(xx*46.+.6,f.y*520.))-pores)*.5, gz=(sin((f.y+.0015)*95.+warp*9.)-sin(f.y*95.+warp*9.))*.10;
   vec3 nn=abs(n.y)>.5?normalize(vec3(gx*.10*near,1.,gz*near+(1.-seam)*.4*sign(fz-.086))):n;
   float rough=.24+.22*pores-.06*rings;
+  // A shaped leather skiver is let into the parquet top, then tooled and gilt.
+  vec2 boardEdge=abs(f-vec2(-.06,.025))-vec2(.83,.35);
+  float skiver=length(max(boardEdge,0.))+min(max(boardEdge.x,boardEdge.y),0.)-.047;
+  float lineWidth=max(fwidth(skiver)*.8,.00038);
+  float rule=1.-smoothstep(.0006,.0006+lineWidth,min(abs(skiver+.006),abs(skiver+.013)));
+  float border=1.-smoothstep(.0025,.0035+lineWidth,abs(skiver+.026));
+  float tooling=.5+.5*cos((f.x+f.y)*720.);
+  vec3 hide=mix(vec3(.044,.052,.044),vec3(.080,.109,.085),noise2(f*24.))*(.86+.23*pores);
+  hide=mix(hide,vec3(.43,.248,.09),.78*rule+.54*border*tooling);
+  float inset=1.-smoothstep(-lineWidth,lineWidth,skiver);
+  alb=mix(alb,hide,inset); rough=mix(rough,.43+.12*pores,inset);
+  vec2 hideSlope=texture(hideNormal,f*3.9).rg*2.-1.;
+  nn=normalize(mix(nn,n+vec3(hideSlope.x,0.,hideSlope.y)*.31,inset));
   // the things standing on it darken the wood round their feet
   float ao=1.;
   for(int i=0;i<nocc;i++){ if(occ[i].y<.2){ float dd=length(wp.xz-occ[i].xz); ao*=mix(.55,1.,smoothstep(occ[i].w*.75,occ[i].w*1.6,dd)); } }
@@ -404,7 +420,7 @@ void main(){
   if(m==3){
    float e=.5-max(abs(uv.x),abs(uv.y));
    float dk=noise2(uv*46.+seed)*.6+noise2(uv*150.+seed)*.4;
-   if(e<.004+.016*dk) discard;
+   if(e<.0008+.0026*dk) discard;
    float fibre=noise2(wp.xz*vec2(900.,260.))*.5+noise2(wp.xz*1700.)*.5; float cloud=noise2(uv*5.+seed);
    float laid=.5+.5*sin(uv.x*520.);
    alb*=(.88+.14*fibre)*(.93+.1*cloud)*(.985+.03*laid*near);
@@ -478,10 +494,34 @@ void main(){
   c+=vec3(1.,.70,.30)*(sweep*1.3+crease*smoothstep(0.,.25,foldK)*(1.2+.3*sin(t*2.6+uv.y*30.)));
  }else if(m==12){                            // linen curtains
   float weave=noise2(uv*vec2(900.,2600.))*.5+noise2(uv*vec2(2400.,700.))*.5;
-  vec3 alb=vec3(.60,.52,.42)*(.8+.3*weave);
+  vec2 textile=vec2(uv.x*7.5,uv.y*19.);
+  textile.x+=.5*mod(floor(textile.y),2.);
+  vec2 motif=fract(textile)-.5;
+  float leaf=exp(-30.*abs(length(motif*vec2(1.7,.95))-.30));
+  float sprig=exp(-40.*abs(abs(motif.x)-(.08+.14*cos(motif.y*7.))))*smoothstep(.46,.16,abs(motif.y));
+  vec3 alb=mix(vec3(.088,.034,.045),vec3(.37,.19,.135),leaf*.54+sprig*.42)*(.88+.2*weave);
+  float jacquard=dot(texture(textileMap,uv*vec2(1.55,5.15)).rgb,vec3(.299,.587,.114));
+  alb*=.64+.83*jacquard;
+  alb+=vec3(.24,.12,.046)*clamp((jacquard-.26)*2.2,0.,1.);
+  alb+=vec3(.15,.073,.032)*pow(1.-abs(dot(v,n)),3.);
   c=shade(wp,n,v,alb,.9,0.,1.,0.)+alb*skyAmb*.35+alb*sunCol*sunGain*.10;
  }else if(m==13){
   c=shade(wp,n,v,vec3(.05,.03,.02),.6,0.,1.,0.);
+ }else if(m==20){                            // aged satin bronze, with a narrow lit crown
+  float weather=noise3(wp*77.);
+  vec3 alloy=mix(vec3(.34,.16,.055),vec3(.77,.48,.22),weather);
+  c=shade(wp,n,v,alloy,.29,1.,.94,0.)+.12*alloy*(skyAmb+lampCol*lampK);
+ }else if(m==21){
+  float grain=noise3(wp*vec3(31.,3.,171.));vec3 walnut=mix(vec3(.084,.034,.021),vec3(.24,.11,.046),grain);
+  c=shade(wp,n,v,walnut,.32,0.,1.,0.)+walnut*(skyAmb*.18+.04);
+ }else if(m==22 || m==24){                   // stone and cypress share the blue aerial fill
+  float grit=noise3(wp*19.);float warm=max(dot(n,SUN),0.)*sunGain;
+  vec3 lit=skyMid*.85+vec3(.017,.026,.057)+sunCol*(.035+.64*warm);
+  vec3 stone=vec3(.35,.33,.31)*(.83+.19*grit);
+  vec3 tree=mix(vec3(.042,.080,.067),vec3(.092,.124,.092),grit);
+  c=(m==22?stone:tree)*lit+skyMid*.16;
+ }else if(m==23){
+  c=vec3(1.,.50,.19)*(1.30-.84*sunGain);
  }else if(m==18 || m==19){
   float grain=.91+.09*noise3(wp*2300.);
   vec3 albedo=m==18?mix(vec3(.47,.014,.038),vec3(.92,.15,.19),uv.x):vec3(.064,.21,.088);
@@ -539,6 +579,11 @@ void main(){
         .95*neck-.41*beak+.56*tail+.36*min(s/D,1.)-.13+wing*(1.18*cos(b)+.32),
         sg*(.13*min(s/D,1.)+wing*(1.26+.40*sin(b))));
  crane.x-=.48*wing;
+ // A diagonal mountain fold runs out from the shoulder into each wing.
+ float shoulder=clamp((s-D)/.8,0.,1.);
+ float wingPleat=abs(x+.24-.52*shoulder);
+ crane.y+=shoulder*(.19*wingPleat-.11*x);
+ crane.z*=1.-.13*shoulder*abs(x);
  q=mix(q,crane,raised);
  q.y-=D*sin(a)*.8;
  vec3 f=normalize(ib.xyz), u=ic.xyz; vec3 r=normalize(cross(f,u)); u=cross(r,f);
@@ -559,15 +604,18 @@ void main(){
  float e=.5-max(abs(q.x),abs(q.y));
  float near=smoothstep(3.,.7,dist);
  float dk=noise2(q*46.+seed*9.);
- if(e<.004+.016*dk) discard;
+ if(e<.0008+.0026*dk) discard;
  float fibre=.5, cloud=.5, ink=0.;
  if(near>0.){fibre=noise2(q*vec2(700.,200.))*.5+noise2(q*1300.)*.5; cloud=noise2(q*5.+seed*7.); ink=script(q,seed*31.);}
  vec3 cream=vec3(.86,.80,.68);
- vec3 alb=mix(cream,tint,inked*.86)*(.88+.14*fibre*near)*(.93+.1*cloud);
+ vec3 alb=mix(cream,tint,inked*.71)*(.88+.14*fibre*near)*(.93+.1*cloud);
  alb=mix(alb,mix(vec3(.060,.040,.032),alb*.25,inked*.5),ink*.8*mix(1.,.55,glow)*smoothstep(0.,.5,near));
- float crease=min(abs(s),abs(s-D)); alb*=mix(.80,1.,smoothstep(0.,.012,crease));
+ float valley=abs(x+.24-.52*max(s-D,0.)/.8);
+ float crease=min(min(abs(s),abs(s-D)),mix(1.,valley,smoothstep(D,D+.05,s))); alb*=mix(.80,1.,smoothstep(0.,.012,crease));
  alb*=mix(.84,1.,smoothstep(0.,.03,e-.016*dk));
- float foil=smoothstep(.0085,.0055,abs(e-.034))*near;
+ // Narrow raw edge catches the window; the two paper faces carry different sizing.
+ alb=mix(alb,cream, .46*(1.-smoothstep(.003,.017,e))+.11*max(0.,-sg));
+ float foil=smoothstep(.0055,.0025,abs(e-.026))*near;
  vec3 c=shade(wp,n,v,alb,.78,0.,1.,0.);
  // the lamp and the sun come through thin paper
  vec3 d=LAMP-wp; vec3 l=normalize(d); vec3 E=lampCol*lampK/(dot(d,d)+.03);
@@ -805,6 +853,14 @@ class Table:
         self.stack_at = np.array(s["stack"], float); self.stack_top = self.stack_at + [0, 0.040, 0]
         self.env_at = np.array(s["envelope"], float); self.heart_at = np.array(s["heart"], float)
         self.p_room = C.program(vertex_shader=ROOM_VERT, fragment_shader=ROOM_FRAG)
+        folder=Path(__file__).parent/'assets'/'s03-atelier'
+        self.material_maps=[]
+        for name in ('Brown_Normal.webp','Paisley_BaseColor.webp'):
+            with Image.open(folder/name) as source:
+                rgb_image=source.convert('RGB')
+                texture=C.texture(rgb_image.size,3,rgb_image.tobytes(),alignment=1)
+            texture.build_mipmaps();texture.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR)
+            self.material_maps.append(texture)
         self.p_glass = C.program(vertex_shader=ROOM_VERT, fragment_shader=GLASS_FRAG)
         self.p_bird = C.program(vertex_shader=BIRD_VERT, fragment_shader=BIRD_FRAG)
         self.p_sky = C.program(vertex_shader=SKY_VERT, fragment_shader=SKY_FRAG); self.sky = C.vertex_array(self.p_sky, [])
@@ -813,7 +869,7 @@ class Table:
         self.p_halo = C.program(vertex_shader=HALO_VERT, fragment_shader=HALO_FRAG)
         self.p_mote = C.program(vertex_shader=MOTE_VERT, fragment_shader=MOTE_FRAG)
         self.p_rays = stage.screen(RAYS_FRAG)
-        things = [room(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
+        things = [room(), marquetry_window(WZ,WY0,WY1,WX), lakeside(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
                   envelope(self.env_at, s["envelope_turn"]), carnations(), ribbon(), key(s["key"], -34), thimble(s["thimble"]),
                   book((0.31, 0.046, 0.215), s["books"], -14, 0.0), book((0.26, 0.036, 0.18), np.array(s["books"]) + [0.012, 0, 0.008], 9, 0.046),
                   inkwell(s["inkwell"]), heart_card(self.heart_at, s["heart_turn"])]
@@ -1048,6 +1104,9 @@ class Table:
             if "occ" in p: p["occ"].write(occ.tobytes())
             if "nocc" in p: p["nocc"].value = count_occ
         kit.put(self.p_room, hinge=(0.0, 0.0, 0.0), threadHead=tuple(heads))
+        for slot,texture in enumerate(self.material_maps,8):
+            texture.use(slot)
+        kit.put(self.p_room,hideNormal=8,textileMap=9)
         self.room.render()
         self.correspondents.draw(lens,t,v["level"],self.LAMP)
         for sg in (1.0, -1.0):

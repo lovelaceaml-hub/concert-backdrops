@@ -2,8 +2,8 @@
  "about": "I Reminisce About Your Love (Song 3), 370 seconds: 355 of music and the 15 second hold. The keepsake table by the window. Every number here can be changed and the film re-rendered.",
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 370.0,
@@ -6211,40 +6211,76 @@
    "exposure": 1.1
   },
   {
-   "t": 48.8,
+   "t": 46.8,
    "pos": [
-    -0.26,
-    0.186,
-    0.72
+    -0.33,
+    0.18,
+    0.7
+   ],
+   "look": [
+    -0.15,
+    0.12,
+    0.14
+   ],
+   "fov": 30.5,
+   "focus": 0.58,
+   "blur": 1.12,
+   "roll": 0,
+   "exposure": 1.08
+  },
+  {
+   "t": 51.6,
+   "pos": [
+    -0.28,
+    0.18,
+    0.65
+   ],
+   "look": [
+    -0.14,
+    0.135,
+    0.14
+   ],
+   "fov": 28.6,
+   "focus": 0.53,
+   "blur": 1.1,
+   "roll": 0,
+   "exposure": 1.06
+  },
+  {
+   "t": 57.5,
+   "pos": [
+    -0.16,
+    0.174,
+    0.642
    ],
    "look": [
     -0.13,
-    0.121,
-    0.15
-   ],
-   "fov": 30.5,
-   "focus": 0.55,
-   "blur": 1.15,
-   "roll": 0,
-   "exposure": 1.1
-  },
-  {
-   "t": 60.8,
-   "pos": [
-    -0.22,
-    0.185,
-    0.71
-   ],
-   "look": [
-    -0.1,
-    0.111,
+    0.132,
     0.14
    ],
-   "fov": 30,
-   "focus": 0.53,
-   "blur": 1.15,
+   "fov": 28.9,
+   "focus": 0.51,
+   "blur": 1.09,
    "roll": 0,
-   "exposure": 1.1
+   "exposure": 1.06
+  },
+  {
+   "t": 61.5,
+   "pos": [
+    -0.143,
+    0.179,
+    0.656
+   ],
+   "look": [
+    -0.118,
+    0.122,
+    0.14
+   ],
+   "fov": 29.4,
+   "focus": 0.52,
+   "blur": 1.09,
+   "roll": 0,
+   "exposure": 1.06
   },
   {
    "t": 66.8,

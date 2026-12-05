@@ -8,18 +8,23 @@ import kit
 
 VERT = """#version 330
 in vec3 pos,nrm; in vec2 st; in float mat;
-uniform mat4 vp, bones[33]; uniform float letterFold;
-out vec3 p,N; out vec2 uv; out float depth; flat out int part;
+uniform mat4 vp, bones[33]; uniform float letterFold,t;
+out vec3 p,N,localPos; out vec2 uv; out float depth; flat out int part;
 void main(){
-    part=int(mat+.5); mat4 bone=bones[part];
-    vec3 local=pos; if(part==32) local*=1.-letterFold;
-    p=(bone*vec4(local,1.)).xyz; N=mat3(bone)*nrm; uv=st;
+    part=int(mat+.5); int slot=part%40; mat4 bone=bones[slot];
+    vec3 local=pos; if(slot==32){
+        float arch=1.-pow(clamp(local.x/.237,-1.,1.),2.);
+        local.z+=arch*(.017+.010*sin(t*.54))*(1.-.24*local.y/.13);
+        local*=1.-letterFold;
+    }
+    localPos=local;
+    p=(bone*vec4(local,1.)).xyz; N=bone[0].xyz*nrm.x/dot(bone[0].xyz,bone[0].xyz)+bone[1].xyz*nrm.y/dot(bone[1].xyz,bone[1].xyz)+bone[2].xyz*nrm.z/dot(bone[2].xyz,bone[2].xyz); uv=st;
     vec3 q=p;
     gl_Position=vp*vec4(q,1.); depth=gl_Position.w;
 }
 """
 FRAG = """#version 330
-in vec3 p,N; in vec2 uv; in float depth; flat in int part;
+in vec3 p,N,localPos; in vec2 uv; in float depth; flat in int part;
 uniform vec3 eye; uniform float t,level,visibility; uniform vec3 lamp;
 out vec4 o;
 float ridge(float v){
@@ -31,19 +36,53 @@ void main(){
     vec3 normal=N*inversesqrt(max(dot(N,N),.0001));
     vec3 view=normalize(eye-p);
     float facing=abs(dot(view,normal)), rim=pow(1.-min(facing,1.),2.6);
-    float flute=uv.x*14.+1.5*sin(uv.y*4.1+.21*float(part));
-    float threads=ridge(flute)+.24*ridge(uv.y*14.+2.4*sin(uv.x*8.+uv.y));
-    vec2 cell=vec2(flute,uv.y*33.);
+    int slot=part%40, surface=part/40, limb=slot%16;
+    vec3 L=normalize(lamp-p), H=normalize(L+view);
+    float key=max(0.,dot(normal,L));
+    float back=max(0.,dot(normal,normalize(vec3(.3,.65,-.6))));
+    vec3 dye=slot<16?vec3(.43,.14,.058):vec3(.13,.30,.41);
+    vec3 gold=slot<16?vec3(1.25,.68,.31):vec3(.55,.94,1.17);
+    float flute=uv.x*11.+1.2*sin(uv.y*4.6+.17*float(slot));
+    float threads=ridge(flute)+.17*ridge(uv.y*22.+1.6*sin(uv.x*7.+uv.y));
+    vec2 cell=vec2(flute,uv.y*27.);
     vec2 d=abs(fract(cell)-.5);
     float seed=fract(sin(dot(floor(cell),vec2(23.17,97.23)))*1834.473);
-    float pearl=(1.-smoothstep(.06,.24+min(.12,length(fwidth(cell))*.25),length(d)))
-                *smoothstep(.66,.96,seed)*(.65+.35*cos(t*1.4+seed*16.));
-    vec3 dye=part<16?vec3(.68,.24,.095):vec3(.24,.36,.54);
-    if(part==32) dye=vec3(.93,.63,.39);
-    if(part==32 && uv.y>.72) dye=vec3(.8,.092,.080);
-    vec3 col=dye*(.12+.28*max(dot(normal,normalize(lamp-p)),0.));
-    col+=mix(dye,vec3(1.,.80,.52),.35)*(.56*threads+.63*rim);
-    col+=vec3(1.15,.86,.53)*pearl*(1.1+.78*level);
+    float pearl=(1.-smoothstep(.05,.23+min(.14,length(fwidth(cell))*.30),length(d)))
+                *smoothstep(.62,.92,seed)*(.65+.35*cos(t*1.1+seed*22.));
+    vec3 col=dye*(.38+1.15*key+.40*back)+gold*(.27*threads+.44*rim+.95*pearl);
+    bool skin=limb==1||limb==2||limb==3||limb==6||limb==9;
+    if(skin){
+        vec3 skinTone=slot<16?vec3(.60,.30,.17):vec3(.36,.31,.25);
+        float wrap=clamp((dot(normal,L)+.40)/1.40,0.,1.);
+        col=skinTone*(.40+1.18*wrap)+gold*(.29*rim+.050*threads+.13*pearl);
+        col+=vec3(1.,.72,.47)*.18*pow(max(dot(normal,H),0.),29.);
+    }
+    if(limb==2 && surface==0){
+        // A shaped hairline and cheek tint survive the transition from gold
+        // filaments to an illuminated human face in a close lens.
+        float phi=atan(localPos.x,localPos.z);
+        float hairline=.16+.52*pow(.5+.5*cos(phi),1.25)+.032*sin(2.*phi);
+        float hair=smoothstep(hairline-.012,hairline+.016,localPos.y);
+        float comb=.5+.5*cos(phi*27.+localPos.y*4.);
+        col=mix(col,dye*(.070+.14*key)+gold*(.07+.14*rim+.050*comb),hair);
+        float blush=exp(-pow((abs(localPos.x)-.068)/.048,2.)-pow((localPos.y-.40)/.12,2.));
+        col=mix(col,col*vec3(1.09,.87,.81),.36*blush);
+    }
+    if(surface==5) col=vec3(.69,.62,.53)*(.57+.57*key)+gold*.09*rim;
+    if(surface==6) col=vec3(.95,.84,.65)*(.85+.35*key);
+    if(surface==1) col=dye*.19+gold*(.045+.24*key+.32*rim+.071*threads);
+    if(surface==2) col=gold*(.26+.74*key+.48*rim)+vec3(1.2,.9,.58)*pow(max(dot(normal,H),0.),16.);
+    if(surface==3) col=vec3(.020,.014,.014)+gold*.11*key+vec3(.91,.83,.66)*pow(max(dot(normal,H),0.),38.);
+    if(surface==4) col=vec3(.39,.13,.10)*(.5+.95*key)+gold*.16*rim;
+    if(slot==32){
+        float paper=.92+.05*sin(localPos.y*840.+1.5*sin(localPos.x*82.));
+        float seam=abs(localPos.y-(.120-.63*(.225-abs(localPos.x))));
+        paper*=.74+.26*smoothstep(.002,.008,seam);
+        col=vec3(.99,.79,.48)*paper*(.64+.61*key);
+        if(surface==1) col=vec3(.65,.075,.075)*(.53+.82*key)+vec3(.73,.28,.22)*pow(max(dot(normal,H),0.),19.);
+        if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
+        if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
+    }
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.031));
 }
 """
@@ -53,7 +92,7 @@ def body_mesh(offset):
     # Profile radii are in metres; y is fractional along the moving bone.
     torso = [(.135,0),(.16,.14),(.128,.37),(.184,.70),(.224,.79),(.21,.87),(.158,.94),(.085,1)]
     neck = [(.078,0),(.067,.45),(.075,1)]
-    skull = [(.045,0),(.083,.09),(.115,.29),(.136,.49),(.14,.70),(.11,.87),(.005,1)]
+    skull = [(.041,0),(.065,.064),(.092,.15),(.103,.26),(.127,.39),(.137,.52),(.137,.69),(.116,.84),(.079,.95),(.005,1)]
     leg = [(.072,0),(.087,.19),(.070,.63),(.056,1)]
     shin = [(.034,-.055),(.061,.045),(.070,.28),(.058,.49),(.035,1)]
     arm = [(.042,-.075),(.069,.015),(.076,.13),(.067,.24),(.048,.53),(.038,1)]
@@ -64,7 +103,9 @@ def body_mesh(offset):
     profiles = [torso,neck,skull,nose,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
     pieces = []
     for i,profile in enumerate(profiles):
-        mesh=kit.lathe([profile], around=24, mat=offset+i)
+        if i==3:
+            continue  # the nose is sculpted into the face below
+        mesh=kit.lathe([profile], around=42 if i==2 else 28, mat=offset+i)
         if i==0:
             mesh[0][:,2]*=.66
         pieces.append(mesh)
@@ -87,19 +128,71 @@ def body_mesh(offset):
         ear=[(side*.124,.31,.006),(side*.138,.40,.004),(side*.138,.53,.002),
              (side*.126,.57,.003)]
         pieces.append(kit.tube(ear,.012,6,offset+2))
-    # A crown of fine strands follows the vault and frames the face. The line
-    # stays broken in front so the head turn reads against the other carrier.
-    hair=[(.89,.082),(.78,.118),(.70,.137),(.61,.14),(.50,.135)]
-    for angle in np.linspace(.59,2*math.pi-.59,18):
-        strand=[(r*math.sin(angle+.14*(1-h)),h,r*math.cos(angle+.14*(1-h)))
-                for h,r in hair]
-        pieces.append(kit.tube(strand,.006,5,offset+2))
-    for hand in (6,9):
-        for finger in range(4):
-            x=(finger-1.5)*.015
-            pieces.append(kit.tube([(x,.49,.009),(x,.81,.018),
-                                    (x*.86,1.08-.065*abs(finger-1.5),.03)],
-                                   .008,5,offset+hand))
+    def oval(at, radii, material):
+        theta=np.linspace(-math.pi/2,math.pi/2,17)
+        orb=kit.lathe([np.stack([np.cos(theta),np.sin(theta)],axis=1)],32,material)
+        v,tri=orb; v[:,:3]=v[:,:3]*radii+at
+        v[:,3:6]/=radii;v[:,3:6]/=np.linalg.norm(v[:,3:6],axis=1,keepdims=True).clip(1.e-8)
+        return v,tri
+    skull_id=offset+2
+    for side in (-1,1):
+        pieces.append(oval([side*.053,.510,.128],[.028,.022,.006],skull_id+200))
+        pieces.append(oval([side*.052,.508,.134],[.009,.014,.003],skull_id+120))
+        pieces.append(oval([side*.052-.0025,.515,.1365],[.0027,.0038,.0010],skull_id+240))
+        eye=[(side*.024,.510,.130),(side*.048,.529,.136),(side*.071,.530,.123),(side*.092,.507,.106)]
+        pieces.append(kit.tube(eye,[.003,.005,.004,.002],7,skull_id+40))
+        pieces.append(kit.tube([(side*.026,.565,.137),(side*.056,.586,.136),(side*.088,.558,.108)],
+                               [.003,.006,.002],7,skull_id+40))
+        pieces.append(oval([side*.134,.420,.002],[.008,.032,.013],skull_id+80))
+    # Bridge, alae and lips are continuous curved surfaces on the head bone.
+    # Construct in local head coordinates so the profile reads naturally in a turn.
+    ah,zz=np.meshgrid(np.linspace(-1.,1.,15),np.linspace(0.,1.,20),indexing='ij')
+    yy=.379+.175*zz
+    half=.013+.014*(1-zz)**2
+    nose= .136+.037*(1.-zz)**.68*(1.-ah*ah)-.013*zz*.7
+    pieces.append(kit.sheet(np.stack((ah*half, yy, nose),-1),skull_id,facing=(0,0,1)))
+    pieces.append(oval([0,.388,.151],[.024,.023,.022],skull_id))
+    for side in (-1,1):
+        pieces.append(oval([side*.018,.382,.143],[.013,.015,.012],skull_id))
+    pieces.append(kit.tube([(-.043,.272,.111),(-.020,.263,.123),(0,.270,.128),(.021,.267,.121),(.043,.282,.109)],
+                           [.002,.0045,.004,.0045,.002],7,skull_id+160))
+    # Coiffure with a shaped hairline and a chignon. It moves as one with each head.
+    angle,lat=np.meshgrid(np.linspace(0,2*math.pi,50),np.linspace(0,1,13),indexing='ij')
+    edge=.19+.50*(.5+.5*np.cos(angle))**1.4+.035*np.sin(2*angle)
+    yy=.996+(edge-.996)*lat
+    rad=.148*np.sqrt(np.maximum(0,1.-((yy-.51)/.503)**2))
+    rad+=.009*np.sin(np.pi*lat*.87)+.003*np.cos(14*angle+3*lat)*np.sin(np.pi*lat)
+    vec=np.stack((rad*np.sin(angle),yy,rad*np.cos(angle)),-1)
+    pieces.append(kit.sheet(vec,skull_id+40))
+    if offset==0:
+        pieces.append(oval([0,.46,-.13],[.095,.15,.066],skull_id+40))
+        pieces.append(oval([-.040,.54,-.171],[.035,.034,.015],skull_id+80))
+    for finger_slot in (6,9):
+        for digit in range(4):
+            x=(digit-1.5)*.014
+            pieces.append(kit.tube([(x,.53,.010),(x,.84,.019),(x*.95,1.08-.055*abs(digit-1.5),.027),
+                                    (x*.88,1.17-.065*abs(digit-1.5),.022)],
+                                   [.006,.0065,.005,.0037],8,offset+finger_slot))
+        pieces.append(kit.tube([(.021,.17,.002),(.038,.35,.019),(.046,.56,.025),(.035,.67,.030)],
+                               [.012,.0105,.008,.005],8,offset+finger_slot))
+    # Wrap a silk mantle round one pair of shoulders. Its asymmetrical hem
+    # carries a bronze cord. The other figure has a tailored vest and lapels.
+    az,u=np.meshgrid(np.linspace(-math.pi,math.pi,41),np.linspace(0.,1.,9),indexing='ij')
+    if offset==0:
+        fall=.14+.22*(1.-np.cos(az))+.27*(.5+.5*np.sin(az))
+        y=.90-fall*u;r=.107+.116*np.sin(np.pi*u*.65)
+        q=np.stack((r*np.sin(az),y,.78*r*np.cos(az)),-1)
+        pieces.append(kit.sheet(q,offset+40))
+        pieces.append(kit.tube(q[:,-1,:],.007,8,offset+80))
+        pieces.append(oval([.099,.766,.104],[.016,.020,.008],offset+80))
+    else:
+        for sign in (-1,1):
+            a=np.array([[sign*.060,.92,.087],[sign*.145,.78,.105],[sign*.054,.46,.142]])
+            b=np.array([[sign*.105,.89,.107],[sign*.102,.74,.137],[sign*.054,.46,.143]])
+            pieces.append(kit.sheet(np.stack((a,b)),offset+40,facing=(0,0,1)))
+            pieces.append(kit.tube(a,[.006,.004,.002],7,offset+80))
+    # The human carries one embroidered piece of clothing into the light.
+    for y in (.55,.43,.32): pieces.append(oval([.035,y,.142],[.009,.012,.007],offset+80))
     return kit.join(pieces)
 
 
@@ -129,7 +222,7 @@ def pose(t, anchor, metre):
         sign=1.-2.*actor
         x=-.73 if actor==0 else .77
         lean=.12*(lift*(1.-take) if actor==0 else take*(1.-set_down))
-        facing=kit.unit([sign*(.61+.34*take),.0,.72])
+        facing=kit.unit([sign*(.54+.25*take),.0,.86])
         hip=np.array([x,.83,.0])
         shoulder=hip+[sign*lean,.60+.008*math.sin(.8*t+actor)-.05*nod*actor,.0]
         root=shoulder+[sign*.045,.09,.0]
@@ -140,10 +233,14 @@ def pose(t, anchor, metre):
             start=shoulder+[side*.179,-.059,.0]
             rest=hip+[side*.20,.19,.19]
             support=1.-take if actor==0 else lift
-            contact=letter+[-sign*.13,side*.065,.015]
+            primary=(side==sign)
+            contact=letter+[-sign*(.222 if primary else .172),(.023 if primary else -.087),.013]
+            if not primary:
+                rest=hip+[sign*.12,.32,.19]
+                support*=.74 if actor==0 else .90
             hand=rest+(contact-rest)*support
             elbow=(start+hand)*.5+[side*.047,-.14,.045]
-            bones.extend([(start,elbow),(elbow,hand),(hand,hand+[sign*.055,-.012,.025])])
+            bones.extend([(start,elbow),(elbow,hand),(hand,hand+[sign*.065,-.012,.037])])
         for side in (-1,1):
             thigh=hip+[side*.083,0,0]
             ankle=np.array([x+side*.16,.072,side*.08])
@@ -166,15 +263,28 @@ class Correspondents:
         self.settings=settings
         self.program=stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
         envelope=kit.box((0,0,0),(.46,.26,.018),32)
-        flap=kit.tube([(-.21,.108,.012),(0,-.014,.020),(.21,.108,.012)],.007,6,32)
-        petals=[]
-        for a in np.arange(8)*math.pi/4:
-            b=np.linspace(0.,math.pi*2,18)
-            radius=.029+.014*np.cos(b)
-            x=radius*np.cos(a)+.011*np.sin(b)*np.sin(a)
-            y=radius*np.sin(a)-.011*np.sin(b)*np.cos(a)
-            petals.append(kit.tube(np.column_stack([x,y,.027+.003*np.cos(b)]),.0065,6,32))
-        self.mesh=stage.mesh(self.program,kit.join([body_mesh(0),body_mesh(16),envelope,flap,*petals]))
+        flap=kit.tube([(-.221,.120,.012),(0,-.025,.014),(.221,.120,.012)],.0045,8,112)
+        details=[envelope,flap]
+        for sign in (-1,1):
+            details.append(kit.tube([(sign*.219,-.120,.011),(sign*.072,-.001,.013)],.0026,6,112))
+        for sign in (-1,1):
+            for i in (0,1):
+                y=.102-i*.012
+                details.append(kit.tube([(sign*.198,y,.012),(sign*.151,y,.012)],.0023,6,152))
+        for i in range(4):
+            x=-.187+i*.020;y=-.092+i*.007
+            details.append(kit.tube([(x,y,.013),(x+.015,y+.020,.014),(x+.023,y+.023,.014)],.0033,6,152))
+        # Layered and scalloped vermilion sealing wax, with a warm stamped flower.
+        path=np.linspace(0.,2*math.pi,61);n=np.linspace(0.,1.,9)
+        A,U=np.meshgrid(path,n,indexing='ij');rad=.056*(1.+.052*np.sin(7*A)+.032*np.sin(11*A+.6))*U
+        wax=np.stack((rad*np.cos(A),-.023+rad*np.sin(A),.017+.009*(1-U**4)),-1)
+        details.append(kit.sheet(wax,72,facing=(0,0,1)))
+        for a in np.arange(7)*math.pi*2/7:
+            petals=.016+.010*np.cos(path)
+            x=petals*np.cos(a)+.0069*np.sin(path)*np.sin(a)
+            y=-.023+petals*np.sin(a)-.0069*np.sin(path)*np.cos(a)
+            details.append(kit.tube(np.column_stack([x,y,.030+.002*np.cos(path)]),.0021,6,112))
+        self.mesh=stage.mesh(self.program,kit.join([body_mesh(0),body_mesh(16),*details]))
     def draw(self, lens, t, light, lamp):
         first,last=self.settings['present']
         if t<=first or t>=last:

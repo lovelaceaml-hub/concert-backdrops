@@ -36,7 +36,12 @@ void main(){
     float edgeFoil=1.-smoothstep(.0007,.002,abs(d-.0185));
     float bevel=1.-smoothstep(.002,.010,d);
     vec3 light=lamp-world;float localLight=1./(1.+10.*dot(light,light));
-    vec3 paper=vec3(.055,.033,.032)*(.67+.23*fibre)+vec3(.035,.014,.006)*localLight;
+    float hinge=exp(-abs(uv.x-.039)*106.);
+    float leafLayer=1.-smoothstep(.001,.003,abs(d-.009));
+    float corner=1.-smoothstep(.0008,.0028,abs(length(edge*vec2(1.,.48)-vec2(.021,.022))-.041));
+    vec3 paper=mix(vec3(.040,.021,.030),vec3(.094,.051,.047),.20+.39*uv.y+.21*fibre);
+    paper+=vec3(.044,.019,.008)*localLight +vec3(.094,.042,.024)*(hinge+.28*leafLayer);
+    paper+=.10*corner*vec3(.64,.38,.16);
     float gild=edgeFoil*(.49+.38*sin(uv.x*4.+time*.17))+.46*bevel;
     paper+=gild*mix(dye,vec3(.91,.63,.28),.7)*.40;
     vec3 glyph=texture(ink,uv).rgb;
@@ -51,26 +56,33 @@ void main(){
 }"""
 
 def texture_page(stage, name, content, main):
-    masks=[Image.new("L",SIZE) for _ in range(3)]
+    scale=2 if stage.W>1920 else 1
+    tex_size=tuple(v*scale for v in SIZE)
+    masks=[Image.new("L",tex_size) for _ in range(3)]
     def face(name,size):
-        return ImageFont.truetype(str(TYPE/(FONTS[name]+".ttf")),size)
+        return ImageFont.truetype(str(TYPE/(FONTS[name]+".ttf")),int(size*scale))
     title=face('sans-medium',59)
     draw=ImageDraw.Draw(masks[0])
-    cursor=MARGIN
+    cursor=MARGIN*scale
     for char in name.upper():
-        draw.text((cursor,62),char,font=title,fill=255,anchor='lt')
-        cursor+=title.getlength(char)+5
-    draw.line((MARGIN,144,MARGIN+200,144),fill=235,width=3)
+        draw.text((cursor,62*scale),char,font=title,fill=255,anchor='lt')
+        cursor+=title.getlength(char)+5*scale
+    draw.line(tuple(a*scale for a in (MARGIN,144,MARGIN+200,144)),fill=235,width=3*scale)
+    # The binder's blind-stamped olive sprig finishes the short rule.
+    for j in range(4):
+        x=(MARGIN+214+j*14)*scale; y=(145-j*2)*scale
+        draw.arc((x,y-8*scale,x+20*scale,y+2*scale),180,340,fill=190,width=2*scale)
+        draw.arc((x+5*scale,y,x+23*scale,y+9*scale),12,164,fill=178,width=2*scale)
     def block(value,y,font,size,ch):
         font=face(font,size)
         lines=['']
         for word in value.split():
             joined=(lines[-1]+' '+word).strip()
-            if lines[-1] and font.getlength(joined)>SIZE[0]-2*MARGIN:
+            if lines[-1] and font.getlength(joined)>(SIZE[0]-2*MARGIN)*scale:
                 lines.append(word)
             else: lines[-1]=joined
         for line in lines:
-            ImageDraw.Draw(masks[ch]).text((MARGIN,y),line,font=font,fill=255,anchor='lt')
+            ImageDraw.Draw(masks[ch]).text((MARGIN*scale,y*scale),line,font=font,fill=255,anchor='lt')
             y+=round(size*1.13)
         return y
     if main:
@@ -81,7 +93,7 @@ def texture_page(stage, name, content, main):
     if y>SIZE[1]-16:
         raise ValueError(f"{name} copy ends at {y} on {SIZE[1]}-pixel folio")
     image=Image.merge('RGB',masks)
-    tx=stage.ctx.texture(SIZE,3,image.tobytes(),alignment=1)
+    tx=stage.ctx.texture(tex_size,3,image.tobytes(),alignment=1)
     tx.build_mipmaps();tx.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR)
     tx.repeat_x=tx.repeat_y=False
     return tx
@@ -130,6 +142,23 @@ def endpaper():
     draw=ImageDraw.Draw(im)
     for inset,col in [(18,(126,93,64,255)),(21,(80,61,56,255))]:
         draw.rounded_rectangle((inset,inset,959-inset,539-inset),radius=7,outline=col,width=1)
+    # Gilt tooling pressed into the album corners, away from the lettering.
+    im=im.resize((1920,1080),Image.Resampling.BICUBIC)
+    draw=ImageDraw.Draw(im)
+    for side in (-1,1):
+        for vertical in (-1,1):
+            x0=51 if side==1 else 1868;y0=51 if vertical==1 else 1028
+            for j in range(3):
+                pts=[]
+                for u in np.linspace(0.,1.,90):
+                    aa=u*math.pi*(1.60+.08*j)
+                    radius=(22.+9.*j)*(1.-.66*u)
+                    x=23.+j*15+radius*np.sin(aa);y=28.+j*6-radius*np.cos(aa)
+                    pts.append((x0+side*x,y0+vertical*y))
+                draw.line(pts,fill=(130+j*8,91+j*5,57+j*4,255),width=2)
+            for j in range(7):
+                x=x0+side*(14.+j*10);y=y0+vertical*(10.+j*1.6)
+                draw.ellipse((x-1.5,y-1.5,x+1.5,y+1.5),fill=(168,123,75,255))
     return np.asarray(im)
 
 RELIEF_VERT="""#version 330
