@@ -1,10 +1,11 @@
-name: Native UHD concert film
+name: Native concert camera-flight edition
 on:
   push:
-    branches: [codex/uhd-concert-production]
+    branches: [codex/flight-production]
     paths: [tools/mgl/uhd/request.json]
 permissions: {contents: read}
 env:
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: llvmpipe
   OPENBLAS_NUM_THREADS: '1'
@@ -63,6 +64,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
           pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Prepare projected typography for this film when required
+        run: |
+          shot=$(jq -r .scene tools/mgl/uhd/request.json)
+          deps="source/tools/mgl/${shot}-remotion"
+          if [ -f "$deps/package-lock.json" ]; then
+            npm ci --prefix "$deps" --no-audit --no-fund
+          fi
       - name: Render and verify native UHD section
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
         run: python tools/mgl/uhd/cloud.py render "$PART"

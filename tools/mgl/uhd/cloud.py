@@ -30,7 +30,7 @@ def plan():
     assert re.fullmatch("[0-9a-f]{40}",ref) and re.fullmatch(r"(stars|s[0-9]{2})",REQUEST["scene"])
     assert 1 <= len(indices) <= REQUEST["parts"] <= 160
     assert len(indices)==len(set(indices)) and all(0<=i<REQUEST["parts"] for i in indices)
-    assert re.fullmatch(r"[0-9]{2} [A-Za-z0-9 ,'!.()-]+ - Cinematic UHD60", REQUEST["name"])
+    assert re.fullmatch(r"[0-9]{2} [A-Za-z0-9 ,'!.()-]+ - Cinematic Flight UHD60", REQUEST["name"])
     assert Path("source/tools/mgl",REQUEST["scene"]+".py").is_file()
     drive.folder(drive.service(), destination(), create=True)
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
