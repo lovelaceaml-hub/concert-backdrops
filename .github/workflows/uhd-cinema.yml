@@ -68,6 +68,7 @@ jobs:
         run: |
           shot=$(jq -r .scene tools/mgl/uhd/request.json)
           deps="source/tools/mgl/${shot}-remotion"
+          if [ "$shot" = s08 ]; then deps="source/tools/mgl/remotion"; fi
           if [ -f "$deps/package-lock.json" ]; then
             npm ci --prefix "$deps" --no-audit --no-fund
           fi

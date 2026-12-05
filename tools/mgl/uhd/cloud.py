@@ -44,8 +44,12 @@ def render(index):
     start, end = parts.frames(REQUEST["scene"],index,REQUEST["parts"],60)
     JOBS.mkdir(exist_ok=True)
     movie=JOBS / f"part{index:03}.mp4"
-    run(PYTHON,SOURCE/"tools/mgl"/(REQUEST["scene"]+".py"),movie,"--frames",f"{start}:{end}",
+    plate = JOBS / "clean.mp4" if REQUEST["scene"] == "s08" else movie
+    run(PYTHON,SOURCE/"tools/mgl"/(REQUEST["scene"]+".py"),plate,"--frames",f"{start}:{end}",
         "--size","3840x2160","--fps","60")
+    if plate != movie:
+        subprocess.run(["node", SOURCE/"tools/mgl/remotion/render.mjs", plate, movie, "-", "-", str(start)],
+                       env={**os.environ, "MGL_PYTHON": PYTHON}, check=True)
     info=parts.probe(movie)
     assert (info["width"],info["height"],info["r_frame_rate"],int(info["nb_read_packets"]))==(3840,2160,"60/1",end-start)
     drive.put(drive.service(),movie,destination())
