@@ -319,7 +319,7 @@ void main(){
         vec3 poolLight=distant(body*(1.-.52*fresnel)+reflection*fresnel+
                         (tint*.67+vec3(.34,.22,.085))*(.12*ripple+.11*edge*light.r+
                         pulse*.52*light.r+reflectionTravel*light.r)+sheen*vec3(1.,.77,.55));
-        o=vec4(mix(poolLight,vec3(.28,.222,.209),.57*morph),depth);
+        o=vec4(clamp(mix(poolLight,vec3(.28,.222,.209),.57*morph),0.,24.),max(depth,.05));
         return;
     }
     vec3 warm=vec3(1.0,.59,.28);
@@ -393,7 +393,7 @@ void main(){
         col=mix(col,vec3(.27,.211,.196),morningFog);
     }
     if(reflecting>.5 && (any(isnan(col))||any(isinf(col)))) discard;      // a broken pixel in a mirror picture spreads to a block in its soft levels
-    o=vec4(min(col,vec3(24.)),depth);
+    o=vec4(clamp(col,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value
 }
 """
 
@@ -489,7 +489,7 @@ void main(){
     if(energy<.008) discard;
     vec3 lit=c*energy+vec3(.38,.36,.30)*rim*energy;
     if(reflecting>.5 && (any(isnan(lit))||any(isinf(lit)))) discard;
-    o=vec4(lit,depth);
+    o=vec4(clamp(lit,0.,24.),max(depth,.05));
 }
 """
 

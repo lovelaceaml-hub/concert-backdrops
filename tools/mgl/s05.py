@@ -227,7 +227,7 @@ void main(){
     vec3 ambient=mix(vec3(.24,.34,.37),vec3(.39,.47,.39),warm);
     vec3 direct=albedo*(ambient+key*diffuse*(.37+.59*warm)*cloud)+sheen+spec;
     direct=direct*level*shade+albedo*meadowLight(p);
-    o=vec4(distanceFog(direct,p),max(dot(p-eye,fw),.05));
+    o=vec4(clamp(distanceFog(direct,p),0.,24.),max(dot(p-eye,fw),.05));      // a blade seen edge-on can give one sample a wild value
 }
 """
 

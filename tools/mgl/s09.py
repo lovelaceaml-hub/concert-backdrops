@@ -279,7 +279,7 @@ void main() {
         c+=vec3(.68,.17,.036)*(.038+chamber*.24*warmEdge)*(1.+.2*tooling);
         c+=litSeam*warmEdge*(material==3?.62:.27);
     }
-    o=vec4(c*shellDim,length(eye-surface));
+    o=vec4(clamp(c*shellDim,0.,24.),length(eye-surface));      // a piece's side seen edge-on can give one sample a wild value
 }
 """
 
