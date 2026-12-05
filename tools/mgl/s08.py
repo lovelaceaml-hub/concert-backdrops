@@ -11,6 +11,7 @@ from PIL import Image
 import kit
 import lettering
 from s08_cast import Cast
+from s08_flight import Flight
 import s08_inscriptions as inscriptions
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -233,6 +234,9 @@ def sanctuary(cfg, rng):
     parts, arches = [], []
     tiers, edges = cfg["levels"], cfg["boundaries"]
     arch = arcade()
+    # The spillway is person-scale. Both carved piers cast real shadows, and
+    # their gilded returns enter the lens from opposite sides during the descent.
+    arches.append(kit.move(arch, (-3.25,-4.73,-2.18), -8., .62))
     for side in (-1, 1):
         for z, heft, rot in [(8.8, 1.18, -23), (2.65, .98, -52), (-5.15, .93, -52),
                              (-14.7, 1.30, -60), (-21.8, 1.17, -38)]:
@@ -691,6 +695,13 @@ void main(){
         float rings=sin(29.*c0-6.1*t)*exp(-.9*c0)+.41*sin(44.*c1-7.8*t)*exp(-1.4*c1);
         float w=.006+ .019*light.r*exp(-.52*c0);
         vec2 rough=w*((d+vec2(.0101,.0097))*inversesqrt(max(dot(d+vec2(.0101,.0097),d+vec2(.0101,.0097)),1e-9))*rings+vec2(sin(p.z*8.+t),sin(p.x*9.-t*1.5))*.38);
+        // The offered drop first dimples the still centre. Two slower capillaries
+        // overtake its glint and distort the reflection of the archivolt.
+        float impactTime=t-52.60, ringDistance=length(d);
+        vec2 rippleAt=vec2(ringDistance-.96*impactTime,ringDistance-.82*(impactTime-.20));
+        vec2 pulseEdge=exp(-rippleAt*rippleAt*vec2(180.,260.));
+        float answerRing=(basin==3?1.:0.)*smoothstep(-.035,.05,impactTime)*(1.-smoothstep(.86,1.50,impactTime));
+        rough+=d*answerRing*dot(pulseEdge,vec2(.074,-.044));
         vec3 waterN=normalize(vec3(rough.x,1.,rough.y));
         float fresnel=.13+.86*pow(clamp(1.-dot(waterN,view),0.,1.),4.);
         vec3 ray=reflect(-view,waterN);
@@ -719,6 +730,7 @@ void main(){
         vec3 mosaic=mix(jasper,ivory,enamel);
         mosaic=mix(mosaic,vec3(.95,.58,.18),max(wire,border));
         body+=mosaic*(.18+.88*awakened)*(.45+.55*max(view.y,0.));
+        body+=vec3(.77,.44,.16)*answerRing*dot(pulseEdge,vec2(1.,.50));
         float lattice=noise3(vec3(p.xz*6.,.14*t));
         float caustic=pow(clamp(1.-abs(2.*lattice-1.),0.,1.),10.);
         body+=vec3(.024,.057,.12)*caustic*(.10+.17*light.r);
@@ -1133,6 +1145,7 @@ class Scene:
         rng = np.random.default_rng(cfg["garden"]["seed"])
         C = stage.ctx
         self.pools, edges = place_basins(cfg)
+        self.flight = Flight(stage,self.pools)
         self.pool_data = self.pools[:, :4].copy()
         channels, streams, self.stream_data, sprays, self.landings = stream_mesh(self.pools, edges, cfg)
         world_frag = WORLD_FRAG.replace("POOL_COUNT", str(len(self.pools)))
@@ -1160,6 +1173,17 @@ class Scene:
         self.source_index = len(edges)
         self.streams = stage.mesh(self.flow, streams)
         structures, arches = sanctuary(cfg["garden"], rng)
+        station_rails,glass = [],[]
+        self.stations = {}
+        for name,t in (("gratitude",37.0),("compliment",78.0),("encouragement",143.0)):
+            shot = next(shot for start,end,shot in self.inserts if start < t < end)
+            witness = kit.lens_at(shot,t,16/9)
+            self.stations[name], rails, casting = inscriptions.station(witness,cfg["garden"],earth_height,GOLD,LAPIS)
+            station_rails.append(rails)
+            glass.append(casting)
+        self.glass_program=C.program(vertex_shader=inscriptions.GLASS_VERT,fragment_shader=inscriptions.GLASS_FRAG)
+        self.glass=stage.mesh(self.glass_program,kit.join(glass))
+        arches = kit.join([arches,*station_rails])
         vegetation = botanical_border(cfg["garden"], rng)
         practicals = terrace_practicals(cfg["garden"], cfg["cast"])
         terrain = kit.join([garden, channels, trees, structures, arches, vegetation, practicals])
@@ -1297,7 +1321,7 @@ class Scene:
         self.emblem = L.picture(logo, 1.0)
         self.expression_program = stage.ctx.program(vertex_shader=inscriptions.VERT,fragment_shader=inscriptions.FRAG)
         self.expression_quad = stage.ctx.vertex_array(self.expression_program, [])
-        rim = dict(gratitude="#FFAF4C", compliment="#637AFF", encouragement="#A768FF")
+        rim = dict(gratitude="#FFAF4C", compliment="#304D9B", encouragement="#A768FF")
         self.expressions = [inscriptions.Inscription(spec,rim[spec["id"]],TYPE_CUES) for spec in self.cfg["expressions"]]
         self.reading_tracks = []
         for expression in self.expressions:
@@ -1307,7 +1331,7 @@ class Scene:
                       (beat.fade,middle+1.55),(beat.end,beat.end)]
                 self.reading_tracks.append((beat.start,beat.end,kit.Track([dict(t=t,scene_time=u) for t,u in keys])))
         for expression in self.expressions:
-            expression.prepare(L,self.lens)
+            expression.prepare(L,self.stations[expression.spec["id"]])
 
     def lens(self, t, aspect, jitter):
         track = next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
@@ -1368,6 +1392,7 @@ class Scene:
         expression = next((e for e in self.expressions if e.start < t < e.end), None)
         posture = expression.pose(lens, t) if expression else None
         heart = self.traveling_heart(expression, t)
+        leaves = self.flight.figures(t)
         sky = dict(t=t, level=level, dawn=dawn, cloudMap=6)
         self.clouds.use(6)
         performers = self.cast.sample(t, lens)
@@ -1378,6 +1403,8 @@ class Scene:
             scene.update(expressionLight=(*posture[0], .54 * expression.presence(t)),
                          expressionTint=expression.bounce)
         scene["heartLight"] = (*heart[0], .63 * heart[1]) if heart else (0., 0., 0., 0.)
+        if leaves:
+            scene["heartLight"] = (*leaves[0][1],.92*leaves[0][-2])
         self.shadow.use(3)
         for i, atlas in enumerate(self.lantern_maps, 4):
             atlas.use(i)
@@ -1405,6 +1432,8 @@ class Scene:
             if heart:
                 reflection = dict(view, eye=reflected_eye)
                 self.draw_heart(C, fbo, lens, reflection, heart, 1., plane)
+            self.draw_glass(C,fbo,dict(view,eye=reflected_eye),1.,plane)
+            self.flight.draw(C,fbo,dict(view,eye=reflected_eye),leaves,1.,plane)
             tex.build_mipmaps()
             tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
 
@@ -1443,8 +1472,19 @@ class Scene:
             self.grains.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        self.draw_glass(C,stage.ms,view)
+        self.flight.draw(C,stage.ms,view,leaves)
         if heart:
             self.draw_heart(C, stage.ms, lens, view, heart)
+
+    def draw_glass(self,ctx,target,view,reflecting=0.,plane=0.):
+        ctx.enable(gl.BLEND)
+        ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        target.depth_mask=False
+        kit.put(self.glass_program,**view,reflecting=reflecting,plane=plane)
+        self.glass.render()
+        target.depth_mask=True
+        ctx.disable(gl.BLEND)
 
     def draw_streams(self, ctx, target, uniforms):
         # Keep the opaque scene's depth under the transmissive water.

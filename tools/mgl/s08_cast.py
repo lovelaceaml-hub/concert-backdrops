@@ -295,7 +295,8 @@ class Couple:
     def prop(self, t):
         u = t - self.cue
         p = track(u, [(0,(-.325,1.12,.10)),(1.15,(-.30,1.14,.10)),(2.8,(-.055,1.18,.13)),
-                      (3.45,(.055,1.18,.14)),(4.55,(.297,1.10,.135)),(7,(.30,1.10,.14))])
+                      (3.45,(.055,1.18,.14)),(4.55,(.297,1.10,.135)),(7,(.30,1.10,.14)),(11.70,(.30,1.10,.14)),
+                      (13.35,(.17,1.28,.22)),(14.24,(.16,1.28,.21)),(16.08,(.30,1.10,.14))])
         return self.origin + self.axes@p
 
     def actor(self, t, index):
@@ -319,6 +320,10 @@ class Couple:
             else:
                 yaw += float(track(u, [(0,.16),(.9,.10),(2.,-.07),(4.3,.04),(6.4,.11)]))
                 nod += float(track(u, [(0,-.02),(2.55,.12),(4.4,-.06),(5.45,.15),(6.3,-.03)]))
+                offer=float(track(u,[(11.65,0.),(13.50,1.),(14.45,.88),(16.4,0.)]))
+                lean+=.085*offer
+                nod-=.115*offer
+                yaw+=.18*offer
         elif self.action == "praise":
             if index == 0:
                 spacing = track(u,[(0,.17),(.8,.105),(1.40,.016),(1.73,.094),(2.04,.018),
@@ -380,7 +385,8 @@ class Couple:
                           aim(knee,tip,actors@xyz(0,0,1)),matrix(sole,actors)])
         world = matrix(self.origin,self.axes)
         bases = [world@b for b in bases]
-        bases.append(matrix(self.prop(t)))
+        pour = float(track(u,[(11.8,0.),(13.65,-.48),(14.15,-.44),(15.80,0.)])) if self.action=="pass" else 0.
+        bases.append(matrix(self.prop(t),tilt(pour)))
         return np.transpose(np.array(bases,'f4'),(0,2,1)).tobytes()
 
 
@@ -481,7 +487,7 @@ class Cast:
             for j, palette in enumerate(self.costumes[i]):
                 uniforms = dict(zip(("cloth","skin","trim","hair"),map(tint,palette)))
                 uniforms["grainTint"] = (1.63,.66,.61) if j == 0 else (.94,.63,1.46)
-                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-6.75,pair.cue-5.60,t)) * (1.-float(kit.smooth(pair.cue+12.5,pair.cue+15.6,t)))
+                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-15.40,pair.cue-13.84,t)) * (1.-float(kit.smooth(pair.cue+12.5,pair.cue+15.6,t)))
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
 

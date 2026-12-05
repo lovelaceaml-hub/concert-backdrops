@@ -16,9 +16,14 @@ out float cameraDepth;
 void main(){
     const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),
                                   vec2(0,0),vec2(1,1),vec2(0,1));
-    uv=corners[gl_VertexID];
+    const int slices=36;
+    int cell=gl_VertexID/6;
+    uv=corners[gl_VertexID%6];
+    uv.x=(float(cell)+uv.x)/float(slices);
     vec2 at=rect.xy+uv*rect.zw;
-    gl_Position=vp*vec4(centre+at.x*right+at.y*down,1.);
+    vec3 back=normalize(cross(right,down));
+    vec3 face=centre+at.x*right+at.y*down+back*(at.x*at.x*.00015)*length(right);
+    gl_Position=vp*vec4(face,1.);
     cameraDepth=gl_Position.w;
 }
 """
@@ -53,7 +58,6 @@ class Beat:
     start: float
     fade: float
     end: float
-    reference: object = None
     texture: object = None
 
 
@@ -80,10 +84,10 @@ class Inscription:
         self.start=self.beats[0].start
         self.end=self.beats[-1].end
 
-    def prepare(self,letters,lens_at):
+    def prepare(self,letters,surface):
+        self.surface=surface
         self.label=self.image(letters,self.spec["id"].upper(),"sans-medium",32.,820.,.20)
         for beat in self.beats:
-            beat.reference=lens_at((beat.start+beat.fade)*.5,letters.aspect,(0,0))
             font="serif-italic" if beat.kind=="spoken" else "serif"
             beat.texture=self.image(letters,beat.text,font,110. if beat.kind=="spoken" else 69.,1500.)
 
@@ -105,30 +109,11 @@ class Inscription:
         return (float(kit.smooth(beat.start,beat.start+self.rise,t)*(1-kit.smooth(beat.fade,beat.end,t)))
                 if beat else 0.)
 
-    @staticmethod
-    def rail(lens,x,y):
-        depth=min(lens.focus*.68,5.6)
-        scale=2.*depth*lens.tan/1080
-        centre=lens.pos+depth*lens.f+scale*((x-540*lens.aspect)*lens.r+(540-y)*lens.u)
-        return centre,scale
-
     def pose(self,lens,t):
-        beat=self.current(t)
-        if not beat:
+        if not self.current(t):
             return None
-        # Each inscription occupies a tilted plane above the action. The dolly rig
-        # carries it partway through the camera move, retaining the nearer rail's parallax.
-        x=958.
-        y=210. if beat.kind=="spoken" else 203.
-        centre,scale=self.rail(lens,x,y)
-        fixed,_=self.rail(beat.reference,x,y)
-        delta=fixed-centre
-        centre+=lens.r*scale*58.*np.tanh(float(delta@lens.r)/(290.*scale))
-        centre+=lens.u*scale*28.*np.tanh(float(delta@lens.u)/(180.*scale))
-        centre+=lens.f*.12*np.tanh(float(delta@lens.f)/.75)
-        across=kit.unit(lens.r+self.spec["yaw"]*1.05*lens.f+.018*lens.u)
-        down=-kit.unit(np.cross(across,lens.f))
-        return centre,across*scale,down*scale
+        # The three etched glass instruments are bolted to their respective landings.
+        return self.surface
 
     def draw(self,stage,lens,t,program,quad):
         beat=self.current(t)
@@ -140,7 +125,7 @@ class Inscription:
         # The crest gathers once on the first utterance; the finished word is quiet cream.
         sheen=float(self.spec["id"]=="gratitude" and beat is self.beats[0])
         ink=(1.21,1.005,.74) if beat.kind=="spoken" else (1.075,.95,.79)
-        right*=.983+.017*enter
+        right=right*(.983+.017*enter)
         common=dict(vp=lens.vp,centre=tuple(centre),right=tuple(right),down=tuple(down),
                     glyph=0,setDepth=1,accent=self.accent,opacity=1.-leave)
         stage.hdr.use(1)
@@ -149,7 +134,73 @@ class Inscription:
             tex.use(0)
             kit.put(program,**common,rect=(-mx,y-my,w,h),glyphRange=bounds,ink=colour,
                     progress=reveal,glint=glint)
-            quad.render(gl.TRIANGLES,vertices=6)
+            quad.render(gl.TRIANGLES,vertices=6*36)
         if beat.kind=="spoken":
             paint(self.label,-94.,(1.03,.81,.56),min(1.,enter*1.65),0.)
         paint(beat.texture,11.*(1.-enter)-4.*leave,ink,enter,sheen)
+
+
+def station(lens, garden, ground, bronze, lapis):
+    """Permanent engraved glass harp, tensioned between two planted brass uprights."""
+    depth=lens.focus*.86
+    unit=2.*depth*lens.tan/1080.
+    right=kit.unit(lens.r-.065*lens.f+.011*lens.u)*unit
+    down=-kit.unit(np.cross(right,lens.f))*unit
+    back=kit.unit(np.cross(right,down))
+    centre=lens.pos+depth*lens.f+330.*unit*lens.u
+    def face(x,y):
+        return centre+x*right+y*down+back*(.00015*x*x)*unit
+    parts=[]
+    for side in (-1,1):
+        top=face(side*890,-112)
+        foot=top.copy()
+        foot[1]=ground(top[2],garden["levels"],garden["boundaries"])
+        foot+=.36*side*lens.r
+        s=np.linspace(0.,1.,28)
+        stem=foot+s[:,None]*(top-foot)+np.sin(np.pi*s)[:,None]*side*.14*lens.r
+        parts.append(kit.tube(stem,.013,8,bronze))
+        parts.append(kit.move(kit.lathe([[(.082,0),(.082,.055),(.048,.095),(.034,.140)]],around=18,mat=lapis),foot))
+        for y in (-118.,49.):
+            path=np.array([face(side*x,y+.00048*(x-695.)**2) for x in np.linspace(695.,891.,23)])
+            parts.append(kit.tube(path,.004,7,bronze))
+    # Polished upper/lower glass arrises catch light, with a clear open centre
+    # for the etched lettering. Long side edges join the actual bronze sockets.
+    for y in (-142.,67.):
+        profile=np.array([face(x,y)+back*.006 for x in np.linspace(-895.,895.,47)])
+        parts.append(kit.tube(profile,.0028,6,lapis))
+    columns=np.linspace(-895.,895.,61)
+    v=np.linspace(0.,1.,9)
+    rows=[]
+    for x in columns:
+        # The optically clear casting tapers towards its forks. A scalloped
+        # shoulder and thickened grazing edge distinguish it from a title card.
+        narrows=kit.smooth(.81,1.,abs(x)/895.)
+        top=-142.+narrows*81.+8.*math.sin(.003*x)
+        base=67.-narrows*94.+4.*math.sin(.004*x+.4)
+        rows.append([face(x,top+(base-top)*a)+.006*back for a in v])
+    return (centre,right,down),kit.join(parts),kit.sheet(rows)
+
+GLASS_VERT="""#version 330
+in vec3 pos,nrm; in vec2 st;
+uniform mat4 vp; uniform float reflecting,plane;
+out vec3 world,normal; out vec2 uv;
+void main(){
+    world=pos;normal=nrm;uv=st;
+    vec3 q=pos;if(reflecting>.5)q.y=2.*plane-q.y;
+    gl_Position=vp*vec4(q,1.);
+}
+"""
+GLASS_FRAG="""#version 330
+in vec3 world,normal; in vec2 uv;
+uniform vec3 eye; uniform float reflecting,plane;
+out vec4 pixel;
+void main(){
+    if(reflecting>.5 && world.y<plane+.012)discard;
+    vec3 v=normalize(eye-world),n=normalize(normal);
+    float rim=pow(1.-abs(dot(n,v)),3.);
+    float edge=(1.-smoothstep(.002,.009,min(uv.y,1.-uv.y)))*(.28+.72*rim);
+    float key=pow(abs(dot(n,normalize(v+vec3(-.41,.66,.43)))),36.);
+    float alpha=.006+.052*rim+.36*edge+.026*key;
+    pixel=vec4(alpha*(vec3(.17,.22,.39)+edge*vec3(.56,.37,.17)+.35*key),alpha);
+}
+"""
