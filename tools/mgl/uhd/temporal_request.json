@@ -1,15 +1,6 @@
 {
   "scene": "stars",
   "parts": 60,
-  "name": "01 All You Stars of Zion - Cinematic UHD60",
   "music": "1wmWrkUIuIU_zE1Hogp_hPUFYBH0J5YJR",
-  "repair_parts": [
-    3,
-    4,
-    5,
-    15,
-    16,
-    17
-  ],
-  "previous_parts": "Song 01 - ModernGL working files/UHD temporal render parts/47518466292"
+  "name": "01 All You Stars of Zion - Glowing Figures UHD60"
 }
