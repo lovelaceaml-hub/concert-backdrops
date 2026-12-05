@@ -102,7 +102,7 @@ void main(){
         float fabric=m==8 ? .30 : .93;
         float shoulder=float(boneNumber==0 || boneNumber==2 || boneNumber==5);
         float coverage=clamp(1.-fabric*(1.-(.28+.12*shoulder)*edge)+.06*fleck,.04,.86);
-        if(boneNumber==0) coverage=.97;
+        if(boneNumber==0) coverage=1.;
         lit=lit*(.78+.22*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.83,.82,.92),spotlight)*(1.-coverage*spotlight);
     }else{
         lit*=spotlight;
@@ -191,11 +191,11 @@ def portrait(style):
 def costumesh(style):
     # Each visible torso is a single loose robe shell. A constant-depth front
     # drapes from shoulder to hem. Seams and bright hardware stay below the chest.
-    tunic = tailored([(.249,-.448),(.252,-.434),(.245,-.29),(.234,-.06),
+    tunic = tailored([(.263,-.355),(.266,-.341),(.252,-.229),(.239,-.06),
                       (.224,.14),(.218,.323),(.216,.409),(.170,.445),(.071,.474)],
-                     .77, CLOTH, 0., 96)
-    hem = tailored([(.247,-.452),(.254,-.442),(.253,-.426),(.249,-.418)],
-                    .77, TRIM, 0., 96)
+                     .85, CLOTH, 0., 96)
+    hem = tailored([(.261,-.359),(.268,-.350),(.267,-.335),(.261,-.326)],
+                    .85, TRIM, 0., 96)
     collar = tailored([(.075,.460),(.075,.475),(.064,.491),(.049,.495)], .83, TRIM)
     garment = [tunic, hem, collar]
     parts = [part(kit.join(garment), TORSO), portrait(style)]
@@ -211,7 +211,7 @@ def costumesh(style):
                    oval((sign*.038,.046,.019),(.014,.035,.014),SKIN,14)]
         for k, length in enumerate((.021,.027,.026,.019)):
             fingers.append(oval((-.029+k*.018,.089+length*.44,.011),(.009,length,.010),SKIN,13))
-        trousers = tailored([(.078,-.060),(.096,.020),(.089,.155),(.064,.309),(.051,.396),(.039,.427)],
+        trousers = tailored([(.091,.145),(.089,.175),(.064,.309),(.051,.396),(.039,.427)],
                              .90,CLOTH,.016,23)
         bootleg = tailored([(.050,-.040),(.053,.030),(.048,.17),(.036,.316),(.036,.386)],
                             .91,BOOT,.01,22)
