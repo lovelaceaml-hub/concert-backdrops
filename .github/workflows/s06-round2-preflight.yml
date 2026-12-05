@@ -1,0 +1,54 @@
+name: Song 6 second-round preflight
+on:
+  push:
+    branches: [codex/mgl-s06-round2]
+    paths: [.github/workflows/s06-round2-preflight.yml]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  OPENBLAS_NUM_THREADS: "1"
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [small-0, small-1, small-2, small-3, small-4, small-5, quiet, detail, drama]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the same renderer as the film workflow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt
+      - name: Check the agreed windows and all 1,500 small frames
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          case "$CHECK" in
+            small-*)
+              part=${CHECK#small-}
+              start=$((part * 250))
+              python tools/mgl/s06.py /tmp/small.mp4 --fps 10 --size 320x180 --subframes 1 --frames "$start:$((start+250))"
+              frames=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 /tmp/small.mp4)
+              test "$frames" = "250"
+              ;;
+            quiet|detail)
+              if [ "$CHECK" = quiet ]; then frame=6016; else frame=7100; fi
+              python tools/mgl/s06.py /tmp/scan.mp4 --frames "$frame:$((frame+30))"
+              python tools/mgl/flashscan.py /tmp/scan.mp4
+              ;;
+            drama)
+              python tools/mgl/drama.py s06 --quiet-at 100.52 --loud-at 62.28
+              python tools/mgl/s06.py /tmp/stills.jpg --sheet 100.52,118.38 --size 1920x1080
+              ;;
+          esac
