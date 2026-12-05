@@ -43,5 +43,19 @@
     "4": "Song 01 - ModernGL working files/UHD temporal render parts/47551212090",
     "5": "Song 01 - ModernGL working files/UHD temporal render parts/47551212090"
   },
-  "comparison_master": "1o6Tf4WXBp6jCfYs9ebN0BhsyZLHzwu0F"
+  "comparison_master": "1o6Tf4WXBp6jCfYs9ebN0BhsyZLHzwu0F",
+  "comparison_passages": [
+    [
+      56.75,
+      12
+    ],
+    [
+      97,
+      8
+    ],
+    [
+      113.75,
+      15
+    ]
+  ]
 }

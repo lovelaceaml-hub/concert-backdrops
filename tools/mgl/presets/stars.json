@@ -1585,8 +1585,8 @@
    "id": "complimentMeaning",
    "inscription": true,
    "at": [
-    1010,
-    734
+    754,
+    813
    ],
    "depth": 44,
    "enter": {
@@ -1621,7 +1621,7 @@
    "inscription": true,
    "at": [
     852,
-    713
+    812
    ],
    "depth": 43,
    "enter": {
@@ -1655,8 +1655,8 @@
    "id": "complimentHearts",
    "inscription": true,
    "at": [
-    966,
-    728
+    1020,
+    818
    ],
    "depth": 46,
    "enter": {
@@ -1780,8 +1780,8 @@
    "id": "encouragementMeaning",
    "inscription": true,
    "at": [
-    1005,
-    736
+    1306,
+    800
    ],
    "depth": 44,
    "enter": {
@@ -1798,9 +1798,15 @@
    },
    "lines": [
     {
-     "text": "Offer sincere support and encouragement",
+     "text": "Offer sincere support",
      "font": "serif",
-     "size": 70,
+     "size": 71,
+     "colour": "cream"
+    },
+    {
+     "text": "and encouragement",
+     "font": "serif-bold-italic",
+     "size": 72,
      "colour": "cream"
     }
    ]
@@ -1810,7 +1816,7 @@
    "inscription": true,
    "at": [
     915,
-    718
+    818
    ],
    "depth": 46,
    "enter": {
@@ -1844,8 +1850,8 @@
    "id": "encouragementStrength",
    "inscription": true,
    "at": [
-    1040,
-    710
+    1010,
+    879
    ],
    "depth": 52,
    "enter": {
@@ -1874,7 +1880,7 @@
    "inscription": true,
    "at": [
     891,
-    729
+    831
    ],
    "depth": 44,
    "enter": {
@@ -1908,8 +1914,8 @@
    "id": "encouragementDifficult",
    "inscription": true,
    "at": [
-    986,
-    714
+    940,
+    888
    ],
    "depth": 49,
    "enter": {

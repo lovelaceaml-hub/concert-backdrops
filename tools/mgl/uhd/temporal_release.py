@@ -89,7 +89,8 @@ def compare_readings(silent, delivery):
     """Compare the published previous master at the same three score intervals."""
     prior = drive.get_id(drive.service(), REQUEST["comparison_master"], WORK / "previous.mp4")
     clips = []
-    for begin, seconds in ((56.75, 12), (97, 8), (113.75, 15)):
+    passages = REQUEST["comparison_passages"]
+    for begin, seconds in passages:
         clip = delivery / f"compare-{len(clips)}.mp4"
         run("ffmpeg", "-nostdin", "-v", "error", "-y", "-threads", "2", "-ss", begin, "-i", prior,
             "-threads", "2", "-ss", begin, "-i", silent, "-t", seconds, "-an",
@@ -105,7 +106,7 @@ def compare_readings(silent, delivery):
     screening = delivery / "The Answering Stars - three matched passages.mp4"
     run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", edits,
         "-c", "copy", "-movflags", "+faststart", screening)
-    if int(parts.probe(screening)["nb_read_packets"]) != 35 * 24:
+    if int(parts.probe(screening)["nb_read_packets"]) != sum(round(seconds * 24) for _, seconds in passages):
         raise ValueError("The comparison must contain all three score intervals")
     return drive.put(drive.service(), screening, directory())
 
