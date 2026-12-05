@@ -148,9 +148,9 @@ function layout(spec) {
       t: edit.meaning[0] + motion.bodyLineStep * i, stop: edit.meaning[1], fade: .50,
     })),
     ...campaign.explanations[name].flatMap((thought, i) => thought.map((text, j) => ({
-      ...body(text, (j - (thought.length - 1) * .5) * 55), t: edit.body[i][0] + j * motion.bodyLineStep,
+      ...body(text, (j - (thought.length - 1) * .5) * 62), t: edit.body[i][0] + j * motion.bodyLineStep,
       stop: edit.body[i][1], fade: motion.bodyExit, body: true, beat: i,
-      size: text.length > 39 ? 46 : thought.length === 1 ? 65 : 52,
+      size: text.length > 39 ? 52 : thought.length === 1 ? 69 : 59,
       font: 'serif-bold', colour: '#fff3df',
     }))),
   ];
