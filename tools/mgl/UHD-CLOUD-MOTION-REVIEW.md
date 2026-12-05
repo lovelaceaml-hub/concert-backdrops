@@ -19,3 +19,22 @@ The `UHD Production References` folder in the concert’s private Drive contains
 ## Shared Weight
 
 A separate silent eight-second study on the Song 8 terrace. The camera begins close to the vessel so both grips read, then moves laterally and opens to reveal the recipient's head and reflected light. It reuses the Song 8 scene and credited cast assets at commit `42172d9499852f1b0f273a393ee9cf4d22eb49a7`, with its own continuous camera track in `tools/mgl/uhd_shared_weight_study.py`. The cloud workflow renders frames 2026 through 2505 at 1280 × 720, 60 fps. The build verifies decoding, exact frame count, the single video stream and a matching private-Drive checksum.
+
+## Complete thought score
+
+The Remotion score draws from the supplied campaign wording. Each cue has one or two lines, counted from the final word reaching full opacity to the first exit frame. These windows include writing time. The frame column excludes writing and fading.
+
+| Song | Expression | Shortest fully readable beat at 60 fps | Cue windows in seconds |
+| --- | --- | ---: | --- |
+| 04 | Apology | 262 | 29.10–34.70, 40.80–46.40, 53.95–59.85, 60.50–66.16, 66.78–72.40, 73.00–79.06, 79.76–85.57 |
+| 04 | Inclusiveness | 268 | 87.65–93.25, 93.98–100.12, 100.76–106.10, 106.76–113.30 |
+| 04 | Concession | 276 | 119.30–124.94, 125.60–131.76, 132.40–138.13, 138.80–144.55, 145.25–151.54 |
+| 04 | Respect | 267 | 154.00–160.05, 160.74–166.98, 167.70–174.10, 174.82–180.50, 181.25–188.02 |
+| 07 | Greeting | 267 | 26.70–32.40, 33.10–38.74, 39.43–45.42, 45.98–51.65, 57.50–63.64 |
+| 07 | Consideration | 281 | 64.15–70.20, 70.95–77.11, 77.86–83.84, 84.55–90.22, 90.94–96.80, 97.53–104.05 |
+| 07 | Respect | 265 | 105.00–110.75, 111.50–117.45, 118.15–124.25, 125.00–130.65, 132.45–138.80 |
+| 07 | Concession | 281 | 140.25–146.05, 147.40–153.45, 154.17–160.23, 160.95–166.87, 167.57–173.60 |
+
+For Apology the screen clears from 0:46.84 to 0:53.95 during the reach and shared grip. For Greeting the screen clears from 0:52.09 to 0:57.50 over the response. The base picture is the scene rendered clean on the cloud, including the original lights and reflections. The type is a separate native-resolution Remotion pass. Bright tint is reserved for the incoming name and letter edges. Each title's visible center is the center of the presentation.
+
+Source proof [cloud recipe](https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47516644573). [Original shoreline reproduction](https://drive.google.com/file/d/1t__yrtGvnYLJ2vxa9hnKnxhKA3y5Ou_p/view) · [Shared Weight](https://drive.google.com/file/d/1TtG1cNUdliCIW1B70jJwVOBF2gY9XEzl/view) · [Song 4 figure lighting comparison](https://drive.google.com/file/d/1j9CmrUA2tojVw8Z1IXfnbSYdRpopUK0L/view) · [Song 8 full Gratitude comparison](https://drive.google.com/file/d/1jEsr10bzKMgeDE5orOE09TpAQEd7HEGr/view).
