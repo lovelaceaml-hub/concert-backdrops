@@ -15,7 +15,9 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
 | 8 Out of Heaven, Favor From God | Codex, its own machine | Enhanced full film, 3:44, and a smaller copy (December 4, 13:05 UTC) | delivered, waiting for review | #160 |
 | 9 Let's Save the World | Codex, its own machine | Enhanced full film, 4:50 (December 4, 11:35 UTC) | delivered, waiting for review | #156 |
-| 10 Our Mother Saves the World | none yet | none | not started | |
+| 10 Our Mother Saves the World | Claude cloud, the ModernGL route (`tools/mgl/s10.py`) | none yet | first-round film being built (December 5), first in the round because it has no film | #207 |
 | 11 Almighty God Who Knows the Future | Claude | 4:35 comparison film | scene-by-scene interview; [next-cut plan](S11-NEXT-CUT.md) | |
+
+**First round (Anthony, December 5):** "I need you to just go through all the songs first because we don't have time to keep doing takes. Then after first round of all songs can start second round." On the ModernGL route the order is 10, 6, then 2, 3, 4, 5, 7, 8, 9, then 11; Songs 10, 6, 2 and 3 are being built side by side now. These films stand beside the ones in the table and replace nothing.
 
 Each PR holds the newest Drive link, review frames and notes. Older status pages and handoffs are in [the archive](../archive).
