@@ -88,20 +88,26 @@ class CloudWriting:
         self.card = stage.screen(CARD)
         self.mist = stage.screen(MIST)
 
-    def draw(self,scene,stage,t,blocks):
+    def draw(self,scene,stage,lens,t,blocks):
         ctx=stage.ctx
+        ctx.disable(gl.DEPTH_TEST)
         self.fbo.use()
         self.fbo.clear(0,0,0,0)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
         for block in blocks:
             block.draw(t,scene.blocks)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
-        stage.sum_fbo.use()
-        # Light projected into near mist tracks the camera by its earlier pose. Depth
-        # produces real parallax as it rounds a close paper star, with no jitter.
-        lens=scene.lens(t,stage.W/stage.H,(0,0))
-        beam=scene.lens(max(0,t-.11),lens.aspect,(0,0))
-        depth=15.
+        stage.ms.use()
+        shade=scene.reading(t)
+        if shade>.01:
+            stage.run(self.mist,stage.ms,readLight=shade,time=t)
+        ctx.enable(gl.DEPTH_TEST)
+        # The paper star throws light onto a fixed cloud fold for this thought.
+        # The camera is free to pass it and both use the world-space star key.
+        from stars_flight_score import HOLDS
+        start,end=min(HOLDS,key=lambda ab: abs(t-(ab[0]+ab[1])*.5))
+        beam=scene.lens((start+end)*.5,lens.aspect,(0,0))
+        depth=6.8
         station=beam.pos+depth*beam.f
         # Assign each inscription to the star that carries its campaign colour.
         if t < 53:

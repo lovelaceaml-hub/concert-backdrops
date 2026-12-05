@@ -808,6 +808,10 @@ class Stars:
                 kit.put(self.p_spark, mode=1.0, p0=tuple(self.place(b["at"])), t0=b["t"], life=b.get("life", 3.0), spread=b.get("speed", 9.0),
                         pxScale=px, tone=tuple(self.glow_rgb[b.get("paper", 0)] * b.get("gain", 1.0)), **v, **lv)
                 self.sparks.render(gl.POINTS, vertices=int(self.n_sparks * b.get("share", 1.0)))
+        active=[block for block in self.readings if block.enter["t"] <= t <= block.exit["t"]+block.exit["takes"]]
+        if active:
+            self.letters.exposure=self.track("exposure",t)
+            self.writing.draw(self,stage,lens,t,active)
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def air(self, stage, lens, t):
@@ -844,12 +848,6 @@ class Stars:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
-        read_light = self.reading(t)
-        if read_light > 0:
-            stage.run(self.writing.mist,stage.sum_fbo,readLight=read_light,time=t)
-        active = [b for b in self.readings if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]]
-        if active:
-            self.writing.draw(self,stage,t,active)
         for b in self.blocks.values():
             if not b.spec.get("inscription"):
                 b.draw(t, self.blocks)
@@ -858,4 +856,6 @@ class Stars:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("stars", Stars)
+    from flight_path import directed
+    from stars_flight_score import ROUTES, PALETTE, HOLDS
+    kit.render("stars", directed(Stars, ROUTES, PALETTE, 1, HOLDS))
