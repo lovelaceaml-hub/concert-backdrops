@@ -8,7 +8,7 @@ def silhouette(points, joints, up, forward):
     pieces = []
     width = np.linalg.norm(points["shoulder0"] - points["shoulder1"])
 
-    def oval(start, end, across, depth, weights):
+    def oval(start, end, across, depth, weights, profile=None):
         center = (start + end) * .5
         axis = end - start
         half = np.linalg.norm(axis) * .5
@@ -21,11 +21,23 @@ def silhouette(points, joints, up, forward):
         rings, sides = 20, 28
         latitude = np.linspace(-np.pi / 2, np.pi / 2, rings)
         longitude = np.arange(sides) * (2 * np.pi / sides)
-        u = np.cos(latitude)[:, None] * np.cos(longitude)
-        v = np.cos(latitude)[:, None] * np.sin(longitude)
-        h = np.broadcast_to(np.sin(latitude)[:, None], u.shape)
-        vertex = center + h[..., None] * half * axis + u[..., None] * across * side + v[..., None] * depth * back
-        normal = h[..., None] / half * axis + u[..., None] / across * side + v[..., None] / depth * back
+        levels = np.sin(latitude)
+        radius = np.cos(latitude)
+        gradient = levels
+        if profile is not None:
+            height, taper = zip(*profile)
+            levels = np.linspace(-1., 1., rings)
+            radius = np.interp(levels, height, taper)
+            gradient = -np.gradient(radius, levels) * across / half
+        u, v = np.cos(longitude), np.sin(longitude)
+        h = np.broadcast_to(levels[:, None], (rings, sides))
+        radial = u[:, None]*across*side + v[:, None]*depth*back
+        vertex = center + h[..., None]*half*axis + radius[:, None, None]*radial
+        direction = u[:, None]/across*side + v[:, None]/depth*back
+        if profile is None:
+            normal = h[..., None]/half*axis + radius[:, None, None]*direction
+        else:
+            normal = gradient[:, None, None]*axis + (across*direction)[None, :, :]
         normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
         stretch = np.clip((h + .55) / 1.10, 0, 1)
         stretch = stretch * stretch * (3 - 2 * stretch)
@@ -46,8 +58,10 @@ def silhouette(points, joints, up, forward):
 
     hips = (points["hip0"] + points["hip1"]) * .5
     shoulders = (points["shoulder0"] + points["shoulder1"]) * .5
-    oval(hips - up * width * .29, shoulders + up * width * .33, width * .53,
-         width * .25, (joints["trunk"], joints["chest"]))
+    tunic = [(-1.,.02),(-.93,.64),(-.86,1.),(-.68,1.),(.42,.88),
+             (.67,.88),(.80,.79),(.91,.55),(1.,.02)]
+    oval(hips - up * width * .76, shoulders + up * width * .30, width * .51,
+         width * .27, (joints["trunk"], joints["chest"]), tunic)
     head = points["head"]
     oval(shoulders - up * width * .05, head + up * width * .21, width * .16, width * .15,
          (joints["chest"], joints["head"]))

@@ -188,9 +188,9 @@ float sq(float x){return x*x;}
 vec3 surfaceNormal(vec3 n){
     return dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
 }
-vec3 airLow(){return mix(mix(vec3(.105,.185,.235),vec3(.68,.48,.28),warm),
+vec3 airLow(){return mix(mix(vec3(.19,.32,.44),vec3(.74,.55,.35),warm),
                          vec3(.80,.55,.57),pastel);}
-vec3 airTop(){return mix(mix(vec3(.027,.071,.139),vec3(.115,.29,.47),warm*.84),
+vec3 airTop(){return mix(mix(vec3(.065,.145,.242),vec3(.15,.36,.54),warm*.84),
                          vec3(.39,.59,.75),pastel);}
 vec3 skyColour(vec3 d){
     float h = max(d.y,0.);
@@ -305,7 +305,7 @@ void main(){
                     float edge=clamp((den-ahead)*5.5+.12,0.,1.);
                     float sunlit=exp(-ahead*7.1)*(.31+.69*edge);
                     float alpha=1.-exp(-den*.080*ds);
-                    vec3 shadow=mix(vec3(.037,.072,.122),vec3(.169,.122,.165),warm*.63);
+                    vec3 shadow=mix(vec3(.094,.15,.223),vec3(.226,.187,.214),warm*.63);
                     vec3 rim=mix(vec3(.36,.47,.61),vec3(1.32,.83,.49),warm);
                     vec3 c = shadow + rim*sunlit*(.43 + .63*pow(sunward,6.));
                     c=mix(c,vec3(.77,.58,.66)+c*.26,pastel*.75);
@@ -542,8 +542,8 @@ void main(){
     sunlit*=mix(.19,1.,shade);
     float contact=.56+.44*smoothstep(0.,.33,uv.x);
     if(kind>4.5 && kind<5.5) contact=.83+.17*noise2(p.xz*2.35);
-    vec3 ambient=mix(vec3(.15,.24,.43),vec3(.28,.34,.43),warm*.73)*contact;
-    vec3 bounce=vec3(.12,.19,.092)*(.48+.72*max(-n.y,0.));
+    vec3 ambient=mix(vec3(.31,.43,.58),vec3(.46,.53,.61),warm*.73)*contact;
+    vec3 bounce=vec3(.18,.27,.14)*(.55+.72*max(-n.y,0.));
     vec3 direct=albedo*(ambient+bounce+key*diffuse*sunlit)+sheen*sunlit+spec*sunlit;
     direct=direct*level+albedo*meadowLight(p);
     if(reflected==0 && kind>4.5 && kind<5.5 && p.z > -190.){
