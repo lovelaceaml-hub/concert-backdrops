@@ -1165,10 +1165,8 @@ class Scene:
             cast = np.asarray(who[kind], "f4")
             if not len(cast):
                 continue
-            rings = [(.42,.218,.15,0),(.63,.213,.15,0),(.96,.215,.146,0),(1.08,.17,.11,0),(1.11,.058,.054,0)]
-            if kind == "conductor":
-                rings = [(.49,.237,.160,0),(.88,.228,.156,0),(1.34,.219,.154,0),(1.45,.21,.14,0),(1.50,.06,.053,0)]
-            geometry = s10_principals.shell(rings, 0)
+            geometry = (s10_principals.standing_conductor() if kind == "conductor"
+                        else s10_principals.seated_player(kind))
             mesh = stage.mesh(self.principal_program, geometry, (cast, "4f 4f 4f", "fa", "fb", "fc"))
             self.coat_meshes.append((mesh,len(cast)))
         self.figs = []; self.n_figures = 0; self.n_grains = 0
