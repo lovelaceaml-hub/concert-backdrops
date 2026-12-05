@@ -820,8 +820,10 @@ class Scene:
 
     def lens(self, t, aspect, jitter):
         tr = self.track
+        # no sub-pixel jitter in this film: the Earth's cloud and coast edges are hard, and a half-pixel shift that
+        # changes every frame made them shimmer (eight one-frame faults in the first draft's ending, none without it)
         lens = kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.3, far=6000.0, jitter=jitter)
+                        roll=tr("roll", t), near=0.3, far=6000.0, jitter=(0, 0))
         self.mirrored = self.stage_seen(lens) and np.linalg.norm(lens.pos - self.A) < 160.0    # the deck's mirror only when it can be seen
         return lens
 
