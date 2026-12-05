@@ -1,0 +1,95 @@
+name: Reproduce the recovered Song 4 shoreline shot
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s04-recovered-shore.yml]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Download and checksum the private source
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, zipfile
+          from pathlib import Path
+          from googleapiclient.http import MediaIoBaseDownload
+          from tools import drive_sync
+          api = drive_sync.service()
+          file_id = '1Ia3LypK7D6idibOEpwoU5EcXGgIBlVG_'
+          home = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          data = io.BytesIO()
+          meta = api.files().get(fileId=file_id,fields='parents,trashed').execute()
+          assert home in meta['parents'] and not meta.get('trashed')
+          loader = MediaIoBaseDownload(data,api.files().get_media(fileId=file_id))
+          done = False
+          while not done:
+              _,done = loader.next_chunk(num_retries=3)
+          assert hashlib.sha256(data.getvalue()).hexdigest() == '5964dd5dac6fdba50ceb59f6918edc2321aa0e659cc56b58b02f0754d378ca89'
+          root = Path('/tmp/shore-original')
+          root.mkdir()
+          with zipfile.ZipFile(data) as package:
+              for name in package.namelist():
+                  p = Path(name)
+                  if len(p.parts)==1 and p.suffix in {'.py','.vert','.frag','.glsl','.json'}:
+                      (root/p.name).write_bytes(package.read(name))
+          assert (root/'shore.py').exists()
+          PY
+      - name: Reproduce the authored camera and water motion at source timing
+        run: |
+          python /tmp/shore-original/shore.py /tmp/S04-Recovered-Shore-Reference-8s-silent.mp4 --size 960x540 --fps 30 --seconds 8 --scene-seconds 8
+          CLIP=/tmp/S04-Recovered-Shore-Reference-8s-silent.mp4
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$CLIP" > /tmp/shore-verified.json
+          ffmpeg -nostdin -xerror -v error -i "$CLIP" -map 0:v -f null -
+          python - <<'PY'
+          import json
+          result=json.load(open('/tmp/shore-verified.json'))
+          video, = result['streams']
+          assert video['codec_type']=='video'
+          assert (video['width'],video['height'],video['avg_frame_rate'],int(video['nb_read_frames'])) == (960,540,'30/1',240)
+          assert float(result['format']['duration']) == 8.0
+          print('REFERENCE VERIFIED: 240 native 960x540 frames, 30 fps, 8 seconds, silent.')
+          PY
+      - name: Upload the checked original-kit motion proof to the private reference folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from googleapiclient.http import MediaFileUpload
+          from tools import drive_sync
+          api = drive_sync.service()
+          parent = '1_lN9AYCgcqBOBM6HseMHGocOmXrfKoPR'
+          local = Path('/tmp/S04-Recovered-Shore-Reference-8s-silent.mp4')
+          q = f"'{parent}' in parents and name = '{local.name}' and trashed = false"
+          found = api.files().list(q=q,fields='files(id,sha256Checksum,size)').execute()['files']
+          sha = hashlib.sha256(local.read_bytes()).hexdigest()
+          if found:
+              row, = found
+          else:
+              row = api.files().create(body={'name':local.name,'parents':[parent]},
+                  media_body=MediaFileUpload(str(local),mimetype='video/mp4',resumable=True),
+                  fields='id,size,sha256Checksum').execute()
+          assert int(row['size']) == local.stat().st_size and row['sha256Checksum'] == sha
+          print('VERIFIED_PRIVATE_SHORE',row['id'],sha)
+          PY
