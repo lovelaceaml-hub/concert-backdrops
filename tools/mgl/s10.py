@@ -642,17 +642,19 @@ in vec2 uv;
 in float along;
 uniform sampler2D mask;
 uniform vec3 hue;
-uniform float opacity, pen, filament;
+uniform float opacity, pen, filament, daylightInk;
 out vec4 color;
 void main(){
  float edge=1.-smoothstep(pen-3.,pen+3.,along);
  float tip=exp(-abs(pen-along)/24.);
  vec2 ink=texture(mask,uv).rg;
- vec3 cream=vec3(1.28,1.16,.94);
+ vec3 cream=mix(vec3(1.28,1.16,.94),vec3(.012,.018,.071),daylightInk);
  float a=ink.r*edge;
  vec3 rgb=mix(cream,hue*2.+.32,tip)*a;
- float shade=ink.g*.60*edge;
- if(filament>.5){
+ float shade=ink.g*.78*edge*(1.-daylightInk);
+ if(filament>1.5){
+  rgb=mix(hue*1.8,cream,.32+.25*tip)*a;
+ }else if(filament>.5){
   float taper=sin(3.14159*uv.x);
   a=exp(-8.*abs(uv.y-.5))*taper*edge;
   rgb=mix(hue*.65,cream*2.,tip)*a;
@@ -701,6 +703,8 @@ void main(){
 
 class Inscriptions:
     def __init__(self, stage, letters, cfg, track):
+        from p3d.brand import symbol_image
+
         self.timing = cfg["inscription_timing"]
         self.shader = stage.ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
         self.quad = stage.ctx.vertex_array(self.shader, [])
@@ -708,18 +712,27 @@ class Inscriptions:
         self.thread_strip = stage.ctx.vertex_array(self.thread, [])
         self.cues = []
         for cue in cfg["inscriptions"]:
-            lens = kit.lens_at(track, cue["mark"], 16 / 9)
-            depth = cue["depth"]
-            unit = depth * lens.tan / 540
-            x, y = cue["at"]
-            centre = lens.pos + lens.f * depth + unit * ((x - 960) * lens.r + (540 - y) * lens.u)
-            basis = dict(centre=tuple(centre), rightStep=tuple(lens.r * unit),
-                         upStep=tuple(lens.u * unit), backStep=tuple(lens.f * unit))
+            # Sample a separate flight path at camera marks. Sampling just behind
+            # the lens gives the travelling inscriptions a little visible parallax.
+            start = cue["start"]
+            end = start + 3 * self.timing["beat"]
+            times = [start] if cue["mark"] is not None else np.arange(start, end + .25, .25)
+            samples = []
+            for t in times:
+                mark = cue["mark"] if cue["mark"] is not None else t - .075
+                lens = kit.lens_at(track, mark, 16 / 9)
+                samples.append(self.placement(lens, cue))
+            path = np.stack(samples)
+            ink = symbol_image(cue["name"], height=144, glow=False).getchannel("A")
+            raster = np.asarray(ink, dtype="f4") / 255
+            icon = letters._texture(np.stack([raster, raster], -1))
+            icon_box = (-ink.width*.48, -ink.height*.96-33, ink.width*.96, ink.height*.96)
+
             beats = []
             for lines, font, size, tracking in (
                 ([cue["name"].upper()], "sans-medium", 48, .14),
                 (cue["phrase"], "serif-bold-italic", 69, 0),
-                (cue["meaning"], "serif-bold", 64, 0),
+                (cue["meaning"], "sans-medium" if cue["name"] == "Compliment" else "serif-bold", 64, 0),
             ):
                 words = []
                 widest = 0
@@ -735,14 +748,26 @@ class Inscriptions:
                         words.append((piece["tex"], rect))
                         left += advance + gap
                 beats.append((words, widest, len(lines) * size * .55 + 18))
-            self.cues.append((cue, basis, beats))
+            self.cues.append((cue, path, beats, icon, icon_box))
+
+    @staticmethod
+    def placement(lens, cue):
+        depth = cue["depth"]
+        unit = depth * lens.tan / 540
+        x, y = cue["at"]
+        centre = lens.pos + lens.f * depth + unit * ((x - 960) * lens.r + (540 - y) * lens.u)
+        return np.array([centre, lens.r * unit, lens.u * unit, lens.f * unit])
 
     def draw(self, lens, t, mirror, earth_centre, radius, rotation, landings):
         beat = self.timing["beat"]
-        for cue, basis, beats in self.cues:
+        for cue, path, beats, icon, icon_box in self.cues:
             age = t - cue["start"]
             if not 0 <= age < beat * len(beats):
                 continue
+            sample = min(age * 4, len(path) - 1)
+            i = int(sample)
+            placement = path[i] + (sample - i) * (path[min(i+1, len(path)-1)] - path[i])
+            basis = dict(zip(("centre", "rightStep", "upStep", "backStep"), map(tuple, placement)))
             index = int(age / beat)
             local = age - index * beat
             enter = min(local / self.timing["enter"], 1.)
@@ -755,7 +780,14 @@ class Inscriptions:
             kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
                     progress=lettering.ease(age / 1.4), opacity=lettering.ease(age / .25) * lettering.ease(remaining / .75))
             self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
-            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, filament=0.)
+            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, filament=0.,
+                    daylightInk=float(cue["name"] == "Compliment" and index == 2))
+            if index == 0:
+                icon.use(0)
+                kit.put(self.shader, rect=icon_box, pen=1000., filament=2., rise=9*(1-enter),
+                        opacity=lettering.ease(enter)*(1-leave))
+                self.quad.render(vertices=6)
+                kit.put(self.shader, filament=0.)
             for order, (texture, rect) in enumerate(words):
                 texture.use(0)
                 lag = .48 * order / max(1, len(words) - 1)

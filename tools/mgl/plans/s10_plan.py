@@ -216,6 +216,21 @@ cam = [
  K(LENGTH, [0.0, 362.0, 107.0], [0, 60, -230.4], 52, 480, 0.1, 0.76),
 ]
 
+# Give the reading passages negative space beside the players and the globe.
+# Offsets are fractions of the half-frame width in the original camera plane.
+framing = [(0, 0), (19.44, 0), (24.7, .22), (32.56, .22), (36.8, .32),
+           (39.06, 0), (42.46, -.52), (44.8, -.32), (48.7, 0),
+           (66.7, 0), (71.6, -.54), (74.14, -.52), (80, 0), (98.6, 0),
+           (101.93, -.55), (104.9, -.58), (112.08, -.56), (118.2, -.64),
+           (124.6, -.60), (133.68, -.50), (137.95, -.3), (140, 0), (158, 0),
+           (161, -.46), (165.47, -.50), (175, -.50), (185.32, -.49), (193.06, 0), (LENGTH, 0)]
+for key in cam:
+    sight = [b-a for a,b in zip(key["pos"], key["look"])]
+    right = unit(cross(sight, [0, 1, 0]))
+    half_width = math.sqrt(sum(x*x for x in sight)) * math.tan(math.radians(key["fov"]/2)) * 16/9
+    offset = half_width * at(framing, key["t"])
+    key["look"] = [round(a + offset*b, 4) for a,b in zip(key["look"], right)]
+
 # ---------------- the words
 W = "The Words of Mother’s Love That Bring Peace"
 TITLE = "Our Mother Saves the World"
@@ -239,16 +254,37 @@ words = [
              dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
 ]
 
-# Each inscription is fixed in space at its camera mark. Lines within a beat
-# share the same pause; the next beat replaces the previous one.
+# The camera holds for the coastal readings. In travelling shots the inscription
+# takes its own path beside the camera, with the city end of its thread on Earth.
+def inscription(name, colour, city, start, at, depth, phrase, meaning, arrival="rise", mark=None):
+    return dict(name=name, colour=colour, city=city, start=start, at=at, depth=depth,
+                phrase=phrase, meaning=meaning, arrival=arrival, mark=mark)
+
 inscriptions = [
- dict(name="Inclusiveness", city="carib", colour=4, start=48.7, mark=54, depth=86, at=[470, 458], arrival="write",
-      phrase=["It's okay.", "I understand."], meaning=["embracing", "others' faults"]),
- dict(name="Respect", city="tokyo", colour=6, start=80, mark=89.4, depth=155, at=[414, 495], arrival="rise",
-      phrase=["I'd love to hear more", "about your thoughts."], meaning=["listening when", "opinions differ"]),
- dict(name="Consideration", city="bogota", colour=8, start=140, mark=148.5, depth=120, at=[419, 417], arrival="settle",
-      phrase=["Can I give you a hand", "with anything?"], meaning=["noticing others", "and offering help"]),
+ inscription("Greeting", 1, "dakar", 22.4, [1515, 267], 12,
+             ["How are you?"], ["The first phrase", "to peace"]),
+ inscription("Gratitude", 2, "newyork", 39.8, [425, 284], 24,
+             ["Thank you.", "It's all thanks to you.", "You've worked hard."],
+             ["Thanks even for small", "efforts and kindness"]),
+ inscription("Inclusiveness", 4, "carib", 57.2, [435, 381], 23,
+             ["It's okay.", "I understand."], ["Forgiveness that", "embraces faults"], "write"),
+ inscription("Respect", 6, "tokyo", 80., [414, 495], 155,
+             ["I'd love to hear more", "about your thoughts."],
+             ["When opinions differ,", "listen carefully"], mark=89.4),
+ inscription("Concession", 5, "london", 97.4, [400, 308], 30,
+             ["Please, after you."], ["When impatient,", "take a breath and yield"]),
+ inscription("Apology", 3, "lima", 114.8, [410, 323], 13,
+             ["I'm sorry.", "It must have been", "hard on you."],
+             ["Understanding the", "other's feelings first"]),
+ inscription("Consideration", 8, "bogota", 136.0, [419, 417], 120,
+             ["Can I give you a hand", "with anything?"], ["Paying attention to", "those around you"],
+             "settle"),
+ inscription("Encouragement", 7, "vancouver", 153.4, [421, 398], 35,
+             ["I'll pray (or root) for you.", "Everything will go well."], ["Sincere support"]),
+ inscription("Compliment", 9, "accra", 170.8, [398, 312], 55,
+             ["You're amazing.", "You're doing great!"], ["Warm praise that", "makes both sides happy"]),
 ]
+
 cfg = dict(
  about="Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
@@ -261,7 +297,7 @@ cfg = dict(
           dust_count=7000, ribbon_grains=9000),
  shapes=dict(seen_from=SEEN, globe_fit=1.03, points=56000, count=60000, grain=2.6, heart_at=186.2, heart_takes=4.6, heart_spread=3.2,
              mark_at=204.7, mark_takes=2.4, mark_glow=0.5, mark_fit=1.12, card_at=206.4, card_takes=5.0, card=[960, 392, 320]),
- inscriptions=inscriptions, inscription_timing=dict(beat=6, enter=1.15, exit=.55),
+ inscriptions=inscriptions, inscription_timing=dict(beat=5.75, enter=1.05, exit=.45),
  sections=sections, landings=landings, ribbons=ribbons, hits=hits, words=words,
  grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.24, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
