@@ -18,7 +18,7 @@ NIGHT = dict(BLUE, sky_top=[0.004, 0.010, 0.050], sky_low=[0.014, 0.024, 0.075],
 HUSH = dict(NIGHT, glow_amount=0.12, ambient=0.7, sky_low=[0.010, 0.018, 0.060], haze_colour=[0.011, 0.016, 0.042], water=[0.0025, 0.006, 0.016])
 FIRST = dict(NIGHT, sky_top=[0.02, 0.04, 0.13], sky_low=[0.12, 0.10, 0.17], glow=[1.0, 0.55, 0.36], glow_amount=0.5, cloud=[0.08, 0.07, 0.14],
              hill=[0.03, 0.035, 0.08], haze_colour=[0.12, 0.10, 0.15], water=[0.012, 0.022, 0.05], night=0.6, ambient=1.0)
-PEAK = dict(NIGHT, water=[0.014, 0.038, 0.080], pool=2.25, far=1.14, ambient=1.08,
+PEAK = dict(NIGHT, water=[0.024, 0.065, 0.132], pool=2.60, far=1.14, ambient=1.08,
             sky_low=[0.092, 0.045, 0.098], glow=[1.0, 0.45, 0.22], glow_amount=0.48)
 DAWN = dict(FIRST, sky_top=[0.050, 0.185, 0.42], sky_low=[0.55, 0.245, 0.18],
             cloud=[0.55, 0.29, 0.29], hill=[0.042, 0.060, 0.145], haze_colour=[0.235, 0.13, 0.17],

@@ -190,7 +190,7 @@ void main(){
  vec2 g=slope(wp.xz,0.)*ripple; vec2 g2=slope(wp.xz*2.3+11.,2.)*ripple;
  float calm=1./(1.+dist*.02);
  vec3 n=normalize(vec3(-(g.x+g2.x*.5)*3.*calm,1.,-(g.y+g2.y*.5)*3.*calm));
- float cosv=max(dot(n,v),0.);
+ float cosv=clamp(dot(n,v),0.,1.);
  float F=.025+.975*pow(1.-cosv,5.);
  vec2 suv=gl_FragCoord.xy/res;
  float amp=mix(1.,.35,smoothstep(6.,140.,dist));
@@ -203,12 +203,12 @@ void main(){
  vec3 body=waterCol*relief+L*poolGain*glit;
  if(globeGain>.002){
   vec2 q=(suv-globe.xy)*vec2(aspect,1.)/globe.z; float gr=length(q);
-  body+=globeCol*globeGain*(exp(-gr*gr*1.6)*.55+exp(-pow((gr-1.)*7.,2.))*1.1)*glit;
+  body+=globeCol*globeGain*(exp(-gr*gr*1.6)*.55+exp(-49.*(gr-1.)*(gr-1.))*1.1)*glit;
  }
  vec3 c=body*(1.-F*.7)+R*F*reflGain;
  c=mix(hazeCol,c,exp(-dist*haze));
  if(any(isnan(c))||any(isinf(c))) c=hazeCol;
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -314,7 +314,7 @@ void main(){
   c=outside*(1.-.6*inner)+inside*(1.+.35*inner);
   // a heart of gold leaf on each panel and a gold band at its foot and top
   vec2 q=(uv-vec2(.5,.47))/.15; q.x=abs(q.x);
-  float hf=pow(q.x*q.x+q.y*q.y-1.,3.)-q.x*q.x*q.y*q.y*q.y;
+  float h=dot(q,q)-1.; float hf=h*h*h-q.x*q.x*q.y*q.y*q.y;
   float leaf=(1.-smoothstep(-.06,.06,hf))*step(length(q),1.6);
   leaf=max(leaf,max(step(uv.y,.055),step(.945,uv.y)));
   float tooth=noise3(lp*vec3(260.,260.,90.));
@@ -342,7 +342,7 @@ void main(){
  }
  c=mix(hazeCol,c,exp(-dist*haze));
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -439,7 +439,7 @@ void main(){
  }
  vec3 c=alb*(amb+L*(.25+.75*exp(-wp.y*.6))*1.2)+alb*glowCol*back*.9*ambGain;
  c=mix(hazeCol,c,exp(-dist*haze));
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -569,6 +569,8 @@ def pair_up(a, b):
 
 class Lake:
     mirrored = True
+    # A steady aperture keeps the far lantern rims from blinking together above the water.
+    blur_spin = 2.32
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; self.f = cfg["field"]; self.stage = stage
@@ -584,7 +586,11 @@ class Lake:
         self.p_far = C.program(vertex_shader=FAR_VERT, fragment_shader=FAR_FRAG)
         self.p_dust = C.program(vertex_shader=DUST_VERT, fragment_shader=DUST_FRAG)
         self.p_spark = C.program(vertex_shader=SPARK_VERT, fragment_shader=SPARK_FRAG)
-        self.water = stage.mesh(self.p_water, kit.quad((-4500, 0, 4500), (4500, 0, 4500), (4500, 0, -4500), (-4500, 0, -4500)))
+        # A single nine-kilometre quad loses depth precision against the feet of the moving
+        # lanterns. Subdivide where the lens sees the nearest water and widen towards the horizon.
+        water_axis = np.array([-4500, -1500, -500, -180, -64, -24, -8, 0, 8, 24, 64, 180, 500, 1500, 4500])
+        x, z = np.meshgrid(water_axis, water_axis)
+        self.water = stage.mesh(self.p_water, kit.sheet(np.stack([x, np.zeros_like(x), z], axis=-1)))
         self.heroes = [dict(h, track=kit.Track(h["keys"])) for h in cfg["heroes"]]
         self.names = {h["name"]: i for i, h in enumerate(self.heroes)}
         self.build_field()
