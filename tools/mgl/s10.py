@@ -1002,6 +1002,15 @@ class Inscriptions:
 
 
 class Scene:
+    # At the lens a copper staff line becomes a wide, defocused patch. Let
+    # its light fall away before it crosses the musicians or fills the image.
+    from flight_path import FRAG as _foil
+    flight_material=_foil.replace("uniform vec3 eye,gold,rose;", "uniform vec3 eye,gold,rose,heading; uniform float metre;").replace(
+        "if(a<.009)discard;",
+        """float depth=dot(world-eye,heading)/metre;
+           a*=smoothstep(.72,1.9,depth);
+           c=c/(vec3(1.)+.38*c);
+           if(a<.009)discard;""")
     blur_spin = 2.32
     mirrored = True
 
