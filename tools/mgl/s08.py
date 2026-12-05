@@ -430,8 +430,8 @@ vec3 sunDir(){return normalize(vec3(-.46,.31,-.83));}
 vec3 safeNormal(vec3 v){return v*inversesqrt(max(dot(v,v),1e-10));}
 vec3 skyGradient(vec3 r){
     float up=max(r.y,0.0);
-    vec3 horizon=mix(vec3(.050,.078,.149),vec3(.82,.47,.50),dawn);
-    vec3 zenith=mix(vec3(.004,.012,.041),vec3(.24,.40,.77),dawn);
+    vec3 horizon=mix(vec3(.050,.078,.149),vec3(.78,.55,.39),dawn);
+    vec3 zenith=mix(vec3(.004,.012,.041),vec3(.20,.42,.72),dawn);
     vec3 c=mix(horizon,zenith,pow(up,.43));
     float gold=max(dot(r,sunDir()),0.0);
     return c+mix(vec3(.02,.04,.11),vec3(.83,.40,.14),dawn)
@@ -545,7 +545,7 @@ void main(){
         float hazeLow=exp(-max(0.,p.y+4.)*.65);
         float hazeMid=exp(-abs(p.y+1.95)*1.2);
         float fog=(.71*hazeLow+.29*hazeMid)*exp(-abs(p.z+9.)*.022);
-        vec3 colour=mix(vec3(.016,.031,.071),vec3(.129,.100,.116),dawn);
+        vec3 colour=mix(vec3(.016,.031,.071),vec3(.103,.102,.112),dawn);
         vec3 warm=vec3(1.,.64,.35);
         vec3 axis=normalize(vec3(-.066,1.,.024));
         float one=(column(p,beam,axis,0.,24.,.74)*1.02
@@ -558,7 +558,7 @@ void main(){
         }
         float arch=column(p,vec3(-8.8,-3.,-10.9),sun,-.5,28.,1.74)*opening;
         aurora+=(fog*bend*colour*(.014+.007*level)
-            +warm*(one*.127+descent*veil*.047+arch*.051)*bend)*window*(2.*w/8.);
+            +warm*(one*.127+descent*veil*.025+arch*.051)*bend)*window*(2.*w/8.);
     }
     o=vec4(aurora,0.);
 }
@@ -637,8 +637,11 @@ vec3 expressionBounce(vec3 normal){
     return glow;
 }
 vec3 distant(vec3 c){
-    float f=1.-exp(-depth*(.017+.013*dawn));
-    vec3 air=skyGradient(safeNormal(p-eye));
+    float f=1.-exp(-depth*(.014+.006*dawn));
+    vec3 lookDir=safeNormal(p-eye);
+    vec3 air=skyGradient(lookDir);
+    vec3 lakeAir=mix(vec3(.085,.131,.209),vec3(.235,.290,.335),dawn);
+    air=mix(air,lakeAir,.76*smoothstep(.035,.45,-lookDir.y));
     float groundMist=exp(-max(p.y+4.25,0.)*.75);
     air+=vec3(.16,.17,.28)*level*groundMist*.11;
     return mix(c,air,f*(.84+.12*dawn));
