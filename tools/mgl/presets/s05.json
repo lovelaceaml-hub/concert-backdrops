@@ -38,7 +38,7 @@
  "shapes": {
   "centre": [
    0.1,
-   18.0,
+   18,
    -88.7
   ],
   "count": 1010,
@@ -55,33 +55,7 @@
    278
   ]
  },
- "accents": [
-  [
-   0,
-   32.1,
-   36.3
-  ],
-  [
-   2,
-   51.4,
-   55.5
-  ],
-  [
-   6,
-   93.0,
-   97.1
-  ],
-  [
-   9,
-   119.4,
-   123.5
-  ],
-  [
-   11,
-   132.9,
-   137.6
-  ]
- ],
+ "accents": [],
  "title_clearance": [
   1.93,
   19.6,
@@ -138,7 +112,7 @@
    ],
    "fov": 43,
    "focus": 5.6,
-   "blur": 3.0,
+   "blur": 3,
    "exposure": 0.89,
    "roll": 0.1
   },
@@ -165,7 +139,7 @@
    "pos": [
     -3.6,
     1.98,
-    6.0
+    6
    ],
    "look": [
     0.8,
@@ -224,11 +198,11 @@
    "look": [
     1.44,
     5.1,
-    -19.0
+    -19
    ],
    "fov": 38,
    "focus": 18,
-   "blur": 1.0,
+   "blur": 1,
    "exposure": 0.93,
    "roll": 0
   },
@@ -263,7 +237,7 @@
     -22
    ],
    "fov": 35,
-   "focus": 17.0,
+   "focus": 17,
    "blur": 1.8,
    "exposure": 0.96,
    "roll": -0.48
@@ -277,13 +251,13 @@
    ],
    "look": [
     1.2,
-    5.0,
+    5,
     -28
    ],
    "fov": 36,
    "focus": 19,
    "blur": 1.45,
-   "exposure": 1.0,
+   "exposure": 1,
    "roll": 0
   },
   {
@@ -291,7 +265,7 @@
    "pos": [
     -3.7,
     3.68,
-    -5.0
+    -5
    ],
    "look": [
     0.2,
@@ -308,13 +282,13 @@
    "t": 47.53,
    "pos": [
     2.6,
-    11.0,
+    11,
     -11.3
    ],
    "look": [
     2.1,
     7.1,
-    -39.0
+    -39
    ],
    "fov": 51,
    "focus": 36,
@@ -350,7 +324,7 @@
    "look": [
     3.45,
     7.1,
-    -42.0
+    -42
    ],
    "fov": 48,
    "focus": 28,
@@ -368,11 +342,11 @@
    "look": [
     3.45,
     7.1,
-    -42.0
+    -42
    ],
    "fov": 48,
    "focus": 28,
-   "blur": 1.0,
+   "blur": 1,
    "exposure": 0.86,
    "roll": 0.24
   },
@@ -390,14 +364,14 @@
    ],
    "fov": 48,
    "focus": 28,
-   "blur": 1.0,
+   "blur": 1,
    "exposure": 0.86,
    "roll": 0.24
   },
   {
    "t": 68.92,
    "pos": [
-    3.0,
+    3,
     10.3,
     -17.7
    ],
@@ -416,7 +390,7 @@
    "t": 73.91,
    "pos": [
     2.2,
-    8.0,
+    8,
     -19.9
    ],
    "look": [
@@ -494,7 +468,7 @@
    "look": [
     4.2,
     1.68,
-    -44.0
+    -44
    ],
    "fov": 39,
    "focus": 7.9,
@@ -541,13 +515,13 @@
   {
    "t": 101.44,
    "pos": [
-    -6.0,
+    -6,
     4.3,
     -25.4
    ],
    "look": [
     0.35,
-    5.0,
+    5,
     -50
    ],
    "fov": 39,
@@ -582,7 +556,7 @@
     -35.8
    ],
    "look": [
-    2.0,
+    2,
     9.15,
     -62
    ],
@@ -669,7 +643,7 @@
    "pos": [
     1.48,
     8.66,
-    -42.0
+    -42
    ],
    "look": [
     0.6,
@@ -678,7 +652,7 @@
    ],
    "fov": 42,
    "focus": 30,
-   "blur": 1.0,
+   "blur": 1,
    "exposure": 0.91,
    "roll": 0
   },
@@ -710,7 +684,7 @@
    "look": [
     0.1,
     13.3,
-    -82.0
+    -82
    ],
    "fov": 51,
    "focus": 35,
@@ -722,13 +696,13 @@
    "t": 143.85,
    "pos": [
     -5.05,
-    22.0,
+    22,
     -53.9
    ],
    "look": [
     0.2,
     16.3,
-    -90.0
+    -90
    ],
    "fov": 53,
    "focus": 39,
@@ -746,12 +720,12 @@
    "look": [
     0.4,
     15.3,
-    -91.0
+    -91
    ],
    "fov": 48,
    "focus": 35,
    "blur": 0.75,
-   "exposure": 1.0,
+   "exposure": 1,
    "roll": -0.2
   },
   {
@@ -759,7 +733,7 @@
    "pos": [
     -1.25,
     19.82,
-    -60.0
+    -60
    ],
    "look": [
     0,
@@ -782,7 +756,7 @@
    "look": [
     0,
     14.7,
-    -92.0
+    -92
    ],
    "fov": 46,
    "focus": 36,
@@ -1121,7 +1095,7 @@
     960,
     214
    ],
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 0.5,
@@ -1206,10 +1180,10 @@
      "rule": 460,
      "colour": "gold",
      "space": 26,
-     "thick": 2.0
+     "thick": 2
     }
    ],
-   "grow": 0.0,
+   "grow": 0,
    "shadow": 0.72
   },
   {
@@ -1219,8 +1193,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 34.8,
@@ -1229,7 +1203,7 @@
    "exit": {
     "style": "wipe",
     "t": 40.2,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1245,7 +1219,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 35.099999999999994,
@@ -1254,7 +1228,7 @@
    "exit": {
     "style": "wipe",
     "t": 40.2,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1279,8 +1253,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 66.4,
@@ -1289,7 +1263,7 @@
    "exit": {
     "style": "wipe",
     "t": 72.3,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1305,7 +1279,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 66.7,
@@ -1314,7 +1288,7 @@
    "exit": {
     "style": "wipe",
     "t": 72.3,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1339,17 +1313,17 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
-    "t": 125.0,
+    "t": 125,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 131.0,
-    "takes": 1.0
+    "t": 131,
+    "takes": 1
    },
    "lines": [
     {
@@ -1365,7 +1339,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 125.3,
@@ -1373,8 +1347,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 131.0,
-    "takes": 1.0
+    "t": 131,
+    "takes": 1
    },
    "lines": [
     {
@@ -1398,8 +1372,8 @@
     960,
     612
    ],
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "rise",
     "t": 149.5,
@@ -1475,8 +1449,8 @@
   ]
  ],
  "heart_reply": [
-  85.24,
-  87.74,
+  89.84,
+  90.71,
   6,
   7
  ],
@@ -1489,15 +1463,15 @@
     520,
     496
    ],
-   "start": 20.84,
-   "end": 31.8,
+   "start": 20.52,
+   "end": 32,
    "parts": [
     {
      "kind": "name",
-     "start": 20.84,
-     "arrive": 0.7,
-     "fade": 26.58,
-     "leave": 0.35,
+     "start": 20.52,
+     "arrive": 0.5,
+     "fade": 25.65,
+     "leave": 0.23,
      "lines": [
       "GREETING"
      ],
@@ -1509,35 +1483,40 @@
     },
     {
      "kind": "phrase",
-     "start": 20.96,
-     "arrive": 1.08,
-     "fade": 26.44,
-     "leave": 0.31,
+     "start": 20.62,
+     "arrive": 1.02,
+     "fade": 25.95,
+     "leave": 0.28,
      "lines": [
       "How are you?"
      ],
      "font": "serif-bold-italic",
      "size": 89,
-     "tracking": 0.0,
+     "tracking": 0,
      "y": -24,
      "style": "write"
     },
     {
      "kind": "meaning",
-     "start": 26.3,
-     "arrive": 0.76,
-     "fade": 31.42,
-     "leave": 0.38,
+     "start": 27.25,
+     "arrive": 0.44,
+     "fade": 31.78,
+     "leave": 0.22,
      "lines": [
       "The first phrase to peace."
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 108,
-     "style": "dissolve"
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
+     "y": 0,
+     "style": "dissolve",
+     "at": [
+      525,
+      456
+     ]
     }
-   ]
+   ],
+   "depth": 62
   },
   {
    "name": "Encouragement",
@@ -1548,14 +1527,14 @@
     480
    ],
    "start": 47.04,
-   "end": 57.35,
+   "end": 59.2,
    "parts": [
     {
      "kind": "name",
      "start": 47.04,
-     "arrive": 0.85,
-     "fade": 56.98,
-     "leave": 0.36,
+     "arrive": 0.62,
+     "fade": 52.95,
+     "leave": 0.22,
      "lines": [
       "ENCOURAGEMENT"
      ],
@@ -1568,36 +1547,41 @@
     {
      "kind": "phrase",
      "start": 47.12,
-     "arrive": 1.82,
-     "fade": 54.02,
-     "leave": 0.35,
+     "arrive": 1.6,
+     "fade": 53.02,
+     "leave": 0.3,
      "lines": [
       "I'll pray (or root) for you.",
       "Everything will go well."
      ],
      "font": "serif-bold-italic",
      "size": 89,
-     "tracking": 0.0,
+     "tracking": 0,
      "y": -24,
      "style": "steady-rise"
     },
     {
      "kind": "meaning",
-     "start": 51.42,
-     "arrive": 1.12,
-     "fade": 56.96,
-     "leave": 0.39,
+     "start": 54.3,
+     "arrive": 0.46,
+     "fade": 58.95,
+     "leave": 0.25,
      "lines": [
       "Offer sincere support",
       "and encouragement"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "font": "serif",
+     "size": 68,
+     "tracking": 0,
+     "y": 0,
+     "style": "dissolve",
+     "at": [
+      512,
+      453
+     ]
     }
-   ]
+   ],
+   "depth": 72
   },
   {
    "name": "Consideration",
@@ -1608,14 +1592,14 @@
     490
    ],
    "start": 83.92,
-   "end": 93.22,
+   "end": 96.24,
    "parts": [
     {
      "kind": "name",
      "start": 83.92,
-     "arrive": 1.04,
-     "fade": 92.9,
-     "leave": 0.32,
+     "arrive": 0.71,
+     "fade": 89.67,
+     "leave": 0.24,
      "lines": [
       "CONSIDERATION"
      ],
@@ -1627,38 +1611,42 @@
     },
     {
      "kind": "phrase",
-     "start": 84.48,
-     "arrive": 1.48,
-     "fade": 90.48,
-     "leave": 0.35,
+     "start": 84.12,
+     "arrive": 1.33,
+     "fade": 89.66,
+     "leave": 0.28,
      "lines": [
       "Can I give you a hand",
       "with anything?"
      ],
      "font": "serif-bold-italic",
      "size": 89,
-     "tracking": 0.0,
+     "tracking": 0,
      "y": -24,
      "style": "rise"
     },
     {
      "kind": "meaning",
-     "start": 87.1,
-     "arrive": 1.08,
-     "fade": 92.73,
-     "leave": 0.39,
+     "start": 91.26,
+     "arrive": 0.46,
+     "fade": 95.99,
+     "leave": 0.25,
      "lines": [
       "Consideration begins with",
-      "paying attention",
-      "to those around you"
+      "paying attention to those around you"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 176,
-     "style": "dissolve"
+     "font": "serif",
+     "size": 64,
+     "tracking": 0,
+     "y": 0,
+     "style": "dissolve",
+     "at": [
+      530,
+      487
+     ]
     }
-   ]
+   ],
+   "depth": 65
   },
   {
    "name": "Compliment",
@@ -1668,15 +1656,15 @@
     510,
     481
    ],
-   "start": 112.25,
-   "end": 123.44,
+   "start": 112.2,
+   "end": 124.58,
    "parts": [
     {
      "kind": "name",
-     "start": 112.25,
-     "arrive": 0.86,
-     "fade": 123.1,
-     "leave": 0.34,
+     "start": 112.2,
+     "arrive": 0.66,
+     "fade": 118.24,
+     "leave": 0.25,
      "lines": [
       "COMPLIMENT"
      ],
@@ -1688,37 +1676,42 @@
     },
     {
      "kind": "phrase",
-     "start": 112.87,
-     "arrive": 1.75,
-     "fade": 120.52,
-     "leave": 0.43,
+     "start": 112.85,
+     "arrive": 1.45,
+     "fade": 118.52,
+     "leave": 0.27,
      "lines": [
       "You’re amazing.",
       "You’re doing great!"
      ],
      "font": "serif-bold-italic",
      "size": 89,
-     "tracking": 0.0,
+     "tracking": 0,
      "y": -24,
      "style": "gather"
     },
     {
      "kind": "meaning",
-     "start": 116.6,
-     "arrive": 1.24,
-     "fade": 122.95,
-     "leave": 0.48,
+     "start": 119.75,
+     "arrive": 0.44,
+     "fade": 124.34,
+     "leave": 0.24,
      "lines": [
       "Warm compliments bring",
       "happiness to both sides"
      ],
-     "font": "sans-medium",
-     "size": 59,
-     "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "font": "serif",
+     "size": 66,
+     "tracking": 0,
+     "y": 0,
+     "style": "dissolve",
+     "at": [
+      531,
+      474
+     ]
     }
-   ]
+   ],
+   "depth": 69
   }
  ],
  "passages": [
@@ -1726,28 +1719,27 @@
    "name": "Greeting",
    "colour": 0,
    "at": [
-    515,
-    454
+    510,
+    469
    ],
-   "start": 31.86,
-   "end": 40.3,
+   "start": 32.24,
+   "end": 36.84,
    "closing": false,
+   "depth": 76,
    "parts": [
     {
      "kind": "passage",
-     "start": 31.86,
-     "arrive": 0.62,
-     "fade": 40.05,
-     "leave": 0.25,
+     "start": 32.24,
+     "arrive": 0.36,
+     "fade": 36.66,
+     "leave": 0.18,
      "lines": [
       "The neighbor you meet in the elevator,",
-      "the friend you pass in the hallway,",
-      "the grateful people who take care",
-      "of and protect the neighborhood…"
+      "the friend you pass in the hallway,"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 72,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1757,27 +1749,57 @@
    "name": "Greeting",
    "colour": 0,
    "at": [
-    518,
-    464
+    577,
+    422
    ],
-   "start": 40.37,
-   "end": 47.0,
+   "start": 37.04,
+   "end": 41.64,
    "closing": false,
+   "depth": 84,
    "parts": [
     {
      "kind": "passage",
-     "start": 40.37,
-     "arrive": 0.62,
-     "fade": 46.75,
-     "leave": 0.25,
+     "start": 37.04,
+     "arrive": 0.36,
+     "fade": 41.46,
+     "leave": 0.18,
+     "lines": [
+      "the grateful people who take care",
+      "of and protect the neighborhood…"
+     ],
+     "font": "serif",
+     "size": 68,
+     "tracking": 0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Greeting",
+   "colour": 0,
+   "at": [
+    523,
+    509
+   ],
+   "start": 41.86,
+   "end": 46.88,
+   "closing": false,
+   "depth": 78,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 41.86,
+     "arrive": 0.36,
+     "fade": 46.7,
+     "leave": 0.18,
      "lines": [
       "Greet those you see every day",
-      "or pass by casually with",
-      "a hearfelt hello."
+      "or pass by casually with a hearfelt hello."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 70,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1787,27 +1809,27 @@
    "name": "Encouragement",
    "colour": 6,
    "at": [
-    511,
-    471
+    523,
+    489
    ],
-   "start": 57.45,
-   "end": 65.01,
+   "start": 59.43,
+   "end": 64.43,
    "closing": false,
+   "depth": 77,
    "parts": [
     {
      "kind": "passage",
-     "start": 57.45,
-     "arrive": 0.62,
-     "fade": 64.76,
-     "leave": 0.25,
+     "start": 59.43,
+     "arrive": 0.36,
+     "fade": 64.25,
+     "leave": 0.18,
      "lines": [
       "Knowing that there are people",
-      "who support and cheer me on",
-      "gives me strength in any situation."
+      "who support and cheer me on"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 71,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1817,28 +1839,87 @@
    "name": "Encouragement",
    "colour": 6,
    "at": [
-    520,
-    464
+    585,
+    445
    ],
-   "start": 65.08,
-   "end": 72.1,
+   "start": 64.65,
+   "end": 69.33,
    "closing": false,
+   "depth": 89,
    "parts": [
     {
      "kind": "passage",
-     "start": 65.08,
-     "arrive": 0.62,
-     "fade": 71.85,
-     "leave": 0.25,
+     "start": 64.65,
+     "arrive": 0.36,
+     "fade": 69.15,
+     "leave": 0.18,
+     "lines": [
+      "gives me strength",
+      "in any situation."
+     ],
+     "font": "serif",
+     "size": 73,
+     "tracking": 0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "at": [
+    510,
+    489
+   ],
+   "start": 69.55,
+   "end": 75.63,
+   "closing": false,
+   "depth": 95,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 69.55,
+     "arrive": 0.36,
+     "fade": 75.45,
+     "leave": 0.18,
      "lines": [
       "Please send your heartfelt support",
-      "and encouragement to those who",
+      "and encouragement to those who"
+     ],
+     "font": "serif",
+     "size": 68,
+     "tracking": 0,
+     "y": 0,
+     "style": "rise"
+    }
+   ]
+  },
+  {
+   "name": "Encouragement",
+   "colour": 6,
+   "at": [
+    535,
+    442
+   ],
+   "start": 75.87,
+   "end": 81.34,
+   "closing": false,
+   "depth": 80,
+   "parts": [
+    {
+     "kind": "passage",
+     "start": 75.87,
+     "arrive": 0.36,
+     "fade": 81.16,
+     "leave": 0.18,
+     "lines": [
       "are going through",
       "a difficult situation."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 70,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1848,28 +1929,27 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    522,
-    459
+    525,
+    482
    ],
-   "start": 93.28,
-   "end": 100.73,
+   "start": 96.49,
+   "end": 101.44,
    "closing": false,
+   "depth": 76,
    "parts": [
     {
      "kind": "passage",
-     "start": 93.28,
-     "arrive": 0.62,
-     "fade": 100.48,
-     "leave": 0.25,
+     "start": 96.49,
+     "arrive": 0.36,
+     "fade": 101.26,
+     "leave": 0.18,
      "lines": [
       "Offer a hand to an older adult",
-      "carrying something heavy,",
-      "a coworker struggling with",
-      "a heavy workload,"
+      "carrying something heavy,"
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 70,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1879,26 +1959,27 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    519,
-    466
+    580,
+    427
    ],
-   "start": 100.79,
-   "end": 105.98,
+   "start": 101.67,
+   "end": 106.75,
    "closing": false,
+   "depth": 86,
    "parts": [
     {
      "kind": "passage",
-     "start": 100.79,
-     "arrive": 0.62,
-     "fade": 105.73,
-     "leave": 0.25,
+     "start": 101.67,
+     "arrive": 0.36,
+     "fade": 106.57,
+     "leave": 0.18,
      "lines": [
-      "or a neighbor going through",
-      "a difficult time."
+      "a coworker struggling with a heavy workload,",
+      "or a neighbor going through a difficult time."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 62,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1908,28 +1989,27 @@
    "name": "Consideration",
    "colour": 7,
    "at": [
-    520,
-    458
+    525,
+    505
    ],
-   "start": 106.05,
-   "end": 111.96,
+   "start": 106.98,
+   "end": 112.03,
    "closing": false,
+   "depth": 83,
    "parts": [
     {
      "kind": "passage",
-     "start": 106.05,
-     "arrive": 0.62,
-     "fade": 111.71,
-     "leave": 0.25,
+     "start": 106.98,
+     "arrive": 0.36,
+     "fade": 111.85,
+     "leave": 0.18,
      "lines": [
-      "Sometimes the smallest act",
-      "of kindness becomes",
-      "someone’s greatest",
-      "encouragement."
+      "Sometimes the smallest act of kindness",
+      "becomes someone’s greatest encouragement."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 66,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1939,26 +2019,27 @@
    "name": "Compliment",
    "colour": 8,
    "at": [
-    517,
-    448
+    531,
+    488
    ],
-   "start": 123.96,
-   "end": 128.88,
+   "start": 124.84,
+   "end": 129.56,
    "closing": false,
+   "depth": 76,
    "parts": [
     {
      "kind": "passage",
-     "start": 123.96,
-     "arrive": 0.62,
-     "fade": 128.63,
-     "leave": 0.25,
+     "start": 124.84,
+     "arrive": 0.36,
+     "fade": 129.38,
+     "leave": 0.18,
      "lines": [
       "Affirm others’ efforts and growth",
       "with heartfelt praise."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 68,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -1968,27 +2049,27 @@
    "name": "Compliment",
    "colour": 8,
    "at": [
-    520,
-    451
+    592,
+    435
    ],
-   "start": 128.92,
-   "end": 133.82,
+   "start": 129.78,
+   "end": 134.72,
    "closing": false,
+   "depth": 88,
    "parts": [
     {
      "kind": "passage",
-     "start": 128.92,
-     "arrive": 0.62,
-     "fade": 133.57,
-     "leave": 0.25,
+     "start": 129.78,
+     "arrive": 0.36,
+     "fade": 134.54,
+     "leave": 0.18,
      "lines": [
-      "Sometimes one kind word",
-      "is enough to warm",
-      "two hearts at once."
+      "Sometimes one kind word is enough",
+      "to warm two hearts at once."
      ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
+     "font": "serif",
+     "size": 72,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -2001,23 +2082,24 @@
     960,
     528
    ],
-   "start": 133.88,
-   "end": 139.08,
+   "start": 134.94,
+   "end": 139.8,
    "closing": true,
+   "depth": 0,
    "parts": [
     {
      "kind": "passage",
-     "start": 133.88,
-     "arrive": 0.62,
-     "fade": 138.83,
-     "leave": 0.25,
+     "start": 134.94,
+     "arrive": 0.36,
+     "fade": 139.62,
+     "leave": 0.18,
      "lines": [
       "Today, achieve peace through",
       "the ‘Words of Mother's Love.'"
      ],
      "font": "serif-bold",
      "size": 73,
-     "tracking": 0.0,
+     "tracking": 0,
      "y": 0,
      "style": "rise"
     }
@@ -2030,7 +2112,7 @@
    36.5,
    5.4,
    2.1,
-   -14.0,
+   -14,
    1.31,
    0
   ],
@@ -2082,7 +2164,7 @@
   [
    75.5,
    98,
-   10.0,
+   10,
    2.7,
    -44.3,
    1.69,
@@ -2092,22 +2174,22 @@
    83.92,
    101,
    9.8,
-   1.0,
-   -40.0,
+   1,
+   -40,
    0.85,
    7
   ],
   [
-   99.0,
+   99,
    116,
    8.9,
-   2.0,
+   2,
    -42.2,
    1.24,
    7
   ],
   [
-   105.0,
+   105,
    126.2,
    9.8,
    4.9,
@@ -2126,7 +2208,7 @@
   ],
   [
    125.7,
-   139.0,
+   139,
    10.4,
    5.7,
    -65.5,
@@ -2138,13 +2220,13 @@
    147.1,
    9.1,
    10.5,
-   -80.0,
+   -80,
    4.32,
    4
   ],
   [
    137.5,
-   148.0,
+   148,
    -9.3,
    11.3,
    -85.4,
@@ -2201,7 +2283,7 @@
    "marks": [
     [
      -1.98,
-     -18.0,
+     -18,
      34,
      72
     ],
@@ -2216,18 +2298,18 @@
     44.1,
     46.9,
     55.7,
-    63.0
+    63
    ],
    "gesture": [
     46.7,
     48.4,
-    51.0,
-    53.0
+    51,
+    53
    ],
    "response": [
     49.7,
     51.55,
-    54.0,
+    54,
     56.3
    ]
   },
@@ -2252,7 +2334,7 @@
     ]
    ],
    "attention": [
-    105.0,
+    105,
     111.4,
     119.9,
     123.9
@@ -2264,10 +2346,10 @@
     118.77
    ],
    "response": [
-    114.2,
-    116.3,
-    119.4,
-    121.6
+    117.15,
+    119.1,
+    120.8,
+    123.9
    ]
   },
   {
@@ -2298,15 +2380,15 @@
    ],
    "gesture": [
     84.18,
-    85.88,
-    88.04,
-    91.14
+    87.65,
+    90.78,
+    92.06
    ],
    "response": [
-    86.12,
-    87.82,
-    90.3,
-    92.72
+    88.92,
+    90.06,
+    91.5,
+    93.7
    ]
   }
  ],
@@ -2316,8 +2398,8 @@
    101.44
   ],
   "pass": [
-   87.19,
-   87.79
+   90.04,
+   90.68
   ]
  }
 }

@@ -43,6 +43,7 @@ type Part = {
   size: number;
   tracking: number;
   y: number;
+  at?: [number, number];
   style: string;
 };
 type Cue = {
@@ -56,6 +57,7 @@ type Cue = {
 };
 type Accent = [string, number, number, number, number];
 type Mark = [number, number, number, number];
+type Plane = [number, number, number, number];
 export type Song05Props = {
   width: number;
   height: number;
@@ -67,7 +69,7 @@ export type Song05Props = {
     layouts: Record<string, Layout>;
     expressions: Cue[];
     passages: Cue[];
-    frames: [Accent[], Mark | null, number][];
+    frames: [Accent[], Mark | null, number, Record<string, Plane>?][];
   };
 };
 
@@ -351,17 +353,10 @@ function readCue(
   warm: number,
   dust: Map<string, Spark[]>,
   reducedResolution: boolean,
+  planes: Record<string, Plane>,
 ) {
-  const age = t - cue.start;
-  const x0 =
-    cue.at[0] +
-    (cue.closing
-      ? 0
-      : 9 *
-        Math.sin(age * 0.51) *
-        Math.sin(Math.PI * clamp(age / (cue.end - cue.start))));
-  const y0 = cue.at[1] + (cue.closing ? 0 : 4 * Math.sin(age * 0.69));
   const hue = site[cue.colour];
+  const [x0, y0] = cue.at;
   if (cue.closing) {
     // Feather the valley's blue shadow into the space the last line occupies.
     const line = cue.parts[0];
@@ -382,6 +377,15 @@ function readCue(
     const phase = clamp((t - part.start) / part.arrive);
     const exiting = fade(t, part.fade, part.leave);
     if (phase <= 0 || exiting >= 1) continue;
+    const [x0, y0] = part.at ?? cue.at;
+    c.save();
+    const plane = planes[part.kind];
+    if (plane) {
+      const [x, y, scale, tilt] = plane;
+      c.translate(x, y);
+      c.transform(scale, tilt, 0, scale, 0, 0);
+      c.translate(-x0, -y0);
+    }
     const write = part.style === "write";
     const gather = part.style === "gather";
     const dissolve = part.style === "dissolve";
@@ -398,10 +402,10 @@ function readCue(
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
     for (const [k, line] of part.lines.entries()) {
       const yy =
-        (steady ? cue.at[1] : y0) +
+        y0 +
         part.y +
         (k - (part.lines.length - 1) / 2) * part.size * 1.16;
-      const [left, baseline] = optical(c, line, steady ? cue.at[0] : x0, yy);
+      const [left, baseline] = optical(c, line, x0, yy);
       const y = baseline - 8 * exiting;
       const face = c.createLinearGradient(
         0,
@@ -507,6 +511,7 @@ function readCue(
         c.restore();
       }
     }
+    c.restore();
   }
 }
 
@@ -554,7 +559,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     c.clearRect(0, 0, 1920, 1080);
     const i = frame + (props.offset ?? 0),
       t = i / fps;
-    const [accents, closing, warm] = props.type.frames[i] ?? [[], null, 0.5];
+    const [accents, closing, warm, planes = {}] = props.type.frames[i] ?? [[], null, 0.5];
     if (closing) {
       const [x, y, h, alpha] = closing;
       textRow(c, { x, y, height: h, picture: "emblem" }, mark.current, alpha);
@@ -578,7 +583,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     const cue = [...props.type.expressions, ...props.type.passages].find(
       (q) => q.start <= t && t < q.end,
     );
-    if (cue) readCue(c, cue, t, warm, phraseDust.current, height < 1080);
+    if (cue) readCue(c, cue, t, warm, phraseDust.current, height < 1080, planes);
   }
   useLayoutEffect(paint, [frame, width, height]);
   return (

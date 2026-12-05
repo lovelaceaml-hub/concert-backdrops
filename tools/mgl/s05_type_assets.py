@@ -84,6 +84,22 @@ def assets(out, fps):
         layouts[key] = dict(enter=block.enter,exit=block.exit,rows=rows)
     frames = []
     sh = cfg["shapes"]
+    cues = [*cfg["expressions"], *cfg["passages"]]
+    lettering_planes = []
+    for cue in cues:
+        if not cue["depth"]:
+            continue
+        for part in cue["parts"]:
+            x, y = part.get("at", cue["at"])
+            # Place the ink on a fixed plane at the creek, meadow or valley bank.
+            ref_t = (part["start"] + part["arrive"] + part["fade"]) * .5
+            reference = scene.lens(ref_t, 1920/1080, (0,0))
+            depth = cue["depth"]
+            unit = 540 / (depth * reference.tan)
+            centre = (reference.pos + depth * reference.f
+                      + (x - 960) / unit * reference.r
+                      + (540 - y) / unit * reference.u)
+            lettering_planes.append((part, centre, unit, x, y, reference.r))
     words = ["Merci","Danke","Gracias","Grazie","Obrigado"]
     for i in range(round(cfg["output"]["seconds"]*fps)):
         t = i/fps
@@ -104,7 +120,19 @@ def assets(out, fps):
             mark = [round((1-k)*x+k*target,2),round((1-k)*y+k*layout.closing_mark_y,2),
                     round((1-k)*scale*sh["height"]+k*ch,2),
                     round(float(kit.smooth(sh["mark_at"],sh["mark_at"]+sh["mark_takes"],t)),4)]
-        frames.append([accents,mark,round(scene.look("warm",t),3)])
+        projected = {}
+        for part, centre, unit, original_x, original_y, right in lettering_planes:
+            if not part["start"] <= t < part["fade"] + part["leave"]:
+                continue
+            x, y, scale, z = scene.screen_position(lens, centre)
+            if z > .5:
+                projected[part["kind"]] = [
+                    round(float(np.clip(x, original_x - 84, original_x + 84)), 3),
+                    round(float(np.clip(y, original_y - 50, original_y + 50)), 3),
+                    round(float(np.clip(scale / unit, .90, 1.10)), 4),
+                    round(float(np.clip(right @ lens.u, -.035, .035)), 5),
+                ]
+        frames.append([accents,mark,round(scene.look("warm",t),3),projected])
     metadata = dict(fps=fps, layouts=layouts, expressions=cfg["expressions"],
                     passages=cfg["passages"], frames=frames)
     (out / "type.json").write_text(json.dumps(metadata, separators=(",", ":")), encoding="utf-8")

@@ -97,17 +97,20 @@ void main(){
     vec3 blue=mix(vec3(.009,.019,.061),vec3(.016,.033,.086),persona);
     vec3 background=hasPlate ? texture(behindCast,gl_FragCoord.xy/viewport).rgb : vec3(.035,.048,.107);
     // The valley remains visible through the glass-dark interiors.
-    vec3 day=blue*(.67+.38*key)+min(background,vec3(2.))*mix(.12,.046,rim)*vec3(.60,.70,.96);
-    float faceTrace=(1.-facing)*skin*(.025+.16*head)+eyes*.08+hair*.021;
+    float pore=smoothstep(-.4,.78,sin(phi*10.8+z*18.7)+.4*sin(z*27.));
+    float transmission=mix(.70,.26,rim)*mix(.75,1.,pore);
+    vec3 day=blue*(.28+.30*key)+min(background,vec3(2.))*transmission;
+    day+=vec3(.075,.035,.113)*(1.-smoothstep(.035,.24,z))*(.20+.56*jewels);
+    float faceTrace=(1.-facing)*skin*(.025+.16*head)+eyes*.022+hair*.014;
     vec3 gold=mix(vec3(1.24,.49,.21),vec3(1.6,1.14,.69),key);
     vec3 rose=mix(vec3(1.12,.32,.44),vec3(1.48,.48,.36),persona);
     float ripple=.74+.26*sin(filament*4.1+z*7.-time*.69);
-    float ivory=rim*(.82+1.6*key)+sewn*(.26+.62*jewels)+faceTrace;
+    float ivory=rim*(.28+.80*key)*mix(.35,1.,pore)+sewn*(.26+.62*jewels)+faceTrace;
     day+=mix(rose,gold,.35+.59*key)*ivory*ripple;
-    day+=gold*pow(rim,2.35)*(.40+2.1*dust);
+    day+=mix(gold,vec3(.85,.55,1.15),.38-.23*key)*pow(rim,2.35)*(.16+1.82*dust);
     float stardust=dust*(.11+.52*rim+.17*head)+jewels*(.14+.82*rim+.28*hand);
     day+=vec3(1.85,1.47,.95)*stardust*(.65+.35*ripple);
-    day+=vec3(.36,.43,.68)*dust*pow(1.-facing,.65);
+    day+=vec3(.55,.32,.84)*dust*(.4+.6*pow(1.-facing,.65));
     float d=length(p-eye);
     day=mix(day,vec3(.27,.36,.49),clamp(d*.0035*mist,0.,.20));
     outColour=vec4(clamp(day,0.,24.),max(dot(p-eye,forward),.05));
