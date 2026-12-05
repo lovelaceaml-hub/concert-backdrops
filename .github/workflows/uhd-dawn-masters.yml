@@ -1,0 +1,112 @@
+name: Bright concert UHD60 private masters
+on:
+  push:
+    branches: [codex/uhd-remotion-finalize]
+    paths: [tools/mgl/uhd/dawn-s10.json, tools/mgl/uhd/dawn-s11.json]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '1'
+  PYTHONHASHSEED: '0'
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      request: ${{ steps.request.outputs.path }}
+      source: ${{ steps.request.outputs.source }}
+      scene: ${{ steps.request.outputs.scene }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - id: request
+        run: |
+          mapfile -t paths < <(git diff --name-only HEAD^ HEAD -- tools/mgl/uhd/dawn-s10.json tools/mgl/uhd/dawn-s11.json)
+          [[ "${#paths[@]}" == 1 ]]
+          echo "path=${paths[0]}" >> "$GITHUB_OUTPUT"
+          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' "${paths[0]}")
+          scene=$(jq -er '.scene|select(test("^s1[01]$"))' "${paths[0]}")
+          echo "source=$ref" >> "$GITHUB_OUTPUT"
+          echo "scene=$scene" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: plan
+        env:
+          UHD_DELIVERY_REQUEST: ${{ steps.request.outputs.path }}
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd/remotion-cloud.py plan
+  picture:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - name: Set up standard CPU render dependencies
+        env:
+          SCENE: ${{ needs.plan.outputs.scene }}
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix "source/tools/mgl/$SCENE-remotion" --no-audit --no-fund
+      - name: Render and verify the native picture section
+        env:
+          UHD_DELIVERY_REQUEST: ${{ needs.plan.outputs.request }}
+          SECTION: ${{ matrix.part }}
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd/remotion-cloud.py render "$SECTION"
+  deliver:
+    needs: [plan,picture]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Join, scan, verify both versions and upload privately
+        env:
+          UHD_DELIVERY_REQUEST: ${{ needs.plan.outputs.request }}
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/uhd/remotion-cloud.py finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dawn-master-checks-${{ needs.plan.outputs.scene }}
+          retention-days: 7
+          path: |
+            work/film/check.json
+            work/film/SHA256SUMS.txt
+            work/film/music-check.json
