@@ -72,7 +72,7 @@ def assets(out, fps):
     stage = kit.Stage(cfg)
     scene, layout = Scene(stage,cfg), Layout(stage,cfg)
     out.mkdir(parents=True,exist_ok=True)
-    Image.fromarray(brand.logo_rgba(height=520)).save(out/"mark.png")
+    Image.fromarray(brand.logo_rgba(height=1152)).save(out/"mark.png")
     layouts = {}
     for key,block in layout.blocks.items():
         rows = []

@@ -122,6 +122,8 @@ def main(out):
     card = shared["card"]
     card["grow"] = 0.
     card["enter"]["t"], card["enter"]["takes"] = 149.5, 2.8
+    for row in card["lines"]:
+        row["colour"]="gold" if row.get("rule") or row.get("text")=="HEALING CONCERT" else "cream"
     words.append(card)
 
     # These are strong downbeats in the concert recording. Lens changes happen at the edits.
@@ -206,11 +208,17 @@ def main(out):
         dict(kind="greeting", at=[13.92,33.92], marks=[[.56,-4.3,24,84],[1.84,-4.65,-24,-68]],
              attention=[20.25,23.10,29.4,33.1],
              gesture=[21.34,22.94,24.06,25.84], response=[24.04,25.72,27.56,30.10]),
+        dict(kind="blessing", at=[43.92,73.92], marks=[[-1.98,-18.0,34,72],[-.75,-18.20,-25,-68]],
+             attention=[44.1,46.9,55.7,63.0],
+             gesture=[46.7,48.4,51.0,53.0], response=[49.7,51.55,54.0,56.3]),
+        dict(kind="praise", at=[101.44,123.92], marks=[[-1.15,-49.3,27,77],[.16,-49.45,-20,-67]],
+             attention=[105.,111.4,119.9,123.9],
+             gesture=[111.6,113.8,116.82,118.77], response=[114.2,116.30,119.4,121.6]),
         dict(kind="offer", at=[73.92,101.44], marks=[[4.54,-31.65,27,86],[5.70,-32.12,-29,-67]],
              attention=[81.80,85.18,93.3,98.50],
              gesture=[84.18,85.88,88.04,91.14], response=[86.12,87.82,90.30,92.72]),
     ]
-    cfg = dict(output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2),
+    cfg = dict(output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, samples=2),
                grade=dict(glow=.105, glow_from=1.16, glow_spread=.90, vignette=.21, grain=.0027,
                           contrast=.18, saturation=1.080, tint=[1.025, 1, .985], peak=[1, .938, .811]),
                field=dict(seed=516, flowers=11000, grasses=17600, bubbles=820, dew=1080),

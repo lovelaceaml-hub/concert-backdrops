@@ -17,13 +17,14 @@ in vec4 joints, weights;
 uniform mat4 bones[53], model, vp;
 uniform bool reflected;
 uniform float waterline;
-out vec3 p,n;
+out vec3 p,n,restP;
 out vec2 st;
 void main(){
     ivec4 j=ivec4(joints);
     mat4 skin=weights.x*bones[j.x]+weights.y*bones[j.y]+weights.z*bones[j.z]+weights.w*bones[j.w];
     vec4 at=model*skin*vec4(position,1.);
     p=at.xyz;
+    restP=position;
     n=mat3(model)*mat3(skin)*normal;
     st=uv;
     if(reflected) at.y=2.*waterline-at.y;
@@ -32,12 +33,12 @@ void main(){
 """
 
 MATERIAL = """#version 330
-in vec3 p,n;
+in vec3 p,n,restP;
 in vec2 st;
 uniform sampler2D baseMap, normalMap;
 uniform vec3 eye,sun,forward;
 uniform vec4 surface;
-uniform float warmth, light, mist, waterline;
+uniform float warmth, light, mist, waterline, time, persona;
 uniform bool reflected, bump, shadowOnly;
 out vec4 outColour;
 void main(){
@@ -69,6 +70,38 @@ void main(){
                     +vec3(.27,.37,.13)*bounce);
     day+=vec3(1.27,.88,.60)*rim*(.07+.25*surface.y);
     day+=vec3(1.14,.94,.77)*shine*(.05+.06*surface.y+.25*surface.z);
+    // Gilding lies in bind space. The textile therefore folds with each joint.
+    // The angular threads turn over shoulders, palms and cheeks; silhouette light is separate.
+    float phi=atan(restP.y+.012,restP.x+.014);
+    float z=restP.z;
+    float weave=phi*2.0+z*3.6+3.1*restP.y+sin(z*5.8+phi)*.68;
+    float scroll=weave+.23*sin(weave*1.6+z*1.8);
+    float braid=scroll*4.35;
+    float narrow=abs(fract(braid+.5)-.5);
+    float aa=clamp(fwidth(braid)*.60,.013,.19);
+    float line=1.-smoothstep(.017,.017+aa,narrow);
+    float second=abs(fract(braid+.404)-.5);
+    float shadowThread=1.-smoothstep(.008,.008+aa,second);
+    float skin=surface.y, eyes=surface.z;
+    float fres=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.15);
+    float filigree=.20+.8*smoothstep(.10,.95,.5+.5*cos(weave*1.62+z*2.7));
+    float face=smoothstep(1.40,1.53,z);
+    float mask=(1.-eyes)*mix(.69,.18,skin)*mix(1.,.14,face)*filigree;
+    float topLight=dot(N,normalize(vec3(-.59,.55,.60)))*.5+.5;
+    vec3 metal=mix(vec3(1.40,.41,.075),vec3(1.60,.90,.41),topLight);
+    vec3 lacquer=mix(vec3(.102,.022,.044),vec3(.020,.082,.105),persona);
+    float luma=dot(base,vec3(.2126,.7152,.0722));
+    vec3 velvet=lacquer*(.60+2.75*sqrt(luma))*(.48+.64*topLight)+day*.22;
+    day=mix(velvet,day,clamp(skin+eyes+surface.x*.72,0.,1.));
+    vec3 faceKey=normalize(vec3(-.68,.53,.51));
+    day+=base*vec3(.62,.40,.27)*max(dot(N,faceKey),0.)*skin;
+    day+=vec3(.085,.031,.012)*pow(max(dot(N,H),0.),28.)*skin;
+    float lantern=exp(-pow((z-1.13)*4.1,2.))*.36;
+    float shimmer=.55+.45*pow(.5+.5*cos(scroll*1.82-z*6.+time*.83),5.);
+    day+=metal*((line+.31*shadowThread)*mask*(.23+.36*shimmer)+fres*(.11+.40*topLight)+lantern*line*mask);
+    float gem=pow(max(0.,cos(braid*6.28318)),42.)*
+              pow(max(0.,cos(z*86.+phi*3.1)),18.)*(1.-smoothstep(.15,.45,fwidth(braid)));
+    day+=vec3(1.72,1.16,.62)*gem*mask*shimmer;
     float d=length(p-eye);
     day=mix(day,vec3(.27,.36,.49),clamp(d*.0035*mist,0.,.20));
     outColour=vec4(clamp(day,0.,24.),max(dot(p-eye,forward),.05));
@@ -192,7 +225,7 @@ class Actor:
             bone = self.bones[key]
             local[bone,:3,:3] @= axis_rotation((0.,1.,0.), -scale*motion)
             local[bone,:3,:3] @= axis_rotation((0.,0.,1.), .027*math.sin(1.33*t))
-        nod = response*(.48+.52*math.sin(t*4.7)) if supporting else .12*gesture
+        nod = response*(.42+.58*math.cos((t-24.6)*2.0)) if supporting else .18*gesture
         for key,amount in (("neck_01",.07),("head",.15)):
             bone = self.bones[key]
             local[bone,:3,:3] @= axis_rotation((1.,0.,0.), amount*nod)
@@ -201,7 +234,27 @@ class Actor:
             turn = gaze * (.30 if key == "neck_01" else .70)
             local[bone,:3,:3] = parent.T @ axis_rotation((0.,0.,1.),turn) @ world[bone,:3,:3]
         forward = .012*math.sin(1.14*t)
-        if supporting:
+        if step in ("blessing", "praise"):
+            # The speaker opens the chest before extending both palms. The listener
+            # receives the gesture against the breast and then rises into an answer.
+            cue = response if supporting else gesture
+            shoulderLift = cue*(.045 if supporting else .023)
+            for side,sign in (("l",1),("r",-1)):
+                sideCue = cue*(.98+.02*math.sin(t*1.7+sign))
+                rest = np.array([sign*.105,.005+sign*forward,-.475])
+                if supporting:
+                    reach = np.array([-sign*.115,-.265,-.115+shoulderLift]) if step == "praise" else np.array([sign*.23,-.245,-.19])
+                elif step == "blessing":
+                    reach = np.array([-sign*.09,-.315,-.105])
+                else:
+                    # One sustained clap, then two diminishing applause beats.
+                    beat = .5+.5*math.cos((t-114.10)*5.25)
+                    reach = np.array([sign*(.15-.269*beat),-.365,-.105])
+                self.set_arm(local,side,rest*(1-sideCue)+reach*sideCue,.23*(1-sideCue),.68*sideCue)
+            for key,factor in (("spine_01",.055),("spine_02",.071),("spine_03",.048)):
+                j=self.bones[key]
+                local[j,:3,:3] @= axis_rotation((1.,0.,0.),factor*(.75-cue*1.48) if supporting else -factor*cue)
+        elif supporting:
             acknowledgement = np.array([.13,-.28,.12]) if step == "greeting" else np.array([.07,-.32,-.17])
             left = np.array([.10,-.015+forward,-.47])*(1-response)+acknowledgement*response
             right = np.array([-.12,.005-forward,-.46])
@@ -210,7 +263,7 @@ class Actor:
             self.set_arm(local,"l",left,.17+.11*(1-response),response*.18)
             self.set_arm(local,"r",right,.27,0)
         else:
-            wave = math.sin(t*10.5)*.052*gesture
+            wave = math.sin((t-21.6)*6.1)*.056*gesture
             open_hand = np.array([-.31+wave,-.25,.23]) if step == "greeting" else np.array([-.22,-.40,-.19])
             right = (1-gesture)*np.array([-.095,.016+forward,-.48])+gesture*open_hand
             self.set_arm(local,"r",right,.27*(1-gesture),gesture*.9)
@@ -263,8 +316,8 @@ class MeadowPeople:
                 reflected=reflection,waterline=values["waterline"],eye=values["eye"],
                 sun=values["sun"],forward=values["fw"],warmth=values["warm"],
                 light=values["level"],mist=values["mist"],baseMap=8,normalMap=9)
-        for actor,model,bones,_,_ in cast:
-            kit.put(render,model=model,bones=bones)
+        for identity,(actor,model,bones,_,_) in enumerate(cast):
+            kit.put(render,model=model,bones=bones,time=values["time"],persona=float(identity))
             for mesh,base,normal,surface in actor.parts:
                 base.use(8)
                 if normal is not None:

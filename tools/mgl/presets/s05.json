@@ -1,12 +1,13 @@
 {
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 168,
-  "subframes": 2
+  "subframes": 2,
+  "samples": 2
  },
  "grade": {
   "glow": 0.105,
@@ -1416,24 +1417,24 @@
      "font": "sans-medium",
      "size": 42,
      "track": 0.36,
-     "colour": "ink"
+     "colour": "gold"
     },
     {
      "text": "The Words of Mother’s Love",
      "font": "serif-bold",
      "size": 78,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     },
     {
      "text": "That Bring Peace",
      "font": "serif-bold-italic",
      "size": 78,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "rule": 320,
-     "colour": "ink",
+     "colour": "gold",
      "space": 18
     },
     {
@@ -1441,7 +1442,7 @@
      "font": "sans-medium",
      "size": 25,
      "track": 0.6,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     }
    ]
@@ -2189,6 +2190,84 @@
     25.72,
     27.56,
     30.1
+   ]
+  },
+  {
+   "kind": "blessing",
+   "at": [
+    43.92,
+    73.92
+   ],
+   "marks": [
+    [
+     -1.98,
+     -18.0,
+     34,
+     72
+    ],
+    [
+     -0.75,
+     -18.2,
+     -25,
+     -68
+    ]
+   ],
+   "attention": [
+    44.1,
+    46.9,
+    55.7,
+    63.0
+   ],
+   "gesture": [
+    46.7,
+    48.4,
+    51.0,
+    53.0
+   ],
+   "response": [
+    49.7,
+    51.55,
+    54.0,
+    56.3
+   ]
+  },
+  {
+   "kind": "praise",
+   "at": [
+    101.44,
+    123.92
+   ],
+   "marks": [
+    [
+     -1.15,
+     -49.3,
+     27,
+     77
+    ],
+    [
+     0.16,
+     -49.45,
+     -20,
+     -67
+    ]
+   ],
+   "attention": [
+    105.0,
+    111.4,
+    119.9,
+    123.9
+   ],
+   "gesture": [
+    111.6,
+    113.8,
+    116.82,
+    118.77
+   ],
+   "response": [
+    114.2,
+    116.3,
+    119.4,
+    121.6
    ]
   },
   {

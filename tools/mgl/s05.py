@@ -139,6 +139,45 @@ def grass():
     return kit.join(parts)
 
 
+def orchard_tree():
+    """A low, bifurcating fruit tree with pointed leaves and five cupped petals per blossom."""
+    rng=np.random.default_rng(526)
+    root=np.array([0.,0.,0.])
+    fork=np.array([-.11,.85,.0])
+    wood=[kit.tube([root,(-.045,.43,.035),fork],.075,8,mat=6)]
+    blades=[]
+    a=np.linspace(0,math.tau,7)
+    for branch in range(9):
+        angle=branch*2.399963
+        ray=np.array([math.cos(angle),0.,math.sin(angle)])
+        side=np.array([-ray[2],0.,ray[0]])
+        shoulder=fork+ray*(.26+.18*rng.random())+np.array([0.,.42+.22*rng.random(),0.])
+        tip=shoulder+ray*(.31+.32*rng.random())+np.array([0.,.24+.26*rng.random(),0.])
+        wood.append(kit.tube([fork,shoulder,tip],.024,6,mat=6))
+        for q in range(7):
+            bud=shoulder+(tip-shoulder)*rng.uniform(.05,.98)
+            lean=side*rng.uniform(-.43,.43)+ray*.16
+            end=bud+lean+np.array([0.,rng.uniform(.13,.41),0.])
+            wood.append(kit.tube([bud,(bud+end)/2+ray*.02,end],.007,4,mat=6))
+            for j in range(8):
+                foot=end+lean*rng.uniform(-.24,.58)+rng.normal(0,.085,3)
+                blade=ray*.084+side*rng.uniform(-.11,.11)+[0,-.05,0]
+                mid=foot+blade*.56
+                points=np.array([[foot,foot+blade*.02],[mid-side*.033,mid+side*.033],
+                                 [foot+blade,foot+blade*1.01]])
+                blades.append(kit.sheet(points,mat=7,facing=(0,4,0)))
+                if j%2==0:
+                    for petal_no in range(5):
+                        u=petal_no*math.tau/5+.38*q
+                        pet=np.array([math.cos(u),.50,math.sin(u)])*.053
+                        wing=np.array([-math.sin(u),0.,math.cos(u)])*.022
+                        centre=foot+pet*.60
+                        petal=np.array([[foot,foot+.012*pet],[centre-wing,centre+wing],
+                                        [foot+pet-wing*.28,foot+pet+wing*.28]])
+                        blades.append(kit.sheet(petal,mat=8,facing=(0,4,0)))
+    return kit.join(wood+blades)
+
+
 AIR = kit.NOISE + """
 uniform float time, level, warm, mist, pastel, prism, gates;
 uniform vec3 eye, sun, palette[9];
@@ -160,7 +199,10 @@ vec3 skyColour(vec3 d){
     float aureole = pow(s,16.)*.24+pow(s,140.)*.43;
     float disc = smoothstep(.99943,.99965,s);
     sky += vec3(1.,.48,.20)*(aureole*(.15+.66*warm)+disc*(.28+1.65*warm))*(1.-.72*pastel);
-    return sky*level;
+    float eventide=smoothstep(123.,142.,time);
+    vec3 dusk=mix(vec3(.16,.065,.10),vec3(.015,.023,.092),smoothstep(-.01,.39,h));
+    dusk+=vec3(.41,.16,.085)*aureole;
+    return mix(sky,dusk,eventide*.91)*level;
 }
 // Light crosses the same window in the cloud layer before it reaches plants or valley mist.
 float opening(vec3 p){
@@ -226,6 +268,27 @@ void main(){
     vec2 q=uv*2.-1.;
     vec3 d=normalize(fw+tanfov*(q.x*aspect*rt+q.y*up));
     vec3 sky=skyColour(d);
+    // The pearlescent arc is in celestial coordinates. Cloud transmittance and the
+    // ridgeline naturally occlude its filaments as the camera travels.
+    vec2 chart=vec2(atan(d.x,-d.z),asin(clamp(d.y,-1.,1.)));
+    float loop=.31+.105*sin(chart.x*2.3-.46);
+    float h=chart.y-loop;
+    float drift=texture(vapour,vec3(chart*.70+vec2(.28,.61),.31)).r;
+    float fine=texture(vapour,vec3(chart*1.7+vec2(.09,.43),.52)).g;
+    float wide=exp(-h*h*33.);
+    float lace=exp(-abs(h-.050*(drift-.5)-.012*sin(chart.x*13.))*46.);
+    sky=mix(sky,sky*vec3(.59,.65,.95)+vec3(.033,.021,.077)*level,wide*.72);
+    sky+=vec3(.31,.139,.114)*(wide*drift*drift*.63+lace*fine*.46)*level;
+    vec2 heavens=chart*162., cell=floor(heavens);
+    float dotSeed=fract(sin(dot(cell,vec2(15.69,77.19)))*43758.5453);
+    vec2 delta=fract(heavens)-(.24+.52*vec2(dotSeed,fract(dotSeed*81.6)));
+    float star=exp(-dot(delta,delta)*83.)*smoothstep(.971,.995,dotSeed);
+    sky+=vec3(1.28,.90,.61)*star*(.36+.64*wide)*smoothstep(.045,.12,d.y);
+
+    float eventide=smoothstep(123.,142.,time);
+    float dust=texture(vapour,vec3(chart*.94+vec2(.42,.17),.38)).r;
+    float secondVeil=exp(-abs(h+.13+drift*.09)*12.)*smoothstep(.34,.76,dust);
+    sky+=eventide*(vec3(.20,.084,.23)*wide*fine+vec3(.18,.15,.41)*secondVeil+vec3(.75,.50,.27)*star);
     if(d.y>.025){
         float a=max(0.,(35.-eye.y)/d.y);
         float b=min(880.,(121.-eye.y)/d.y);
@@ -246,6 +309,7 @@ void main(){
                     vec3 rim=mix(vec3(.36,.47,.61),vec3(1.32,.83,.49),warm);
                     vec3 c = shadow + rim*sunlit*(.43 + .63*pow(sunward,6.));
                     c=mix(c,vec3(.77,.58,.66)+c*.26,pastel*.75);
+                    c=mix(c,c*vec3(.47,.37,.68)+vec3(.029,.016,.044)*sunlit,eventide*.90);
                     integrated+=trans*alpha*c*level;
                     trans*=1.-alpha;
                     if(trans<.009) break;
@@ -302,9 +366,9 @@ void main(){
     vec2 shade = vec2(p.x/.29,(p.y+.01+p.x*.09)/.40);
     vec2 veil = vec2(p.x/.32,(p.y-.04+p.x*.11)/.45);
     float dusk = opening*.27*exp(-dot(shade,shade)*1.72);
-    float dawn = closing*.22*exp(-dot(veil,veil)*1.38);
+    float dawn = closing*(.40+.29*exp(-dot(veil,veil)*1.38));
     vec3 cool = mix(vec3(.023,.051,.084),vec3(.053,.061,.078),warmth);
-    vec3 mist = vec3(.67,.63,.61);
+    vec3 mist = vec3(.009,.014,.038);
     o = vec4(cool*dusk+mist*dawn,dusk+dawn);
 }
 """
@@ -337,7 +401,7 @@ void main(){
         N=dot(tilted,tilted)>1.e-10 ? normalize(tilted) : vec3(0.,1.,0.);
         float wind=sin(time*1.16+root.x*.48+root.z*.17)
                    +.32*sin(time*2.15+root.z*.88+seed.x);
-        p.xz+=p.y*p.y*vec2(.072,.041)*wind;
+        p.xz+=p.y*p.y*vec2(.072,.041)*wind*(kind>=6. ? .13 : 1.);
         p=p*root.w+root.xyz;
     }
     vec3 projected=p;
@@ -407,7 +471,7 @@ void main(){
         vec3 Ndetail=vec3(.038*sin(uv.y*85.+uv.x*14.),0.,.023*cos(uv.x*64.));
         n=normalize(n+Ndetail);
     }
-    if(kind>4.5){
+    if(kind>4.5 && kind<5.5){
         float high=smoothstep(0.,19.,p.y);
         vec2 rocky=p.xz*.83+vec2(.31,.73)*p.y;
         float centre=noise2(rocky);
@@ -426,13 +490,18 @@ void main(){
         float vein=pow(.5+.5*cos((uv.y-.5)*70.+uv.x*5.),16.);
         float rib=exp(-abs(uv.y-.5)*43.);
         albedo=mix(vec3(.54,.44,.28),vec3(.99,.94,.85),smoothstep(.05,.73,uv.x));
+        // Distinct drifts of apricot, mother-of-pearl and mauve, sharing the same sun.
+        float drift=noise2(p.xz*.081)+.22*sin(p.z*.14+p.x*.10);
+        vec3 tint=mix(vec3(.70,.76,.99),vec3(1.,.93,.84),smoothstep(.28,.53,drift));
+        tint=mix(tint,vec3(1.,.46,.50),smoothstep(.59,.83,drift));
+        albedo*=mix(tint,vec3(1.),.30*exp(-uv.x*6.));
         albedo*=.89+.105*variant+.06*fleck-.056*vein+.053*rib;
         sheen=vec3(.55,.31,.12)*translucency*(.29+.71*warm);
     } else if(kind>1.5 && kind<2.5){
         float grain=noise2(p.xz*185.);
         albedo=mix(vec3(.29,.111,.015),vec3(.88,.50,.038),grain*.7+n.y*.25);
         sheen=vec3(.265,.119,.012)*pow(max(dot(n,halfway),0.),12.);
-    } else if(kind>4.5){
+    } else if(kind>4.5 && kind<5.5){
         float patch=noise2(p.xz*.23), silt=noise2(p.xz*5.6);
         vec2 stoneUV=vec2(p.x*.22+p.z*.13,p.y*.76+p.z*.11);
         float ore = noise2(stoneUV)*.55+noise2(stoneUV*2.7)*.31+noise2(stoneUV*9.0)*.14;
@@ -445,7 +514,19 @@ void main(){
         vec3 cliff=mix(vec3(.066,.090,.105),vec3(.215,.176,.131),rock);
         float limestone=smoothstep(.51,.83,noise2(p.xz*.12+p.y*.085))*ledge;
         cliff += vec3(.183,.153,.147)*limestone;
+        float scree=smoothstep(.28,.85,strata*.5+.5)*smoothstep(25.,75.,p.y);
+        cliff=mix(cliff,vec3(.37,.34,.40),scree*.42);
+        float snow=smoothstep(66.,107.,p.y+13.*rock+7.*strata)*smoothstep(.36,.73,n.y);
+        cliff=mix(cliff,vec3(.70,.73,.81),snow*.82);
         albedo=mix(sod,cliff,ledge)*(.85+.28*fleck);
+    } else if(kind>5.5 && kind<6.5){
+        albedo=mix(vec3(.043,.030,.032),vec3(.192,.109,.074),fleck);
+    } else if(kind>6.5 && kind<7.5){
+        albedo=mix(vec3(.041,.095,.052),vec3(.173,.246,.119),variant*.55+fleck*.45);
+        sheen=vec3(.101,.135,.049)*translucency;
+    } else if(kind>7.5){
+        albedo=mix(vec3(.38,.113,.166),vec3(.96,.67,.65),.25+.65*fleck);
+        sheen=vec3(.27,.12,.10)*translucency;
     } else {
         float fibre=pow(.5+.5*cos(uv.y*80.+uv.x*7.),11.);
         albedo*=.9+.15*fleck+.09*fibre;
@@ -460,18 +541,21 @@ void main(){
     float shade=sunlight(p,n);
     sunlit*=mix(.19,1.,shade);
     float contact=.56+.44*smoothstep(0.,.33,uv.x);
-    if(kind>4.5) contact=.83+.17*noise2(p.xz*2.35);
+    if(kind>4.5 && kind<5.5) contact=.83+.17*noise2(p.xz*2.35);
     vec3 ambient=mix(vec3(.15,.24,.43),vec3(.28,.34,.43),warm*.73)*contact;
     vec3 bounce=vec3(.12,.19,.092)*(.48+.72*max(-n.y,0.));
     vec3 direct=albedo*(ambient+bounce+key*diffuse*sunlit)+sheen*sunlit+spec*sunlit;
     direct=direct*level+albedo*meadowLight(p);
-    if(reflected==0 && kind>4.5 && p.z > -190.){
+    if(reflected==0 && kind>4.5 && kind<5.5 && p.z > -190.){
         float shore=(noise2(p.xz*1.1)-.5)*.19+(noise2(p.xz*4.6)-.5)*.10;
         float bank=abs(p.x-creekCentre(p.z))/creekWidth(p.z)+shore;
         float fen=(1.-smoothstep(.87,1.21,bank))*smoothstep(-190.,-151.,p.z);
         if(fen>.001) direct=creekReflection(p,V,direct,fen);
     }
+    float twilight=smoothstep(123.,144.,time);
+    direct*=mix(vec3(1.),vec3(.64,.50,.77),twilight);
     vec3 colour=distanceFog(direct,p);
+    colour=mix(colour,colour*vec3(.78,.66,.88)+vec3(.012,.009,.034),twilight*.81);
     if(any(isnan(colour))||any(isinf(colour))) discard;
     o=vec4(clamp(colour,0.,24.),max(dot(p-eye,fw),.05));
 }
@@ -596,7 +680,8 @@ void main(){
     vec2 q=gl_PointCoord*2.-1.;
     float r=dot(q,q);
     float core=exp(-r*17.)*.87+exp(-r*5.)*.28;
-    float a=core*(1.-smoothstep(.47,.99,r))*gain;
+    float diffraction=exp(-abs(q.x)*47.-abs(q.y)*4.)+exp(-abs(q.y)*47.-abs(q.x)*4.);
+    float a=(core+.15*diffraction)*(1.-smoothstep(.47,.99,r))*gain;
     o=vec4(dustColour*mix(vec3(1.,1.,1.),vec3(1.10,.50,.86),rose)*a,0.);
 }
 """
@@ -765,7 +850,24 @@ class Scene:
         tops = (joined[:, 1] + joined[:, 3]*.93)[:, None]
         bad = ((close < 1.) & (tops > way[None, :, 1]-.60)).any(axis=1)
         self.flowers = np.concatenate((joined[~bad], near_blooms))
+        # Reduce blossom height on the paths into the performers. The orchard is
+        # also a source of foreground parallax, shadows and broken reflections.
+        for scene in self.cfg["people"]:
+            xx,zz=np.mean(np.asarray(scene["marks"])[:,:2],axis=0)
+            ellipse=((self.flowers[:,0]-xx)/2.9)**2+((self.flowers[:,2]-zz-.6)/3.8)**2
+            self.flowers[:,3]*=.34+.66*kit.smooth(.15,2.1,ellipse)
         self.grasses = scatter(cfg["grasses"], 61, (.55,1.86))
+        rows=[]
+        for z in np.arange(-143.,4.,3.7):
+            centre,width=creek(z)
+            for sign in (-1,1):
+                x=centre+sign*rng.uniform(8.4,23.)
+                zz=z+rng.uniform(-2.,2.)
+                rows.append((x,ground(x,zz),zz,rng.uniform(.87,2.65),rng.uniform(0,math.tau),rng.uniform(.20,.82)))
+        self.orchard=np.asarray(rows,dtype="f4")
+        crown=orchard_tree()
+        self.trees=Instanced(ctx,self.plants,crown,len(rows),"4f 2f",("root","seed"))
+        self.shadow_trees=Instanced(ctx,self.shadows,crown,len(rows),"4f 2f",("root","seed"))
         detailed_mesh, distant_mesh = daisy(True), daisy(False)
         self.flower_hi = Instanced(ctx, self.plants, detailed_mesh, 220, "4f 2f", ("root", "seed"))
         self.flower_lo = Instanced(ctx, self.plants, distant_mesh, len(self.flowers), "4f 2f", ("root", "seed"))
@@ -890,9 +992,32 @@ class Scene:
             t = end - ease*u**3*(3.-2.*u)
         if self.greeting_bounds[0]<t<self.greeting_bounds[1]:
             t = self.greeting_camera("sample",t)
-        return kit.Lens(track("pos",t),track("look",t),track("fov",t),track("focus",t),
-                        track("blur",t),aspect,roll=track("roll",t),
-                        near=.06,far=1600.)
+        eye = np.array(track("pos",t))
+        aim = np.array(track("look",t))
+        fov, focus, blur = (track(key,t) for key in ("fov","focus","blur"))
+        # In each dialogue leave the left two fifths quiet for the inscriptions.
+        # An off-axis dolly takes us from the open field into the performers' eyeline.
+        timing = {"greeting":(13.92,19.1,28.6,33.92), "blessing":(43.92,47.2,54.3,60.6),
+                  "offer":(76.0,83.3,92.5,99.7), "praise":(104.5,112.05,119.8,123.92)}
+        for scene in self.cfg["people"]:
+            a,b,c,d=timing[scene["kind"]]
+            if not a<frame<d:
+                continue
+            weight=kit.smooth(a,b,frame)*(1-kit.smooth(c,d,frame))
+            m0,m1=np.asarray(scene["marks"])[:,:2]
+            x,z=(m0+m1)/2
+            y=max(self.people.ground(*m0),self.people.ground(*m1))
+            swing=np.clip((frame-b)/(c-b),0.,1.)-.5
+            distance=3.20 if scene["kind"]=="offer" else 2.88
+            close_eye=np.array((x-.58+swing*.67,y+1.32+swing*.085,z+distance))
+            close_look=np.array((x-.62+swing*.07,y+1.10,z))
+            eye=eye*(1-weight)+close_eye*weight
+            aim=aim*(1-weight)+close_look*weight
+            focus=focus*(1-weight)+distance*weight
+            fov=fov*(1-weight)+39.5*weight
+            blur=blur*(1-weight)+2.2*weight
+            break
+        return kit.Lens(eye,aim,fov,focus,blur,aspect,roll=track("roll",t),near=.06,far=1600.)
 
 
     def answer(self, t):
@@ -948,6 +1073,27 @@ class Scene:
             crest = kit.smooth(134.3,140.2,t)*(1-gather)
             hue = np.where(start[:,2]<.5,-1.,1.)
             field = np.concatenate((field,np.column_stack((sparks,beat*crest*1.38*hue))))
+        # Loose motes follow both skinned hands across the space between them.
+        # They have depth, a tapered distribution and the same occlusion as the cast.
+        cast=self.people.at(t)
+        if cast:
+            scene=next(s for s in self.cfg["people"] if s["at"][0]<=t<s["at"][1])
+            start,formed,finish,clear=scene["gesture"]
+            a,b,c,d=scene["response"]
+            light=kit.smooth(start,formed,t)*(1-kit.smooth(c,d,t))
+            if light>.001:
+                s=np.linspace(0.,1.,78)
+                sender,receiver=cast[0][4],cast[1][4]
+                wave=np.sin(np.pi*s)
+                for strand in range(3):
+                    fil=s[:,None]*(receiver-sender)+sender
+                    angle=s*8.1+strand*math.tau/3.+t*.57
+                    fil[:,1]+=wave*(.16+.033*np.sin(angle))
+                    fil[:,2]+=.050*wave*np.cos(angle)
+                    head=kit.smooth(formed,b,t)
+                    trail=.10+.90*np.exp(-((s-head)/.15)**2)
+                    gains=trail*wave*light*(1.25 if strand==0 else .65)
+                    field=np.concatenate((field,np.column_stack((fil,gains))))
         warm = self.look("warm",t)
         kit.put(self.mote_prog, **kit.lens_values(lens), screenH=float(stage.H),
                 dustColour=(level*(.80+.80*warm),level*(.87+.28*warm),level*(1.0-.43*warm)))
@@ -1134,6 +1280,7 @@ class Scene:
         self.shadow_land.render()
         kit.put(self.shadows,terrainPass=0)
         self.shadow_flowers.draw(plants)
+        self.shadow_trees.draw(self.orchard[np.abs(self.orchard[:,2]-lens.pos[2])<35.])
         self.people.draw(cast, values, shadow=matrix)
         self.shadow_tex.use(7)
         return matrix
@@ -1161,6 +1308,7 @@ class Scene:
         self.land.render()
         kit.put(self.plants,terrainPass=0)
         self.flower_lo.draw(flowers)
+        self.trees.draw(self.orchard)
         self.people.draw(cast, reflected, reflection=True)
         stage.mirror_tex.use(6)
 
@@ -1193,6 +1341,7 @@ class Scene:
         near = near[np.argsort(depth[near])[:220]]
         detailed = np.zeros(len(flowers),dtype=bool)
         detailed[near] = True
+        self.trees.draw(self.plants_in_view(self.orchard,lens,154)[0])
         self.flower_lo.draw(flowers[~detailed])
         self.flower_hi.draw(flowers[detailed])
         self.blades.draw(self.plants_in_view(self.grasses,lens,82)[0])

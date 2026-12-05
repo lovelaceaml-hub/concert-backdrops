@@ -302,6 +302,48 @@ function expressionInk(
   }
 }
 
+// A single stem on each side of the name takes the colour of the answering
+// bloom. Its glint moves out into the meadow while the actual letters stay still.
+function nameSprigs(
+  c: CanvasRenderingContext2D, x: number, y: number, width: number,
+  hue: string, phase: number, opacity: number,
+) {
+  const growth = ease(phase);
+  if (growth <= 0 || opacity <= 0) return;
+  for (const side of [-1, 1]) {
+    c.save();
+    c.translate(x + side * (width / 2 + 15), y);
+    c.scale(side, 1);
+    c.globalAlpha = opacity * growth;
+    const metal = c.createLinearGradient(0, 0, 54, 0);
+    metal.addColorStop(0, "#fff0c3");
+    metal.addColorStop(0.57, hue);
+    metal.addColorStop(1, "#d9a66c");
+    c.strokeStyle = metal;
+    c.lineWidth = 1.7;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(0, 0);
+    for (let index = 1; index <= 18; index++) {
+      const u = growth * index / 18;
+      c.lineTo(54 * u, -7 * Math.sin(u * Math.PI) + 2 * u);
+    }
+    c.stroke();
+    for (const u of [0.34, 0.60, 0.82]) {
+      const open = ease((growth - u) * 4);
+      if (open === 0) continue;
+      const px = u * 54, py = -7 * Math.sin(u * Math.PI) + 2 * u;
+      const arch = u === 0.60 ? 1 : -1;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.bezierCurveTo(px + 4, py - arch, px + 8, py + arch * 7 * open, px + 12, py + arch * 8 * open);
+      c.bezierCurveTo(px + 5, py + arch * 9 * open, px + 2, py + arch * 2 * open, px, py);
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+
 function readCue(
   c: CanvasRenderingContext2D,
   cue: Cue,
@@ -348,6 +390,10 @@ function readCue(
     // The smaller preview raster needs a fixed baseline for this italic rise.
     const steady = reducedResolution && part.style === "steady-rise";
     applyFont(c, part.font, part.size, part.tracking);
+    if (isName) {
+      const title = part.lines[0];
+      nameSprigs(c, x0, y0 + part.y, c.measureText(title).width, hue, phase, 1 - exiting);
+    }
     let i = 0;
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
     for (const [k, line] of part.lines.entries()) {
