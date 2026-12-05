@@ -157,7 +157,7 @@ void main() {
     float c = sin(q.y*3.02 - q.x*.55 - t*1.2);
     vec3 ripple = normalize(vec3(.023*(a+b),1.,.032*(a+b+c)*fade));
     vec3 v = normalize(eye-p);
-    float fresnel = pow(1.-max(0.,dot(ripple,v)),3.);
+    float fresnel = pow(clamp(1.-dot(ripple,v),0.,1.),3.);
     vec2 at = gl_FragCoord.xy / size + vec2(b+a*.5,c+b*.35)*.008*fade;
     vec3 reflection = vec3(0.);
     if(reflections>0.) reflection = textureLod(reflected,clamp(at,vec2(.003),vec2(.997)),1.+1.5*(1.-fade)).rgb;
@@ -219,10 +219,10 @@ void main() {
     float facing = dot(n,view);
     if(facing<=0.) discard;
     float mu = dot(n,sun);
-    float rim = pow(1.-facing,3.4);
+    float rim = pow(max(1.-facing,0.),3.4);
     vec3 marine = vec3(.018,.11,.22);
     if(atmosphere==1) {
-        float edge = pow(1.-facing,5.);
+        float edge = pow(max(1.-facing,0.),5.);
         vec3 c = mix(vec3(.065,.29,.63),vec3(.89,.39,.12),smoothstep(-.32,.22,mu)*dawn);
         pixel = vec4(c*edge*(.26+.58*level)*(1.-coda)*(1.-vanish),depth);
         return;

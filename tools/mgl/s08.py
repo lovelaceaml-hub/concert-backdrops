@@ -278,9 +278,8 @@ vec3 distant(vec3 c){
     return mix(c,air,f*(.84+.12*dawn));
 }
 vec3 mirrored(int tier,vec2 q,float lod){
-    if(tier==0) return textureLod(mirrorTop,q,lod).rgb;
-    if(tier==1) return textureLod(mirrorMid,q,lod).rgb;
-    return textureLod(mirrorLow,q,lod).rgb;
+    vec3 c=tier==0?textureLod(mirrorTop,q,lod).rgb:(tier==1?textureLod(mirrorMid,q,lod).rgb:textureLod(mirrorLow,q,lod).rgb);
+    return (any(isnan(c))||any(isinf(c)))?vec3(-1.):clamp(c,0.,64.);      // a broken texel spreads to a block in the soft levels: leave it out
 }
 void main(){
     if(reflecting>.5 && p.y < plane+.019) discard;
@@ -294,20 +293,22 @@ void main(){
         float c0=length(d-vec2(.07,-.15)), c1=length(d-vec2(-.49,.24));
         float rings=sin(29.*c0-6.1*t)*exp(-.9*c0)+.41*sin(44.*c1-7.8*t)*exp(-1.4*c1);
         float w=.006+ .025*light.r;
-        vec2 rough=w*(normalize(d+vec2(.01))*rings+vec2(sin(p.z*8.+t),sin(p.x*9.-t*1.5))*.38);
+        vec2 rough=w*(normalize(d+vec2(.0101,.0097))*rings+vec2(sin(p.z*8.+t),sin(p.x*9.-t*1.5))*.38);
         vec3 waterN=normalize(vec3(rough.x,1.,rough.y));
-        float fresnel=.23+.72*pow(1.-max(dot(waterN,view),0.),4.);
+        float fresnel=.23+.72*pow(clamp(1.-dot(waterN,view),0.,1.),4.);
         vec3 ray=reflect(-view,waterN);
         int tier=p.y>-.8?0:(p.y>-2.5?1:2);
         vec2 q=gl_FragCoord.xy/res + rough*.14;
         vec3 reflection=mirrored(tier,clamp(q,.002,.998),.30+1.45*rr);
-        reflection=mix(reflection,atmosphere(ray),.27);
+        vec3 skyRay=atmosphere(ray);
+        reflection=mix(reflection.r<0.?skyRay:reflection,skyRay,.27);
         vec3 tint=flowerColours[int(light.g+.5)];
         vec3 body=mix(vec3(.011,.022,.048),vec3(.16,.21,.25),dawn);
         float ripple=(.5+.5*rings/1.44)*light.r;
         float edge=smoothstep(.72,.89,rr);
-        float pulse=exp(-30.*pow(c0-max(a,0.)*.60,2.))*(1.-smoothstep(1.5,3.5,a));
-        float reflectionTravel=exp(-36.*pow(d.y-(.83-fract(a*.24)*1.65),2.))*.23;
+        float ringAt=c0-max(a,0.)*.60, travelAt=d.y-(.83-fract(a*.24)*1.65);      // squared by hand: pow() of a negative number is not defined
+        float pulse=exp(-30.*ringAt*ringAt)*(1.-smoothstep(1.5,3.5,a));
+        float reflectionTravel=exp(-36.*travelAt*travelAt)*.23;
         float sheen=pow(max(dot(ray,sunDir()),0.),80.)*(.23+.55*dawn);
         vec3 poolLight=distant(body*(1.-.52*fresnel)+reflection*fresnel+
                         (tint*.67+vec3(.34,.22,.085))*(.12*ripple+.11*edge*light.r+
@@ -322,7 +323,7 @@ void main(){
     float direct=max(dot(n,sunDir()),0.);
     vec3 key=sky*(.12+.67*f)+warm*direct*(.09+.49*dawn+.16*level);
     float far_light=exp(-.045*abs(p.x))*exp(-.030*abs(p.z+10.));
-    vec3 local=far_light*vec3(.53,.19,.13)*pow(level,1.35)*.42;
+    vec3 local=far_light*vec3(.53,.19,.13)*pow(max(level,0.),1.35)*.42;
     if(basin>=0){
         vec3 hit=pools[basin].xyz+vec3(-.10,.26,.25)-p;
         vec3 tint=flowerColours[int(lamps[basin].g+.5)];
@@ -363,7 +364,7 @@ void main(){
         float rib=exp(-abs(uv.y)*14.)*.25+ .08*cos(uv.y*26.+uv.x*8.);
         float margin=smoothstep(.47,1.,abs(uv.y))*uv.x;
         base=mix(tint*1.35+vec3(.043,.036,.07),vec3(.48,.28,.35)+tint*.32,margin* .65+rib);
-        key+=vec3(.42,.32,.52)*pow(1.-abs(dot(n,view)),2.)+local*.36;
+        key+=vec3(.42,.32,.52)*pow(max(1.-abs(dot(n,view)),0.),2.)+local*.36;
         polish=.15;
     }else if(material==7){
         base=vec3(.56,.31,.060); polish=.33;
@@ -373,7 +374,7 @@ void main(){
     }
     vec3 halfV=normalize(sunDir()+view);
     float shiny=pow(max(dot(n,halfV),0.),mix(18.,70.,polish));
-    float grazing=pow(1.-abs(dot(n,view)),3.);
+    float grazing=pow(max(1.-abs(dot(n,view)),0.),3.);
     vec3 col=base*(key+local)+shiny*warm*polish*(.16+.66*dawn+.65*level)
              +grazing*polish*(sky*.12+local*.30);
     if(basin>=6){
@@ -385,6 +386,7 @@ void main(){
         float morningFog=morph*(.66+.17*noise3(p*.3));
         col=mix(col,vec3(.27,.211,.196),morningFog);
     }
+    if(reflecting>.5 && (any(isnan(col))||any(isinf(col)))) discard;      // a broken pixel in a mirror picture spreads to a block in its soft levels
     o=vec4(col,depth);
 }
 """
@@ -468,7 +470,7 @@ void main(){
     float onset=smoothstep(uv.x-.12,uv.x+.20,age*.67);
     if(onset<.01) discard;
     vec3 v=normalize(eye-p);
-    float rim=pow(1.-abs(dot(normalize(N),v)),2.3);
+    float rim=pow(max(1.-abs(dot(normalize(N),v)),0.),2.3);
     float wave=.52+.26*sin(uv.x*59.-t*9.+uv.y*3.)+.15*sin(uv.x*133.-t*14.+idx);
     float beads=smoothstep(.54,.84,wave);
     float source=idx>=sourceIndex?1.-morph:.95*(1.-morph);
@@ -479,7 +481,9 @@ void main(){
     if(idx>=sourceIndex) energy*=exp(-fall*.22)*(1.-.58*dawn);
     if(idx==sourceIndex) energy*=.90+.10*sin(t*2.1);
     if(energy<.008) discard;
-    o=vec4(c*energy+vec3(.38,.36,.30)*rim*energy,depth);
+    vec3 lit=c*energy+vec3(.38,.36,.30)*rim*energy;
+    if(reflecting>.5 && (any(isnan(lit))||any(isinf(lit)))) discard;
+    o=vec4(lit,depth);
 }
 """
 

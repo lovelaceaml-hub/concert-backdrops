@@ -219,7 +219,7 @@ void main(){
         sheen=vec3(.094,.13,.028)*translucency*warm;
     }
     float glow=max(dot(n,normalize(V+sun)),0.);
-    float fres=pow(1.-abs(dot(n,V)),3.);
+    float fres=pow(max(1.-abs(dot(n,V)),0.),3.);
     vec3 spec=vec3(.34,.28,.16)*pow(glow,35.)*(.18+.50*fres);
     vec3 key=mix(vec3(.44,.51,.50),vec3(1.,.83,.53),warm);
     float cloud=.62+.38*noise2(p.xz*.072+vec2(time*.032,0));
@@ -282,7 +282,8 @@ void main(){
     float gathering=max(-dewdrop,0.);
     fringe=mix(fringe,vec3(.91,.94,1.),droplet*.9);
     float fres=pow(1.-cosine,3.);
-    float rim=exp(-pow((cosine-.205)/.20,2.));
+    float rimAt=(cosine-.205)/.20;
+    float rim=exp(-rimAt*rimAt);
     float sunGlint=pow(max(dot(r,sun),0.),85.)*.98+pow(max(dot(r,sun),0.),320.)*.77;
     float lower=pow(max(dot(r,normalize(vec3(-.38,.34,.65))),0.),21.)*.28;
     vec3 iridescence=mix(fringe,hue,.28+.24*prism);

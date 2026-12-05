@@ -242,7 +242,7 @@ void main() {
     ux.x-=round(ux.x); uy.x-=round(uy.x);
     float grain=texture(grainTex,materialPoint.xz*.34+materialPoint.y*.19).r;
     float L=max(dot(N,key),0.);
-    float rim=pow(1.-max(dot(N,V),0.),3.3);
+    float rim=pow(clamp(1.-dot(N,V),0.,1.),3.3);
     float warm=max(dot(N,sun),0.);
     float spec=pow(max(dot(N,normalize(key+V)),0.),28.);
     float hotSpec=pow(max(dot(N,normalize(sun+V)),0.),36.);
@@ -294,7 +294,8 @@ void main(){
     vec2 sphere=vec2(atan(ray.z,ray.x)/6.2831853+.5,.5+asin(ray.y)/3.14159265);
     vec2 f=texture(clouds,sphere*vec2(1.6,2.3)+vec2(.000022*t,0.)).rg;
     vec2 g=texture(clouds,sphere*vec2(3.2,4.6)+vec2(.12,.42)).rg;
-    float belt=exp(-pow(dot(ray,normalize(vec3(.45,1.,-.38)))*4.1,2.));
+    float beltAt=dot(ray,normalize(vec3(.45,1.,-.38)))*4.1;
+    float belt=exp(-beltAt*beltAt);
     float nebula=belt*pow(clamp(.5*f.r+.5*g.g,0.,1.),2.4);
     vec3 night=vec3(.0031,.0047,.014);
     night+=vec3(.024,.023,.061)*nebula*(.46+.54*level);
@@ -315,7 +316,7 @@ void main(){
     float lift=clamp(.22+uv.y*.49+ray.y*.38,0.,1.);
     vec3 day=mix(vec3(.64,.33,.38),vec3(.34,.48,.72),smoothstep(.12,.92,lift));
     day=mix(day,vec3(.94,.73,.57),
-            exp(-pow((lift-.43)*2.7,2.))*(.30+.26*f.r));
+            exp(-((lift-.43)*2.7)*((lift-.43)*2.7))*(.30+.26*f.r));
     float haze=pow(clamp(.62*f.g+.38*g.r,0.,1.),2.1);
     day+=vec3(.22,.15,.16)*haze;
     o=vec4(mix(night,day,pastel),skyDist);
