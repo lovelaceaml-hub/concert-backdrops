@@ -472,7 +472,7 @@ class Cast:
             key = pair.origin + pair.axes@xyz(-1.65,3.12,2.1)
             for j, palette in enumerate(self.costumes[i]):
                 uniforms = dict(zip(("cloth","skin","trim","hair"),map(tint,palette)))
-                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-2.,pair.cue-.15,t)) * (1.-float(kit.smooth(pair.cue+8.3,pair.cue+11.,t)))
+                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-6.75,pair.cue-5.60,t)) * (1.-float(kit.smooth(pair.cue+12.5,pair.cue+15.6,t)))
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
 

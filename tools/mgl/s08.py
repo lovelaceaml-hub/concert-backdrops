@@ -11,6 +11,7 @@ from PIL import Image
 import kit
 import lettering
 from s08_cast import Cast
+import s08_inscriptions as inscriptions
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 from p3d import brand
@@ -1116,71 +1117,6 @@ def heart_glass():
     return verts, faces
 
 
-EXPRESSION_VEIL_VERT = """#version 330
-uniform mat4 vp;
-uniform vec3 centre, across, down;
-uniform vec4 rect;
-out vec2 uv;
-void main(){
-    const vec2 quad[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),
-                              vec2(0,0),vec2(1,1),vec2(0,1));
-    uv=quad[gl_VertexID];
-    vec2 xy=rect.xy+rect.zw*uv;
-    gl_Position=vp*vec4(centre+across*xy.x+down*xy.y,1.);
-}
-"""
-
-EXPRESSION_VEIL_FRAG = """#version 330
-uniform vec3 accent;
-uniform float opacity;
-in vec2 uv;
-out vec4 o;
-void main(){
-    vec2 r=(uv-.5)*2.;
-    float falloff=1.-smoothstep(.38,1.,length(r));
-    vec3 shade=mix(vec3(.009,.014,.035),accent*.17,.29+.19*r.y);
-    float density=.53*opacity*falloff;
-    o=vec4(shade*density,density);
-}
-"""
-class Expression:
-    """Spatial cues for the clean plate. The actual lettering is rendered in Remotion."""
-
-    def __init__(self, spec, colour):
-        self.spec = spec
-        name = spec["id"]
-        self.accent = linear(colour)
-        self.bounce = linear("#304D9B") if name == "compliment" else self.accent
-        phrases = TYPE_CUES["phrases"][name]
-        meanings = TYPE_CUES["meanings"][name]
-        beats = TYPE_CUES["motion"]
-        t, release = spec["phrase"], spec["release"]
-        rows = [(t + beats["phraseStep"] * i, text) for i, text in enumerate(phrases)]
-        rows.extend((t + beats["meaningStart"] + beats["meaningStep"] * i, text)
-                    for i, text in enumerate(meanings))
-        self.ready = max(start + (len(text.split()) - 1) * beats["wordStep"] + beats["wordRise"]
-                         for start, text in rows)
-        self.end = spec["paragraphs"][-1][1] + beats["labelExit"]
-        self.veil_y = (-73 + 76 * (len(phrases) - 1) + 93 + 52 * (len(meanings) - 1) - 170) / 2
-        if release - self.ready < 4:
-            raise ValueError(f"{name} needs four fully formed seconds")
-
-    def presence(self, t):
-        rise = kit.smooth(self.spec["title"], self.spec["title"] + .74, t)
-        return float(rise * (1 - kit.smooth(self.end - .68, self.end, t)))
-
-    def pose(self, lens, t):
-        x, y = self.spec["centre"]
-        depth = .76 * lens.focus
-        scale = 2 * depth * lens.tan / 1080
-        x += 15 * math.sin((t - self.spec["title"]) * .39)
-        y += 9 * math.sin((t - self.spec["title"]) * .32)
-        centre = lens.pos + depth * lens.f + scale * ((x - 540 * lens.aspect) * lens.r + (540 - y) * lens.u)
-        across = kit.unit(lens.r + self.spec["yaw"] * lens.f)
-        down = -kit.unit(np.cross(across, lens.f))
-        return centre, across * scale, down * scale
-
-
 class Scene:
     blur_spin = 1.37
 
@@ -1359,25 +1295,24 @@ class Scene:
         L = self.letters = lettering.Lettering(stage)
         logo = brand.logo_rgba(height=round(520 * L.k))
         self.emblem = L.picture(logo, 1.0)
-        self.expression_program = stage.ctx.program(vertex_shader=EXPRESSION_VEIL_VERT,
-                                                     fragment_shader=EXPRESSION_VEIL_FRAG)
+        self.expression_program = stage.ctx.program(vertex_shader=inscriptions.VERT,fragment_shader=inscriptions.FRAG)
         self.expression_quad = stage.ctx.vertex_array(self.expression_program, [])
-        rim = dict(gratitude="#FFAF4C", compliment="#6F8CFF", encouragement="#A768FF")
-        self.expressions = [Expression(spec, rim[spec["id"]]) for spec in self.cfg["expressions"]]
+        rim = dict(gratitude="#FFAF4C", compliment="#637AFF", encouragement="#A768FF")
+        self.expressions = [inscriptions.Inscription(spec,rim[spec["id"]],TYPE_CUES) for spec in self.cfg["expressions"]]
         self.reading_tracks = []
         for expression in self.expressions:
-            spec = expression.spec
-            start, stop = spec["title"], spec["paragraphs"][0][0]
-            ready, release = expression.ready, spec["release"]
-            middle = (ready + release) * .5
-            keys = [(start, start), (ready, middle - 1.05), (release, middle + 1.05), (stop, stop)]
-            self.reading_tracks.append((start, stop, kit.Track(
-                [dict(t=t, scene_time=u) for t, u in keys])))
+            for beat in expression.beats:
+                middle=(beat.start+beat.end)*.5
+                keys=[(beat.start,beat.start),(beat.start+.75,middle-1.55),
+                      (beat.fade,middle+1.55),(beat.end,beat.end)]
+                self.reading_tracks.append((beat.start,beat.end,kit.Track([dict(t=t,scene_time=u) for t,u in keys])))
+        for expression in self.expressions:
+            expression.prepare(L,self.lens)
 
     def lens(self, t, aspect, jitter):
         track = next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
         camera_time = next((curve("scene_time", t) for lo, hi, curve in self.reading_tracks if lo < t < hi), t)
-        return kit.lens_at(track, camera_time if track is self.track else t, aspect, (0, 0))
+        return kit.lens_at(track, camera_time, aspect, (0, 0))
 
     def grade(self, t):
         return dict(exposure=self.track("exposure", t))
@@ -1430,7 +1365,7 @@ class Scene:
         C = stage.ctx
         level, dawn, lamps, morph = self.light_values(t)
         view = kit.lens_values(lens)
-        expression = next((e for e in self.expressions if e.spec["title"] < t < e.end), None)
+        expression = next((e for e in self.expressions if e.start < t < e.end), None)
         posture = expression.pose(lens, t) if expression else None
         heart = self.traveling_heart(expression, t)
         sky = dict(t=t, level=level, dawn=dawn, cloudMap=6)
@@ -1439,7 +1374,7 @@ class Scene:
         scene = dict(**view, **sky, lamps=lamps, pools=self.pool_data, flowerColours=self.colours,
                      lightVP=self.light_vp, shadow=3, landings=self.landings, actorLandings=self.actor_landings)
         scene.update(expressionLight=(0., 0., 0., 0.), expressionTint=(0., 0., 0.))
-        if expression:
+        if posture is not None:
             scene.update(expressionLight=(*posture[0], .54 * expression.presence(t)),
                          expressionTint=expression.bounce)
         scene["heartLight"] = (*heart[0], .63 * heart[1]) if heart else (0., 0., 0., 0.)
@@ -1510,20 +1445,6 @@ class Scene:
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         if heart:
             self.draw_heart(C, stage.ms, lens, view, heart)
-        if expression:
-            self.draw_expression(expression, C, stage.ms, lens, t, posture)
-
-    def draw_expression(self, expression, ctx, target, lens, t, posture):
-        ctx.enable(gl.BLEND)
-        ctx.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
-        target.depth_mask = False
-        centre, across, down = posture
-        kit.put(self.expression_program, vp=lens.vp, across=tuple(across), down=tuple(down),
-                accent=expression.accent, centre=tuple(centre + lens.f * .045 * lens.focus),
-                rect=(-600., expression.veil_y - 300., 1200., 600.), opacity=expression.presence(t))
-        self.expression_quad.render(vertices=6)
-        target.depth_mask = True
-        ctx.disable(gl.BLEND)
 
     def draw_streams(self, ctx, target, uniforms):
         # Keep the opaque scene's depth under the transmissive water.
@@ -1551,6 +1472,10 @@ class Scene:
     def over(self, stage, t):
         L = self.letters
         L.exposure = self.track("exposure", t)
+        for expression in self.expressions:
+            if expression.start<=t<expression.end:
+                lens=self.lens(t,L.aspect,(0,0))
+                expression.draw(stage,lens,t,self.expression_program,self.expression_quad)
         sh = self.shapes
         show = float(kit.smooth(sh["mark"], sh["morph_end"] + .95, t))
         if show > 0:

@@ -86,25 +86,25 @@ def make_preset(end, anchors):
         dict(action="support", centre=[-6.0,-4.634,-12.13], yaw=-5, cue=140.94),
     ]
     inserts = [
-        dict(start=33.76, stop=43.22, camera=[
-            camera(33.76, (-4.77,-1.58,2.87), (-3.90,-1.70,.33), 2.56, 49, .49),
+        dict(start=31.77, stop=47.50, camera=[
+            camera(31.77, (-4.77,-1.58,2.87), (-3.90,-1.70,.33), 2.56, 49, .49),
             camera(37.85, (-4.36,-1.47,2.69), (-3.87,-1.72,.30), 2.47, 46, .46),
-            camera(43.22, (-4.18,-1.49,2.65), (-3.85,-1.73,.28), 2.41, 46, .49),
+            camera(47.50, (-4.18,-1.49,2.65), (-3.85,-1.73,.28), 2.41, 46, .49),
         ]),
-        dict(start=74.16, stop=82.48, camera=[
-            camera(74.16, (-4.31,-3.24,-1.70), (-4.52,-3.52,-4.88), 3.15, 47, .59),
+        dict(start=69.56, stop=86.75, camera=[
+            camera(69.56, (-4.31,-3.24,-1.70), (-4.52,-3.52,-4.88), 3.15, 47, .59),
             camera(78.08, (-4.16,-3.20,-1.84), (-4.53,-3.51,-4.93), 3.06, 47, .57),
-            camera(82.48, (-4.06,-3.14,-1.93), (-4.53,-3.49,-5.01), 3.04, 47, .52),
+            camera(86.75, (-4.06,-3.14,-1.93), (-4.53,-3.49,-5.01), 3.04, 47, .52),
         ]),
         dict(start=bridge, stop=bridge + 7.04, camera=[
             camera(bridge, (1.54,-2.68,-2.64), (-.36,-3.40,-4.42), 2.58, 38, .89),
             camera(bridge+3.5, (1.45,-2.52,-2.76), (-.55,-3.34,-4.57), 2.6, 38, .82),
             camera(bridge+7.04, (1.18,-2.44,-2.95), (-.75,-3.35,-4.91), 2.85, 38, .76),
         ]),
-        dict(start=140.94, stop=146.16, camera=[
-            camera(140.94, (-6.58,-3.58,-8.67), (-5.76,-3.49,-12.13), 3.28, 39, .57),
+        dict(start=135.20, stop=153.02, camera=[
+            camera(135.20, (-6.58,-3.58,-8.67), (-5.76,-3.49,-12.13), 3.28, 39, .57),
             camera(143.04, (-6.05,-3.59,-8.73), (-5.74,-3.46,-12.13), 3.11, 39, .48),
-            camera(146.16, (-5.72,-3.57,-8.81), (-5.67,-3.45,-12.13), 3.04, 39, .48),
+            camera(153.02, (-5.72,-3.57,-8.81), (-5.67,-3.45,-12.13), 3.04, 39, .48),
         ]),
     ]
     for shot in inserts:
@@ -144,7 +144,8 @@ def make_preset(end, anchors):
             words.append(block)
     words.append(card)
 
-    # Name first, then the complete phrase and its meaning share the same reading hold.
+    # The world positions preserve the original cascade cues. The inscription edit
+    # holds one utterance at a time and clears the sky for the gesture before its meaning.
     def expression(name, centre, title, phrase, release, sizes, yaw, paragraphs, sweep=False):
         return dict(id=name, centre=centre, title=round(title, 2), phrase=round(phrase, 2),
                     release=round(release, 2), sizes=sizes, yaw=yaw, sweep=sweep,
