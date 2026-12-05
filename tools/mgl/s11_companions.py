@@ -272,7 +272,12 @@ class Companions:
         return people, on
 
     def draw(self, base, t, people, on, px):
+        if not people:
+            return
         values=[]
+        self.ctx.enable(gl.BLEND)
+        # Add light over the scenery while preserving each performer's depth.
+        self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ONE,gl.ZERO)
         for i, (anchor, yaw, glance, step, offer, lean, size, yarn, coat) in enumerate(
             people
         ):
@@ -292,9 +297,7 @@ class Companions:
             kit.put(self.program, **actor)
             self.meshes[i].render()
             values.append(actor)
-        if not values:
-            return
-        self.ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        self.ctx.enable(gl.PROGRAM_POINT_SIZE)
         self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
         target=self.ctx.fbo; target.depth_mask=False
         for points,actor in zip(self.points,values):
