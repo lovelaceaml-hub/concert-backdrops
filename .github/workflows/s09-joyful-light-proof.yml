@@ -1,0 +1,53 @@
+name: Song 09 brighter setting and modest garments
+on:
+  push:
+    branches: [codex/uhd-s09]
+    paths: [.github/workflows/s09-joyful-light-proof.yml]
+permissions: {contents: read}
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '1'
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+  S06_REMOTION: '1'
+  GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render the emotional exchange and compare it with the prior film
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/s09-joyful"
+          mkdir -p "$d"
+          folder="Song 09 - ModernGL working files/Joyful Light proof/run-${{ github.run_id }}"
+          python tools/drive_sync.py get-id 16oViUUAncg7IDg3vueSvZ69nf8SJYNE3 --as "$d/previous.mp4"
+          python tools/mgl/s09.py "$d/latest.mp4" --size 640x360 --fps 24 --subframes 1 --frames 4488:4848
+          ffmpeg -v error -nostdin -ss 187 -i "$d/previous.mp4" -i "$d/latest.mp4" -filter_complex '[0:v]fps=24,scale=640:360,setsar=1[a];[1:v]setsar=1[b];[a][b]hstack=shortest=1[v]' -map '[v]' -map 0:a:0 -t 15 -c:v libx264 -crf 17 -c:a aac -movflags +faststart "$d/Song 09 garment and daylight comparison.mp4"
+          ffmpeg -v error -nostdin -i "$d/Song 09 garment and daylight comparison.mp4" -vf 'fps=1,scale=900:-2,tile=2x6' -frames:v 1 -q:v 5 "$d/Song 09 garment motion frames.jpg"
+          python tools/drive_sync.py put "$d/Song 09 garment and daylight comparison.mp4" --path "$folder"
+          python tools/drive_sync.py put "$d/Song 09 garment motion frames.jpg" --path "$folder"
+      - name: Check native silhouettes, quiet passages and the warm peak
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/s09-joyful"
+          folder="Song 09 - ModernGL working files/Joyful Light proof/run-${{ github.run_id }}"
+          for first in 180 1482 4380 9072 11430 11610 13110 16500; do
+            native="$d/shot-$first.mp4"
+            jpeg="$d/Song 09 native frame $first.jpg"
+            python tools/mgl/s09.py "$native" --size 3840x2160 --fps 60 --frames "$first:$((first+3))"
+            ffmpeg -v error -nostdin -i "$native" -frames:v 1 -q:v 4 "$jpeg"
+            python tools/drive_sync.py put "$jpeg" --path "$folder"
+          done

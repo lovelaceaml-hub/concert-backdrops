@@ -110,14 +110,18 @@ void main() {
                  vec3(.23,.42,.67)*indirect)*occlusion;
     color+=vec3(1.,.73,.43)*sheen*spec;
     color+=accent*(rim*(surface==0?.035:.07+cue*.22)+inset*(.2+cue*.59));
-    if(surface==1 || surface==3) {
+    if(surface==6) {
+        // Matte opaque fabric, single hem, broad light. No sparkling anatomy on the coat.
+        float hem=band(cloth.x-.065,.014);
+        color=dye*(.64+.53*direct+.18*indirect)+vec3(.42,.21,.085)*hem+.035*rim;
+    } else if(surface==1 || surface==3) {
         // A midnight interior gives the pin lights, knuckles and profiles breathing room.
         float contour=pow(clamp(1.-abs(dot(n,v)),0.,1.),4.);
         float weave=.5+.5*sin(Q.y*239.+5.*sin(Q.x*19.+Q.z*11.));
         float gilt=pow(weave,9.)*(.05+.45*contour);
-        color=color*.135+vec3(.006,.010,.017)+vec3(1.,.67,.34)*(gilt+contour*.40);
+        color=color*.52+vec3(.045,.061,.086)+vec3(1.,.67,.34)*(gilt+contour*.40);
     } else if(surface==4 || surface==5) {
-        color *= surface==4?.41:.29;
+        color *= surface==4?.91:.73;
     } else if(surface==0) {
         float spokes=pow(.5+.5*cos(atan(local.z*1.6,local.x)*64.),32.);
         float rimBand=1.-smoothstep(.16,.22,abs(length(local.xz*vec2(1.,1.6))-1.86));
@@ -185,7 +189,14 @@ def person_mesh(ctx, program, rig):
     surface = np.column_stack((rest, rig.normals0, rest, cloth, hair))
     offset = np.isin(region, [2,3,4,6,7,8,9]) * .015 + hair*.012
     offset += (region == 3) * .011 + (region == 8)*.016
-    return Mesh(ctx, program, surface, rig.tris), offset
+    # Head, neck, hands and limbs stay on the existing rig. Never render or sample
+    # any original torso or pelvis triangle, even during the staggered dissolve.
+    h=rest[:,1]/rig.height
+    centre=(abs(rest[:,0])<rig.height*.135)&(h>.44)&(h<.84)
+    covered=np.isin(region,[2,6])|centre
+    tri=rig.tris.reshape(-1,3)
+    tri=tri[~np.any(covered[tri],axis=1)]
+    return Mesh(ctx, program, surface, tri), offset
 
 
 class Tailoring:
@@ -233,6 +244,47 @@ class Tailoring:
         w = self.left_weight[...,None]
         points = at + self.leg_weight[...,None] * ((l*w+r*(1.-w))-at)
         self.mesh.update(points.reshape((-1,3)),self.normals(points).reshape((-1,3)))
+        self.mesh.vao.render()
+
+
+class Tunic(Tailoring):
+    """A standalone flat-front coat. Its profile is independent of the body surface."""
+
+    def __init__(self, ctx, program, rig):
+        self.root=rig.idx["root"]
+        spine=[i for key,i in rig.idx.items() if key.startswith("spine")]
+        self.spine=max(spine,key=lambda i:rig.neutral_pos[i,1])
+        self.closed=True
+        bands=np.asarray([
+            [-.115,.175,.115],[-.09,.175,.115],[0.,.166,.112],
+            [.34,.160,.108],[.70,.159,.108],[.91,.156,.108],
+            [1.00,.137,.089],[1.04,.084,.058],[1.07,.052,.046]
+        ])
+        rows,cols=41,65
+        levels=np.linspace(bands[0,0],bands[-1,0],rows)
+        widths,depths=(np.interp(levels,bands[:,0],bands[:,i])*rig.height for i in (1,2))
+        # A rounded rectangular jacket has one broad, uninterrupted plane across the chest.
+        turn=np.linspace(0.,math.tau,cols)
+        sin,cos=np.sin(turn),np.cos(turn)
+        form=lambda a: np.sign(a)*abs(a)**.72
+        y=rig.hip_height+(rig.shoulder_height-rig.hip_height)*levels
+        centre=rig.neutral_pos[self.spine,2]
+        self.rest=np.stack((widths[:,None]*form(sin),np.broadcast_to(y[:,None],(rows,cols)),
+                            centre+depths[:,None]*form(cos)),-1)
+        self.weight=np.clip((levels+.12)*1.18,0.,1.)[:,None,None]
+        uv=np.zeros((rows,cols,2))
+        uv[:,:,0]=np.linspace(0.,1.,rows)[:,None]
+        vertices,tris=kit._grid(self.rest,uv,0,wrap=True)
+        self.mesh=Mesh(ctx,program,np.column_stack((vertices[:,:3],
+                       self.normals(self.rest).reshape(-1,3),vertices[:,:3],
+                       uv.reshape(-1,2))),tris)
+
+    def draw(self, matrices):
+        root,spine=matrices[[self.root,self.spine]]
+        a=self.rest@root[:,:3].T+root[:,3]
+        b=self.rest@spine[:,:3].T+spine[:,3]
+        points=a+(b-a)*self.weight
+        self.mesh.update(points.reshape(-1,3),self.normals(points).reshape(-1,3))
         self.mesh.vao.render()
 
 
@@ -297,6 +349,7 @@ class Performances:
         self.rigs = Rig("woman",1.57), Rig("man",1.73,1.04)
         self.meshes = [person_mesh(stage.ctx, self.program, rig) for rig in self.rigs]
         self.tailoring = [Tailoring(stage.ctx,self.program,rig,i==0) for i,rig in enumerate(self.rigs)]
+        self.tunics = [Tunic(stage.ctx,self.program,rig) for rig in self.rigs]
         self.ctx = stage.ctx
         self.stage_height = stage.H
         light = stage.ctx.program(vertex_shader=firelight.VERT, fragment_shader=firelight.FRAG)
@@ -385,6 +438,8 @@ class Performances:
             mesh.vao.render()
             kit.put(self.program,surface=3,dye=tuple(v*.79 for v in dye))
             self.tailoring[k].draw(frame["M"])
+            kit.put(self.program,surface=6,dye=(.29,.54,.66) if k==0 else (.46,.28,.36))
+            self.tunics[k].draw(frame["M"])
         self.ctx.enable(gl.PROGRAM_POINT_SIZE)
         for k,layers in enumerate(self.light):
             values = {**camera,"origin":tuple(origin),"across":tuple(across),"facing":tuple(facing),

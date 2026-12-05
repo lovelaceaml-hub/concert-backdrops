@@ -388,9 +388,11 @@ void main(){
     float belt=exp(-laneWidth*laneWidth);
     float cloud=belt*pow(clamp(.54*f.g+.46*g.r,0.,1.),2.25);
     float darkLane=smoothstep(.43,.73,g.g)*belt;
-    vec3 night=vec3(.0017,.00265,.0082);
+    float climb=smoothstep(7.,225.,t);
+    vec3 morning=mix(vec3(.050,.084,.162),vec3(.145,.126,.221),climb);
+    vec3 night=morning+vec3(.078,.042,.023)*pow(1.-clamp(abs(ray.y),0.,1.),4.);
     night+=cloud*(.63+.42*level)*mix(vec3(.009,.028,.069),vec3(.101,.036,.077),g.g);
-    night*=1.-.48*darkLane;
+    night*=1.-.19*darkLane;
     float lace=texture(clouds,nearUV*vec2(7.4,11.6)+g*.27).g;
     float ribbon=exp(-pow((mid-.08+.17*g.g)*7.,2.));
     night+=ribbon*(.045+.18*level)*pow(f.r*g.g,1.3)*mix(vec3(.038,.14,.23),vec3(.22,.082,.065),lace);
@@ -407,7 +409,9 @@ void main(){
     vec3 sunRim=vec3(1.,.48,.15)*sunGain*exp(-sunDist*4.1);
     night+=outside*atmosphere*(duskRim+sunRim)*(1.-pastel)+sunGain*corona;
     vec2 pocket=(uv-readPocket.xy)*vec2(3.3,2.0);
-    night*=1.-.41*readPocket.z*exp(-dot(pocket,pocket));
+    night*=1.-.66*readPocket.z*exp(-dot(pocket,pocket));
+    vec2 cover=(uv-vec2(.5,.53))*vec2(2.65,1.7);
+    night*=1.-.48*(1.-smoothstep(15.,19.,t))*exp(-dot(cover,cover));
     float altitude=clamp(.22+uv.y*.50+ray.y*.38,0.,1.);
     vec3 day=mix(vec3(.73,.34,.39),vec3(.31,.43,.73),smoothstep(.10,.94,altitude));
     float fold=(altitude-.45+.075*(g.r-.5))*3.0;
@@ -974,7 +978,7 @@ class Scene:
         theta = math.radians(self.track("turn", t))
         # Hold the shell in the eclipse while the foreground title is in focus.
         # The bevels return to full light as the song title leaves.
-        title_clear = .34+.66*kit.smooth(*self.spec["title_clear"], t)
+        title_clear = .54+.46*kit.smooth(*self.spec["title_clear"], t)
         sun, gain = self.sun(lens, t, rebuilt, dawn, pastel)
         entry, exit_ = self.spec["windows"]
         chamber = kit.smooth(entry-8.8, entry+2.2, t)*(1.-kit.smooth(exit_-6.7, exit_+5.3, t))
@@ -998,9 +1002,9 @@ class Scene:
             kit.put(self.puzzle, **camera, earthColour=0, earthDetail=1, grainTex=3,
                     poses=4, time=t, spin=theta, shrink=shell, waveSpeed=self.spec["wave_speed"],
                     waveCount=count,
-                    level=level, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
+                    level=level+.21, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
                     dawn=gain, sun=tuple(sun), key=tuple(key), fill=tuple(fill), chamber=chamber,
-                    shellDim=(1.-.77*self.people.focus(t))*title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
+                    shellDim=(1.-.44*self.people.focus(t))*title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
             C.enable(gl.CULL_FACE)
             self.globe.render()
             C.disable(gl.CULL_FACE)
