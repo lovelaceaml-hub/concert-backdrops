@@ -91,46 +91,47 @@ function Lines({block, t}) {
   </div>;
 }
 
-function CampaignCue({cue, t}) {
-  const passage = Boolean(cue.passage);
-  const independentMeaning = cue.role === 'meaning';
-  const exitSpan = .22;
-  const clearSmaller = cue.clear + (passage ? 0 : .24);
-  if (t < cue.enter || t >= clearSmaller + exitSpan) return null;
-  const [x, y] = cue.at;
-  const rows = passage ? cue.passage.map((text, i) => ({
-    text, size: independentMeaning ? 55 : 48, font: 'sans-medium',
-    offset: independentMeaning ? i * .13 : 0, leading: independentMeaning ? 1.10 : 1.22,
-  })) : [
-    {text: cue.name.toUpperCase(), size: 35, font: 'sans-medium', offset: 0, leading: 1.30, label: true},
-    ...cue.phrase.map((text, i) => ({text, size: 66, font: 'serif-bold', offset: i * .12, leading: i ? 1.10 : .98, large: true})),
-    ...cue.explanation.map((text, i) => ({text, size: 40, font: 'sans-medium', offset: .19 + i * .08, leading: 1.08})),
-  ];
-  return <div style={{
-    position: 'absolute', left: x, top: y, width: 'max-content', textAlign: 'center',
-    transform: `translate(-50%, ${passage ? '-50%' : '0'})`,
-    transformOrigin: passage ? 'center' : 'top center', textShadow: shadow,
-  }}>
-    {rows.map(({text, size, font, offset, leading, label, large}, i) => <div key={i} style={{
-      color: label ? `color-mix(in srgb, ${cue.colour} 77%, ${CREAM})` : CREAM,
-      fontFamily: `'${font}'`, fontSize: size, letterSpacing: label ? 6.75 : 0,
-      lineHeight: leading, whiteSpace: 'pre',
-    }}>{text.split(' ').map((word, j) => {
-      const begin = cue.enter + offset + j * (cue.spacing ?? 0);
-      const rise = fade(t, begin, .32);
-      const out = fade(t, large ? cue.clear : clearSmaller, exitSpan);
-      const castLight = (!passage && (large || label) || independentMeaning) && j === 0;
-      const glint = castLight ? (t - begin + .13) / .45 : 1;
-      const lift = passage && !independentMeaning ? 0 : 13 * (1 - rise) - 8 * out;
-      return <React.Fragment key={j}>{j > 0 && ' '}<span style={{position: 'relative', display: 'inline-block'}}>
-        {castLight && <GatheringLight progress={glint} tint={i === 2 || label ? cue.colour : undefined} quiet />}
-        <span style={{display: 'inline-block', opacity: rise * (1 - out), transform: `translateY(${lift}px)`}}>{word}</span>
-      </span></React.Fragment>;
-    })}</div>)}
+const hues = ['#FF4B5A', '#FFAF4C', '#FFCD01', '#28BB4A', '#3DB4FF',
+  '#637AFF', '#A768FF', '#FF56AA', '#304D9B'];
+
+function WorldThought({thought, frame, projection}) {
+  const elapsed = frame - thought.start;
+  const end = thought.enter + thought.hold;
+  if (elapsed < 0 || elapsed >= end + thought.exit) return null;
+  const progress = Math.min(1, elapsed / thought.enter);
+  const clear = 1 - fade(elapsed, end, thought.exit);
+  const {x, y, scale, angle} = projection ?? {x: thought.at[0], y: thought.at[1], scale: 1, angle: 0};
+  const tint = hues[thought.colour - 1];
+  const large = thought.role === 'phrase';
+  const daylight = thought.label === 'Compliment' || thought.id.startsWith('compliment-');
+  const ink = daylight ? INK : CREAM;
+  const units = thought.text.split(' ');
+  const face = large ? 'serif-bold-italic' : thought.role === 'meaning' ? 'sans-medium' : 'serif-bold';
+  const size = large ? 94 : thought.role === 'meaning' ? 65 : 64;
+  return <div style={{position: 'absolute', left: x, top: y, width: large ? 1020 : 850,
+    transform: `translate(-50%, -50%) scale(${scale}) rotate(${angle}deg)`,
+    textAlign: 'center', color: ink, opacity: clear,
+    textShadow: daylight ? '0 1px 10px #f1ded0' : '0 2px 0 #76523e, 0 11px 28px rgba(5,9,34,.82)'}}>
+    {thought.label && <div style={{fontFamily: 'sans-medium', fontSize: 31,
+      color: daylight ? INK : `color-mix(in srgb, ${tint} 68%, ${CREAM})`,
+      letterSpacing: 7, marginBottom: 12, opacity: smooth(progress)}}>
+      {thought.label.toUpperCase()}
+    </div>}
+    <div style={{position: 'relative', fontFamily: face, fontSize: size, lineHeight: 1.11,
+      textWrap: 'balance', fontKerning: 'normal'}}>
+      {large && <GatheringLight progress={progress} tint={tint} />}
+      {units.map((word, index) => {
+        const lag = .36 * index / Math.max(1, units.length - 1);
+        const rise = smooth((progress - lag) / (1 - lag));
+        return <React.Fragment key={index}>{index > 0 && ' '}<span style={{
+          display: 'inline-block', opacity: rise, transform: `translateY(${10 * (1 - rise)}px)`,
+        }}>{word}</span></React.Fragment>;
+      })}
+    </div>
   </div>;
 }
 
-function Film({startFrame, fps, width}) {
+function Film({startFrame, fps, width, projection}) {
   const frame = useCurrentFrame();
   const absoluteFrame = frame * (FPS / fps) + startFrame;
   const t = absoluteFrame / FPS;
@@ -145,9 +146,8 @@ function Film({startFrame, fps, width}) {
   }}>
     <style>{getFontCss()}</style>
     {score.words.map((block) => <Lines block={block} t={t} key={block.id} />)}
-    {[...score.expressions, ...score.passages].map((cue, i) =>
-      <CampaignCue key={i} cue={cue} t={t} />,
-    )}
+    {score.thoughts.map((thought) => <WorldThought key={thought.id} thought={thought}
+      frame={absoluteFrame} projection={projection?.[absoluteFrame]} />)}
   </div></AbsoluteFill>;
 }
 

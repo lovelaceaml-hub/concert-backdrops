@@ -1,13 +1,9 @@
-# Song 11 native UHD Remotion lettering
+# Song 11 scene-anchored lettering
 
-The animation and wording are carried forward from the checked second-round Remotion film in #221. The stage and performers come from the cinematic UHD study. The original score cues, both complete campaign expressions, centered titles, ordered exits, and closing card timing are retained.
+The Remotion score expresses one thought at a time. The quote and meaning use separate entrances. The explanations keep their original words across 11 beats, with no passage displayed as a paragraph. The shortest complete reading is 4.75 seconds once all glyphs have settled. The early Gratitude sequence includes a clear moment for the physical response. The score stores absolute frame positions at 60 fps.
 
-This compositor draws directly to 3840 × 2160 at 60 fps by default. The picture is rendered at the same resolution with the built-in words turned off. The scene keeps its Earth-to-emblem move. Use a verified clean picture for the same absolute frame window if passing `--background`. The interface accepts half-open frame ranges on the 60 fps score clock even for reduced-resolution previews.
+Each thought keeps its own 3D anchor and baseline. The render projects them through the animated ModernGL camera, then applies a stage-safe placement limit so letterforms stay inside the screen. The performer material, gesture and lighting respond inside the scene. The existing world and Earth-to-emblem move stay in the picture pass. The original letterwork is muted only for a clean Remotion render.
 
-```sh
-npm ci --prefix tools/mgl/s11-remotion
-python tools/mgl/s11-remotion/render.py stage.mp4 --frames 6750:6810 \
-  --browser-executable "$(command -v google-chrome)"
-```
+Run `npm ci --prefix tools/mgl/s11-remotion` and `python tools/mgl/s11-remotion/render.py OUTPUT --frames 6720:6756`. The output defaults to direct 3840 × 2160, 60 fps. Supplied backgrounds must be the matching clean native range, with the corresponding `S11_REMOTION_TYPE` flag enabled in ModernGL.
 
-The independent clock, sequential entrances, established cream strokes and reading holds follow the saved effects study §§4.3–4.7 and the lettering proofs in `engine/blender/FX.md`. The Jost and Cormorant Garamond faces are the existing repository typefaces in `tools/mgl/type`. No new media assets are included here.
+The contrast, restrained glints and pauses follow the recovered private constellation and reflected-light references, the light/distance treatment in the Lantern Current and Sanctuary source studies, and the repository lettering proofs in `engine/blender/FX.md`. The reference images and archives are kept in private storage. Existing typefaces and environmental assets retain their upstream acknowledgements.

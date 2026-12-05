@@ -377,122 +377,182 @@
       }
     }
   ],
-  "expressions": [
+  "thoughts": [
     {
-      "name": "Gratitude",
-      "phrase": [
-        "Thank you. It's all thanks to you.",
-        "You've worked hard."
-      ],
-      "explanation": [
-        "Express gratitude even for small",
-        "efforts and acts of kindness."
-      ],
-      "colour": "#FFAF4C",
+      "id": "thought-1",
+      "start": 6666,
+      "enter": 21,
+      "hold": 297,
+      "exit": 12,
+      "role": "phrase",
+      "text": "Thank you. It's all thanks to you. You've worked hard.",
+      "label": "Gratitude",
+      "colour": 2,
       "at": [
-        1412,
-        274
+        1360,
+        275
       ],
-      "enter": 111.1,
-      "clear": 116.6,
-      "spacing": 0.14,
-      "gesture": "bow"
+      "depth": 17
     },
     {
-      "name": "Encouragement",
-      "phrase": [
-        "I'll pray (or root) for you.",
-        "Everything will go well."
-      ],
-      "explanation": [],
-      "colour": "#A768FF",
+      "id": "thought-2",
+      "start": 7026,
+      "enter": 21,
+      "hold": 294,
+      "exit": 12,
+      "role": "meaning",
+      "text": "Express gratitude even for small efforts and acts of kindness.",
+      "label": null,
+      "colour": 2,
       "at": [
-        490,
+        1380,
+        320
+      ],
+      "depth": 17
+    },
+    {
+      "id": "thought-3",
+      "start": 7620,
+      "enter": 21,
+      "hold": 294,
+      "exit": 12,
+      "role": "example",
+      "text": "Express your gratitude for the hands that prepared a warm meal for you",
+      "label": null,
+      "colour": 2,
+      "at": [
+        1360,
         310
       ],
-      "enter": 131.1,
-      "clear": 137.2,
-      "spacing": 0.18,
-      "gesture": "joined"
-    }
-  ],
-  "passages": [
-    {
-      "passage": [
-        "Express your gratitude for the",
-        "hands that prepared a warm meal",
-        "for you and the kindness that drove",
-        "you safely to your destination."
-      ],
-      "colour": "#FFAF4C",
-      "gesture": "bow",
-      "at": [
-        1471,
-        198
-      ],
-      "enter": 117.1,
-      "clear": 125.8
+      "depth": 20
     },
     {
-      "passage": [
-        "As warm hearts come and go,",
-        "happiness blooms in your",
-        "familiar daily life."
-      ],
-      "colour": "#FFAF4C",
-      "gesture": "bow",
+      "id": "thought-4",
+      "start": 7968,
+      "enter": 21,
+      "hold": 297,
+      "exit": 12,
+      "role": "example",
+      "text": "and the kindness that drove you safely to your destination.",
+      "label": null,
+      "colour": 2,
       "at": [
-        462,
-        272
+        1330,
+        355
       ],
-      "enter": 126.02,
-      "clear": 130.83
+      "depth": 20
     },
     {
-      "passage": [
-        "Offer sincere support",
-        "and encouragement"
+      "id": "thought-5",
+      "start": 8316,
+      "enter": 21,
+      "hold": 306,
+      "exit": 12,
+      "role": "example",
+      "text": "As warm hearts come and go, happiness blooms in your familiar daily life.",
+      "label": null,
+      "colour": 2,
+      "at": [
+        1320,
+        282
       ],
+      "depth": 22
+    },
+    {
+      "id": "thought-6",
+      "start": 8826,
+      "enter": 21,
+      "hold": 363,
+      "exit": 12,
+      "role": "phrase",
+      "text": "I'll pray (or root) for you. Everything will go well.",
+      "label": "Encouragement",
+      "colour": 7,
+      "at": [
+        580,
+        238
+      ],
+      "depth": 19
+    },
+    {
+      "id": "thought-7",
+      "start": 9255,
+      "enter": 21,
+      "hold": 285,
+      "exit": 12,
       "role": "meaning",
-      "spacing": 0.15,
-      "colour": "#A768FF",
-      "gesture": "joined",
+      "text": "Offer sincere support and encouragement",
+      "label": null,
+      "colour": 7,
       "at": [
-        468,
-        338
+        555,
+        315
       ],
-      "enter": 137.78,
-      "clear": 143.12
+      "depth": 22
     },
     {
-      "passage": [
-        "Knowing that there are people",
-        "who support and cheer me on",
-        "gives me strength in any situation."
-      ],
-      "colour": "#A768FF",
-      "gesture": "joined",
+      "id": "thought-8",
+      "start": 9612,
+      "enter": 21,
+      "hold": 309,
+      "exit": 12,
+      "role": "example",
+      "text": "Knowing that there are people who support and cheer me on",
+      "label": null,
+      "colour": 7,
       "at": [
-        468,
-        283
+        590,
+        254
       ],
-      "enter": 143.4,
-      "clear": 150.25
+      "depth": 22
     },
     {
-      "passage": [
-        "Please send your heartfelt support",
-        "and encouragement to those who",
-        "are going through a difficult situation."
-      ],
-      "colour": "#A768FF",
-      "gesture": "joined",
+      "id": "thought-9",
+      "start": 9975,
+      "enter": 21,
+      "hold": 291,
+      "exit": 12,
+      "role": "example",
+      "text": "gives me strength in any situation.",
+      "label": null,
+      "colour": 7,
       "at": [
-        468,
-        283
+        1400,
+        315
       ],
-      "enter": 150.51,
-      "clear": 157.32
+      "depth": 22
+    },
+    {
+      "id": "thought-10",
+      "start": 10320,
+      "enter": 21,
+      "hold": 294,
+      "exit": 12,
+      "role": "example",
+      "text": "Please send your heartfelt support and encouragement",
+      "label": null,
+      "colour": 7,
+      "at": [
+        1375,
+        271
+      ],
+      "depth": 21
+    },
+    {
+      "id": "thought-11",
+      "start": 10665,
+      "enter": 21,
+      "hold": 309,
+      "exit": 12,
+      "role": "example",
+      "text": "to those who are going through a difficult situation.",
+      "label": null,
+      "colour": 7,
+      "at": [
+        1380,
+        309
+      ],
+      "depth": 21
     }
   ]
 }

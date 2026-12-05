@@ -1,6 +1,7 @@
 """Render a Song 11 60 fps frame range with ModernGL scenery and Remotion text."""
 
 import argparse
+import numpy as np
 import json
 import math
 from pathlib import Path
@@ -14,11 +15,12 @@ from os import environ
 HERE = Path(__file__).resolve().parent
 MGL = HERE.parent
 sys.path.insert(0, str(MGL))
+import kit  # noqa: E402
 from s11 import brand  # noqa: E402
 
 
 def verify_picture(path, width, height, fps, count):
-    """Check input plate dimensions, rate and frame count before compositing."""
+    """Reject a mismatched or upscaled input plate before compositing."""
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=width,height,avg_frame_rate,nb_frames", "-of", "json",
@@ -30,6 +32,49 @@ def verify_picture(path, width, height, fps, count):
               int(picture.get("nb_frames", 0)))
     if actual != expected:
         raise RuntimeError(f"Scenery is {actual}; expected {expected}")
+
+
+def world_projections(score, first, end, step):
+    """Project a fixed world point and a unit baseline during each complete thought."""
+    camera = json.loads((MGL / "presets" / "s11.json").read_text())["camera"]
+    track = kit.Track(camera)
+    aspect = 16 / 9
+    states = {}
+    for thought in score["thoughts"]:
+        start = thought["start"]
+        stop = start + thought["enter"] + thought["hold"] + thought["exit"]
+        if stop <= first or start >= end:
+            continue
+        anchor_lens = kit.lens_at(track, start / 60, aspect)
+        x, y = thought["at"]
+        distance = thought["depth"]
+        unit = distance * anchor_lens.tan / 540
+        anchor = anchor_lens.pos + anchor_lens.f * distance
+        anchor = anchor + unit * ((x - 960) * anchor_lens.r + (540 - y) * anchor_lens.u)
+        right = anchor + 220 * unit * anchor_lens.r
+        def project(lens, point):
+            relative = point - lens.pos
+            depth = max(.25, float(relative @ lens.f))
+            factor = 540 / (lens.tan * depth)
+            return 960 + factor * (relative @ lens.r), 540 - factor * (relative @ lens.u)
+        half = 525 if thought["role"] == "phrase" else 440
+        for frame in range(first, end, step):
+            if not start <= frame < stop:
+                continue
+            lens = kit.lens_at(track, frame / 60, aspect)
+            px, py = project(lens, anchor)
+            right_x, right_y = project(lens, right)
+            distance_x, distance_y = right_x - px, right_y - py
+            scale = float(np.clip(math.hypot(distance_x, distance_y) / 220, .78, 1.10))
+            # Keep the projected sign inside the stage-safe area.
+            safe = half * scale + 42
+            states[frame] = {
+                "x": round(float(np.clip(px, safe, 1920 - safe)), 3),
+                "y": round(float(np.clip(py, 170, 645)), 3),
+                "scale": round(scale, 4),
+                "angle": round(float(np.clip(math.degrees(math.atan2(distance_y, distance_x)), -3.0, 3.0)), 3),
+            }
+    return states
 
 
 def main():
@@ -103,6 +148,7 @@ def main():
                     "fps": args.fps,
                     "width": width,
                     "height": height,
+                    "projection": world_projections(score, first, end, step),
                 }
             )
         )
@@ -150,8 +196,12 @@ def main():
                 "libx264",
                 "-crf",
                 "15",
+                "-profile:v",
+                "high",
+                "-g",
+                str(args.fps * 2),
                 "-preset",
-                "fast",
+                "slow",
                 "-colorspace",
                 "bt709",
                 "-color_primaries",
