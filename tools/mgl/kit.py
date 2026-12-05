@@ -443,7 +443,11 @@ class Stage:
             self.half.use(0)
             blur = lens.blur * 0.01 * H * 0.25      # preset blur: disc width at infinity, % of frame height
             maxr = 20.0 * k                         # largest disc radius, in half-size pixels
-            self.run(self.p_blur, self.soft_fbo, src=0, px=(2 / W, 2 / H), focus=lens.focus, blur=blur, maxr=maxr, spin=hal(frame_index * n + s, 5) * 6.283)
+            # the blur's pattern of samples turns from sample to sample, which hides it in most pictures; a scene with fine
+            # bright detail out of focus (a field of wheat) can set `blur_spin` to hold it still, or the detail boils
+            spin = getattr(scene, "blur_spin", None)
+            spin = hal(frame_index * n + s, 5) * 6.283 if spin is None else float(spin)
+            self.run(self.p_blur, self.soft_fbo, src=0, px=(2 / W, 2 / H), focus=lens.focus, blur=blur, maxr=maxr, spin=spin)
             self.hdr.use(0); self.soft.use(1)
             C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE)
             self.run(self.p_mix, self.sum_fbo, sharp=0, soft=1, focus=lens.focus, blur=blur, maxr=maxr, share=1.0 / n)

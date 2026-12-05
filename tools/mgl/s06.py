@@ -666,6 +666,10 @@ void main(){
 # ------------------------------------------------------------------ the scene
 
 class Grains:
+    # the lens blur's pattern is held still: turning from frame to frame it made the out-of-focus ears boil
+    # (seven one-frame faults in the first full render, at 47.9 s and 116.5 to 117.8 s)
+    blur_spin = 2.32
+
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; f = self.f = cfg["field"]
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
