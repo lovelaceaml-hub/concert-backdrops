@@ -22,7 +22,7 @@ void main() {
     float swell = sin(4.1*x + time*0.12);
     float lift = 0.008*swell + 0.021*x*x + 0.003*sin(10.*x-time*.17);
     float ends=smoothstep(.32,.50,abs(x));
-    lift+=ends*(.027*sin(9.*x-time*.24)+.028*cos(11.*x));
+    lift+=ends*(.085*sin(9.*x-time*.24)+.052*cos(11.*x)) + .045*x*turn;
     float bow=.17*x*x+.017*sin(4.*x+time*.13)+turn*.035*x
               +ends*.058*sin(16.*x+.5*sin(time*.32));
     vec3 p = center + scale * (across*x + vertical*((0.5-xy.y)*448./1312. + lift)
@@ -44,9 +44,12 @@ void main() {
     float fold = sin(x*8.-time*.11) + .34*sin(x*17.+time*.13);
     float fringe = noise2(vec2(x*10. + time*.025, y*4.));
     float profile = pow(abs(2.*y-1.), 3.);
-    float notch=.066*(1.-abs(2.*y-1.))+.007*sin(6.28*y);
+    float notch=.103*(1.-abs(2.*y-1.))+.015*sin(6.28*y);
     float endFold=smoothstep(.315,.485,abs(x-.5));
-    float bank=smoothstep(notch,notch+.009,min(x,1.-x))*smoothstep(.0,.017,min(y,1.-y));
+    float lip=.065+.020*sin(6.*x-time*.12);
+    float hem=.765+.065*fold+.105*endFold;
+    float bank=smoothstep(notch,notch+.017,min(x,1.-x))*smoothstep(lip,lip+.012,y)
+              *(1.-smoothstep(hem,hem+.017,y));
     float fade = smoothstep(-.1,.28,opening) * (1.-smoothstep(.48,1.,ending));
     float reveal = smoothstep(-.08,.05,opening*1.50-x*.8-y*.26);
     vec3 a = texture(page, uv).rgb;
@@ -64,7 +67,7 @@ void main() {
     fog+=endFold*(.035+.028*sin(80.*x+3.*y))*vec3(.94,.66,.37);
     fog += dye*.021*light*(1.-y);
     // The dyed selvedge and shot-silk threads catch light outside the letter strokes.
-    float hem = .884 + .028*fold + .045*(fringe-.5);
+    hem-=.012;
     float line = exp(-abs(y-hem)*160.) + .28*exp(-abs(y-hem-.024)*210.);
     float threads = .5+.5*sin(20.*y+3.*fold+1.2*fringe);
     float glint = exp(-pow((x-opening*1.55+.13)*15.,2.))*(1.-smoothstep(.78,1.,opening));
@@ -82,7 +85,9 @@ void main() {
     float outer=smoothstep(.15,.035,min(x,1.-x));
     float piping=exp(-200.*abs(y-.071))+.68*exp(-170.*abs(y-.922));
     fog+=foil*(.043*piping+.042*outer*(.6+.4*sin(70.*x)));
-    float hazeAlpha = bank * fade * (.81+.085*y);
+    float roundness=.5+.5*cos(5.5*y+.7*fold);
+    float hazeAlpha = bank*fade*(.39+.19*roundness+.11*endFold);
+    rgb+=foil*.085*endFold*roundness;
     rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*phrase*glint*.60*colourSweep;
     float alpha = hazeAlpha*(1.-ink) + ink*fade;
     if (mirror < 0.) { rgb *= .37; alpha *= .52; }
@@ -185,11 +190,19 @@ class Inscriptions:
             side = cue["side"]
             offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
             # Keep the hands and both faces clear during the gardener's approach.
-            height=(.65 if meaning else .54)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
+            height=(.48 if meaning else .45)+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
             center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
+            pivot=garden.lens((cue["start"]+cue["end"])*.5,lens.aspect,(0,0))
+            # The stems take up slack as the lens travels past their attachment;
+            # the free end turns toward the viewer later than the woven middle.
+            anchor=pivot.pos+pivot.f*dist+pivot.r*span*(side*.44)+pivot.u*span*height
+            center+=lens.r*span*.15*np.tanh((anchor-center)@lens.r/span)
+            center+=lens.u*span*.08*np.tanh((anchor-center)@lens.u/span)
+            across=kit.unit(lens.r*.78+pivot.r*.22+side*.13*lens.f+side*.025*lens.u)
+            vertical=kit.unit(np.cross(-lens.f,across))
             page.use(6)
-            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(lens.r),
-                    vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.30,
+            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(across),
+                    vertical=tuple(vertical), normal=tuple(lens.f), scale=span*2.30,
                     mirror=mirror, time=t, turn=side, page=6, dye=dye,
                     colourSweep=float(cue["name"]=="Inclusiveness"),
                     opening=min(1., (t-cue["start"])/1.26),
