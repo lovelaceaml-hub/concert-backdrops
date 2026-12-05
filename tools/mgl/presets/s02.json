@@ -37,10 +37,10 @@
   "bushes": 46,
   "apart": 3.4,
   "clear": 3.2,
-  "petals": 16,
+  "petals": 20,
   "mesh": [
-   7,
-   11
+   9,
+   13
   ],
   "near_open": 167.92,
   "islands": [
@@ -161,10 +161,10 @@
     0.05,
     0.16
    ],
-   "petals": 34,
+   "petals": 52,
    "mesh": [
-    25,
-    41
+    27,
+    39
    ],
    "colour": [
     0.88,
@@ -243,6 +243,63 @@
    960,
    330,
    300
+  ]
+ },
+ "readings": [
+  {
+   "name": "Inclusiveness",
+   "colour": "#28BB4A",
+   "source": "incl",
+   "side": -1,
+   "start": 36.2,
+   "turn": 48.2,
+   "end": 57.8,
+   "phrase": "It's okay. I understand.",
+   "meaning": "A phrase of forgiveness that embraces faults.",
+   "example": "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
+  },
+  {
+   "name": "Respect",
+   "colour": "#637AFF",
+   "source": "resp",
+   "side": 1,
+   "start": 71.0,
+   "turn": 83.5,
+   "end": 99.0,
+   "phrase": "I'd love to hear more about your thoughts.",
+   "meaning": "When opinions differ, listen carefully to others.",
+   "example": "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."
+  },
+  {
+   "name": "Encouragement",
+   "colour": "#A768FF",
+   "source": "enc",
+   "side": -1,
+   "start": 131.2,
+   "turn": 144.8,
+   "end": 158.9,
+   "phrase": "I'll pray (or root) for you. Everything will go well.",
+   "meaning": "Offer sincere support and encouragement.",
+   "example": "Knowing that there are people who support and cheer me on gives me strength in any situation. Please send your heartfelt support and encouragement to those who are going through a difficult situation."
+  },
+  {
+   "name": "Encouragement",
+   "colour": "#A768FF",
+   "source": "enc",
+   "side": -1,
+   "start": 171.3,
+   "turn": 200.0,
+   "end": 185.4,
+   "phrase": "I'll pray (or root) for you. Everything will go well.",
+   "meaning": "Offer sincere support and encouragement.",
+   "example": "Knowing that there are people who support and cheer me on gives me strength in any situation. Please send your heartfelt support and encouragement to those who are going through a difficult situation."
+  }
+ ],
+ "gift": {
+  "anchor": [
+   1.7,
+   0.45,
+   1.4
   ]
  },
  "heroes": [
@@ -755,250 +812,6 @@
    ]
   },
   {
-   "id": "incl",
-   "at": [
-    250,
-    330
-   ],
-   "align": "left",
-   "enter": {
-    "style": "write",
-    "t": 36.2,
-    "takes": 1.5
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 57.6,
-    "takes": 0.9
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "INCLUSIVENESS",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "inclusiveness"
-    },
-    {
-     "rule": 330,
-     "colour": "inclusiveness",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "incl1",
-   "at": [
-    250,
-    400
-   ],
-   "align": "left",
-   "enter": {
-    "style": "write",
-    "t": 44.5,
-    "takes": 3.6,
-    "pen": 1.2,
-    "step": 0.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 57.9,
-    "takes": 1.6
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "“It’s okay.",
-     "font": "serif-italic",
-     "size": 118,
-     "colour": "cream"
-    },
-    {
-     "text": "I understand.”",
-     "font": "serif-italic",
-     "size": 118,
-     "colour": "cream",
-     "leading": 1.05
-    }
-   ]
-  },
-  {
-   "id": "resp",
-   "at": [
-    1830,
-    700
-   ],
-   "align": "right",
-   "enter": {
-    "style": "drop",
-    "t": 70.9,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 96.4,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "RESPECT",
-     "font": "sans-medium",
-     "size": 32,
-     "track": 0.46,
-     "colour": "respect"
-    },
-    {
-     "rule": 230,
-     "colour": "respect",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "resp1",
-   "at": [
-    1830,
-    762
-   ],
-   "align": "right",
-   "enter": {
-    "style": "rise",
-    "t": 77.8,
-    "takes": 2.0
-   },
-   "exit": {
-    "style": "up",
-    "t": 96.6,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "“I’d love to hear more",
-     "font": "serif-italic",
-     "size": 92,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "resp2",
-   "at": [
-    1830,
-    866
-   ],
-   "align": "right",
-   "enter": {
-    "style": "rise",
-    "t": 85.5,
-    "takes": 1.8,
-    "far": 70
-   },
-   "exit": {
-    "style": "up",
-    "t": 96.9,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "about your thoughts.”",
-     "font": "serif-bold-italic",
-     "size": 112,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "enc",
-   "at": [
-    1500,
-    300
-   ],
-   "grains": 5000,
-   "enter": {
-    "style": "gather",
-    "t": 111.7,
-    "takes": 2.2,
-    "swirl": 60,
-    "spread": 0.5
-   },
-   "exit": {
-    "style": "leave",
-    "t": 117.0,
-    "takes": 1.8
-   },
-   "glint": "encouragement",
-   "lines": [
-    {
-     "text": "ENCOURAGEMENT",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "encouragement"
-    },
-    {
-     "rule": 370,
-     "colour": "encouragement",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "enc1",
-   "at": [
-    590,
-    860
-   ],
-   "enter": {
-    "style": "write",
-    "t": 134.4,
-    "takes": 4.6,
-    "pen": 1.5
-   },
-   "exit": {
-    "style": "leave",
-    "t": 147.0,
-    "takes": 2.4
-   },
-   "glint": "coral",
-   "grains": 9000,
-   "lines": [
-    {
-     "text": "“I’ll pray (or root) for you.",
-     "font": "serif-italic",
-     "size": 100,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "enc2",
-   "at": [
-    960,
-    850
-   ],
-   "grains": 16000,
-   "enter": {
-    "style": "gather",
-    "t": 171.3,
-    "takes": 2.8,
-    "swirl": 150
-   },
-   "exit": {
-    "style": "leave",
-    "t": 186.0,
-    "takes": 2.8
-   },
-   "lines": [
-    {
-     "text": "Everything will go well.”",
-     "font": "serif-bold-italic",
-     "size": 156,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
    "id": "corner1a",
    "at": [
     70,
@@ -1009,12 +822,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 59.2,
+    "t": 22.0,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 64.0,
+    "t": 29.0,
     "takes": 1.0
    },
    "lines": [
@@ -1034,12 +847,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 59.5,
+    "t": 22.3,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 64.0,
+    "t": 29.0,
     "takes": 1.0
    },
    "lines": [
@@ -1069,12 +882,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 98.6,
+    "t": 102.2,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 106.0,
+    "t": 110.0,
     "takes": 1.0
    },
    "lines": [
@@ -1094,12 +907,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 98.89999999999999,
+    "t": 102.5,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 106.0,
+    "t": 110.0,
     "takes": 1.0
    },
    "lines": [
@@ -1129,12 +942,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 150.4,
+    "t": 185.5,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 157.0,
+    "t": 193.0,
     "takes": 1.0
    },
    "lines": [
@@ -1154,12 +967,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 150.70000000000002,
+    "t": 185.8,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 157.0,
+    "t": 193.0,
     "takes": 1.0
    },
    "lines": [
@@ -1203,24 +1016,24 @@
      "font": "sans-medium",
      "size": 42,
      "track": 0.36,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "text": "The Words of Mother’s Love",
      "font": "serif-bold",
      "size": 78,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     },
     {
      "text": "That Bring Peace",
      "font": "serif-bold-italic",
      "size": 78,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "rule": 320,
-     "colour": "ink",
+     "colour": "cream",
      "space": 18
     },
     {
@@ -1228,7 +1041,7 @@
      "font": "sans-medium",
      "size": 25,
      "track": 0.6,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     }
    ]
@@ -4299,36 +4112,36 @@
   {
    "t": 58.9,
    "pos": [
-    4.613,
-    3.3,
-    2.996
+    1.1,
+    2.22,
+    6.38
    ],
    "look": [
-    -0.654,
-    2.88,
-    1.006
+    1.69,
+    1.38,
+    1.37
    ],
-   "fov": 29,
-   "focus": 5.52,
-   "blur": 1.1,
+   "fov": 33,
+   "focus": 5.08,
+   "blur": 0.66,
    "roll": 0,
    "exposure": 0.96
   },
   {
    "t": 64.6,
    "pos": [
-    4.543,
-    3.25,
-    2.73
+    1.3052,
+    2.22,
+    6.2432
    ],
    "look": [
-    -0.567,
-    2.88,
-    0.943
+    1.69,
+    1.38,
+    1.37
    ],
-   "fov": 29,
-   "focus": 5.31,
-   "blur": 1.1,
+   "fov": 33,
+   "focus": 5.08,
+   "blur": 0.66,
    "roll": 0,
    "exposure": 0.96
   },

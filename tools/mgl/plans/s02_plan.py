@@ -170,41 +170,47 @@ words = [
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
  dict(id="title", at=[640, 400], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=17.4, takes=2.4),
       lines=[dict(text="The Rose", font="serif-bold", size=190, colour="cream"), dict(rule=460, colour="gold", space=30, thick=2.0)]),
- dict(id="incl", at=[250, 330], align="left", enter=dict(style="write", t=36.2, takes=1.5), exit=dict(style="wipe", t=57.6, takes=0.9), glint="inclusiveness",
-      lines=[dict(text="INCLUSIVENESS", font="sans-medium", size=30, track=0.46, colour="inclusiveness"), dict(rule=330, colour="inclusiveness", space=12)]),
- dict(id="incl1", at=[250, 400], align="left", enter=dict(style="write", t=44.5, takes=3.6, pen=1.2, step=0.6), exit=dict(style="up", t=57.9, takes=1.6), glint="inclusiveness",
-      lines=[dict(text="“It’s okay.", font="serif-italic", size=118, colour="cream"), dict(text="I understand.”", font="serif-italic", size=118, colour="cream", leading=1.05)]),
- dict(id="resp", at=[1830, 700], align="right", enter=dict(style="drop", t=70.9, takes=1.6), exit=dict(style="up", t=96.4, takes=1.0),
-      lines=[dict(text="RESPECT", font="sans-medium", size=32, track=0.46, colour="respect"), dict(rule=230, colour="respect", space=12)]),
- dict(id="resp1", at=[1830, 762], align="right", enter=dict(style="rise", t=77.8, takes=2.0), exit=dict(style="up", t=96.6, takes=1.6),
-      lines=[dict(text="“I’d love to hear more", font="serif-italic", size=92, colour="cream")]),
- dict(id="resp2", at=[1830, 866], align="right", enter=dict(style="rise", t=85.5, takes=1.8, far=70), exit=dict(style="up", t=96.9, takes=1.6),
-      lines=[dict(text="about your thoughts.”", font="serif-bold-italic", size=112, colour="cream")]),
- dict(id="enc", at=[1500, 300], grains=5000, enter=dict(style="gather", t=111.7, takes=2.2, swirl=60, spread=0.5), exit=dict(style="leave", t=117.0, takes=1.8), glint="encouragement",
-      lines=[dict(text="ENCOURAGEMENT", font="sans-medium", size=30, track=0.46, colour="encouragement"), dict(rule=370, colour="encouragement", space=12)]),
- dict(id="enc1", at=[590, 860], enter=dict(style="write", t=134.4, takes=4.6, pen=1.5), exit=dict(style="leave", t=147.0, takes=2.4), glint="coral", grains=9000,
-      lines=[dict(text="“I’ll pray (or root) for you.", font="serif-italic", size=100, colour="cream")]),
- dict(id="enc2", at=[960, 850], grains=16000, enter=dict(style="gather", t=171.3, takes=2.8, swirl=150), exit=dict(style="leave", t=186.0, takes=2.8),
-      lines=[dict(text="Everything will go well.”", font="serif-bold-italic", size=156, colour="cream")]),
- *corner(1, 59.2, 64.0), *corner(2, 98.6, 106.0), *corner(3, 150.4, 157.0),
+ *corner(1, 22.0, 29.0), *corner(2, 102.2, 110.0), *corner(3, 185.5, 193.0),
  dict(id="card", at=[960, 536], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.6, takes=2.4, far=30), exit=dict(style="up", t=400, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="cream", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
+
+# The camera follows the gift down to the jetty and then lifts back to the rose.
+for k in cam:
+    if 58 <= k["t"] < 65:
+        k.update(pos=[1.1+(k["t"]-58.9)*.036, 2.22, 6.38-(k["t"]-58.9)*.024],
+                 look=[1.69,1.38,1.37],focus=5.08,fov=33,blur=.66)
+readings = [
+ dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1,
+      start=36.2,turn=48.2,end=57.8,phrase="It's okay. I understand.",
+      meaning="A phrase of forgiveness that embraces faults.",
+      example="Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."),
+ dict(name="Respect", colour="#637AFF",source="resp",side=1,start=71.0,turn=83.5,end=99.0,
+      phrase="I'd love to hear more about your thoughts.",meaning="When opinions differ, listen carefully to others.",
+      example="In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."),
+ dict(name="Encouragement",colour="#A768FF",source="enc",side=-1,start=131.2,turn=144.8,end=158.9,
+      phrase="I'll pray (or root) for you. Everything will go well.",meaning="Offer sincere support and encouragement.",
+      example="Knowing that there are people who support and cheer me on gives me strength in any situation. Please send your heartfelt support and encouragement to those who are going through a difficult situation."),
+]
+# The last refrain returns to the phrase after the hush.
+reprise=dict(readings[-1], start=171.3,turn=200.,end=185.4)
+readings.append(reprise)
 
 cfg = dict(
  about="The Rose (Song 2), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=227.0, subframes=2, shutter=0.5, samples=4),
- garden=dict(seed=21, bush_leaves=34, hedges=[[31.0, 2.5, 1.5, 3.0, 5.0], [21.0, 1.5, 0.9, 1.25, 7.0]], pool=13.5, pool_front=0.40, reach=52.0, front=4.0, bushes=46, apart=3.4, clear=3.2, petals=16, mesh=[7, 11], near_open=FINAL, islands=islands,
+ garden=dict(seed=21, bush_leaves=34, hedges=[[31.0, 2.5, 1.5, 3.0, 5.0], [21.0, 1.5, 0.9, 1.25, 7.0]], pool=13.5, pool_front=0.40, reach=52.0, front=4.0, bushes=46, apart=3.4, clear=3.2, petals=20, mesh=[9, 13], near_open=FINAL, islands=islands,
              near=len(NEAR), isles=len(ISLES), motes=1400, dust=7000,
-             hero=dict(at=[0.0, 2.45, 0.0], lean=[0.05, 0.16], petals=34, mesh=[25, 41], colour=[0.88, 0.40, 0.38], colour_in=[0.80, 0.13, 0.15],
+             hero=dict(at=[0.0, 2.45, 0.0], lean=[0.05, 0.16], petals=52, mesh=[27, 39], colour=[0.88, 0.40, 0.38], colour_in=[0.80, 0.13, 0.15],
                        glow=[1.0, 0.58, 0.24], crease_toward=0.70)),
  sky=dict(sun_turn=27, moon_toward=[0.39, 0.30, -0.87], moon_colour=[0.55, 0.68, 1.0], halo=0.6, halo_size=4.2, light_fall=[0.09, 0.16], light_gain=[2.2, 1.2],
           gather_reach=7.5, gather_colour=[1.0, 0.72, 0.36]),
  shapes=dict(centre=[0.0, 8.6, -1.0], count=760, ahead_of=7.0, within=30.0, hero_share=7.0, emblem_height=5.0, petal=0.27, globe=[-0.0154, 0.1624, 0.0],
              fly_at=196.4, fly_takes=5.0, spread=1.8, speed=14.0,
              mark_at=203.9, mark_takes=2.2, mark_glow=0.5, card_at=206.4, card_takes=5.2, card=[960, 330, 300]),
+ readings=readings, gift=dict(anchor=[1.7,.45,1.4]),
  heroes=heroes, answers=answers, waves=waves, comets=comets, bursts=bursts, ripples=ripples, hits=hits, ribbon=ribbon, words=words,
  grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
