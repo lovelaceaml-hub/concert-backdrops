@@ -57,7 +57,7 @@ jobs:
           draft=quality=="draft"
           parts,fps,size=(20,30,"960x540") if draft else (30,60,"1920x1080")
           folder="Song 08 - ModernGL working files" if draft else ""
-          name="08 Out of Heaven, Favor From God - ModernGL second round - " + ("draft" if draft else "1080p60")
+          name="08 Out of Heaven, Favor From God - ModernGL second round - " + ("draft" if draft else "1080p60 - Terrace Cast")
           ds.folder(ds.service(), os.environ["PARTS_ROOT"], create=True)
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               for k,v in dict(quality=quality,parts=parts,fps=fps,size=size,folder=folder,name=name,
@@ -208,14 +208,38 @@ jobs:
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
-          for f in out/film/*.mp4; do
-            ok=false
-            for attempt in 1 2 3 4; do
-              if python tools/drive_sync.py put "$f" --path "$FOLDER"; then ok=true; break; fi
-              sleep 15
-            done
-            "$ok"
-          done
+          python - <<'PY'
+          import hashlib, os, sys, time
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive = ds.service()
+          path = os.environ["FOLDER"]
+          parent = ds.folder(drive, path, create=True)
+          for media in sorted(Path("out/film").glob("*.mp4")):
+              with media.open("rb") as source:
+                  wanted = hashlib.file_digest(source, "sha256").hexdigest()
+              file_id = None
+              listing = [f for f in ds.children(drive, parent) if f["name"] == media.name]
+              if listing:
+                  file_id = listing[0]["id"]
+                  existing = drive.files().get(fileId=file_id, fields="sha256Checksum").execute()
+                  if existing.get("sha256Checksum") != wanted:
+                      raise RuntimeError(f"Drive already contains another file called {media.name}")
+              else:
+                  for attempt in range(4):
+                      try:
+                          file_id = ds.put(drive, media, path)
+                          break
+                      except Exception:
+                          if attempt == 3:
+                              raise
+                          time.sleep(15 * (attempt + 1))
+              cloud = drive.files().get(fileId=file_id, fields="sha256Checksum,size,parents").execute()
+              assert cloud.get("sha256Checksum") == wanted, media.name
+              assert int(cloud.get("size", 0)) == media.stat().st_size and parent in cloud["parents"], media.name
+              print(f"{media.name}: checksum and size verified")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
