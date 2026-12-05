@@ -183,7 +183,7 @@ words = [
  dict(id="encouragementStrength", inscription=True, at=[1040, 710], depth=52, enter=dict(style="rise", t=136.02, takes=0.48, far=13), exit=dict(style="up", t=141.85, takes=0.3, far=12), lines=[dict(text="gives me strength in any situation.", font="serif", size=73, colour="cream")]),
  dict(id="encouragementSend", inscription=True, at=[891, 729], depth=44, enter=dict(style="rise", t=142.52, takes=0.48, far=13), exit=dict(style="up", t=148.31, takes=0.3, far=12), lines=[dict(text="Please send your heartfelt support", font="serif", size=68, colour="cream"), dict(text="and encouragement to those who", font="serif-bold-italic", size=68, colour="cream")]),
  dict(id="encouragementDifficult", inscription=True, at=[986, 714], depth=49, enter=dict(style="rise", t=148.98, takes=0.48, far=13), exit=dict(style="up", t=154.99, takes=0.3, far=12), lines=[dict(text="are going through a difficult situation.", font="serif", size=72, colour="cream")]),
- *corner(1, 51.65, 57.15), *corner(2, 90.2, 96.4), *corner(3, 164.8, 171.0),
+ *corner(1, 12.5, 18.2), *corner(2, 90.2, 96.4), *corner(3, 164.8, 171.0),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=183.4, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
