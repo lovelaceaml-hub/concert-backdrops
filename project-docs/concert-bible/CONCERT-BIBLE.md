@@ -121,8 +121,10 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 | 7 May No One Ever Feel Lonely | Greeting, Consideration, Respect, Concession | lanterns on a golden lake at dusk drift alone, find each other and form a heart | Claude cloud | each word's colour in its lantern's glow and rim on the water, L2 and M3 one lantern yields so another passes, S5 the pair before the crowd, L6 globe rim, the heart as the emblem's orange and rose hearts |
 | 8 Out of Heaven, Favor From God | Gratitude, Compliment, Encouragement | open; the study suggests a well of stone bowls overflowing one into the next, flowers opening at the rims | Codex, its own machine | L9 reflection carried bowl to bowl, D3, S3 the bowls form the two hearts from above |
 | 9 Let's Save the World | Greeting, Gratitude, Inclusiveness, Concession | the puzzle Earth: kind words click pieces in until the seams fill with light | Codex, its own machine | G3 light filling the seams, C6 the view through the missing piece, S3 the hearts closing round the Earth |
-| 10 Our Mother Saves the World | | a sparkle choir and orchestra, the Earth receiving their light | not started | the church's videos 19, 20 and 24: light crossing the oceans, glitter figures, gold and dawn |
+| 10 Our Mother Saves the World | | a sparkle choir and orchestra, the Earth receiving their light | Claude cloud, the ModernGL route (`tools/mgl/s10.py`); first-round film delivered December 5 | the church's videos 19, 20 and 24: light crossing the oceans, glitter figures, gold and dawn |
 | 11 Almighty God Who Knows the Future | | the journey to Zion; the Earth becomes the emblem on the final chord | Claude cloud, interview in progress ([S11-NEXT-CUT.md](../production-system/S11-NEXT-CUT.md)) | one leader at 1:40 and 2:26 (G6, L2), sparkle people as in video 24 at 5:10, S4 on the Earth, L6 sunrise rim at 4:01 |
+
+**First-round films (December 5).** On Anthony's word (section 9, item 8), Songs 1, 2, 3, 4, 6, 7 and 10 each have a first-round film on the ModernGL route (`tools/mgl/stars.py` and `s02.py` to `s10.py`), delivered beside the films in the table and replacing none of them. Songs 5, 8, 9 and 11 follow as Codex tasks. Each film's state and its notes for the second round are on the [status page](../production-system/PROJECT-STATUS.md).
 
 ## 9. Making a film
 
