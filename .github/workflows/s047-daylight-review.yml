@@ -1,0 +1,59 @@
+name: Song 4 and 7 modest robes and brighter concert lighting review
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [tools/mgl/daylight-proof-request.json]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '3'
+  OPENBLAS_NUM_THREADS: '1'
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      scenes: ${{ steps.list.outputs.scenes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          python - <<'PY'
+          import json,os
+          data=json.load(open('tools/mgl/daylight-proof-request.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('scenes='+json.dumps(data),file=out)
+          PY
+  proof:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.scenes) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: scene
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri libegl-mesa0 fonts-dejavu-core
+          pip install --quiet -r scene/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render and verify the private visual review
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          PROOF_SPECS: ${{ toJSON(matrix) }}
+        run: python tools/mgl/daylight_review_cloud.py
