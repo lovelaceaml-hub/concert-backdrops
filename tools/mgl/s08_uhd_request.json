@@ -1,10 +1,7 @@
 {
-  "quality": "proof",
+  "quality": "film",
   "edition": "robe-daylight",
-  "previous": "scene-anchored Cinematic UHD60",
-  "review": "repeat just the doorway at dawn and the heart reveal after reducing low-angle haze",
-  "proof_indices": [
-    2,
-    4
-  ]
+  "motion_review": "47569797321",
+  "light_retest": "47570591929",
+  "revision": "opaque robes, clean hems and brighter dawn across every affected section"
 }
