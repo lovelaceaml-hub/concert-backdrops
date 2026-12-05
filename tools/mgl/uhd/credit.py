@@ -15,6 +15,10 @@ SOURCES[0] = ("Eleven chaptered silent studies from The Words of Mother's Love T
               "Selected lamps use Microsoft's CC0 Lantern by sbtron for Khronos. "
               "The original production rigs include MakeHuman CC0 topology and credited CMU motion. "
               "Full sources and notices: https://github.com/lovelaceaml-hub/concert-backdrops/blob/codex/uhd-s10/project-docs/research/UHD-ASSET-DECISIONS.md")
+SOURCES[12] = ("The Words of Mother's Love. Eleven silent camera studies, with the earlier and revised shot at the same cue in ten chapters. "
+               "The fifth chapter follows the visitor and the inscription in the revised meadow. "
+               + SOURCES[3] + " " + SOURCES[11]
+               + " Independent asset credits and license records: https://github.com/lovelaceaml-hub/concert-backdrops/blob/codex/uhd-s10/project-docs/research/UHD-ASSET-DECISIONS.md")
 drive=drive_sync.service()
 for row in json.loads(Path("tools/mgl/uhd/credit-request.json").read_text()):
  song,file_id=row
