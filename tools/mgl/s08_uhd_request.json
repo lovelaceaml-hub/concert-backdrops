@@ -1,7 +1,20 @@
 {
-  "quality": "film",
-  "edition": "robe-daylight",
-  "motion_review": "47569797321",
-  "light_retest": "47570591929",
-  "revision": "opaque robes, clean hems and brighter dawn across every affected section"
+  "quality": "proof",
+  "edition": "full-copy-dawn",
+  "baseline": "1OP7iOW4LzvOvJ5uIYvn89GBK2_RogAlY",
+  "proof_frames": [
+    [
+      474,
+      1608
+    ],
+    [
+      2048,
+      2388
+    ],
+    [
+      3297,
+      3969
+    ]
+  ],
+  "review": "Match the previous full-copy master through Gratitude, Compliment and the later Encouragement gesture; verify three native text samples."
 }
