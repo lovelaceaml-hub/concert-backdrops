@@ -174,17 +174,26 @@ class Inscriptions:
             # The moving camera sees its curved surface and its pool reflection.
             reference = garden.lens((first + last) * .5, lens.aspect, (0,0))
             contact = garden.place(cue["source"]) - reference.pos
-            dist = cue["depth"]
+            dist = 2.15*cue["depth"]
             span = dist * reference.tan
             side = cue["side"]
             offset = np.clip(contact @ reference.r / max(dist,1.), -.4, .4)
-            height = .47 if cue["mode"] == "phrase" else .56
+            height = .30 if cue["mode"] == "phrase" else .36
             center = (reference.pos + reference.f*dist
                       + reference.r*span*(.39*side+.11*offset)
                       + reference.u*span*height)
+            relative = center-lens.pos
+            distance = np.clip(relative @ lens.f, .87*dist, 1.13*dist)
+            span = distance*lens.tan
+            x = np.clip(relative @ lens.r, span*(.39*side-.12), span*(.39*side+.12))
+            y = np.clip(relative @ lens.u, span*(height-.11), span*(height+.11))
+            center = lens.pos+lens.f*distance+lens.r*x+lens.u*y
+            across = kit.unit(.80*lens.r+.20*reference.r)
+            vertical = kit.unit(.80*lens.u+.20*reference.u)
+            normal = kit.unit(np.cross(vertical, across))
             page.use(6)
-            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(reference.r),
-                    vertical=tuple(reference.u), normal=tuple(reference.f), scale=span*cue["scale"],
+            kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(across),
+                    vertical=tuple(vertical), normal=tuple(normal), scale=span*cue["scale"],
                     mirror=mirror, time=t, turn=side, page=6, dye=dye,
                     colourSweep=float(cue["name"]=="Inclusiveness" and cue["mode"]=="phrase"),
                     opening=min(1., (t-first)/(2.55 if cue["mode"]=="phrase" else .85)),
