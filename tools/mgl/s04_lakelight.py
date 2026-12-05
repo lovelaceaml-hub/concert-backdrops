@@ -47,7 +47,7 @@ void main(){
 }
 """
 
-def inscription_texture(stage, read, example):
+def inscription_texture(stage, read, lines, label, meaning):
     scale = max(1.,min(2.,stage.W/1920.))
     width,height=round(1440*scale),round(470*scale)
     face,small,tint=[Image.new("L",(width,height)) for _ in range(3)]
@@ -69,30 +69,22 @@ def inscription_texture(stage, read, example):
                 x+=font.getlength(char)+tracking
         else:
             pen.text((width/2,round(y*scale)),text,anchor="mt",font=font,fill=255)
-    for mask in (face,tint):
-        line(mask,14,read["name"].upper(),"sans-medium",56,5.0)
-        pen=ImageDraw.Draw(mask)
-        # The name rests on two intersecting wave trains. A quiet solid core
-        # remains visible after the passing specular highlight has gone.
-        for sign in (-1.,1.):
-            pp=[]
-            for q in np.linspace(-1,1,93):
-                xx=720+q*118
-                yy=89+sign*6.2*np.cos(q*np.pi*1.32)*(1-q*q)
-                pp.append((round(xx*scale),round(yy*scale)))
-            pen.line(pp,fill=210,width=max(1,round(2*scale)))
-    if example:
-        for index, text in enumerate(read["example"]):
-            line(small, 122 + 61*index, text, "serif-bold", 58)
-    else:
-        y = 117
-        for text in read["phrase"]:
-            line(face, y, text, "serif-bold-italic", 89)
-            y += 95
-        y += 18
-        for text in read["meaning"]:
-            line(small, y, text, "sans-medium", 43)
-            y += 55
+    if label:
+        for mask in (face,tint):
+            line(mask,49,read["name"].upper(),"sans-medium",48,6.0)
+            pen=ImageDraw.Draw(mask)
+            for sign in (-1.,1.):
+                points=[]
+                for q in np.linspace(-1,1,93):
+                    x=720+q*105
+                    y=116+sign*4.5*np.cos(q*np.pi*1.32)*(1-q*q)
+                    points.append((round(x*scale),round(y*scale)))
+                pen.line(points,fill=190,width=max(1,round(2*scale)))
+    y=149 if label or len(lines)>1 else 173
+    for text in lines:
+        line(small if meaning else face, y, text, "serif" if meaning else "serif-bold-italic",
+             84 if meaning else 112)
+        y+=93 if meaning else 112
     union = np.maximum(np.array(face), np.array(small))
     penumbra = Image.fromarray(union).filter(ImageFilter.GaussianBlur(7.5*scale))
     rgba = Image.merge("RGBA", (face, small, tint, penumbra))
@@ -110,13 +102,19 @@ class Inscriptions:
         self.mesh = stage.mesh(self.program, kit.sheet(grid, uv=np.stack([u,v],-1)))
         self.pages = []
         for read in cfg["readings"]:
-            first = read.get("example_first", False)
-            for example, t0, t1 in ((first, read["start"], read["change"]), (not first, read["change"], read["end"])):
-                tx = inscription_texture(stage, read, example)
-                self.pages.append((read,t0,t1,tx,colours[read["pool"]]))
+            if read["name"]=="Apology":
+                beats=[(30.1,37.0,[read["phrase"][0]],True,False),
+                       (37.9,45.4,[read["phrase"][1]],False,False),
+                       (53.8,64.5,read["meaning"],False,True)]
+            else:
+                beats=[(read["start"],read["change"]-1.5,read["phrase"],True,False),
+                       (read["change"]+1.25,read["end"],read["meaning"],False,True)]
+            for t0,t1,lines,label,meaning in beats:
+                tx=inscription_texture(stage,read,lines,label,meaning)
+                self.pages.append((read,t0,t1,tx,colours[read["pool"]],meaning))
 
     def draw(self, stage, lens, t, mirror, pools):
-        for read, t0, t1, tx, colour in self.pages:
+        for read, t0, t1, tx, colour, meaning in self.pages:
             if not t0 < t < t1:
                 continue
             pool = pools[read["pool"]]["at"]
@@ -126,8 +124,8 @@ class Inscriptions:
             # The ring supplies the horizontal parallax. Its changing distance is softly
             # compressed so travel never carries the small copy through the frame edge.
             drift = .055*np.tanh(np.dot(delta, lens.r) / max(1.,abs(np.dot(delta,lens.f))*.7))
-            x = 2*read["x"] - 1 + drift
-            origin = lens.pos + focus*(lens.f + lens.tan*(lens.r*lens.aspect*x+lens.u*.47))
+            x = (2*read["x"] - 1)*(.74 if meaning else .87) + drift
+            origin = lens.pos + focus*(lens.f + lens.tan*(lens.r*lens.aspect*x+lens.u*(.54 if meaning else .49)))
             size = focus*2*lens.tan*lens.aspect*.61
             tx.use(6)
             ctx=stage.ctx
