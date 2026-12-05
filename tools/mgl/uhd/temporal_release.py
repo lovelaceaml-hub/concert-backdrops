@@ -84,13 +84,42 @@ def picture(movie):
     ]).decode().strip()
 
 
+
+def compare_readings(silent, delivery):
+    """Compare the published previous master at the same three score intervals."""
+    prior = drive.get_id(drive.service(), REQUEST["comparison_master"], WORK / "previous.mp4")
+    clips = []
+    passages = REQUEST["comparison_passages"]
+    for begin, seconds in passages:
+        clip = delivery / f"compare-{len(clips)}.mp4"
+        run("ffmpeg", "-nostdin", "-v", "error", "-y", "-threads", "2", "-ss", begin, "-i", prior,
+            "-threads", "2", "-ss", begin, "-i", silent, "-t", seconds, "-an",
+            "-filter_complex_threads", "2", "-filter_complex",
+            "[0:v]fps=24,scale=800:450[left];[1:v]fps=24,scale=800:450[right];"
+            "[left][right]hstack,pad=1600:494:0:44:color=0x121423,"
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=Previous UHD master:x=22:y=12:fontsize=19:fontcolor=white,"
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=The Answering Stars:x=822:y=12:fontsize=19:fontcolor=white",
+            "-c:v", "libx264", "-threads", "3", "-preset", "fast", "-crf", "17", clip)
+        clips.append(clip)
+    edits = delivery / "screening.txt"
+    edits.write_text("".join(f"file '{item.name}'\n" for item in clips))
+    screening = delivery / "The Answering Stars - three matched passages.mp4"
+    run("ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", edits,
+        "-c", "copy", "-movflags", "+faststart", screening)
+    if int(parts.probe(screening)["nb_read_packets"]) != sum(round(seconds * 24) for _, seconds in passages):
+        raise ValueError("The comparison must contain all three score intervals")
+    return drive.put(drive.service(), screening, directory())
+
 def finish():
     pieces, delivery = WORK / "parts", WORK / "delivery"
     pieces.mkdir(parents=True, exist_ok=True)
     selected = set(REQUEST.get("repair_parts", range(PARTS)))
 
     def retrieve(index):
-        target = directory() if index in selected else REQUEST["previous_parts"]
+        if index in selected:
+            target = directory()
+        else:
+            target = REQUEST.get("previous_part_overrides", {}).get(str(index), REQUEST["previous_parts"])
         return drive.get(drive.service(), f"part{index:03}.mp4", target, pieces)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -142,6 +171,8 @@ def finish():
         "one_frame_scan": "passed", "picture": picture(silent),
         "silent_hold_seconds": 15, "hold_sample_peak": peak, "masters": files,
     }
+    if "comparison_master" in REQUEST:
+        report["comparison"] = compare_readings(silent, delivery)
     (delivery / "delivery.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

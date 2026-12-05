@@ -1,6 +1,61 @@
 {
   "scene": "stars",
   "parts": 60,
+  "name": "01 All You Stars of Zion - UHD60 - The Answering Stars",
   "music": "1wmWrkUIuIU_zE1Hogp_hPUFYBH0J5YJR",
-  "name": "01 All You Stars of Zion - Glowing Figures UHD60"
+  "repair_parts": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "previous_parts": "Song 01 - ModernGL working files/UHD temporal render parts/47518466292",
+  "previous_part_overrides": {
+    "3": "Song 01 - ModernGL working files/UHD temporal render parts/47551212090",
+    "4": "Song 01 - ModernGL working files/UHD temporal render parts/47551212090",
+    "5": "Song 01 - ModernGL working files/UHD temporal render parts/47551212090"
+  },
+  "comparison_master": "1o6Tf4WXBp6jCfYs9ebN0BhsyZLHzwu0F",
+  "comparison_passages": [
+    [
+      56.75,
+      12
+    ],
+    [
+      97,
+      8
+    ],
+    [
+      113.75,
+      15
+    ]
+  ]
 }

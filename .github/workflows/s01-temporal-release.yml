@@ -1,7 +1,7 @@
 name: Song 01 temporal UHD masters
 on:
   push:
-    branches: [codex/s01-temporal-uhd]
+    branches: [codex/s01-temporal-uhd, codex/s01-star-answer]
     paths: [tools/mgl/uhd/temporal_request.json]
 permissions: {contents: read}
 env:

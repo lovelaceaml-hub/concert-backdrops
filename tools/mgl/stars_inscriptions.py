@@ -117,9 +117,9 @@ class CloudWriting:
         up = kit.unit(.84*lens.u+.16*beam.u)
         normal = kit.unit(np.cross(up,right))
         # Assign each inscription to the star that carries its campaign colour.
-        if t < 53:
+        if block.id.startswith("greeting"):
             name,shade="second",(1.,.17,.19)
-        elif t < 110:
+        elif block.id.startswith("compliment"):
             name,shade="comp",(.21,.39,1.)
         else:
             name,shade="enc",(.67,.37,1.)

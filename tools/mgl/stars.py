@@ -861,4 +861,10 @@ class Stars:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("stars", Stars)
+    from flight_path import directed
+
+    # The wordless brass lift crosses the paired sprig and passes through its heart.
+    # This is the 90–109 second excursion from the concert’s Song 1 Flight score.
+    filmed_stars = directed(Stars, [(90, 109, 7, 1)],
+                            ((1.8, .97, .36), (.72, .42, 1.38)), seed=1)
+    kit.render("stars", filmed_stars)

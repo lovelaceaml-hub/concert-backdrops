@@ -1315,7 +1315,7 @@
      "rule": 460,
      "colour": "gold",
      "space": 26,
-     "thick": 2
+     "thick": 2.0
     }
    ]
   },
@@ -1495,19 +1495,19 @@
    "id": "compliment",
    "inscription": true,
    "at": [
-    914,
-    673
+    835,
+    707
    ],
-   "depth": 38,
+   "depth": 50,
    "enter": {
-    "style": "write",
-    "t": 54.28,
-    "takes": 1.12,
-    "far": 13
+    "style": "rise",
+    "t": 51.83,
+    "takes": 0.5,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 62.07,
+    "t": 56.61,
     "takes": 0.3,
     "far": 12
    },
@@ -1515,21 +1515,67 @@
     {
      "text": "COMPLIMENT",
      "font": "sans-medium",
-     "size": 48,
-     "track": 0.2,
+     "size": 63,
      "colour": "compliment"
-    },
+    }
+   ],
+   "glint": "compliment"
+  },
+  {
+   "id": "complimentFirst",
+   "inscription": true,
+   "at": [
+    810,
+    709
+   ],
+   "depth": 43,
+   "enter": {
+    "style": "write",
+    "t": 57.08,
+    "takes": 0.64,
+    "far": 16
+   },
+   "exit": {
+    "style": "up",
+    "t": 61.89,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
     {
      "text": "You’re amazing.",
      "font": "serif-bold-italic",
-     "size": 95,
-     "colour": "cream",
-     "space": 12
-    },
+     "size": 112,
+     "colour": "cream"
+    }
+   ],
+   "glint": "compliment"
+  },
+  {
+   "id": "complimentReply",
+   "inscription": true,
+   "at": [
+    1048,
+    847
+   ],
+   "depth": 34,
+   "enter": {
+    "style": "rise",
+    "t": 63.2,
+    "takes": 0.52,
+    "far": 16
+   },
+   "exit": {
+    "style": "up",
+    "t": 68.5,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
     {
      "text": "You’re doing great!",
      "font": "serif-bold-italic",
-     "size": 95,
+     "size": 100,
      "colour": "cream"
     }
    ],
@@ -1539,19 +1585,19 @@
    "id": "complimentMeaning",
    "inscription": true,
    "at": [
-    1010,
-    734
+    754,
+    813
    ],
    "depth": 44,
    "enter": {
     "style": "rise",
-    "t": 64.69,
+    "t": 69.05,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 70.23,
+    "t": 74.28,
     "takes": 0.3,
     "far": 12
    },
@@ -1575,18 +1621,18 @@
    "inscription": true,
    "at": [
     852,
-    713
+    812
    ],
    "depth": 43,
    "enter": {
     "style": "rise",
-    "t": 72.06,
+    "t": 75.02,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 77.51,
+    "t": 80.51,
     "takes": 0.3,
     "far": 12
    },
@@ -1609,19 +1655,19 @@
    "id": "complimentHearts",
    "inscription": true,
    "at": [
-    966,
-    728
+    1020,
+    818
    ],
    "depth": 46,
    "enter": {
     "style": "rise",
-    "t": 79.43,
+    "t": 81.22,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 85.58,
+    "t": 87.41,
     "takes": 0.3,
     "far": 12
    },
@@ -1644,19 +1690,19 @@
    "id": "encouragement",
    "inscription": true,
    "at": [
-    940,
-    674
+    807,
+    715
    ],
-   "depth": 38,
+   "depth": 50,
    "enter": {
-    "style": "write",
-    "t": 113,
-    "takes": 1.12,
-    "far": 13
+    "style": "rise",
+    "t": 109.05,
+    "takes": 0.52,
+    "far": 16
    },
    "exit": {
     "style": "up",
-    "t": 120.76,
+    "t": 113.84,
     "takes": 0.3,
     "far": 12
    },
@@ -1664,21 +1710,67 @@
     {
      "text": "ENCOURAGEMENT",
      "font": "sans-medium",
-     "size": 48,
-     "track": 0.2,
+     "size": 60,
      "colour": "encouragement"
-    },
+    }
+   ],
+   "glint": "encouragement"
+  },
+  {
+   "id": "encouragementFirst",
+   "inscription": true,
+   "at": [
+    853,
+    807
+   ],
+   "depth": 39,
+   "enter": {
+    "style": "write",
+    "t": 114.35,
+    "takes": 0.76,
+    "far": 16
+   },
+   "exit": {
+    "style": "up",
+    "t": 119.68,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
     {
      "text": "I'll pray (or root) for you.",
      "font": "serif-bold-italic",
      "size": 87,
-     "colour": "cream",
-     "space": 12
-    },
+     "colour": "cream"
+    }
+   ],
+   "glint": "encouragement"
+  },
+  {
+   "id": "encouragementReply",
+   "inscription": true,
+   "at": [
+    1002,
+    887
+   ],
+   "depth": 33,
+   "enter": {
+    "style": "rise",
+    "t": 123.57,
+    "takes": 0.58,
+    "far": 16
+   },
+   "exit": {
+    "style": "up",
+    "t": 128.56,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
     {
      "text": "Everything will go well.",
      "font": "serif-bold-italic",
-     "size": 87,
+     "size": 89,
      "colour": "cream"
     }
    ],
@@ -1688,27 +1780,33 @@
    "id": "encouragementMeaning",
    "inscription": true,
    "at": [
-    1005,
-    736
+    1306,
+    800
    ],
    "depth": 44,
    "enter": {
     "style": "rise",
-    "t": 123.31,
+    "t": 129.12,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 128.66,
+    "t": 134.3,
     "takes": 0.3,
     "far": 12
    },
    "lines": [
     {
-     "text": "Offer sincere support and encouragement",
+     "text": "Offer sincere support",
      "font": "serif",
-     "size": 70,
+     "size": 71,
+     "colour": "cream"
+    },
+    {
+     "text": "and encouragement",
+     "font": "serif-bold-italic",
+     "size": 72,
      "colour": "cream"
     }
    ]
@@ -1718,18 +1816,18 @@
    "inscription": true,
    "at": [
     915,
-    718
+    818
    ],
    "depth": 46,
    "enter": {
     "style": "rise",
-    "t": 129.27,
+    "t": 134.95,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 135.28,
+    "t": 140.35,
     "takes": 0.3,
     "far": 12
    },
@@ -1752,19 +1850,19 @@
    "id": "encouragementStrength",
    "inscription": true,
    "at": [
-    1040,
-    710
+    1010,
+    879
    ],
    "depth": 52,
    "enter": {
     "style": "rise",
-    "t": 136.02,
+    "t": 140.95,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 141.85,
+    "t": 146.22,
     "takes": 0.3,
     "far": 12
    },
@@ -1782,18 +1880,18 @@
    "inscription": true,
    "at": [
     891,
-    729
+    831
    ],
    "depth": 44,
    "enter": {
     "style": "rise",
-    "t": 142.52,
+    "t": 146.85,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 148.31,
+    "t": 152.25,
     "takes": 0.3,
     "far": 12
    },
@@ -1816,19 +1914,19 @@
    "id": "encouragementDifficult",
    "inscription": true,
    "at": [
-    986,
-    714
+    940,
+    888
    ],
    "depth": 49,
    "enter": {
     "style": "rise",
-    "t": 148.98,
+    "t": 152.88,
     "takes": 0.48,
     "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 154.99,
+    "t": 158.22,
     "takes": 0.3,
     "far": 12
    },
@@ -1848,8 +1946,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0,
-   "grow": 0,
+   "shadow": 0.0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 12.5,
@@ -1858,7 +1956,7 @@
    "exit": {
     "style": "wipe",
     "t": 18.2,
-    "takes": 1
+    "takes": 1.0
    },
    "lines": [
     {
@@ -1874,7 +1972,7 @@
     908
    ],
    "align": "left",
-   "grow": 0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 12.8,
@@ -1883,7 +1981,7 @@
    "exit": {
     "style": "wipe",
     "t": 18.2,
-    "takes": 1
+    "takes": 1.0
    },
    "lines": [
     {
@@ -1908,8 +2006,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0,
-   "grow": 0,
+   "shadow": 0.0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 90.2,
@@ -1918,7 +2016,7 @@
    "exit": {
     "style": "wipe",
     "t": 96.4,
-    "takes": 1
+    "takes": 1.0
    },
    "lines": [
     {
@@ -1934,7 +2032,7 @@
     908
    ],
    "align": "left",
-   "grow": 0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 90.5,
@@ -1943,7 +2041,7 @@
    "exit": {
     "style": "wipe",
     "t": 96.4,
-    "takes": 1
+    "takes": 1.0
    },
    "lines": [
     {
@@ -1968,8 +2066,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0,
-   "grow": 0,
+   "shadow": 0.0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 164.8,
@@ -1977,8 +2075,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 171,
-    "takes": 1
+    "t": 171.0,
+    "takes": 1.0
    },
    "lines": [
     {
@@ -1994,7 +2092,7 @@
     908
    ],
    "align": "left",
-   "grow": 0,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 165.10000000000002,
@@ -2002,8 +2100,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 171,
-    "takes": 1
+    "t": 171.0,
+    "takes": 1.0
    },
    "lines": [
     {
@@ -2027,7 +2125,7 @@
     960,
     612
    ],
-   "shadow": 0,
+   "shadow": 0.0,
    "grow": 0.01,
    "enter": {
     "style": "rise",

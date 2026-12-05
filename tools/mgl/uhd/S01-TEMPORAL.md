@@ -2,6 +2,8 @@
 
 The approved copy is in the [paper stars plan](../plans/stars_plan.py). The Greeting phrase settles at 0:22.02 and clears by 0:26.61. The returning wave begins at 0:26.57. The meaning starts at 0:28.15 and each of the three example thoughts has a separate place in the cloud mist. The final 15-second hold begins at 3:08. The centered card continues to 3:23.
 
+The Answering Stars edition gives Compliment and Encouragement six distinct readings. The shortest of the four sayings holds for 250 complete frames. The blue light reaches the Compliment star near 1:02 as the voice clears. The speaker’s open arms fold into prayer during the violet flight at 2:00–2:03. The next thought appears beneath the receiving figure. The wordless brass passage at 1:30–1:49 uses the 7 m camera excursion, twin hearts and folded-star procession from the [Song 1 Flight score](https://github.com/lovelaceaml-hub/concert-backdrops/blob/bc133a3ead2f20185c9d8d06fade739152ca6e99/tools/mgl/stars_flight_score.py).
+
 ## Sources and permissions
 
 - Cormorant Garamond, Cormorant Project Authors. The regular and italic static Latin 500 and 600 faces in `tools/mgl/type` use [SIL Open Font License 1.1](../type/LICENSE-cormorant-garamond.txt).
