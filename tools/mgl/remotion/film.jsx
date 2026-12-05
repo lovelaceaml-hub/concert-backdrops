@@ -20,7 +20,7 @@ const fonts = {
   Jost: 'jost-latin-400-normal',
   JostMedium: 'jost-latin-500-normal',
 };
-const palette = {gold: '#eac182', cream: '#fff0ce', white: '#fff9ee', ink: '#342641'};
+const palette = {gold: '#eac182', cream: '#fff0ce', white: '#fff9ee', ink: '#ffeccf'};
 const rims = {gratitude: '#ffaf4c', compliment: '#819dff', encouragement: '#be92ff'};
 const motion = campaign.motion;
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -73,7 +73,7 @@ function Line({line, x, y, opacity = 1, elapsed = Infinity, spacing = 0, rise = 
         {accent && <defs><linearGradient id={gradient} x1="0%" y1="15%" x2={glint ? '100%' : '0%'} y2="100%">
           <stop offset="0" stopColor={glint ? ink : '#fff4dc'}/>
           <stop offset={glint ? Math.max(0, sweepPosition - .26) : '.48'} stopColor={ink}/>
-          <stop offset={glint ? sweepPosition : '1'} stopColor={accent} stopOpacity={glint ? 1 : .36}/>
+          <stop offset={glint ? sweepPosition : '1'} stopColor={accent} stopOpacity={glint ? 1 : .83}/>
           <stop offset={glint ? Math.min(1, sweepPosition + .11) : '1'} stopColor={ink}/>
         </linearGradient></defs>}
         <text x={dx + wordX} y={dy + (1 - progress) * distance - leaving * 9}
@@ -132,7 +132,7 @@ function layout(spec) {
   const split = edit.phrases.length > 1;
   const body = (text, y) => ({text, y, font: 'sans-medium', size: 47, colour: '#fff0d4'});
   return [
-    {...body(name.toUpperCase(), -170), size: 53, colour: rims[name], track: .22, t: edit.label[0],
+    {...body(name.toUpperCase(), -170), size: 53, colour: '#ffdeb2', track: .17, t: edit.label[0],
       stop: edit.label[1], fade: .45},
     ...phrase.map((text, i) => {
       const [t, stop] = edit.phrases[split ? i : 0];
@@ -189,8 +189,8 @@ function Expression({spec, rows, t}) {
     ease((t - row.t) / .60) * (1 - ease((t - row.stop) / row.fade))));
   const excerpt = campaign.edit[spec.id];
   const age = t - spec.title;
-  const x = spec.centre[0] + 15 * Math.sin(age * .39);
-  const y = spec.centre[1] + 9 * Math.sin(age * .32);
+  const x = spec.centre[0] + 7 * (1 - ease(age / 2.8));
+  const y = spec.centre[1] + 5 * (1 - ease(age / 2.8));
   return <g transform={`translate(${x},${y}) skewY(${spec.yaw * 8})`}>
     <defs>
       <radialGradient id={`${spec.id}-shade`}>
@@ -199,7 +199,7 @@ function Expression({spec, rows, t}) {
         <stop offset="1" stopColor="#15142c" stopOpacity="0"/>
       </radialGradient>
     </defs>
-    <ellipse cy={26} rx={520} ry={223} fill={`url(#${spec.id}-shade)`} opacity={shade * .54}/>
+    <ellipse cy={26} rx={520} ry={223} fill={`url(#${spec.id}-shade)`} opacity={shade * .79}/>
     <GatherLight t={t} range={excerpt.gather}/>
     {rows.map((row, i) => {
       if (t < row.t || t >= row.stop + row.fade) return null;

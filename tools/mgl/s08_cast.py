@@ -14,7 +14,7 @@ VERT = """#version 330
 in vec3 pos,nrm; in vec2 st; in float mat;
 uniform mat4 vp, bones[15];
 uniform float reflecting,plane;
-out vec3 p,n; out vec2 uv; out float d;
+out vec3 p,n,bound; out vec2 uv; out float d;
 flat out int m;
 void main(){
     mat4 bone=bones[int(mat/16.)];
@@ -25,16 +25,16 @@ void main(){
     if(reflecting>.5) q.y=2.*plane-q.y;
     gl_Position=vp*vec4(q,1.);
     d=max(gl_Position.w,.05);
-    uv=st;
+    uv=st; bound=pos;
 }
 """
 
 FRAG = """#version 330
-in vec3 p,n; in vec2 uv; in float d; flat in int m;
+in vec3 p,n,bound; in vec2 uv; in float d; flat in int m;
 out vec4 pixel;
 uniform vec3 eye, cloth, skin, trim, hair, key;
 uniform vec4 practical;
-uniform float reflecting,plane,level;
+uniform float reflecting,plane,level,spotlight;
 void main(){
     if(reflecting>.5 && p.y<plane+.025) discard;
     vec3 normal=normalize(n), view=normalize(eye-p);
@@ -55,7 +55,7 @@ void main(){
     else if(m==1){
         float stitch=1.-smoothstep(.27,.49,abs(fract(uv.x*43.+uv.y*6.)-.5));
         base=mix(trim*.49,trim,stitch); s=.23;
-    }else if(m==2){ base=skin; s=.14; }
+    }else if(m==2){ base=skin*.61; s=.095; }
     else if(m==3){ base=skin*vec3(.72,.41,.40); s=.08; }
     else if(m==4){ base=hair*(.86+.14*sin(uv.x*266.)); s=.12; }
     else if(m==5){ base=vec3(.37,.35,.30); s=.07; }
@@ -63,9 +63,33 @@ void main(){
     else if(m==7){ base=cloth*.31+vec3(.021,.012,.008); s=.08; }
     else if(m==8){ base=trim*.90; s=.55; }
     else { pixel=vec4(vec3(1.45,.67,.17)*(.66+.42*practical.w),d); return; }
-    vec3 lit=base*(vec3(.19,.236,.382)+(.48+.21*level)*diffuse*warm
-                  +rim*vec3(.20,.40,.58)+l*warm)+warm*spec*s*(.31+.49*diffuse);
-    lit=mix(lit,vec3(.014,.027,.061),1.-exp(-.028*d));
+    // Fine gold leaf catches the outer turn of the form. Its surface grains
+    // live in bone-local coordinates and follow the hand through contact.
+    float grazing=1.-clamp(abs(dot(normal,view)),0.,1.);
+    float edge=pow(grazing,2.85);
+    float turn=.51+.49*max(dot(normal,toRim),0.);
+    vec3 cell=bound*112.;
+    vec3 id=floor(cell);
+    vec3 seed=fract(id*.1031);
+    seed+=dot(seed,seed.yzx+33.33);
+    float mote=fract((seed.x+seed.y)*seed.z);
+    float radius=length(fract(cell)-.5);
+    float aa=max(.04,length(fwidth(cell))*.38);
+    float fleck=smoothstep(.68,.92,mote)*(1.-smoothstep(.18-aa,.18+aa,radius));
+    vec3 gold=mix(vec3(1.57,.56,.11),vec3(1.85,1.19,.57),.35+.5*diffuse);
+    float textile=m==0?.20:(m==1?.75:.37);
+    float chasing=0.;
+    if(m==0){
+        float braid=uv.x*19.+.85*sin(uv.y*11.);
+        float line=abs(fract(braid)-.5);
+        chasing=(1.-smoothstep(.012,.013+max(.02,fwidth(braid)),line))*pow(grazing,1.1);
+    }
+    vec3 lit=base*(vec3(.026,.027,.083)+warm*diffuse*.10+warm*l*.19)
+             +gold*(edge*turn*1.61+(.23+1.41*grazing)*fleck*textile+.31*chasing)
+             +vec3(.30,.24,.53)*rim*.07+warm*spec*s*.34;
+    if(m==1||m==8) lit+=gold*(.018+.091*diffuse+.17*grazing);
+    lit*=spotlight;
+    lit=mix(lit,vec3(.014,.014,.055),1.-exp(-.016*d));
     if(any(isnan(lit))||any(isinf(lit))) discard;
     pixel=vec4(clamp(lit,0.,24.),d);
 }
@@ -267,7 +291,7 @@ class Couple:
         sign = -1 if index == 0 else 1
         yaw = math.radians(-sign*64)
         lean, nod = 0., 0.
-        sway = .013*math.sin(t*1.58+.8*index)
+        sway = .008*math.sin(t*1.12+.8*index)
         shift=0.
         grip = None
         gestures = []
@@ -276,7 +300,13 @@ class Couple:
                 u,[(0,0.),(1.45,0.),(2.8,.96),(3.33,1.),(7.,1.)])
             lean = float(track(u,[(0,0.),(1.25,.03),(2.8,.18),(3.4,.14),(4.8,-.018),(6.6,0.)]))
             nod = float(track(u,[(0,.15),(1.60,-.05),(3.6,.035),(4.3,.29 if index else .14),(5.3,-.02)]))
-            shift = .046*math.sin(min(1.,max(0.,(u-.3)/6))*math.pi)
+            shift = float(track(u, [(0,-.035),(.9,-.051),(2.8,.088),(3.8,.062),(5.1,-.037),(6.6,0.)]))
+            if index == 0:
+                lean += float(track(u, [(0,.14),(.9,.21),(2.1,.11),(4.2,.03),(5.4,-.035)]))
+                nod += float(track(u, [(0,.18),(.85,.25),(2.5,.02),(4.85,-.08),(6.2,0.)]))
+            else:
+                yaw += float(track(u, [(0,.16),(.9,.10),(2.,-.07),(4.3,.04),(6.4,.11)]))
+                nod += float(track(u, [(0,-.02),(2.55,.12),(4.4,-.06),(5.45,.15),(6.3,-.03)]))
         elif self.action == "praise":
             if index == 0:
                 spacing = track(u,[(0,.17),(.8,.105),(1.40,.016),(1.73,.094),(2.04,.018),
@@ -304,12 +334,12 @@ class Couple:
             nod = float(track(u,[(0,.38),(1.65,.25),(2.65,.03),(3.2,-.095),(5.46,.0)]))
             shift = -.044*float(kit.smooth(0,4,u))
         separation = .438 if self.action == "support" else .528
-        hips = xyz(sign*(separation-shift), 0, -.011 if index==0 else .015)
+        hips = xyz(sign*separation, 0, -.011 if index==0 else .015)
         actors = rotation(yaw)
         thorax = actors@tilt(lean + sway)
-        torso = hips+xyz(-sign*shift*.22,.927+sway*.09,0)
+        torso = hips+xyz(-sign*shift, .927-.068*max(lean,0.)+sway*.22, .022*math.sin(lean*3.))
         neck = torso+thorax@xyz(0,.565,-.017)
-        look = actors@rotation(.13*math.sin(.72*u+.4+index))@tilt(nod + sway)
+        look = actors@rotation(.048*math.sin(.61*u+.4+index) + .42*shift)@tilt(nod + sway)
         bases = [matrix(torso,thorax), matrix(neck,look)]
         for side, letter in enumerate((-1,1)):
             shoulder = torso+thorax@xyz(letter*.181,.397,.007)
@@ -365,6 +395,7 @@ class Cast:
             key = pair.origin + pair.axes@xyz(-1.65,3.12,2.1)
             for j, palette in enumerate(self.costumes[i]):
                 uniforms = dict(zip(("cloth","skin","trim","hair"),map(tint,palette)))
+                uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-2.,pair.cue-.15,t)) * (1.-float(kit.smooth(pair.cue+8.3,pair.cue+11.,t)))
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
 

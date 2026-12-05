@@ -87,9 +87,9 @@ def make_preset(end, anchors):
     ]
     inserts = [
         dict(start=33.76, stop=43.22, camera=[
-            camera(33.76, (-4.60,-1.50,2.81), (-3.90,-1.70,.33), 2.56, 49, .49),
-            camera(37.85, (-4.43,-1.51,2.77), (-3.87,-1.72,.30), 2.47, 46, .46),
-            camera(43.22, (-4.34,-1.56,2.72), (-3.85,-1.73,.28), 2.41, 46, .49),
+            camera(33.76, (-4.77,-1.58,2.87), (-3.90,-1.70,.33), 2.56, 49, .49),
+            camera(37.85, (-4.36,-1.47,2.69), (-3.87,-1.72,.30), 2.47, 46, .46),
+            camera(43.22, (-4.18,-1.49,2.65), (-3.85,-1.73,.28), 2.41, 46, .49),
         ]),
         dict(start=74.16, stop=82.48, camera=[
             camera(74.16, (-4.31,-3.24,-1.70), (-4.52,-3.52,-4.88), 3.15, 47, .59),
@@ -102,9 +102,9 @@ def make_preset(end, anchors):
             camera(bridge+7.04, (1.18,-2.44,-2.95), (-.75,-3.35,-4.91), 2.85, 38, .76),
         ]),
         dict(start=140.94, stop=146.16, camera=[
-            camera(140.94, (-6.20,-3.18,-8.94), (-5.76,-3.49,-12.13), 3.28, 39, .57),
+            camera(140.94, (-6.58,-3.17,-8.95), (-5.76,-3.49,-12.13), 3.28, 39, .57),
             camera(143.04, (-6.05,-3.15,-9.00), (-5.74,-3.46,-12.13), 3.11, 39, .48),
-            camera(146.16, (-5.91,-3.12,-9.10), (-5.67,-3.45,-12.13), 3.04, 39, .48),
+            camera(146.16, (-5.72,-3.13,-9.09), (-5.67,-3.45,-12.13), 3.04, 39, .48),
         ]),
     ]
     for shot in inserts:
@@ -174,7 +174,7 @@ def make_preset(end, anchors):
                   morph_end=round(resolve + 1.4, 2), mark=round(resolve + .5, 2),
                   card_at=round(resolve + .85, 2), card_takes=2.8, card=[960, 384, 298])
     return dict(
-        output=dict(size=[1920, 1080], fps=60, seconds=end + hold, hold=hold, subframes=2,
+        output=dict(size=[3840, 2160], fps=60, seconds=end + hold, hold=hold, subframes=1,
                     samples=2, shutter=.55),
         camera=cam, inserts=inserts, look=look, words=words, expressions=expressions, cascade=cascade, cast=cast,
         closing_line=dict(at=1016, start=round(end - 1.36, 2)),
@@ -183,7 +183,7 @@ def make_preset(end, anchors):
                  descent_in=[climax - 9, climax - .8], descent_out=[climax + 2.4, resolve + 2.5]),
         shapes=shapes, garden=dict(seed=808, levels=[0, -1.65, -3.45],
                                   boundaries=[3.3, -.99], light_height=5.6),
-        grade=dict(glow=.082, glow_from=1.05, glow_spread=.85, grain=.0030, vignette=.23,
+        grade=dict(glow=.115, glow_from=1.05, glow_spread=.85, grain=.0016, vignette=.23,
                    contrast=.14, saturation=1.08, peak=[1, .96, .88]),
     )
 
