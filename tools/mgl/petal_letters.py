@@ -5,7 +5,7 @@ import numpy as np
 import moderngl as gl
 from PIL import Image, ImageDraw, ImageFont
 import kit
-from s05_flight_score import EXAMPLES
+from s05_flight_score import TRAVELING
 
 VERT="""#version 330
 in vec2 xy; uniform vec3 center,across,up,away; uniform mat4 vp;
@@ -94,7 +94,7 @@ class Bracts:
             tex.build_mipmaps();tex.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR)
             dye=tuple(c/255. for c in bytes.fromhex(tint))
             specimen=min(scene.heroes,key=lambda h:abs(h[0]-begin))
-            bulb=tuple(specimen[2:5]); self.pages.append((begin,end,tex,bulb,side,index in EXAMPLES,dict(center=tuple(center),across=tuple(lens.r+.09*side*lens.f),up=tuple(lens.u),
+            bulb=tuple(specimen[2:5]); self.pages.append((begin,end,tex,bulb,side,index in TRAVELING,dict(center=tuple(center),across=tuple(lens.r+.09*side*lens.f),up=tuple(lens.u),
                               away=tuple(lens.f),span=unit*1.08,dye=dye)))
 
     def draw(self,stage,lens,t,mirror):

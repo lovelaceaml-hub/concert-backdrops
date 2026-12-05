@@ -37,4 +37,7 @@ PAGES = [
 ]
 # The camera slows for the saying and meaning. Example petals travel during the flythrough.
 EXAMPLES = {2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 20, 21}
+# The last reply and meaning cross the camera cut on the way to the upper garden.
+# Let their petals travel beside the pair until all their strokes have cleared.
+TRAVELING = EXAMPLES | {18, 19}
 HOLDS = [(p[0],p[1]) for i,p in enumerate(PAGES) if i not in EXAMPLES]
