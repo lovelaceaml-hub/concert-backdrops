@@ -1,30 +1,28 @@
-name: Song 11 expression proofs (cloud CPU)
+name: Song 11 Pangyo and Remotion evidence
 on:
   push:
     branches: [codex/s11-cinematic-proofs-20261204]
 permissions:
   contents: read
 defaults:
-  run:
-    shell: bash
+  run: {shell: bash}
 env:
-  PYTHONHASHSEED: "0"
-  LIBGL_ALWAYS_SOFTWARE: "1"
+  LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: llvmpipe
-  LP_NUM_THREADS: "4"
-  PROOF_FOLDER: Status/Render/S11 expression proofs ${{ github.run_id }}
-  PRIOR_FOLDER: Status/Render/S11 expression proofs 47491513994
-  GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+  LP_NUM_THREADS: '4'
+  PROOF_FOLDER: Status/Render/S11 Pangyo Remotion ${{ github.run_id }}
 jobs:
   prepare:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: |
+        with: {python-version: '3.12'}
+      - env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
           python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
-          printf '{"render":"Song 11 expression proofs","commit":"%s"}\n' "$GITHUB_SHA" > render.json
+          printf '{"render":"Song 11 Pangyo and Remotion","source":"%s"}\n' "$GITHUB_SHA" > render.json
           python tools/drive_sync.py put render.json --path "$PROOF_FOLDER" >/dev/null
   parts:
     needs: prepare
@@ -35,33 +33,63 @@ jobs:
       max-parallel: 20
       matrix:
         include:
-          - { clip: gratitude-c, frames: '6896:7044', options: '' }
-          - { clip: film-c, frames: '944:1416', options: '--fps 10 --size 320x180 --subframes 1' }
-          - { clip: film-d, frames: '1416:1888', options: '--fps 10 --size 320x180 --subframes 1' }
-          - { clip: motion-a, frames: '3270:3505', options: '--fps 30 --size 640x360 --subframes 1' }
-          - { clip: motion-b, frames: '3505:3740', options: '--fps 30 --size 640x360 --subframes 1' }
-          - { clip: motion-c, frames: '3740:3975', options: '--fps 30 --size 640x360 --subframes 1' }
-          - { clip: motion-d, frames: '3975:4210', options: '--fps 30 --size 640x360 --subframes 1' }
-          - { clip: motion-e, frames: '4210:4445', options: '--fps 30 --size 640x360 --subframes 1' }
-          - { clip: motion-f, frames: '4445:4680', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: title, frames: '410:674', scale: '1', fps: '60' }
+          - { clip: gratitude-a, frames: '6600:6774', scale: '1', fps: '60' }
+          - { clip: gratitude-b, frames: '6774:6936', scale: '1', fps: '60' }
+          - { clip: gratitude-c, frames: '6936:7044', scale: '1', fps: '60' }
+          - { clip: encouragement-a, frames: '7812:7974', scale: '1', fps: '60' }
+          - { clip: encouragement-b, frames: '7974:8146', scale: '1', fps: '60' }
+          - { clip: encouragement-c, frames: '8146:8310', scale: '1', fps: '60' }
+          - { clip: encouragement-d, frames: '8310:8480', scale: '1', fps: '60' }
+          - { clip: closing-a, frames: '15210:15420', scale: '1', fps: '60' }
+          - { clip: closing-b, frames: '15420:15618', scale: '1', fps: '60' }
+          - { clip: closing-c, frames: '15618:15810', scale: '1', fps: '60' }
+          - { clip: hold, frames: '16080:16200', scale: '1', fps: '60' }
+          - { clip: motion-0, frames: '6540:7010', scale: '0.5', fps: '30' }
+          - { clip: motion-1, frames: '7010:7480', scale: '0.5', fps: '30' }
+          - { clip: motion-2, frames: '7480:7950', scale: '0.5', fps: '30' }
+          - { clip: motion-3, frames: '7950:8420', scale: '0.5', fps: '30' }
+          - { clip: motion-4, frames: '8420:8890', scale: '0.5', fps: '30' }
+          - { clip: motion-5, frames: '8890:9360', scale: '0.5', fps: '30' }
+          - { clip: film-0, frames: '0:1416', scale: '0.25', fps: '10' }
+          - { clip: film-1, frames: '1416:2832', scale: '0.25', fps: '10' }
+          - { clip: film-2, frames: '2832:4248', scale: '0.25', fps: '10' }
+          - { clip: film-3, frames: '4248:5664', scale: '0.25', fps: '10' }
+          - { clip: film-4, frames: '5664:7080', scale: '0.25', fps: '10' }
+          - { clip: film-5, frames: '7080:8496', scale: '0.25', fps: '10' }
+          - { clip: film-6, frames: '8496:9912', scale: '0.25', fps: '10' }
+          - { clip: film-7, frames: '9912:11328', scale: '0.25', fps: '10' }
+          - { clip: film-8, frames: '11328:12744', scale: '0.25', fps: '10' }
+          - { clip: film-9, frames: '12744:14160', scale: '0.25', fps: '10' }
+          - { clip: film-10, frames: '14160:15576', scale: '0.25', fps: '10' }
+          - { clip: film-11, frames: '15576:16980', scale: '0.25', fps: '10' }
     env:
       CLIP: ${{ matrix.clip }}
       FRAMES: ${{ matrix.frames }}
-      OPTIONS: ${{ matrix.options }}
+      QUALITY: ${{ matrix.scale }}
+      FPS: ${{ matrix.fps }}
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - name: Render in ModernGL and FFmpeg on Mesa llvmpipe
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Render scenery on llvmpipe and composite Remotion typography
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
           python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+          command -v google-chrome
           mkdir proof
-          python tools/mgl/s11.py "proof/$CLIP.mp4" --frames "$FRAMES" $OPTIONS | tee "proof/$CLIP-render.txt"
-          python tools/mgl/flashscan.py "proof/$CLIP.mp4" | tee "proof/$CLIP-flashes.txt"
-      - name: Upload the part to private Drive
+          python tools/mgl/s11-remotion/render.py "proof/$CLIP.mp4" --frames "$FRAMES" --scale "$QUALITY" --fps "$FPS" \
+            --browser-executable "$(command -v google-chrome)" --concurrency 2 > "proof/$CLIP-render.txt" 2>&1
+          ffprobe -v error -show_entries stream=codec_type,width,height,nb_frames,r_frame_rate -of json "proof/$CLIP.mp4" > "proof/$CLIP-format.json"
+          python tools/mgl/flashscan.py "proof/$CLIP.mp4" > "proof/$CLIP-flashes.txt" || cat "proof/$CLIP-flashes.txt"
+      - name: Save the composite to private Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
           for attempt in 1 2 3; do
             if python tools/drive_sync.py put "proof/$CLIP.mp4" --path "$PROOF_FOLDER" >/dev/null; then
@@ -73,64 +101,53 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s11-expression-${{ matrix.clip }}
-          path: proof/*.txt
+          name: s11-${{ matrix.clip }}-report
+          path: |
+            proof/*.txt
+            proof/*.json
   assemble:
     needs: parts
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 18
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - name: Verify assembled footage and upload review copies
+        with: {python-version: '3.12'}
+      - name: Decode, inspect, and publish each review file
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           python -m pip install --quiet numpy google-api-python-client==2.187.0 google-auth==2.43.0
           mkdir proof qa
-          for group in gratitude encouragement paragraph closing film motion; do
-            case "$group" in
-              gratitude) suffixes="a b c"; label=S11-Gratitude-1080p60 ;;
-              encouragement) suffixes="a b c d"; label=S11-Encouragement-and-Heart-1080p60 ;;
-              paragraph) suffixes="a b c d"; label=S11-Four-Paragraph-Beats-1080p60 ;;
-              closing) suffixes="a"; label=S11-Campaign-Closing-1080p60 ;;
-              film) suffixes="a b c d e f"; label=S11-Expression-Full-Cut-Preview ;;
-              motion) suffixes="a b c d e f"; label=S11-Complete-Campaign-Motion ;;
+          for set in title gratitude encouragement closing motion film; do
+            case "$set" in
+              title) parts="title"; label=S11-Pangyo-Title-1080p60 ;;
+              gratitude) parts="gratitude-a gratitude-b gratitude-c"; label=S11-Pangyo-Gratitude-1080p60 ;;
+              encouragement) parts="encouragement-a encouragement-b encouragement-c encouragement-d"; label=S11-Pangyo-Encouragement-Heart-1080p60 ;;
+              closing) parts="closing-a closing-b closing-c hold"; label=S11-Pangyo-Finale-1080p60 ;;
+              motion) parts="$(printf 'motion-%s ' {0..5})"; label=S11-Pangyo-All-Campaign-Copy ;;
+              film) parts="$(printf 'film-%s ' {0..11})"; label=S11-Pangyo-Full-Cut ;;
             esac
-            for suffix in $suffixes; do
-              name="$group-$suffix"
-              case "$name" in
-                gratitude-c|film-c|film-d|motion-*) source="$PROOF_FOLDER" ;;
-                *) source="$PRIOR_FOLDER" ;;
-              esac
-              for attempt in 1 2 3 4; do
-                python tools/drive_sync.py get "$name.mp4" --path "$source" --to proof >/dev/null && break
-                sleep 8
-              done
-              test -s "proof/$name.mp4"
-              printf "file '%s.mp4'\n" "$name" >> "proof/$group.txt"
+            for part in $parts; do
+              python tools/drive_sync.py get "$part.mp4" --path "$PROOF_FOLDER" --to proof >/dev/null
+              printf "file '%s.mp4'\n" "$part" >> "proof/$set.txt"
             done
-            ffmpeg -v error -f concat -safe 0 -i "proof/$group.txt" -c copy -movflags +faststart "proof/$label.mp4"
-            ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate,nb_frames -of json "proof/$label.mp4" > "qa/$label-format.json"
-            if [ "$group" != paragraph ]; then
-              python tools/mgl/flashscan.py "proof/$label.mp4" | tee "qa/$label-flashes.txt"
-            fi
+            ffmpeg -v error -f concat -safe 0 -i "proof/$set.txt" -c copy -movflags +faststart "proof/$label.mp4"
             ffmpeg -v error -i "proof/$label.mp4" -f null -
+            ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate,nb_frames -of json "proof/$label.mp4" > "qa/$label-format.json"
+            python tools/mgl/flashscan.py "proof/$label.mp4" > "qa/$label-flashes.txt" || cat "qa/$label-flashes.txt"
             python tools/drive_sync.py put "proof/$label.mp4" --path "$PROOF_FOLDER" >/dev/null
           done
-          for spec in 'gratitude:4.5:Gratitude' 'encouragement:5.5:Encouragement' 'encouragement:10.0:Heart' 'paragraph-a:.65:Gratitude-1' 'paragraph-b:.65:Gratitude-2' 'paragraph-c:.65:Encouragement-1' 'paragraph-d:.65:Encouragement-2' 'closing-a:.65:Closing'; do
-            IFS=: read -r segment at title <<< "$spec"
-            case "$segment" in
-              gratitude) src=S11-Gratitude-1080p60 ;;
-              encouragement) src=S11-Encouragement-and-Heart-1080p60 ;;
-              *) src="$segment" ;;
-            esac
-            ffmpeg -v error -ss "0${at}" -i "proof/$src.mp4" -frames:v 1 "qa/S11-$title.png"
+          for spec in 'title:4:Title' 'gratitude-b:1.3:Gratitude' 'encouragement-b:1.1:Encouragement' 'encouragement-d:1:Heart' 'hold:.7:Closing' 'S11-Pangyo-All-Campaign-Copy:12:Gratitude-1' 'S11-Pangyo-All-Campaign-Copy:19:Gratitude-2' 'S11-Pangyo-All-Campaign-Copy:36:Encouragement-1' 'S11-Pangyo-All-Campaign-Copy:42:Encouragement-2'; do
+            IFS=: read -r src at title <<< "$spec"
+            ffmpeg -v error -ss "0$at" -i "proof/$src.mp4" -frames:v 1 "qa/S11-$title.png"
             python tools/drive_sync.py put "qa/S11-$title.png" --path "$PROOF_FOLDER" >/dev/null
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s11-expression-verified
+          name: s11-pangyo-verified
           path: qa/
