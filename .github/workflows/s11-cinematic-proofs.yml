@@ -1,4 +1,4 @@
-name: Song 11 centered-title proofs (cloud CPU)
+name: Song 11 centered reel seam proof (cloud CPU)
 
 on:
   push:
@@ -16,7 +16,8 @@ env:
   LIBGL_ALWAYS_SOFTWARE: "1"
   GALLIUM_DRIVER: llvmpipe
   LP_NUM_THREADS: "4"
-  PROOF_FOLDER: Status/Render/S11 centered-title proofs ${{ github.run_id }}
+  PROOF_FOLDER: Status/Render/S11 centered reel seam proof ${{ github.run_id }}
+  CENTERED_PROOF_FOLDER: Status/Render/S11 centered-title proofs 47486530177
   BASE_PROOF_FOLDER: Status/Render/S11 cinematic proof run 47484862390
 
 jobs:
@@ -47,13 +48,7 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - { clip: 01-lake, frames: '270:390', options: '' }
-          - { clip: title-enter-a, frames: '420:540', options: '' }
-          - { clip: title-enter-b, frames: '540:660', options: '' }
-          - { clip: title-hold, frames: '690:810', options: '' }
-          - { clip: 08-world, frames: '13453:13573', options: '' }
-          - { clip: 11-finale-c, frames: '15480:15600', options: '' }
-          - { clip: 12-card, frames: '15900:16020', options: '' }
+          - { clip: 10-finale-b, frames: '15360:15480', options: '' }
     env:
       CLIP: ${{ matrix.clip }}
       FRAME_RANGE: ${{ matrix.frames }}
@@ -132,7 +127,8 @@ jobs:
           mkdir -p work/cinematic-reel
           for proof_name in 01-lake title-enter-a title-enter-b title-hold 02-brass 03-conductor 04-column 05-procession 06-strings 07-sunrise 08-world 09-finale-a 10-finale-b 11-finale-c 12-card; do
             case "$proof_name" in
-              01-lake|title-*|08-world|11-finale-c|12-card) source_folder="$PROOF_FOLDER" ;;
+              10-finale-b) source_folder="$PROOF_FOLDER" ;;
+              01-lake|title-*|08-world|11-finale-c|12-card) source_folder="$CENTERED_PROOF_FOLDER" ;;
               *) source_folder="$BASE_PROOF_FOLDER" ;;
             esac
             python tools/drive_sync.py get "$proof_name.mp4" --path "$source_folder" --to work/cinematic-reel >/dev/null
