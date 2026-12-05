@@ -68,6 +68,7 @@ bash tools/mgl/shot.sh stars --frames 3000:3200
 | `stars.py` | Song 1's whole film |
 | `lettering.py`, `type/` | the words laid sharp over a film, and their type |
 | `parts.py`, `request.json` | a film in parts: which frames each part holds, the join and its checks, and the request that starts the cloud render |
+| `FIRST-ROUND-BRIEF.md`, `FIRST-ROUND-SONGS.md`, `SECOND-ROUND-HANDOFF.md` | the brief every film follows and its lessons, the first round's song briefs, and the handoff to Codex for the second round |
 | `drama.py` | the bible's drama test before a render: the loudest 8 seconds against the quietest, camera movement and light |
 | `plans/*_plan.py` | each film's timeline generator: it writes the film's preset from the music's times |
 | `presets/*.json` | every number worth changing: size, length, the cue time, colours, the flock or the lamps, and the camera keys (time, position, look-at, lens, focus, blur, exposure) |
