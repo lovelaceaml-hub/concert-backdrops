@@ -1,0 +1,67 @@
+name: Song 7 second-round preflight
+on:
+  push:
+    branches: [codex/s07-second-round-proof]
+    paths: [.github/workflows/s07-second-round-proof.yml, 'tools/mgl/**']
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: "4"
+  OPENBLAS_NUM_THREADS: "1"
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [small-0, small-1, small-2, small-3, quiet, fine, drama]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the film's CPU renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt
+      - name: Check the real film
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          case "$CHECK" in
+            small-*)
+              part=${CHECK#small-}
+              start=$((655 * part))
+              end=$((start + 655))
+              python tools/mgl/s07.py small.mp4 --fps 10 --size 320x180 --subframes 1 --frames "$start:$end" | tee render.txt
+              ffprobe -v error -show_entries stream=nb_frames,width,height,r_frame_rate,duration -of json small.mp4 > "proof/probe-$CHECK.json"
+              test "$(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 small.mp4)" = 655
+              ffmpeg -v error -i small.mp4 -vf 'fps=1/5,tile=4x4' -frames:v 1 -y "proof/$CHECK.jpg"
+              tail -n1 render.txt > "proof/time-$CHECK.txt"
+              ;;
+            quiet|fine)
+              if [ "$CHECK" = quiet ]; then s=8683; else s=13125; fi
+              python tools/mgl/s07.py frame.mp4 --frames "$s:$((s+30))" | tee render.txt
+              python tools/mgl/flashscan.py frame.mp4 | tee "proof/scan-$CHECK.txt"
+              tail -n1 render.txt > "proof/time-$CHECK.txt"
+              ;;
+            drama)
+              python tools/mgl/drama.py s07 --quiet-at 144.72 --loud-at 218.75 | tee proof/drama.json
+              python tools/mgl/s07.py proof/stills.jpg --sheet 144.72,218.75 | tee proof/stills-time.txt
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: song07-preflight-${{ matrix.check }}
+          path: proof
+          if-no-files-found: warn
+          retention-days: 7
