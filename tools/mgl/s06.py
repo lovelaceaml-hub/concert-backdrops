@@ -971,8 +971,15 @@ class Grains:
 
     def lens(self, t, aspect, jitter):
         tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.02, far=6000.0, jitter=jitter)
+        # Move from the sprout up to the hand that takes the weight. Ease back once both stand.
+        lift=kit.smooth(45.0,48.8,t)*(1.-kit.smooth(52.3,55.4,t))
+        transfer=kit.smooth(47.0,51.7,t)
+        eye=np.array([.86-.72*transfer,1.05+.34*transfer,.01-.28*transfer])
+        target=np.array([.10,1.04+.12*transfer,-2.41])
+        blend=lambda start,end: start+(end-start)*lift
+        return kit.Lens(blend(np.asarray(tr("pos",t)),eye),blend(np.asarray(tr("look",t)),target),
+                        blend(tr("fov",t),39.),blend(tr("focus",t),np.linalg.norm(eye-target)),blend(tr("blur",t),.87),
+                        aspect,roll=tr("roll",t)*(1.-lift),near=.02,far=6000.,jitter=jitter)
 
     def choose(self, lens, t):
         """Which plants are in the picture, and how finely each is drawn: the nearest in full, the rest in fewer pieces."""

@@ -22,7 +22,7 @@ void main(){
 
 FRAG = """#version 330
 in vec3 normal, view, attached; in vec2 uv; flat in int material;
-uniform vec3 dye; uniform float presence,t; out vec4 color;
+uniform vec3 dye; uniform float presence,t; uniform bool solidSheaf; out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
 // Curved rows of fine stars are fixed to the performer in model space.
 // Use the strongest projection to keep foreshortened faces from stretching the pattern.
@@ -71,12 +71,14 @@ void main(){
  // Let the first and last glimmers resolve outward along the embroidery.
  if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
  // Broken rims and bone-attached points describe the hand and moving hem against the field.
+ if(!solidSheaf){
  vec2 pearl=stellarField(attached,n,t);
  float edge=1.-smoothstep(.06,.40,abs(dot(n,v)));
  float thread=fibre*.18*smoothstep(.15,.95,pearl.y);
  float strength=edge*(.40+1.65*pearl.x)+pearl.x*smoothstep(.43,.94,pearl.y)*(.52+.82*edge)+thread;
  if(strength<.15) discard;
  col=mix(vec3(1.45,.76,.34),vec3(1.16,1.13,1.01),.30+.52*pearl.x)*strength;
+ }
  color=vec4(col*presence,length(view));
 }
 """
@@ -171,7 +173,7 @@ class Harvesters:
         # The bundle stays in the first worker's arms; the second hand raises its low end.
         beamA=np.array([-.26,.76+.35*up,-2.36])
         beamB=np.array([.48,.50+.65*up,-2.43])
-        kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),t=t,presence=fade)
+        kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),t=t,presence=fade,solidSheaf=False)
         for i in range(2):
             sign=1.-2.*i
             forward=kit.unit([sign*.98,0.,.19])
@@ -219,5 +221,5 @@ class Harvesters:
             self.figure.render()
         bones[0]=frame(beamA,beamB,np.array([0.,1.,0.]))
         self.program["joints"].write(np.ascontiguousarray(bones.transpose(0,2,1),dtype="f4").tobytes())
-        kit.put(self.program,dye=(.98,.61,.16))
+        kit.put(self.program,dye=(.98,.61,.16),solidSheaf=True)
         self.sheaf.render()
