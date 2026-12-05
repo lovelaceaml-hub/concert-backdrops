@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mgl-film-${{ github.ref }}
+  group: mgl-film-${{ github.sha }}
   cancel-in-progress: false
 
 env:
