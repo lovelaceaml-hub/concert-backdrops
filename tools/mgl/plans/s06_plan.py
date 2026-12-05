@@ -197,7 +197,7 @@ cfg = dict(
  about="Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
  # rings of the field: inner radius, outer radius, plants a square metre, 1 where each place is a clump of three
- field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[110, 1800, 6000],
+ field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[80, 1300, 5000],
             lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=38.0, motes=7000),
  sky=dict(sun_turn=24, wind_turn=100, warm_colour=[1.0, 0.50, 0.13], glow_colour=[1.0, 0.56, 0.17], sheen=0.9),
  motes=[[0.9, 0.0005, 0.6], [5.0, 0.003, 0.7], [22.0, 0.016, 0.6]],
