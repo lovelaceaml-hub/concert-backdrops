@@ -1,34 +1,48 @@
 [
   {
-    "song": "s04",
-    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
-    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "song": "s07",
+    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
+    "label": "welcome",
     "mode": "motion",
     "windows": [
       [
-        43.5,
-        8.5
+        20.25,
+        8
       ]
-    ],
-    "label": "offered-hand"
+    ]
   },
   {
-    "song": "s04",
-    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
-    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "song": "s07",
+    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
+    "label": "response",
     "mode": "motion",
     "windows": [
       [
-        61.5,
+        49.5,
+        8
+      ]
+    ]
+  },
+  {
+    "song": "s07",
+    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
+    "label": "yielding",
+    "mode": "motion",
+    "windows": [
+      [
+        145,
         7.5
       ]
-    ],
-    "label": "reply"
+    ]
   },
   {
-    "song": "s04",
-    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
-    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "song": "s07",
+    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
+    "label": "lighting",
     "mode": "motion",
     "windows": [
       [
@@ -36,44 +50,43 @@
         3
       ],
       [
-        112,
+        89,
         3
       ],
       [
-        185.75,
+        215.5,
         3
       ]
-    ],
-    "label": "lighting"
+    ]
   },
   {
-    "song": "s04",
-    "source": "3de513ebdc94f684d1a609c259b6b1f21b3d644f",
-    "previous": "1Ev5Kch9hOZXQkhI9mJmX2H5UB5WWRJGb",
+    "song": "s07",
+    "source": "feb1bce93379f5be85694085da6db30700270969",
+    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
+    "label": "native",
     "mode": "native",
     "windows": [
       [
-        45.5,
-        40,
-        200,
-        2700,
-        1760
+        24.5,
+        570,
+        180,
+        2750,
+        1700
       ],
       [
-        50.6,
-        30,
-        190,
-        2630,
-        1850
+        53,
+        500,
+        160,
+        2740,
+        1930
       ],
       [
-        52,
-        30,
-        200,
-        2700,
-        1880
+        146.5,
+        400,
+        160,
+        3000,
+        1900
       ]
-    ],
-    "label": "native"
+    ]
   }
 ]
