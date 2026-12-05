@@ -316,7 +316,7 @@ void main(){
  float glit=.55+.9*noise3(d*420.);
  c+=vec3(1.,.68,.30)*city*cityGain*nightSide*(1.-cloud*.65)*glit;
  // the light the Earth has received: it runs along the coasts and fills the cities
- float age=t-lit.a; float k=smoothstep(0.,3.5,age); float front=exp(-max(age,0.)*.55)*step(0.,age);
+ float age=t-lit.a; float k=smoothstep(0.,3.5,age); float front=exp(-max(age,0.)*.55)*smoothstep(0.,1.2,age);
  float carry=lc.g*.9+city*3.+lc.r*.07;
  vec3 got=lit.rgb*(k*carry*(1.+.35*pulse)+front*(lc.g*1.6+lc.r*.42+city*2.));
  c+=got*earthGlow*(1.-cloud*.5)*(.30+.70*nightSide);
@@ -747,7 +747,7 @@ class Scene:
         ly = np.clip(((90 - la) / 180 * 512).astype(int), 0, 511); lx = ((lo + 180) / 360 * 1024).astype(int) % 1024
         lit = self.lit_map[ly, lx]
         size = 0.16 + 0.42 * rng.random(n) ** 3
-        data = np.concatenate([D, size[:, None], lit[:, :3], lit[:, 3:4] + rng.uniform(0, 1.5, (n, 1)), rng.random((n, 2)), np.zeros((n, 2))], 1).astype("f4")
+        data = np.concatenate([D, size[:, None], lit[:, :3], lit[:, 3:4] + 7.0 * rng.random((n, 1)) ** 2, rng.random((n, 2)), np.zeros((n, 2))], 1).astype("f4")
         self.glints = C.vertex_array(self.p_glint, [(C.buffer(data.tobytes()), "4f 4f 4f", "ga", "gb", "gd")], skip_errors=True)
         self.n_glints = n
 

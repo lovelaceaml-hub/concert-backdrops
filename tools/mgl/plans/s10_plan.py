@@ -134,6 +134,21 @@ hits = [[6.99, 1], [12.07, .7], [19.44, 1], [22.95, .8], [32.56, .7], [39.06, 1.
 # ---------------- the camera: one journey, nearly still in the lows, big moves at the climaxes
 def K(t, pos, look, fov, focus, blur, exposure, roll=0):
     return dict(t=t, pos=pos, look=look, fov=fov, focus=focus, blur=blur, roll=roll, exposure=exposure)
+def over(t, lat, x, z, h, fov, focus, blur, exposure, roll=0, limb=0.8):
+    """A key with the lens `h` above the Earth over latitude `lat`, on the side of the Earth given by x and z (from its centre),
+    looking north past the place below so the Earth's edge sits near the top of the picture."""
+    pole = [row[1] for row in mat(0)]; n = math.hypot(x, z); dx, dz = x / n, z / n; r = R + h
+    y_of = lambda a: (r * math.sin(math.radians(lat)) - a * (pole[0] * dx + pole[2] * dz)) / pole[1]
+    lo, hi = 0.0, r
+    for _ in range(60):
+        a = (lo + hi) / 2
+        if a * a + y_of(a) ** 2 < r * r: lo = a
+        else: hi = a
+    v = [a * dx, y_of(a), a * dz]; u0 = unit(v); k = u0[1]; up = unit([-k * u0[0], 1 - k * u0[1], -k * u0[2]])
+    ang = math.asin(R / r) - math.atan(limb * math.tan(math.radians(fov) / 2))
+    pos = [round(E[i] + v[i], 2) for i in range(3)]
+    look = [round(pos[i] + (-u0[i] * math.cos(ang) + up[i] * math.sin(ang)) * r, 2) for i in range(3)]
+    return K(t, pos, look, fov, focus, blur, exposure, roll)
 SEEN = [0.0, 350.0, 105.0]                                    # where the lens is when the hearts hold the Earth
 cam = [
  # the Earth at night beyond the dark stage
@@ -160,13 +175,14 @@ cam = [
  K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.58),
  # the light crosses the seas: a long glide over the coasts as they light
  K(60.82, [-30.0, 42.0, -124.0], [-90, 84, -230], 42, 100, 0.35, 0.95, -2),
- K(69.4, [-40.0, 47.0, -128.0], [-70, 100, -262], 43, 110, 0.3, 0.92, 2),
- K(74.14, [-52.0, 58.0, -122.0], [-30, 112, -262], 44, 120, 0.3, 0.92),
- K(82.51, [-56.0, 70.0, -112.0], [-10, 106, -262], 44, 130, 0.3, 0.92, -2),
- K(89.4, [-50.0, 82.0, -100.0], [0, 90, -262], 45, 140, 0.3, 0.9),
- K(95.39, [-38.0, 90.0, -86.0], [0, 78, -262], 46, 150, 0.3, 0.9, 1),
- K(101.93, [-28.0, 93.0, -74.0], [0, 72, -262], 46, 150, 0.3, 0.9),
- K(104.9, [-25.0, 93.0, -70.0], [0, 70, -262], 46, 160, 0.3, 0.92),
+ # once round the world: the Earth turns under the lens, which follows the light from coast to coast (see `over`)
+ over(69.4, 14, -40, 134, 55, 44, 110, 0.3, 0.92, 2),          # out over the Pacific
+ over(74.14, 13, -52, 140, 64, 45, 120, 0.3, 0.92),            # Hawaii
+ over(82.51, 25, -56, 150, 72, 45, 130, 0.3, 0.92, -2),        # Japan
+ over(89.4, 13, -50, 162, 78, 46, 140, 0.3, 0.9),              # India
+ over(95.39, 21, -38, 176, 84, 46, 150, 0.3, 0.9, 1),          # Egypt
+ over(101.93, 39, -28, 188, 93, 46, 150, 0.3, 0.9),            # Europe
+ over(104.9, 40, -25, 192, 97, 46, 160, 0.3, 0.92),
  # the second climax: rise away from the Earth and fly back to find the choir ablaze
  K(108.4, [-16.0, 80.0, -40.0], [0, 66, -262], 46, 200, 0.25, 0.9, -2),
  K(112.08, [-4.0, 44.0, 20.0], [0, 40, -200], 46, 200, 0.25, 0.88),
