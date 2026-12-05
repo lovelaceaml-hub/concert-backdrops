@@ -23,9 +23,10 @@ from PIL import Image
 import kit
 import lettering
 from s03_correspondents import Correspondents
+from s03_flight import build_rail, lens_on, passage, InkLight
 from s03_atelier import casement_detail, marquetry_window, lakeside
 from s03_folio_render import ASSETS as INK_ASSETS
-from s03_folio import Folio, PressedEmblem, endpaper
+from s03_folio import Folio, PressedEmblem, endpaper, Frontispiece
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
@@ -522,6 +523,9 @@ void main(){
   vec3 stone=vec3(.35,.33,.31)*(.83+.19*grit);
   vec3 tree=mix(vec3(.042,.080,.067),vec3(.092,.124,.092),grit);
   c=(m==22?stone:tree)*lit+skyMid*.16;
+ }else if(m==27){
+  vec3 ink=vec3(.010,.017,.031);
+  c=shade(wp,n,v,ink,.16,.23,1.,0.)+envir(reflect(-v,n),wp)*.13;
  }else if(m==23){
   c=vec3(1.,.50,.19)*(1.30-.84*sunGain);
  }else if(m==18 || m==19){
@@ -610,8 +614,8 @@ void main(){
  float fibre=.5, cloud=.5, ink=0.;
  if(near>0.){fibre=noise2(q*vec2(700.,200.))*.5+noise2(q*1300.)*.5; cloud=noise2(q*5.+seed*7.); ink=script(q,seed*31.);}
  vec3 cream=vec3(.86,.80,.68);
- vec3 alb=mix(cream,tint,inked*.71)*(.88+.14*fibre*near)*(.93+.1*cloud);
- alb=mix(alb,mix(vec3(.060,.040,.032),alb*.25,inked*.5),ink*.8*mix(1.,.55,glow)*smoothstep(0.,.5,near));
+ vec3 alb=mix(cream,tint,inked*.51)*(.88+.14*fibre*near)*(.93+.1*cloud);
+ alb=mix(alb,mix(vec3(.060,.040,.032),alb*.25,inked*.5),ink*.43*mix(1.,.55,glow)*smoothstep(0.,.5,near));
  float valley=abs(x+.24-.52*max(s-D,0.)/.8);
  float crease=min(min(abs(s),abs(s-D)),mix(1.,valley,smoothstep(D,D+.05,s))); alb*=mix(.80,1.,smoothstep(0.,.012,crease));
  alb*=mix(.84,1.,smoothstep(0.,.03,e-.016*dk));
@@ -850,6 +854,7 @@ def ease(x):
 class Table:
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; s = self.s = cfg["scene"]
+        self.flight = kit.Track(build_rail())
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         self.lamp_at = np.array(s["lamp"], float); self.LAMP = self.lamp_at + [0, 0.262, 0]
         self.stack_at = np.array(s["stack"], float); self.stack_top = self.stack_at + [0, 0.040, 0]
@@ -871,7 +876,7 @@ class Table:
         self.p_halo = C.program(vertex_shader=HALO_VERT, fragment_shader=HALO_FRAG)
         self.p_mote = C.program(vertex_shader=MOTE_VERT, fragment_shader=MOTE_FRAG)
         self.p_rays = stage.screen(RAYS_FRAG)
-        things = [room(), marquetry_window(WZ,WY0,WY1,WX), lakeside(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
+        things = [passage(),room(), marquetry_window(WZ,WY0,WY1,WX), lakeside(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
                   envelope(self.env_at, s["envelope_turn"]), carnations(), ribbon(), key(s["key"], -34), thimble(s["thimble"]),
                   book((0.31, 0.046, 0.215), s["books"], -14, 0.0), book((0.26, 0.036, 0.18), np.array(s["books"]) + [0.012, 0, 0.008], 9, 0.046),
                   inkwell(s["inkwell"]), heart_card(self.heart_at, s["heart_turn"])]
@@ -900,13 +905,13 @@ class Table:
                            (*(np.array(s["thimble"]) + [0, 0.012, 0]), 0.011), (*(np.array(s["books"]) + [-0.07, 0.03, 0.0]), 0.105),
                            (*(np.array(s["books"]) + [0.08, 0.03, 0.0]), 0.105), (*(self.stack_at + [0, 0.0, 0]), 0.085),
                            (*(self.heart_at + [0, 0.012, 0]), 0.05)]
+        self.ink_light=InkLight(stage)
         self.correspondents=Correspondents(stage,cfg["performance"])
         self.action_cues=[interval for cue in cfg["correspondence"]
                           for interval in (cue["gesture"],cue.get("vignette"))
                           if interval and interval[2]!="letter"]
-        self.reading_cues=[(a,b) for cue in cfg["correspondence"] for a,b,*_ in
-                           [cue["name_at"],*cue["quote"],cue["meaning"],*cue["examples"]]]
-        self.folio=Folio(stage,cfg["correspondence"],lambda t,aspect:self.lens(t,aspect,(0,0)))
+        self.folio=Folio(stage,cfg["correspondence"])
+        self.frontispiece=Frontispiece(stage,INK_ASSETS)
         self.setup_words(stage)
         print(f"table: {self.n} letters that fold into birds, {len(self.threads)} threads of light", flush=True)
 
@@ -1011,6 +1016,14 @@ class Table:
         first = np.array(self.cfg["performance"]["anchor"])+self.cfg["performance"]["scale"]*np.array([.30,1.15,.14])
         hover[0]+=(first-self.stack_top)*(1.-up[0])
         s0 = ease((tau - 3.7) / 2.8)[:, None]
+        # The flock flies up and out along the lake; keep a passage open
+        # in front of the correspondents, ink and window ledge. The first
+        # letter still folds at its place on the desk and the mark settles exactly.
+        air=s0[:,0]*(1.-sE)
+        spread=.29+.60*kit.smooth(145.,245.,t)
+        P[:,0]+=air*(np.sin(self.sway*1.7)*spread)
+        P[:,1]+=air*(.31+.53*kit.smooth(145.,240.,t)+.18*np.sin(self.sway))
+        P[:,2]-=air*(.68+1.85*kit.smooth(145.,240.,t)+.50*np.cos(self.sway))
         return hover + (P - hover) * s0, sE, tau
 
     def flock(self, t):
@@ -1037,6 +1050,7 @@ class Table:
         b = 1.38 * ease((tau - 2.0) / 1.3) + fly * amp * np.sin(t * self.flap_rate * 6.283 + self.flap_ph)
         c = math.pi * ease((tau - 3.0) / 0.9); beak = math.pi * ease((tau - 3.75) / 0.6)
         size = self.size * (1 + (self.cfg["shapes"]["emblem_bird"] / (SHEET / math.sqrt(2)) - 1) * sE)
+        size *= 1.-.43*ease((tau-2.)/4.)*(1.-sE)
         size = np.where(tau < 0, 0.0, size) * np.where(self.actor, self.look("actors", t), 1.0)
         ink = ease(tau / 2.6)
         tint = self.tint * (1 - sE[:, None]) + self.Ecol * sE[:, None]
@@ -1056,6 +1070,7 @@ class Table:
         origins=json.loads((INK_ASSETS/"titles.json").read_text())
         for spec in self.cfg.get("words",[]):
             key=spec["id"]
+            if key in ("concert","title"): continue
             with Image.open(INK_ASSETS/f"title-{key}.png") as raw:
                 image=np.asarray(raw.convert('RGBA'))
                 tx=L.picture(image,raw.height/2)
@@ -1085,31 +1100,28 @@ class Table:
                 "MOON": tuple(kit.unit(self.s["moon_toward"])), "rain": L("rain", t), "wind": L("wind", t), "threadK": L("thread", t)}
 
     def lens(self, t, aspect, jitter):
-        tr = self.track
-        sample=t
-        for a,b in self.reading_cues:
-            if a<t<b:
-                phase=(t-a)/(b-a)
-                sample+=.84*(b-a)/(2*math.pi)*math.sin(2*math.pi*phase)*math.sin(math.pi*phase)**2
-                break
-        pos,look=tr("pos",sample),tr("look",sample)
-        fov,focus,blur,roll=(tr(k,sample) for k in ("fov","focus","blur","roll"))
-        for a,b,action in self.action_cues:
-            if a<t<b:
-                u=(t-a)/(b-a);ease=kit.smooth(0,.19,u)*(1-kit.smooth(.82,1.,u))
-                azimuth,height={"meal":(-.14,.268),"reach":(.08,.213),"steady":(-.20,.261),"carry":(.23,.48)}[action]
-                angle=azimuth+.27*(u-.5)
-                view=np.array([-.10+.65*math.sin(angle),height,.17+.65*math.cos(angle)])
-                pos=pos+(view-pos)*ease
-                look=look+(np.array([-.10,.130,.17])-look)*ease
-                fov+=(32.-fov)*ease;focus+=(.66-focus)*ease
-                blur+=(.64-blur)*ease;roll*=1.-ease
-                break
-        return kit.Lens(pos,look,fov,focus,blur,aspect,roll=roll,near=.03,far=500.,jitter=(0,0))
+        return lens_on(self.flight,t,aspect,jitter)
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens)
         rows, P, tau = self.flock(t)
+        if 74.<t<337.6:
+            # The air in front of the window rises. Its inner current gives
+            # the letter and the welcoming hands a clear passage through the flock.
+            rel=P-lens.pos
+            z=rel@lens.f
+            high=rel@lens.u
+            half=np.maximum(z,.08)*lens.tan
+            across=np.abs(rel@lens.r)/(half*lens.aspect)
+            awake=ease((t-74.)/4.)*(1.-ease((t-326.)/11.6))
+            forward=ease((z+.16)/.22)*(1.-ease((z-lens.focus-.12)/.50))
+            centre=1.-ease((across-.75)/.55)
+            lift=np.maximum(.72*half+rows[:,3]*1.7-high,0.)
+            wind=awake*centre*forward*ease((tau-.2)/.9)
+            P=P+wind[:,None]*lift[:,None]*lens.u
+            rows[:,:3]=P
+            scale=np.minimum(rows[:,3],.12*np.maximum(z,.018)+.004)
+            rows[:,3]+=(scale-rows[:,3])*awake
         heads, spots = self.thread_state(t)
         # the nearest flying birds throw soft shadows from the lamp
         occ = list(self.static_occ)
@@ -1137,6 +1149,7 @@ class Table:
         kit.put(self.p_room,hideNormal=8,textileMap=9)
         self.room.render()
         self.correspondents.draw(lens,t,v["level"],self.LAMP)
+        self.correspondents.welcome(lens,t,v["level"],self.LAMP)
         for cue in self.action_cues:
             if cue[0]<t<cue[1]:
                 self.correspondents.draw_action(lens,t,v["level"],self.LAMP,cue)
@@ -1167,8 +1180,10 @@ class Table:
         kit.put(self.p_mote, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5, pxScale=stage.H / (2 * lens.tan),
                 moteK=self.s["mote_gain"])
         self.motes.render(gl.POINTS, vertices=self.n_motes)
+        self.ink_light.draw(stage,lens,t)
         # Read the letter where it rises in the warm light of the lamp.
         C.blend_func=(gl.ONE, gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        self.frontispiece.draw(lens,t,self.LAMP)
         self.relief.draw(lens,t,self.cfg["shapes"])
         self.folio.draw(lens,t,self.LAMP,v["level"])
         target.depth_mask = True; C.disable(gl.BLEND)

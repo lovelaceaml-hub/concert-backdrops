@@ -16,9 +16,9 @@ function Folio({kind, lines, size, leading, top, height}) {
   return <AbsoluteFill style={{background:'#000',overflow:'hidden'}}>
     <style>{`@font-face{font-family:Folio;src:url('${staticFile(`type/${file}`)}') format('truetype');font-style:${style};font-weight:${weight}}`}</style>
     <svg width="2480" height={height*2} viewBox={`0 0 1240 ${height}`}>
-      {lines.map((line,i)=><text key={i} x="83" y={top+size*.78+i*leading} fill={colour}
+      {lines.map((line,i)=><text key={i} x="620" textAnchor="middle" y={top+size*.78+i*leading} fill={colour}
         fontFamily="Folio" fontSize={size} fontStyle={style} fontWeight={weight}>{line}</text>)}
-      <g transform={`translate(83 ${height-46})`} stroke="#b30000" strokeWidth="2" fill="none">
+      <g transform={`translate(518 ${height-46})`} stroke="#b30000" strokeWidth="2" fill="none">
         <path d="M0 0 H156 M163 0 Q187 -7 209 -7"/>
         {[0,1,2,3].map(i=><path key={i} transform={`translate(${163+13*i},${-i*2})`} d="M0 0 Q5 -10 17 -7 Q11 0 0 0 M5 0 Q12 7 23 2"/>)}
       </g>

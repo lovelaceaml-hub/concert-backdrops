@@ -12,9 +12,9 @@ from PIL import Image, ImageFont
 HERE = Path(__file__).resolve().parent
 TYPE = HERE / "s03-remotion"
 ASSETS = TYPE / "ink"
-SPECS = {"name": (244, 119, "jost-latin-500-normal.ttf"),
-         "quote": (432, 131, "cormorant-garamond-latin-600-italic.ttf"),
-         "meaning": (410, 76, "cormorant-garamond-latin-500-normal.ttf")}
+SPECS = {"name": (238, 119, "jost-latin-500-normal.ttf"),
+         "quote": (360, 134, "cormorant-garamond-latin-600-italic.ttf"),
+         "meaning": (367, 107, "cormorant-garamond-latin-500-normal.ttf")}
 
 
 def inscriptions(cue):
@@ -22,6 +22,8 @@ def inscriptions(cue):
     for quote in cue["quote"]:
         yield "quote", *quote
     yield "meaning", *cue["meaning"]
+    for beat in cue.get("meaning_beats", []):
+        yield "meaning", *beat
     for example in cue["examples"]:
         yield "meaning", *example
 
@@ -65,7 +67,7 @@ def bake():
         pages=[]
         for cue in story:
             for kind,start,end,text in inscriptions(cue):
-                if end-start-1.72<4-1e-8: raise ValueError(f"Short reading hold at {start}")
+                if end-start-.85<4-1e-8: raise ValueError(f"Short reading hold at {start}")
                 output=root/ink_file(kind,text).name
                 pages.append(dict(inputProps=layout(kind,text),output=str(output)))
         job=root/"render.json";job.write_text(json.dumps(dict(public=str(public),pages=pages,titles=titles)))

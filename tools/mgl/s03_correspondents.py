@@ -117,9 +117,13 @@ void main(){
         float thread=threads*.16*smoothstep(.18,.91,speck.y);
         float strength=edge*(.38+1.72*speck.x)+speck.x*smoothstep(.38,.92,speck.y)*(.50+.82*edge)+thread;
         float feature=surface==2||surface==3||surface==4 ? .20*(.45+.55*key) : 0.;
-        if(strength+feature<.14)discard;
+        // In daylight the open point field has a second, shadowed face. This
+        // gives the adult and child a clear silhouette against the pale lake.
+        bool shadedPoint=strength+feature<.14 && p.z<-.52 && speck.y>.40;
+        if(strength+feature<.14 && !shadedPoint)discard;
         vec3 goldLight=mix(vec3(1.45,.77,.36),vec3(1.2,1.17,1.04),.25+.52*speck.x+(slot>=16?.10:0.));
-        col=goldLight*(strength+feature)*(.72+.46*level);
+        col=shadedPoint ? mix(vec3(.010,.014,.021),dye*.16,.45*key)
+                        : goldLight*(strength+feature)*(.72+.46*level);
     }
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.031));
 }
@@ -305,6 +309,12 @@ def pose(t, anchor, metre, action=None, u=0.):
                 if actor==0: hand=letter+[-.13,-.01,side*.075]
                 elif primary: hand=rest+(np.array([-.29,1.31,.10])-rest)*gesture
                 else: hand=rest+(letter+[.13,.04,.04]-rest)*gesture
+            elif action=="welcome":
+                if actor==0:
+                    invitation=start+[side*.34,-.11+.085*gesture,.28]
+                else:
+                    invitation=start+[side*.19,.11+.10*math.sin(math.pi*u),.20]
+                hand=rest+(invitation-rest)*(.52+.48*gesture)
             elif action=="carry":
                 grip=letter+[-sign*.27,-.045,side*.075]
                 hand=grip if actor==0 else rest+(grip-rest)*gesture
@@ -378,6 +388,19 @@ class Correspondents:
         self.actors.render()
         obj={"meal":self.bowl,"steady":self.envelope,"carry":self.books}.get(action)
         if obj is not None: obj.render()
+
+    def welcome(self,lens,t,light,lamp):
+        if not 242.<t<255.: return
+        u=(t-242.)/13.
+        anchor=np.array([.48,.175,-.82])
+        matrices=pose(t,anchor,.19,"welcome",u)
+        # The smaller listener turns into the older correspondent's open arms
+        # at the sill. Offset the scale about the soles, in world coordinates.
+        matrices[16:32,:3,:]*=.73
+        matrices[16:32,3,:3]=anchor+.73*(matrices[16:32,3,:3]-anchor)+[-.01,0,.045]
+        kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),lamp=tuple(lamp),bones=matrices.astype('f4'),
+                t=t,level=light,letterFold=0.,visibility=kit.smooth(242.,244.,t)*(1.-kit.smooth(253.,255.,t)))
+        self.actors.render()
 
     def draw(self, lens, t, light, lamp):
         first,last=self.settings['present']
