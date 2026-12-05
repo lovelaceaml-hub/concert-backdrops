@@ -96,9 +96,15 @@ void main(){
     float hem=1.-smoothstep(.065,.32,incidence);
     float wave=.5+.5*cos(8.8*local.y+3.*local.x-t*.92);
     vec3 pearl=mix(thread,vec3(1.22,1.12,1.30),.52);
-    vec3 c=mix(vec3(.19,.24,.33),undercoat,.19)*(.47+.66*key)
-          +thread*(.075+.15*rim);
-    c+=pearl*(.23*hem+.065*rim)*(.80+.20*key);
+    vec3 linen=mix(vec3(.13,.18,.26),thread,.12);
+    vec3 gold=vec3(1.27,.80,.48);
+    vec3 c=linen*(.60+.53*key)
+          +gold*(.085*pow(key,3.)+.028)
+          +pearl*(.32*hem+.20*rim)*(.72+.28*key);
+    // Light travels along the collar and hem. The torso stays a plain surface.
+    float collar=smoothstep(1.498,1.514,local.y)*(1.-smoothstep(1.531,1.548,local.y));
+    float hemTrim=smoothstep(.69,.72,local.y)*(1.-smoothstep(.74,.77,local.y));
+    if(finish<.5) c+=mix(thread,gold,.56)*(.22*collar+.095*hemTrim);
     if(finish>.5 && finish<1.5) c=mix(c,thread*.041,.42);
     if(finish>1.5) c+=pearl*(.074+.13*key+.074*wave);
 
@@ -119,7 +125,7 @@ void main(){
     float star=exp(-abs(q.x*q.y)*46.)*exp(-r*4.)*smoothstep(.94,1.,speck);
     float slow=.80+.20*cos(1.11*t+speck*51.);
     vec3 pearl=mix(thread,vec3(1.42,1.32,1.48),.34+.27*speck);
-    pixel=vec4(pearl*(core+star)*slow*(.032+.97*edgeLight)*(.55+.32*level),0.);
+    pixel=vec4(pearl*(core+star)*slow*(.043+1.24*edgeLight)*(.61+.32*level),0.);
 }
 """
 
