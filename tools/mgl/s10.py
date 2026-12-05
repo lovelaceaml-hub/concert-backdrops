@@ -745,7 +745,6 @@ class Inscriptions:
         from p3d.brand import symbol_image
 
         self.timing = cfg["inscription_timing"]
-        self.track_rate = 4
         ctx = stage.ctx
         self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
         self.quad = ctx.vertex_array(self.shader, [])
@@ -765,7 +764,7 @@ class Inscriptions:
         for cue in cfg["inscriptions"]:
             start = cue["start"]
             stops = np.cumsum(cue["durations"])
-            step = 1 / self.track_rate
+            step = 1 / cue.get("track_rate", 4)
             times = np.arange(start, start + stops[-1] + step, step)
             path = np.stack([self.placement(kit.lens_at(track, t-.025, 16/9), cue) for t in times])
             ink = symbol_image(cue["name"], height=160, glow=False).getchannel("A")
@@ -819,7 +818,7 @@ class Inscriptions:
             age = t - cue["start"]
             if not 0 <= age < stops[-1]:
                 continue
-            sample = min(age * self.track_rate, len(path) - 1)
+            sample = min(age * cue.get("track_rate", 4), len(path) - 1)
             i = int(sample)
             placement = path[i] + (sample-i)*(path[min(i+1,len(path)-1)]-path[i])
             basis = dict(zip(("centre","rightStep","upStep","backStep"), map(tuple,placement)))

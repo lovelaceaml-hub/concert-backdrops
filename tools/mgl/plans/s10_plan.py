@@ -260,9 +260,9 @@ words = [
 
 # Each page is an editorial reading unit. The explanations and examples are
 # the full campaign copy; the two obvious spelling errors are corrected.
-def passage(name, city, at, depth, phrase, meaning, examples, arrival="rise"):
+def passage(name, city, at, depth, phrase, meaning, examples, arrival="rise", track_rate=4):
     return dict(name=name, city=city, at=at, depth=depth, pages=[phrase, meaning, *examples],
-                arrival=arrival)
+                arrival=arrival, track_rate=track_rate)
 
 inscriptions = [
  passage("Greeting", "dakar", [1508, 258], 13,
@@ -279,7 +279,7 @@ inscriptions = [
          "I'm sorry. It must have been hard on you.",
          "A phrase that melts the heart by understanding the other's feelings first.", [
              "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person's perspective?",
-             "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."]),
+             "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."], track_rate=30),
  passage("Inclusiveness", "india", [445, 430], 130,
          "It's okay. I understand.", "A phrase of forgiveness that embraces faults.", [
              "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."], "write"),

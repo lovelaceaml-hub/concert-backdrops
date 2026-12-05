@@ -168,6 +168,7 @@
     "Greet those you see every day or pass by casually with a heartfelt hello."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 22.4,
    "colour": 1,
    "durations": [
@@ -192,6 +193,7 @@
     "and the kindness that drove you safely to your destination. As warm hearts come and go, happiness blooms in your familiar daily life."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 44.5,
    "colour": 2,
    "durations": [
@@ -215,6 +217,7 @@
     "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."
    ],
    "arrival": "rise",
+   "track_rate": 30,
    "start": 66.8,
    "colour": 3,
    "durations": [
@@ -237,6 +240,7 @@
     "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
    ],
    "arrival": "write",
+   "track_rate": 4,
    "start": 89.45,
    "colour": 4,
    "durations": [
@@ -259,6 +263,7 @@
     "A moment of patience brings peace to your day."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 99.95,
    "colour": 5,
    "durations": [
@@ -282,6 +287,7 @@
     "Respect and consideration for others are the keys to effective communication."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 117.15,
    "colour": 6,
    "durations": [
@@ -305,6 +311,7 @@
     "Please send your heartfelt support and encouragement to those who are going through a difficult situation."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 136.1,
    "colour": 7,
    "durations": [
@@ -328,6 +335,7 @@
     "or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
    ],
    "arrival": "settle",
+   "track_rate": 4,
    "start": 155.6,
    "colour": 8,
    "durations": [
@@ -351,6 +359,7 @@
     "Sometimes one kind word is enough to warm two hearts at once."
    ],
    "arrival": "rise",
+   "track_rate": 4,
    "start": 176.5,
    "colour": 9,
    "durations": [
