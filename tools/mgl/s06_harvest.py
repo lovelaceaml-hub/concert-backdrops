@@ -1,0 +1,192 @@
+"""Two harvesters, one sheaf. Profiles are in metres; each limb follows a pair of joints."""
+import math
+
+import numpy as np
+
+import kit
+
+
+VERT = """#version 330
+in vec3 pos, nrm; in vec2 st; in float part, bone;
+uniform mat4 joints[32], vp; uniform vec3 eye;
+out vec3 normal, view; out vec2 uv; flat out int material;
+void main(){
+ mat4 joint=joints[int(bone+.5)];
+ vec3 world=(joint*vec4(pos,1.)).xyz;
+ normal=normalize(mat3(joint)*vec3(nrm.x,nrm.y/max(dot(joint[1].xyz,joint[1].xyz),.0001),nrm.z));
+ view=eye-world; uv=st; material=int(part+.5);
+ gl_Position=vp*vec4(world,1.);
+}
+"""
+
+FRAG = """#version 330
+in vec3 normal, view; in vec2 uv; flat in int material;
+uniform vec3 dye; uniform float presence,t; out vec4 color;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
+void main(){
+ vec3 n=normalize(normal), v=normalize(view), key=normalize(vec3(-.3,.65,.58));
+ float rim=pow(1.-abs(dot(n,v)),1.8), lit=max(0.,dot(n,key));
+ float rib=uv.x*(material==2?23.:13.)+.18*sin(uv.y*5.+uv.x*5.);
+ float dist=abs(fract(rib+.5)-.5);
+ float fibre=1.-smoothstep(.018,.035+fwidth(rib)*.6,dist);
+ vec2 cell=uv*vec2(63.,42.); float seed=hash(floor(cell));
+ float spark=smoothstep(.88,1.,seed)*exp(-11.*dot(fract(cell)-.5,fract(cell)-.5));
+ spark*=.72+.28*cos(t*1.1+seed*41.);
+ vec3 warm=vec3(1.,.72,.40);
+ vec3 silk=dye*(.016+.115*lit+.41*rim)+warm*(.024*lit+.012);
+ float seam=1.-smoothstep(.02,.06+fwidth(uv.y)*10.,abs(fract(uv.y*9.+.11*sin(uv.x*12.57)+.5)-.5));
+ vec3 col=silk+dye*fibre*(.49+.8*rim)+warm*spark*(1.1+1.8*rim)+dye*seam*.11;
+ if(material==1){
+  col=mix(warm,dye,.23)*(.095+.37*lit+.74*rim)+warm*(.035*fibre+.12*spark);
+  float cheek=abs(fract(uv.x+.5)-.5);
+  float eyelid=exp(-pow((cheek-.097)/.047,2.)-pow((uv.y-.59)/.022,2.));
+  col*=1.-.69*eyelid;
+ }
+ if(material==2) col=dye*.08+warm*(.10+.34*lit+.74*rim+.19*fibre);
+ if(material==3) col=warm*(.13+.30*lit+.63*rim)+vec3(.34,.16,.04)*fibre;
+ // Let the first and last glimmers resolve outward along the embroidery.
+ if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
+ color=vec4(col*presence,length(view));
+}
+"""
+
+
+def frame(a, b, facing):
+    """Local y runs from a to b. Local z faces forward, even as the joint bends."""
+    a, b = np.asarray(a), np.asarray(b)
+    span = b - a
+    axis = kit.unit(span)
+    across = np.cross(axis, facing)
+    if np.linalg.norm(across) < .06:
+        across = np.cross(axis, [0., 1., 0.])
+    across = kit.unit(across)
+    return np.column_stack([np.r_[across, 0.], np.r_[span, 0.],
+                            np.r_[np.cross(across, axis), 0.], np.r_[a, 1.]])
+
+
+class Harvesters:
+    def __init__(self, ctx):
+        self.program = ctx.program(vertex_shader=VERT, fragment_shader=FRAG)
+        rng = np.random.default_rng(823)
+        parts = []
+
+        def profile(bone, surface, rows, count=24):
+            rings = []
+            arc = np.linspace(0., math.tau, count+1)
+            for y, width, depth, forward in rows:
+                folds = 1. + (.052 if surface == 0 else .008)*np.cos(arc*8.+y*1.7)
+                rings.append(np.stack([width*folds*np.sin(arc), np.full_like(arc,y),
+                                       forward+depth*folds*np.cos(arc)], 1))
+            V,T = kit.sheet(np.array(rings), surface)
+            # Across the surface first, joint height second. Duplicate the seam.
+            V[:,6] = np.tile(np.linspace(0.,1.,count+1),len(rows))
+            V[:,7] = np.repeat([row[0] for row in rows],count+1)
+            parts.append((np.column_stack([V, np.full(len(V),bone)]).astype("f4"),T))
+
+        profile(0,0,[(0,.22,.14,-.01),(.14,.22,.14,-.015),(.58,.16,.115,0),(.84,.22,.127,.007),(.93,.206,.099,0),(.977,.151,.077,0),(1.,.068,.053,0)])
+        # Chin, mouth, cheek, nose bridge, forehead and crown, read in profile.
+        profile(1,1,[(0,.041,.053,.009),(.09,.071,.074,.014),(.26,.096,.097,.013),(.40,.103,.107,.014),(.55,.107,.108,.003),(.74,.106,.100,-.006),(.91,.078,.075,-.01),(1,.008,.009,-.013)],32)
+        profile(2,2,[(0,.078,.056,-.063),(.23,.107,.075,-.054),(.61,.117,.105,-.026),(.85,.102,.097,-.024),(1,.012,.012,-.023)])
+        profile(3,1,[(0,.035,.037,0),(.72,.049,.045,0),(1,.044,.039,0)])
+        profile(4,1,[(0,.020,.016,.003),(.25,.022,.030,.009),(.72,.013,.018,0),(1,.006,.007,0)],12)
+        for side in range(2):
+            j=5+side*8
+            profile(j,0,[(-.07,.030,.029,0),(.01,.076,.080,0),(.13,.089,.091,0),(.55,.072,.070,0),(.90,.063,.064,0),(1.04,.042,.045,0)])
+            profile(j+1,0,[(-.07,.037,.040,0),(.02,.064,.060,0),(.40,.066,.062,0),(.82,.045,.043,0),(.96,.052,.048,0),(1,.034,.032,0)])
+            profile(j+2,1,[(0,.034,.030,0),(.32,.047,.032,0),(.67,.041,.025,0),(1,.019,.017,0)])
+            profile(j+3,0,[(-.08,.047,.052,0),(.04,.095,.096,0),(.23,.10,.10,0),(.70,.079,.077,0),(.96,.063,.068,0),(1.05,.046,.049,0)])
+            profile(j+4,0,[(-.07,.041,.045,0),(.03,.063,.062,0),(.29,.072,.068,0),(.83,.049,.054,0),(1,.043,.049,0)])
+            profile(j+5,2,[(0,.065,.087,.060),(.26,.070,.114,.057),(.66,.058,.087,.020),(1,.041,.047,0)])
+            profile(j+6,1,[(0,.014,.015,0),(.40,.018,.016,0),(1,.008,.01,0)],12)
+        self.figure = self.vao(ctx, kit.join(parts))
+        # A hand-bound sheaf, built from individual straws with paired kernels and bent awns.
+        sheaf=[]
+        for i in range(46):
+            length=rng.uniform(.66,.95)
+            theta=rng.uniform(0,math.tau)
+            spread=rng.uniform(.025,.19)
+            side=np.array([math.cos(theta),0.,math.sin(theta)])*spread
+            foot=side*.48+np.array([0.,rng.uniform(-.08,.07),0.])
+            waist=side*.23+np.array([0.,length*.38,0.])
+            head=side+np.array([0.,length,0.])
+            sheaf.append(kit.tube([foot,waist,head],[.0045,.004,.0028],5,3))
+            axis=kit.unit(head-waist)
+            for k in range(8):
+                split=(-1 if k%2 else 1)*.016*np.array([math.cos(theta),.16,math.sin(theta)])
+                root=head+axis*(k*.011)
+                tip=root+split+axis*.036
+                sheaf.append(kit.tube([root,(root+tip)/2,tip],[.002,.007,.001],5,3))
+                if k%2==0:
+                    sheaf.append(kit.tube([tip,tip+(tip-root)*1.1],[.0017,.0004],3,3))
+        for h in (.29,.31,.33):
+            a=np.linspace(0,math.tau,38)
+            loop=np.stack([.061*np.cos(a),h+.009*np.sin(a),.058*np.sin(a)],1)
+            sheaf.append(kit.tube(loop,.005,5,2))
+        V,T=kit.join(sheaf)
+        self.sheaf=self.vao(ctx,(np.column_stack([V,np.zeros(len(V))]).astype("f4"),T))
+
+    def vao(self,ctx,mesh):
+        V,T=mesh
+        return ctx.vertex_array(self.program,[(ctx.buffer(V.tobytes()),"3f 3f 2f 1f 1f","pos","nrm","st","part","bone")],
+                                index_buffer=ctx.buffer(T.astype("i4").tobytes()))
+
+    def draw(self,lens,t,times):
+        start,grasp,rise,hold,bow,finish=times
+        if t<=start or t>=finish: return
+        fade=kit.smooth(start,start+1.6,t)*(1.-kit.smooth(finish-1.6,finish,t))
+        grab=kit.smooth(grasp-2.0,grasp,t)
+        up=kit.smooth(grasp,rise,t)
+        nod=kit.smooth(hold,bow,t)*(1.-kit.smooth(bow+.4,finish-1.2,t))
+        # The bundle stays in the first worker's arms; the second hand raises its low end.
+        beamA=np.array([-.26,.76+.35*up,-2.36])
+        beamB=np.array([.48,.50+.65*up,-2.43])
+        kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),t=t,presence=fade)
+        for i in range(2):
+            sign=1.-2.*i
+            forward=kit.unit([sign*.98,0.,.19])
+            side=kit.unit(np.cross([0.,1.,0.],forward))
+            base=np.array([-.57 if i==0 else .83,0.,-2.49 if i==0 else -2.57])
+            bend=((.49 if i==0 else .13+.27*grab)*(1.-up)+.085*up+.32*nod)
+            hip=base+np.array([0.,.81-.15*bend,0.])-forward*bend*.10
+            collar=hip+np.array([0.,.54-.20*bend,0.])+forward*.68*bend
+            chin=collar+np.array([0.,.057,0.])+forward*(.015+.06*bend)
+            crown=chin+np.array([0.,.256-.044*bend,0.])+forward*.074*bend
+            bones=np.repeat(np.eye(4)[None,:,:],32,axis=0)
+            bones[0]=frame(hip,collar,forward)
+            bones[1]=frame(chin,crown,forward)
+            bones[2]=frame(chin+(crown-chin)*.48,crown+[0.,.014,0.],forward)
+            bones[3]=frame(collar,chin+[0.,.02,0.],forward)
+            bones[4]=frame(chin+(crown-chin)*.29+forward*.098,chin+(crown-chin)*.61+forward*.103,forward)
+            for arm in range(2):
+                s=arm*2-1
+                j=5+arm*8
+                shoulder=collar-np.array([0.,.048,0.])+side*s*.184
+                handT=(.15+.21*arm) if i==0 else (.67+.23*arm)
+                palm=beamA+(beamB-beamA)*handT+side*s*.041-np.array([0.,.048,0.])
+                if i:
+                    rest=hip+forward*.19+side*s*.21
+                    palm=rest+(palm-rest)*grab
+                # Analytic two-link arm. The elbow lowers under the weight.
+                delta=palm-shoulder
+                d=max(np.linalg.norm(delta),.01)
+                ax=delta/d
+                p=np.array([0.,-1.,0.])+side*s*.55
+                perp=kit.unit(p-ax*np.dot(p,ax))
+                elbow=shoulder+delta*.50+perp*math.sqrt(max(.012,.319**2-(d*.5)**2))
+                wrist=palm-forward*.06
+                tip=palm+forward*.10+np.array([0.,.025,0.])
+                knee=hip+side*s*.110+forward*(.12+.26*bend)-[0.,.35,0.]
+                foot=base+side*s*.13+forward*s*.125
+                ankle=foot+[0.,.089,0.]
+                bones[j]=frame(shoulder,elbow,forward); bones[j+1]=frame(elbow,wrist,forward)
+                bones[j+2]=frame(wrist,tip,forward)
+                bones[j+3]=frame(hip+side*s*.093,knee,forward); bones[j+4]=frame(knee,ankle,forward)
+                bones[j+5]=frame(foot,ankle+[0.,.05,0.],forward)
+                bones[j+6]=frame(palm+side*s*.031,palm+forward*.037+[0.,.065,0.],forward)
+            self.program["joints"].write(np.ascontiguousarray(bones.transpose(0,2,1),dtype="f4").tobytes())
+            kit.put(self.program,dye=(.94,.41,.18) if i==0 else (.94,.20,.43))
+            self.figure.render()
+        bones[0]=frame(beamA,beamB,np.array([0.,1.,0.]))
+        self.program["joints"].write(np.ascontiguousarray(bones.transpose(0,2,1),dtype="f4").tobytes())
+        kit.put(self.program,dye=(.98,.61,.16))
+        self.sheaf.render()
