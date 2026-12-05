@@ -1,4 +1,5 @@
 """Out of Heaven, Favor From God. A garden fed by a single thread of light."""
+import json
 import math
 from pathlib import Path
 import sys
@@ -16,42 +17,7 @@ STONE, GOLD, WATER, SOIL, WALL, LEAF, PETAL, POLLEN, CYPRESS, CHANNEL, LAPIS, LI
 STRIDE = 16
 
 GLASS_COLOURS = ("#FFAF4C", "#304D9B", "#A768FF")
-PHRASES = {
-    "gratitude": ("Thank you.", "It's all thanks to you.", "You've worked hard."),
-    "compliment": ("You’re amazing.", "You’re doing great!"),
-    "encouragement": ("I'll pray (or root) for you.", "Everything will go well."),
-}
-MEANINGS = {
-    "gratitude": ("Express gratitude even for small", "efforts and acts of kindness."),
-    "compliment": ("Warm compliments bring", "happiness to both sides"),
-    "encouragement": ("Offer sincere support", "and encouragement"),
-}
-EXPLANATIONS = {
-    "gratitude": (
-        ("Express your gratitude for the hands",
-         "that prepared a warm meal for you",
-         "and the kindness that drove you",
-         "safely to your destination."),
-        ("As warm hearts come and go,",
-         "happiness blooms in your familiar",
-         "daily life."),
-    ),
-    "compliment": (
-        ("Affirm others’ efforts and growth",
-         "with heartfelt praise. Sometimes one",
-         "kind word is enough to warm",
-         "two hearts at once."),
-    ),
-    "encouragement": (
-        ("Knowing that there are people who",
-         "support and cheer me on gives me",
-         "strength in any situation."),
-        ("Please send your heartfelt support",
-         "and encouragement to those who",
-         "are going through a difficult situation."),
-    ),
-}
-CLOSING_LINE = "Today, achieve peace through the ‘Words of Mother's Love.'"
+TYPE_CUES = json.loads(Path(__file__).with_name("remotion").joinpath("campaign.json").read_text())
 
 
 def linear(hex_colour):
@@ -969,157 +935,54 @@ def heart_glass():
     return verts, faces
 
 
-def centre_title(block, centre, vertical=None):
-    """Align the visible ink of each title line, including italic overhang."""
-    bounds = []
-    for line in range(block.lines):
-        items = [item for item in block.items if item[4] == line]
-        alpha_edges = []
-        for piece, x, y, *_ in items:
-            yy, xx = np.nonzero(piece["cover"] > .18)
-            if not len(xx):
-                continue
-            scale = piece["w"] / piece["cover"].shape[1]
-            alpha_edges.append((x + xx.min() * scale, x + (xx.max() + 1) * scale,
-                                y + yy.min() * scale, y + (yy.max() + 1) * scale))
-        if not alpha_edges:
-            continue
-        left = min(edge[0] for edge in alpha_edges)
-        right = max(edge[1] for edge in alpha_edges)
-        dx = centre - (left + right) * .5
-        for item in items:
-            item[1] += dx
-            item[6] += dx
-        bounds.extend(alpha_edges)
-    if vertical is not None and bounds:
-        top = min(edge[2] for edge in bounds)
-        bottom = max(edge[3] for edge in bounds)
-        dy = vertical - (top + bottom) * .5
-        for item in block.items:
-            item[2] += dy
-    x0 = min(item[1] for item in block.items)
-    x1 = max(item[1] + item[0]["w"] for item in block.items)
-    y0 = min(item[2] for item in block.items)
-    y1 = max(item[2] + item[0]["h"] for item in block.items)
-    block.box = (x0, y0, x1, y1)
-    block.pivot = (centre, vertical if vertical is not None else (y0 + y1) * .5)
-
-
-EXPRESSION_VERT = """#version 330
+EXPRESSION_VEIL_VERT = """#version 330
 uniform mat4 vp;
 uniform vec3 centre, across, down;
 uniform vec4 rect;
-uniform float reflecting, plane;
 out vec2 uv;
-out vec3 world;
 void main(){
     const vec2 quad[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),
                               vec2(0,0),vec2(1,1),vec2(0,1));
     uv=quad[gl_VertexID];
     vec2 xy=rect.xy+rect.zw*uv;
-    world=centre+across*xy.x+down*xy.y;
-    vec3 reflected=world;
-    if(reflecting>.5) reflected.y=2.*plane-world.y;
-    gl_Position=vp*vec4(reflected,1.);
+    gl_Position=vp*vec4(centre+across*xy.x+down*xy.y,1.);
 }
 """
 
-EXPRESSION_FRAG = """#version 330
-uniform sampler2D glyph;
-uniform vec3 accent, face;
-uniform float opacity, reflecting, plane, veil, edge, t;
+EXPRESSION_VEIL_FRAG = """#version 330
+uniform vec3 accent;
+uniform float opacity;
 in vec2 uv;
-in vec3 world;
 out vec4 o;
 void main(){
-    if(reflecting>.5 && world.y<plane+.025) discard;
-    if(veil>.5){
-        vec2 r=(uv-.5)*2.;
-        float falloff=1.-smoothstep(.38,1.,length(r));
-        vec3 shade=mix(vec3(.009,.014,.035), accent*.17, .29+.19*r.y);
-        float density=.53*opacity*falloff;
-        o=vec4(shade*density,density);
-        return;
-    }
-    vec2 stepUV=1./vec2(textureSize(glyph,0));
-    float coverage=texture(glyph,uv).r;
-    // A lit shoulder and a shaded shoulder on the same solid letter face.
-    vec2 acrossLight=vec2(1.35,.75)*stepUV;
-    float bevel=texture(glyph,uv+acrossLight).r-texture(glyph,uv-acrossLight).r;
-    float side=texture(glyph,uv-vec2(.75,.85)*stepUV).r*(1.-coverage);
-    float shadow=texture(glyph,uv-vec2(2.7,3.3)*stepUV).g*(1.-coverage);
-    float front=smoothstep(uv.x-.04,uv.x+.028,edge);
-    float trailing=exp(-max(edge-uv.x,0.)*10.)*(1.-smoothstep(.96,1.18,edge));
-    float waterbounce=.5+.5*sin(world.x*1.6+world.z*.7-t*1.13);
-    vec3 bronze=accent*.66+vec3(.25,.19,.15);
-    vec3 enamel=mix(face,accent*1.45+vec3(.77,.46,.21),trailing*.54);
-    enamel+=max(bevel,0.)*(vec3(.20,.16,.12)+accent*(.32+.3*waterbounce));
-    enamel-=max(-bevel,0.)*.12;
-    float alpha=(coverage+side*.54+shadow*.53)*front*opacity;
-    vec3 colour=(enamel*coverage+bronze*side*.54+vec3(.006,.009,.024)*shadow*.53)*front*opacity;
-    if(reflecting>.5){
-        alpha=coverage*front*opacity*.44;
-        colour=enamel*alpha*vec3(.71,.82,1.);
-    }
-    o=vec4(colour,clamp(alpha,0.,1.));
+    vec2 r=(uv-.5)*2.;
+    float falloff=1.-smoothstep(.38,1.,length(r));
+    vec3 shade=mix(vec3(.009,.014,.035),accent*.17,.29+.19*r.y);
+    float density=.53*opacity*falloff;
+    o=vec4(shade*density,density);
 }
 """
-
-
 class Expression:
-    word_spacing = .16
-    rise_seconds = .62
-    paragraph_spacing = .10
-    paragraph_rise = .48
-    phrase_fade = .72
-    meaning_offset = .25
-    meaning_fade = .83
-    name_offset = .44
+    """Spatial cues for the clean plate. The actual lettering is rendered in Remotion."""
 
-    def __init__(self, letters, spec, colour):
+    def __init__(self, spec, colour):
         self.spec = spec
         name = spec["id"]
         self.accent = linear(colour)
         self.bounce = linear("#304D9B") if name == "compliment" else self.accent
-        phrases = PHRASES[name]
-        self.rows = []
-        title, t, release = (spec[k] for k in ("title", "phrase", "release"))
-        self.rows.append(self.row(letters, name.upper(), "sans-medium", 42, -170, .22, title,
-                                  spec["paragraphs"][-1][1] + .045, .55, (.99, .85, .65)))
-        for i, (phrase, size) in enumerate(zip(phrases, spec["sizes"])):
-            self.rows.append(self.row(letters, phrase, "serif-bold-italic", size, -73 + 76 * i, 0.,
-                                      t + .21 * i, release, self.phrase_fade,
-                                      (1.34, 1.20, .99), spec["sweep"] and i == 0))
-        y = -73 + 76 * (len(phrases) - 1) + 93
-        for i, meaning in enumerate(MEANINGS[name]):
-            self.rows.append(self.row(letters, meaning, "sans-medium", 47, y + 52 * i, .005,
-                                      t + 1.14 + .22 * i, release + self.meaning_offset,
-                                      self.meaning_fade, (1.08, 1.00, .85)))
-        ready = max(row[0] + (len(row[-1]) - 1) * self.word_spacing + self.rise_seconds for row in self.rows)
-        self.holds = [(ready, release)]
-        self.paragraph_rows = []
-        paragraph_fade = .54
-        for paragraph, (start, stop) in zip(EXPLANATIONS[name], spec["paragraphs"], strict=True):
-            rows = [self.row(letters, line, "sans-medium", 47, -75 + i * 61, .0,
-                             start + i * .13, stop, paragraph_fade, (1.13, 1.04, .90))
-                    for i, line in enumerate(paragraph)]
-            ready = max(row[0] + (len(row[-1]) - 1) * self.paragraph_spacing + self.paragraph_rise
-                        for row in rows)
-            self.holds.append((ready, stop))
-            self.paragraph_rows.extend(rows)
-        self.end = self.rows[0][1] + self.meaning_fade
-        self.veil_y = (y + 52 * (len(MEANINGS[name]) - 1) - 170) / 2
-        for ready, stop in self.holds:
-            if stop - ready < 4 + 1 / 60:
-                raise ValueError(f"{name} needs four seconds with all its text fully formed")
-
-    @staticmethod
-    def row(letters, content, font, size, y, track, start, release, fade, face, sweep=False):
-        block = lettering.Block(letters, dict(at=[0, 0], enter={}, exit={},
-                                             lines=[dict(text=content, font=font, size=size, track=track)]),
-                                {"cream": (1, 1, 1)})
-        centre_title(block, 0, y)
-        return start, release, fade, face, sweep, [(pc, x, top) for pc, x, top, *_ in block.items]
+        phrases = TYPE_CUES["phrases"][name]
+        meanings = TYPE_CUES["meanings"][name]
+        beats = TYPE_CUES["motion"]
+        t, release = spec["phrase"], spec["release"]
+        rows = [(t + beats["phraseStep"] * i, text) for i, text in enumerate(phrases)]
+        rows.extend((t + beats["meaningStart"] + beats["meaningStep"] * i, text)
+                    for i, text in enumerate(meanings))
+        self.ready = max(start + (len(text.split()) - 1) * beats["wordStep"] + beats["wordRise"]
+                         for start, text in rows)
+        self.end = spec["paragraphs"][-1][1] + beats["labelExit"]
+        self.veil_y = (-73 + 76 * (len(phrases) - 1) + 93 + 52 * (len(meanings) - 1) - 170) / 2
+        if release - self.ready < 4:
+            raise ValueError(f"{name} needs four fully formed seconds")
 
     def presence(self, t):
         rise = kit.smooth(self.spec["title"], self.spec["title"] + .74, t)
@@ -1129,44 +992,12 @@ class Expression:
         x, y = self.spec["centre"]
         depth = .76 * lens.focus
         scale = 2 * depth * lens.tan / 1080
-        # Give the setting a little parallax as the camera settles while keeping the
-        # lettering in its quiet part of the composition. The tilted plane lives in 3D.
         x += 15 * math.sin((t - self.spec["title"]) * .39)
         y += 9 * math.sin((t - self.spec["title"]) * .32)
         centre = lens.pos + depth * lens.f + scale * ((x - 540 * lens.aspect) * lens.r + (540 - y) * lens.u)
         across = kit.unit(lens.r + self.spec["yaw"] * lens.f)
         down = -kit.unit(np.cross(across, lens.f))
         return centre, across * scale, down * scale
-
-    def draw(self, vao, program, lens, t, posture, reflecting=0., plane=0.):
-        centre, across, down = posture
-        kit.put(program, vp=lens.vp, across=tuple(across), down=tuple(down), reflecting=reflecting,
-                plane=plane, accent=self.accent, glyph=4, t=t)
-        if not reflecting:
-            kit.put(program, centre=tuple(centre + lens.f * .045 * lens.focus),
-                    rect=(-600., self.veil_y - 300., 1200., 600.), veil=1., opacity=self.presence(t))
-            vao.render(vertices=6)
-        kit.put(program, centre=tuple(centre), veil=0.)
-        self.draw_rows(vao, program, t, self.rows, self.word_spacing, self.rise_seconds)
-        self.draw_rows(vao, program, t, self.paragraph_rows, self.paragraph_spacing, self.paragraph_rise)
-
-    @staticmethod
-    def draw_rows(vao, program, t, rows, spacing, rise_seconds):
-        for start, release, fade, face, sweep, words in rows:
-            if not start < t < release + fade:
-                continue
-            leave = float(kit.smooth(release, release + fade, t))
-            for i, (piece, x, y) in enumerate(words):
-                age = t - start - spacing * i
-                rise = float(kit.smooth(0, rise_seconds, age))
-                opacity = rise * (1 - leave)
-                if opacity <= 0:
-                    continue
-                piece["tex"].use(4)
-                edge = -.22 + 1.64 * rise if sweep else 2.
-                kit.put(program, rect=(x, y + 24 * (1 - rise) - 9 * leave, piece["w"], piece["h"]),
-                        opacity=opacity, face=face, edge=edge)
-                vao.render(vertices=6)
 
 
 class Scene:
@@ -1221,7 +1052,7 @@ class Scene:
             tex.repeat_x = tex.repeat_y = False
             self.reflections.append((tex, C.framebuffer([tex], C.depth_renderbuffer(dims))))
         self.black = C.texture((1, 1), 4, bytes(4))
-        self.setup_words(stage)
+        self.setup_composite(stage)
 
     def build_pools(self, stage, rng):
         close, disk = basin_form(140)
@@ -1322,40 +1153,24 @@ class Scene:
         profile = np.stack([np.cos(a) * radius, np.sin(a) * radius], axis=-1)
         self.globe = stage.mesh(self.p_globe, kit.lathe([profile], around=84))
 
-    def setup_words(self, stage):
+    def setup_composite(self, stage):
         L = self.letters = lettering.Lettering(stage)
-        palette = dict(cream=(1, .93, .80), white=(1, .98, .94),
-                       gold=(1, .76, .36), ink=(.02, .04, .16))
         logo = brand.logo_rgba(height=round(520 * L.k))
         self.emblem = L.picture(logo, 1.0)
-        self.blocks = {s["id"]: lettering.Block(L, s, palette, {"emblem": logo}) for s in self.cfg["words"]}
-        self.expression_program = stage.ctx.program(vertex_shader=EXPRESSION_VERT,
-                                                     fragment_shader=EXPRESSION_FRAG)
+        self.expression_program = stage.ctx.program(vertex_shader=EXPRESSION_VEIL_VERT,
+                                                     fragment_shader=EXPRESSION_VEIL_FRAG)
         self.expression_quad = stage.ctx.vertex_array(self.expression_program, [])
         rim = dict(gratitude="#FFAF4C", compliment="#6F8CFF", encouragement="#A768FF")
-        self.expressions = [Expression(L, spec, rim[spec["id"]]) for spec in self.cfg["expressions"]]
+        self.expressions = [Expression(spec, rim[spec["id"]]) for spec in self.cfg["expressions"]]
         self.reading_tracks = []
         for expression in self.expressions:
             spec = expression.spec
-            start = spec["title"]
-            ready, release = expression.holds[0]
+            start, stop = spec["title"], spec["paragraphs"][0][0]
+            ready, release = expression.ready, spec["release"]
             middle = (ready + release) * .5
-            stop = spec["paragraphs"][0][0]
             keys = [(start, start), (ready, middle - 1.05), (release, middle + 1.05), (stop, stop)]
             self.reading_tracks.append((start, stop, kit.Track(
                 [dict(t=t, scene_time=u) for t, u in keys])))
-        coda = self.cfg["closing_line"]
-        self.closing = lettering.Block(L, dict(at=[960, coda["at"]], shadow=0.,
-                                             enter=dict(t=coda["start"], takes=.70, style="rise", far=9),
-                                             exit=dict(t=400, takes=1, style="up"),
-                                             lines=[dict(text=CLOSING_LINE, size=36, font="sans-medium",
-                                                         colour="ink")]), palette)
-        centre_title(self.closing, 540 * L.aspect, coda["at"])
-        for b in self.blocks.values():
-            if b.id in ("concert", "title", "card"):
-                centre_title(b, 540 * L.aspect, 540 if b.id != "card" else None)
-            if "glint" in b.spec:
-                b.spec["_glint"] = palette[b.spec["glint"]]
 
     def lens(self, t, aspect, jitter):
         track = next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
@@ -1447,8 +1262,6 @@ class Scene:
             if heart:
                 reflection = dict(view, eye=reflected_eye)
                 self.draw_heart(C, fbo, lens, reflection, heart, 1., plane)
-            if expression:
-                self.draw_expression(expression, C, fbo, lens, t, posture, 1., plane)
             tex.build_mipmaps()
             tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
 
@@ -1491,11 +1304,15 @@ class Scene:
         if expression:
             self.draw_expression(expression, C, stage.ms, lens, t, posture)
 
-    def draw_expression(self, expression, ctx, target, lens, t, posture, reflecting=0., plane=0.):
+    def draw_expression(self, expression, ctx, target, lens, t, posture):
         ctx.enable(gl.BLEND)
         ctx.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
         target.depth_mask = False
-        expression.draw(self.expression_quad, self.expression_program, lens, t, posture, reflecting, plane)
+        centre, across, down = posture
+        kit.put(self.expression_program, vp=lens.vp, across=tuple(across), down=tuple(down),
+                accent=expression.accent, centre=tuple(centre + lens.f * .045 * lens.focus),
+                rect=(-600., expression.veil_y - 300., 1200., 600.), opacity=expression.presence(t))
+        self.expression_quad.render(vertices=6)
         target.depth_mask = True
         ctx.disable(gl.BLEND)
 
@@ -1538,9 +1355,6 @@ class Scene:
             x, y, h = (a + rise * (b - a) for a, b in zip((x, y, h), sh["card"]))
             w = h * self.emblem["w"]
             L.put(self.emblem, x - w / 2, y - h / 2, alpha=show, w=w, h=h)
-        for block in self.blocks.values():
-            block.draw(t, self.blocks)
-        self.closing.draw(t, self.blocks)
 
 
 if __name__ == "__main__":

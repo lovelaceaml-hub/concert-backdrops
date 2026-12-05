@@ -63,5 +63,20 @@
       ]
     ]
   },
-  "closing_line": "Today, achieve peace through the ‘Words of Mother's Love.'"
+  "closing_line": "Today, achieve peace through the ‘Words of Mother's Love.'",
+  "motion": {
+    "wordStep": 0.16,
+    "wordRise": 0.62,
+    "phraseStep": 0.21,
+    "meaningStart": 1.14,
+    "meaningStep": 0.22,
+    "bodyStep": 0.1,
+    "bodyRise": 0.48,
+    "bodyLineStep": 0.13,
+    "phraseExit": 0.72,
+    "meaningDelay": 0.25,
+    "meaningExit": 0.83,
+    "bodyExit": 0.54,
+    "labelExit": 0.595
+  }
 }
