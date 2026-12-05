@@ -1,4 +1,4 @@
-name: Retire superseded Song 3 cloud run
+name: Retire superseded cloud film runs
 on:
   push:
     branches: [codex/uhd-936-cloud-review]
@@ -16,9 +16,14 @@ jobs:
       - name: Cancel the obsolete Song 3 run if it is still waiting or rendering
         run: |
           set -euo pipefail
-          url="repos/$REQUEST/actions/runs/47517660287"
-          data=$(gh api "$url")
-          [[ "$(jq -r .display_title <<< "$data")" == 'Render Song 3 native UHD60 at 72ab6dfd0539' ]]
-          if [[ "$(jq -r .status <<< "$data")" != completed ]]; then
-            gh api -X POST "$url/cancel"
-          fi
+          cancel() {
+            local url="repos/$REQUEST/actions/runs/$1"
+            local data
+            data=$(gh api "$url")
+            [[ "$(jq -r .head_sha <<< "$data")" == "$2"* ]]
+            if [[ "$(jq -r .status <<< "$data")" != completed ]]; then
+              gh api -X POST "$url/cancel"
+            fi
+          }
+          cancel 47517151918 1ac67851023e3fc7c02a973cc762fcb9189bc6bb
+          cancel 47517660287 72ab6dfd0539 || true
