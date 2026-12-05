@@ -199,7 +199,15 @@ def room():
 def carnations():
     """Three coral paper carnations, with serrated flounces cut into each petal."""
     rng = np.random.default_rng(711)
-    parts = []
+    # A pierced brass flower frog seats all three stems inside the cut-glass bowl.
+    centre=(-.301,0.,.088)
+    profile=[(0.,.001),(.034,.001),(.044,.006),(.050,.019),(.049,.033),
+             (.044,.041),(.041,.043),(.038,.039),(.040,.027),(.032,.009),(.001,.006)]
+    facets=lambda a,y,r:r*(1.+.045*np.cos(16*a)*np.sin(np.pi*np.clip(y/.045,0,1)))
+    parts=[kit.move(kit.lathe([profile],80,INKGLASS,facets),centre)]
+    a=np.linspace(0.,2*np.pi,97)
+    rim=np.stack([.043*np.cos(a),np.full_like(a,.042),.043*np.sin(a)],axis=1)
+    parts.append(kit.move(kit.tube(rim,.0015,7,BRASS),centre))
     for x,y,z,k in ((-.33,.187,.024,1.),(-.369,.14,.048,.8),(-.302,.139,.077,.7)):
         base = np.array([x,y,z])
         parts.append(kit.tube([[x+.035,.009,z+.047],[x+.022,y*.47,z+.016],base],.0026,7,19))
