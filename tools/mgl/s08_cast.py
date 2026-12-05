@@ -1,5 +1,6 @@
 """The six terrace performers, their blocking and their contact-driven animation."""
 import math
+from pathlib import Path
 
 import moderngl as gl
 import numpy as np
@@ -110,22 +111,20 @@ def seam(points, radius, material=TRIM):
 
 
 def portrait(style):
-    # The wider cheek ring and narrower jaw put an unmistakably human profile in silhouette.
-    profile = [(0.008,-.119),(.037,-.109),(.062,-.091),(.079,-.061),(.093,-.030),
-               (.099,.003),(.094,.040),(.089,.077),(.078,.107),(.051,.127),(.005,.134)]
-    head = tailored(profile, .92, SKIN, around=48)
-    parts = [head, oval((0,-.128,-.014),(.043,.066,.043),SKIN),
-             oval((0,-.019,.086),(.021,.026,.032),SKIN),
-             oval((0,-.047,.105),(.026,.015,.019),SKIN),
-             oval((0,-.071,.080),(.028,.008,.012),LIP)]
-    for sign in (-1, 1):
-        parts.extend([
-            oval((sign*.091,-.027,.001),(.019,.035,.017),SKIN,16),
-            oval((sign*.098,-.027,.013),(.009,.024,.006),LIP,12),
-            oval((sign*.039,-.006,.077),(.019,.007,.009),EYE,16),
-            oval((sign*.039,-.006,.085),(.007,.006,.004),IRIS,14),
-            seam([(sign*.021,.010,.082),(sign*.040,.015,.086),(sign*.059,.010,.073)],.0034,HAIR),
-        ])
+    filename = Path(__file__).with_name("assets") / "s08" / "portrait.npz"
+    with np.load(filename) as data:
+        head = data["vertices"].copy()
+        triangles = data["faces"]
+    width = (.982,1.026,.963)[style]
+    head[:,0] *= width
+    head[:,3] /= width
+    head[:,3:6] /= np.maximum(np.linalg.norm(head[:,3:6],axis=1,keepdims=True),1.e-8)
+    parts = [(head,triangles)]
+    for sign in (-1,1):
+        x = sign*.0323*width
+        parts.extend([oval((x,.0014,.0785),(.0052,.0053,.0026),IRIS,15),
+                      seam([(x-sign*.017,.033,.086),(x,.040,.088),
+                            (x+sign*.019,.033,.078)],.00205,HAIR)])
     a = np.linspace(0, math.tau, 57)
     u = np.linspace(.002, 1., 24)[:, None]
     front = np.clip(np.sin(a), 0, 1)
@@ -134,7 +133,7 @@ def portrait(style):
     swell = 1 + .025 * np.sin(a * 23. + u * 8.)
     scalp = np.stack([np.sin(theta)*np.cos(a)*.104*swell,
                       .051+np.cos(theta)*.101,
-                      np.sin(theta)*np.sin(a)*.098*swell-.015], -1)
+                      np.sin(theta)*np.sin(a)*.111*swell+.002], -1)
     parts.append(kit.sheet(scalp, HAIR))
     v, _ = parts[-1]
     away = v[:, :3] - [0,.056,-.016]
