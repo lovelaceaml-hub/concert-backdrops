@@ -60,6 +60,9 @@ def words():
             block = blocks[f"corner{i}{suffix}"]
             block["enter"]["t"] = picture(start + offset)
             block["exit"]["t"] = picture(stop)
+            block["enter"]["takes"] = min(
+                block["enter"]["takes"], stop - start - offset - 4.05
+            )
             if suffix == "b":
                 block["lines"][0]["text"] = "Almighty God Who Knows the Future"
     card = blocks["card"]
@@ -134,7 +137,7 @@ def expressions():
         dict(
             name="Encouragement",
             phrase=["I'll pray (or root) for you.", "Everything will go well."],
-            explanation=["Offer sincere support and encouragement"],
+            explanation=[],
             colour="#A768FF",
             at=[490, 310],
             enter=picture(131),
@@ -175,6 +178,16 @@ def passages():
             clear=130.83,
         ),
         dict(
+            passage=["Offer sincere support", "and encouragement"],
+            role="meaning",
+            spacing=0.15,
+            colour="#A768FF",
+            gesture="joined",
+            at=[468, 338],
+            enter=137.78,
+            clear=143.12,
+        ),
+        dict(
             passage=[
                 "Knowing that there are people",
                 "who support and cheer me on",
@@ -183,8 +196,8 @@ def passages():
             colour="#A768FF",
             gesture="joined",
             at=[468, 283],
-            enter=141.31,
-            clear=148.02,
+            enter=143.40,
+            clear=150.25,
         ),
         dict(
             passage=[
@@ -195,8 +208,8 @@ def passages():
             colour="#A768FF",
             gesture="joined",
             at=[468, 283],
-            enter=148.28,
-            clear=154.86,
+            enter=150.51,
+            clear=157.32,
         ),
     ]
 
@@ -290,7 +303,7 @@ def preset():
                 (130.5, [16.8, 2.82, -0.2], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
                 (137.55, [16.76, 2.84, -0.24], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
                 (141.1, [15.7, 3.17, -3.75], [5.1, 6.9, -18.0], 42, 2.8, 1.02, 0),
-                (155.0, [15.45, 3.30, -4.07], [5.13, 6.83, -18.3], 42, 2.8, 1.00, 0),
+                (157.45, [15.45, 3.30, -4.07], [5.13, 6.83, -18.3], 42, 2.8, 1.00, 0),
                 (162.86, [9.1, 4.45, -9.5], [5.8, 4.95, -26.0], 42, 2.2, 1.1, 0),
             ],
         ),

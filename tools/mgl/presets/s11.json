@@ -570,7 +570,7 @@
       "roll": 0
     },
     {
-      "t": 155.1,
+      "t": 157.55,
       "pos": [
         15.45,
         3.3,
@@ -1644,7 +1644,7 @@
           "roll": 0
         },
         {
-          "t": 155.1,
+          "t": 157.55,
           "pos": [
             15.45,
             3.3,
@@ -2584,7 +2584,7 @@
       "enter": {
         "style": "write",
         "t": 44.1,
-        "takes": 1.2
+        "takes": 0.9500000000000002
       },
       "exit": {
         "style": "wipe",
@@ -2609,7 +2609,7 @@
       "enter": {
         "style": "write",
         "t": 44.4,
-        "takes": 1.6
+        "takes": 0.6500000000000004
       },
       "exit": {
         "style": "wipe",
@@ -2729,7 +2729,7 @@
       "enter": {
         "style": "write",
         "t": 194.4,
-        "takes": 1.6
+        "takes": 1.1500000000000004
       },
       "exit": {
         "style": "wipe",
@@ -2871,9 +2871,7 @@
         "I'll pray (or root) for you.",
         "Everything will go well."
       ],
-      "explanation": [
-        "Offer sincere support and encouragement"
-      ],
+      "explanation": [],
       "colour": "#A768FF",
       "at": [
         490,
@@ -2919,6 +2917,22 @@
     },
     {
       "passage": [
+        "Offer sincere support",
+        "and encouragement"
+      ],
+      "role": "meaning",
+      "spacing": 0.15,
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        338
+      ],
+      "enter": 137.78,
+      "clear": 143.12
+    },
+    {
+      "passage": [
         "Knowing that there are people",
         "who support and cheer me on",
         "gives me strength in any situation."
@@ -2929,8 +2943,8 @@
         468,
         283
       ],
-      "enter": 141.31,
-      "clear": 148.02
+      "enter": 143.4,
+      "clear": 150.25
     },
     {
       "passage": [
@@ -2944,8 +2958,8 @@
         468,
         283
       ],
-      "enter": 148.28,
-      "clear": 154.86
+      "enter": 150.51,
+      "clear": 157.32
     }
   ],
   "heart_pass": {
