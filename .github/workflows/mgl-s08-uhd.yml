@@ -1,7 +1,7 @@
 name: Song 08 Living Light UHD with full approved explanations
 on:
   push:
-    branches: [codex/s08-living-light-full-copy]
+    branches: [codex/s08-living-light-full-copy, codex/constellation-study]
     paths: [tools/mgl/s08_uhd_request.json]
 permissions:
   contents: read

@@ -100,12 +100,23 @@ def film(index):
     publish(dst,part_folder())
 
 
-def finish_film():
+# The approved Living Light cut has sixty equal-length, independently encoded parts.
+# Only these original parts contain the Gratitude camera insert at 33.76–43.22s.
+GRATITUDE_PARTS = (9, 10, 11)
+APPROVED_PARTS = f"{WORKING}/Cinematic UHD render parts/run-47517519529"
+
+
+def finish_film(camera_patch=False):
     folder=OUT/"parts"
+    def download(index):
+        source = APPROVED_PARTS if camera_patch and index not in GRATITUDE_PARTS else part_folder()
+        return drive.get(drive.service(), f"part{index:03}.mp4", source, folder)
+
     with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda i:drive.get(drive.service(),f"part{i:03}.mp4",part_folder(),folder),range(PARTS)))
-    silent=OUT/f"{TITLE}.mp4"
-    music=OUT/f"{TITLE} - with music.mp4"
+        list(pool.map(download, range(PARTS)))
+    title = f"{TITLE} - Gratitude sky" if camera_patch else TITLE
+    silent=OUT/f"{title}.mp4"
+    music=OUT/f"{title} - with music.mp4"
     parts.join(folder,silent,"s08",60,[3840,2160])
     rec=drive.get_id(drive.service(),MUSIC,OUT/"recording")
     run("ffmpeg","-nostdin","-v","error","-i",silent,"-i",rec,"-map","0:v","-map","1:a",
@@ -125,12 +136,15 @@ if __name__=="__main__":
     cmd=sys.argv[1]
     if cmd=="plan":
         mode=json.loads((ROOT/"tools/mgl/s08_uhd_request.json").read_text())["quality"]
-        count={"proof":3,"film":PARTS}[mode]
+        indices={"proof":range(3),"film":range(PARTS),"gratitude-camera":GRATITUDE_PARTS}[mode]
         drive.folder(drive.service(),part_folder(),create=True)
         with open(os.environ["GITHUB_OUTPUT"],"a") as output:
             print("mode="+mode,file=output)
-            print("matrix="+json.dumps({"index":list(range(count))}),file=output)
+            print("matrix="+json.dumps({"index":list(indices)}),file=output)
     elif cmd=="render":
-        {"proof":proof,"film":film}[sys.argv[2]](int(sys.argv[3]))
+        {"proof":proof,"film":film,"gratitude-camera":film}[sys.argv[2]](int(sys.argv[3]))
     elif cmd=="finish":
-        {"proof":finish_proofs,"film":finish_film}[sys.argv[2]]()
+        if sys.argv[2] == "gratitude-camera":
+            finish_film(camera_patch=True)
+        else:
+            {"proof":finish_proofs,"film":finish_film}[sys.argv[2]]()
