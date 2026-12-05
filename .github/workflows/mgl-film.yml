@@ -212,12 +212,13 @@ jobs:
           python tools/drive_sync.py get-id "$MUSIC" --as music/recording
           audio=()
           if [ "$SHOT" = s11 ] && [ -f tools/mgl/s11-remotion/render.py ]; then
-            audio=(-af 'atrim=duration=268,afade=t=out:st=267.95:d=.05')
+            audio=(-af 'atrim=duration=268,afade=t=out:st=267.95:d=0.05')
           fi
           ffmpeg -nostdin -hide_banner -loglevel error -y -i "out/film/$NAME.mp4" -i music/recording -map 0:v -map 1:a \
             -c:v copy -c:a aac -b:a 256k "${audio[@]}" -movflags +faststart "out/film/$NAME - with music.mp4"
           if [ "$SHOT" = s11 ] && [ -f tools/mgl/s11-remotion/render.py ]; then
             python tools/mgl/s11-remotion/check_music.py "out/film/$NAME.mp4" "out/film/$NAME - with music.mp4" > out/film/music-check.json
+            (cd out/film && sha256sum *.mp4 > SHA256SUMS.txt)
           fi
           rm -rf music
       - name: Save the film to the private Drive folder
