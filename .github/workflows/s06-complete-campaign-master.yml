@@ -43,7 +43,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.config.outputs.source }}
@@ -65,7 +65,7 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.config.outputs.source }}
@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 115
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.config.outputs.source }}
