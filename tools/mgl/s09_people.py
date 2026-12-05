@@ -9,6 +9,7 @@ import kit
 from p3d.actor import Actor
 from p3d.assets import Rig
 from p3d.cloth import skirt
+import s09_firelight as firelight
 
 VERT = """#version 330
 in vec3 p;
@@ -109,6 +110,19 @@ void main() {
                  vec3(.23,.42,.67)*indirect)*occlusion;
     color+=vec3(1.,.73,.43)*sheen*spec;
     color+=accent*(rim*(surface==0?.035:.07+cue*.22)+inset*(.2+cue*.59));
+    if(surface==1 || surface==3) {
+        // A midnight interior gives the pin lights, knuckles and profiles breathing room.
+        float contour=pow(clamp(1.-abs(dot(n,v)),0.,1.),4.);
+        float weave=.5+.5*sin(Q.y*239.+5.*sin(Q.x*19.+Q.z*11.));
+        float gilt=pow(weave,9.)*(.05+.45*contour);
+        color=color*.135+vec3(.006,.010,.017)+vec3(1.,.67,.34)*(gilt+contour*.40);
+    } else if(surface==4 || surface==5) {
+        color *= surface==4?.41:.29;
+    } else if(surface==0) {
+        float spokes=pow(.5+.5*cos(atan(local.z*1.6,local.x)*64.),32.);
+        float rimBand=1.-smoothstep(.16,.22,abs(length(local.xz*vec2(1.,1.6))-1.86));
+        color=color*.70 + vec3(.25,.16,.075)*spokes*rimBand;
+    }
     frag=vec4(clamp(color,0.,24.),max(.05,Z));
 }"""
 
@@ -128,6 +142,7 @@ class Mesh:
         self.vertices = np.asarray(vertices, dtype="f4")
         self.buffer = ctx.buffer(self.vertices.tobytes(), dynamic=True)
         indices = np.asarray(indices, dtype="i4")
+        self.indices = indices
         self.vao = ctx.vertex_array(
             program, [(self.buffer, "3f 3f 3f 2f", "p", "n", "rest", "dress")],
             index_buffer=ctx.buffer(indices.tobytes()),
@@ -282,6 +297,12 @@ class Performances:
         self.rigs = Rig("woman",1.57), Rig("man",1.73,1.04)
         self.meshes = [person_mesh(stage.ctx, self.program, rig) for rig in self.rigs]
         self.tailoring = [Tailoring(stage.ctx,self.program,rig,i==0) for i,rig in enumerate(self.rigs)]
+        self.ctx = stage.ctx
+        self.stage_height = stage.H
+        light = stage.ctx.program(vertex_shader=firelight.VERT, fragment_shader=firelight.FRAG)
+        self.light = [(firelight.Firelight(stage.ctx,light,mesh,39000,190+i),
+                       firelight.Firelight(stage.ctx,light,self.tailoring[i].mesh,8300,391+i))
+                      for i,(mesh,offset) in enumerate(self.meshes)]
         self.actors = [people_for(i,*self.rigs) for i in range(len(cues))]
         self.deck = object_mesh(stage.ctx,self.program,kit.lathe([
             [(0.001,-.26),(1.75,-.26),(2.08,-.24),(2.15,-.19),(2.18,-.14),
@@ -295,6 +316,14 @@ class Performances:
         front = portal.copy()
         front[:,2] += .100
         self.inlay = object_mesh(stage.ctx,self.program,arch_profile(front,.017,10))
+        # Ribbed metal and a receding open arcade throw a longer perspective behind the pair.
+        self.arch_ribs = []
+        for z, span in [(-.19,1.06),(-.47,1.13),(-.76,1.19)]:
+            rib = portal.copy()
+            rib[:,0] *= span
+            rib[:,1] *= span
+            rib[:,2] += z
+            self.arch_ribs.append(object_mesh(stage.ctx,self.program,arch_profile(rib,.023,12)))
         self.dish = object_mesh(stage.ctx,self.program,kit.lathe([
             [(.01,-.045),(.10,-.04),(.13,-.03),(.164,.012),(.188,.059),
              (.192,.073),(.182,.077),(.17,.061),(.12,.028),(.01,.01)]], around=64))
@@ -337,6 +366,8 @@ class Performances:
         self.arch.vao.render()
         kit.put(self.program,surface=5)
         self.inlay.vao.render()
+        for rib in self.arch_ribs:
+            rib.vao.render()
         for k, ((mesh, offset), rig, frame) in enumerate(zip(self.meshes,self.rigs,frames)):
             pos, nrm = rig.skin(frame["M"], with_normals=True)
             mesh.update(pos+nrm*offset[:,None],nrm)
@@ -346,6 +377,14 @@ class Performances:
             mesh.vao.render()
             kit.put(self.program,surface=3,dye=tuple(v*.79 for v in dye))
             self.tailoring[k].draw(frame["M"])
+        self.ctx.enable(gl.PROGRAM_POINT_SIZE)
+        for k,layers in enumerate(self.light):
+            values = {**camera,"origin":tuple(origin),"across":tuple(across),"facing":tuple(facing),
+                      "appear":appear,"pixelScale":self.stage_height/(2*lens.tan),
+                      "shade":(.92,.53,.22) if k==0 else (.84,.66,.43)}
+            for layer in layers:
+                layer.draw(values)
+        self.ctx.disable(gl.PROGRAM_POINT_SIZE)
         if i == 1 and 71.4 < t < 78.2:
             gain = float(kit.smooth(71.4,72.1,t)*(1.-kit.smooth(77.2,78.2,t)))
             handoff = float(kit.smooth(74.1,75.0,t))

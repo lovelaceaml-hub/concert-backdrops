@@ -114,10 +114,11 @@ def render(scene, expression_data, campaign, names, colours, logo):
             composited = root/"composited.mp4"
             subprocess.run([
                 "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                "-threads", "2", "-filter_complex_threads", "2",
                 "-i", str(plate), "-framerate", str(fps), "-pattern_type", "glob",
                 "-i", str(typography/"element-*.png"),
                 "-filter_complex", "[0:v][1:v]overlay=alpha=straight:shortest=1",
-                "-an", "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p",
+                "-an", "-c:v", "libx264", "-threads", "3", "-crf", "15", "-pix_fmt", "yuv420p",
                 "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
                 "-movflags", "+faststart", str(composited),
             ], check=True)

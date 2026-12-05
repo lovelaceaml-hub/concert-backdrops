@@ -1,0 +1,123 @@
+"""Produce Song 9's matched motion comparison, native proof and checked private masters."""
+import hashlib
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import subprocess
+import sys
+
+import parts
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import drive_sync as drive
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "out/s09"
+WORKING = "Song 09 - ModernGL working files"
+TITLE = "09 Let's Save the World - Cinematic UHD60"
+PARTS = 60
+SIZE = "3840x2160"
+MUSIC = "1u4LgRODeqrMaKpdMDjkAVinLjF9QW2-l"
+ORIGINAL = "1hE7o_NyGYI1d83xqezLDnn0Vlutp-zTr"
+FIRST = 11490
+LENGTH = 144
+
+def run(*args):
+    subprocess.run(list(map(str,args)), cwd=ROOT, check=True)
+
+
+def render(first, last, target, size=SIZE):
+    run(sys.executable, "tools/mgl/s09.py", target, "--frames", f"{first}:{last}",
+        "--size",size,"--fps","60")
+    assert int(parts.probe(target)["nb_read_packets"]) == last-first
+
+
+def publish(file, path):
+    api = drive.service()
+    parent = drive.folder(api,path,create=True)
+    with file.open("rb") as stream:
+        digest = hashlib.file_digest(stream,"sha256").hexdigest()
+    found = [f for f in drive.children(api,parent) if f["name"]==file.name]
+    if len(found)>1:
+        raise ValueError(f"More than one Drive file named {file.name}")
+    fid = found[0]["id"] if found else drive.put(api,file,path)
+    meta = api.files().get(fileId=fid,fields="size,sha256Checksum,parents,permissions(type)").execute()
+    assert meta.get("sha256Checksum")==digest and int(meta["size"])==file.stat().st_size
+    assert parent in meta["parents"] and all(v["type"]!="anyone" for v in meta["permissions"])
+    print(f"{file.name}  https://drive.google.com/file/d/{fid}/view  SHA256 {digest}",flush=True)
+    return fid
+
+
+def part_folder():
+    return f"{WORKING}/Cinematic UHD render parts/run-{os.environ['GITHUB_RUN_ID']}"
+
+
+def proof(index):
+    sample = OUT / f"{TITLE} - concession native proof.mp4"
+    render(FIRST,FIRST+LENGTH,sample)
+    publish(sample,WORKING)
+    old = drive.get_id(drive.service(),ORIGINAL,OUT/"previous.mp4")
+    comp = OUT / f"{TITLE} - matched motion comparison.mp4"
+    filt = ("[0:v]scale=960:540,setsar=1[old];[1:v]scale=960:540,setsar=1[new];"
+            "[old][new]hstack=2,pad=1920:592:0:52:color=0x101222,"
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=Second round:x=24:y=14:fontsize=22:fontcolor=white,"
+            "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text=Cinematic UHD:x=984:y=14:fontsize=22:fontcolor=white")
+    run("ffmpeg","-nostdin","-v","error","-threads","2","-filter_complex_threads","2",
+        "-ss",str(FIRST/60),"-i",old,"-i",sample,"-filter_complex",filt,"-frames:v",LENGTH,
+        "-an","-c:v","libx264","-threads","2","-crf","16","-pix_fmt","yuv420p",
+        "-movflags","+faststart",comp)
+    assert int(parts.probe(comp)["nb_read_packets"])==LENGTH
+    publish(comp,WORKING)
+
+
+def film(index):
+    a,b=parts.frames("s09",index,PARTS)
+    dst=OUT/f"part{index:03}.mp4"
+    render(a,b,dst)
+    publish(dst,part_folder())
+
+
+def finish_film():
+    folder=OUT/"parts"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda i:drive.get(drive.service(),f"part{i:03}.mp4",part_folder(),folder),range(PARTS)))
+    silent=OUT/f"{TITLE}.mp4"
+    music=OUT/f"{TITLE} - with music.mp4"
+    parts.join(folder,silent,"s09",60,[3840,2160])
+    rec=drive.get_id(drive.service(),MUSIC,OUT/"recording")
+    run("ffmpeg","-nostdin","-v","error","-i",silent,"-i",rec,"-map","0:v","-map","1:a",
+        "-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",music)
+    assert int(parts.probe(music)["nb_read_packets"])==parts.total("s09",60)
+    def picture_hash(path):
+        return subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-map","0:v:0",
+                                        "-c","copy","-f","hash","-hash","sha256","-"])
+    assert picture_hash(silent)==picture_hash(music)
+    audio = json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","a",
+                        "-show_streams","-of","json",str(music)]))["streams"]
+    assert len(audio)==1 and audio[0]["codec_name"]=="aac" and 275.4<float(audio[0]["duration"])<276.
+    ids={f.name:publish(f,"") for f in (silent,music)}
+    report=OUT/"check.json"
+    audit=json.loads(report.read_text())
+    audit["private Drive files"]=ids
+    report.write_text(json.dumps(audit,indent=2))
+    for file in [report,OUT/"contact.jpg"]:
+        publish(file,part_folder())
+
+
+if __name__=="__main__":
+    OUT.mkdir(parents=True,exist_ok=True)
+    cmd=sys.argv[1]
+    if cmd=="plan":
+        mode=json.loads((ROOT/"tools/mgl/s09_uhd_request.json").read_text())["quality"]
+        count={"proof":1,"film":PARTS}[mode]
+        drive.folder(drive.service(),part_folder(),create=True)
+        with open(os.environ["GITHUB_OUTPUT"],"a") as output:
+            print("mode="+mode,file=output)
+            print("matrix="+json.dumps({"index":list(range(count))}),file=output)
+    elif cmd=="render":
+        {"proof":proof,"film":film}[sys.argv[2]](int(sys.argv[3]))
+    elif cmd=="finish":
+        if sys.argv[2]=="film":
+            finish_film()

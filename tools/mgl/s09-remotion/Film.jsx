@@ -110,18 +110,40 @@ function GatherLight({from, to, centre, spread, colour, t, count=220}) {
     width:1920,height:1080,pointerEvents:'none'}}>{bits}</svg>;
 }
 
+// The typesetter receives the last light from the traveling seam. A fine
+// stippled rule blooms towards the words; its glint expires before the read.
+function EngravedRule({y,colour,side,beat,t}) {
+  const [start,full,fade,end]=beat;
+  const enter=progress(t,start,full), leave=1-progress(t,fade,end);
+  const span=148, dir=side?1:-1;
+  return <svg width="380" height="26" viewBox="-190 -13 380 26"
+    style={{position:'absolute',left:'50%',top:y,transform:'translate(-50%,-50%)',opacity:enter*leave}}>
+    {[1,-1].map((k)=><g key={k} transform={`scale(${k},1)`}>
+      <path d="M8 0 Q69 -2 148 0 Q66 1 8 0" fill={colour} opacity=".74"
+        transform={`scale(${enter},1)`}/>
+      {[20,37,57,82,109,135,152].map((x,j)=><circle key={x} cx={x} cy={0} r={j===6?1.9:.8}
+        fill="#fff3d0" opacity={enter}/>)}</g>)}
+    <path d="M-4 0 L0 -3 L4 0 L0 3Z" fill="#f8ddaa"/>
+    {enter<1 && <circle cx={dir*(span*enter)} r="3" fill="#fff6df" opacity={Math.sin(enter*Math.PI)}/>}
+  </svg>;
+}
+
 function PhraseGroup({schedule, copy, t}) {
   const [x,y] = schedule.anchor, {beats,sizes,width,expression} = schedule;
   if (t<beats[0][0] || t>=beats.at(-1)[3]) return null;
   const phraseHalf=(copy.phrase.length-1)*sizes[1]*.58;
   const [meaningX,meaningY]=schedule.meaning_anchor??[x,y+14];
+  const landing=progress(t,beats[0][0],beats[1][1]);
+  const approach=(x<960?1:-1)*8*(1-landing);
   const layers = [
     {lines:[copy.name.toUpperCase()], at:y-phraseHalf-105, font:'sans-medium',shift:0},
     {lines:copy.phrase, at:y, font:'serif-italic',shift:0},
     {lines:copy.meaning, at:meaningY, font:'sans-medium',shift:meaningX-x},
   ];
   return <div style={{position:'absolute',left:x,top:0,width:width+54,
-    transform:'translateX(-50%)',height:1080,textAlign:'center',pointerEvents:'none'}}>
+    transform:`translateX(calc(-50% + ${approach}px))`,height:1080,textAlign:'center',pointerEvents:'none'}}>
+    {t>=beats[0][0] && t<beats[0][3] && <EngravedRule y={y-phraseHalf-61}
+      colour={copy.colour} side={x<960} beat={beats[0]} t={t}/>}
     {layers.map(({lines,at,font,shift},i)=>{
       if (t<beats[i][0] || t>=beats[i][3]) return null;
       return <div key={i} style={{position:'absolute',insetInline:0,top:at,

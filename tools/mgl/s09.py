@@ -19,14 +19,14 @@ EXPRESSIONS = [
     (0, ("How are you?",), ("The first phrase to peace.",), (
         "The neighbor you meet in the elevator, the friend you pass in the hallway,",
         "the grateful people who take care of and protect the neighborhood…",
-        "Greet those you see every day or pass by casually with a hearfelt hello.")),
+        "Greet those you see every day or pass by casually with a heartfelt hello.")),
     (1, ("Thank you.", "It's all thanks to you.", "You've worked hard."), (
         "Express gratitude even for", "small efforts and acts of kindness."), (
         "Express your gratitude for the hands that prepared a warm meal for you",
         "and the kindness that drove you safely to your destination.",
         "As warm hearts come and go, happiness blooms in your familiar daily life.")),
     (3, ("It's okay. I understand.",), (
-        "A phrase of forgivness", "that embraces faults."), (
+        "A phrase of forgiveness", "that embraces faults."), (
         "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.",)),
     (4, ("Please, after you.",), (
         "When feeling impatient,", "take a breath and yield to others."), (
@@ -389,7 +389,10 @@ void main(){
     float darkLane=smoothstep(.43,.73,g.g)*belt;
     vec3 night=vec3(.0017,.00265,.0082);
     night+=cloud*(.63+.42*level)*mix(vec3(.009,.028,.069),vec3(.101,.036,.077),g.g);
-    night*=1.-.38*darkLane;
+    night*=1.-.48*darkLane;
+    float lace=texture(clouds,nearUV*vec2(7.4,11.6)+g*.27).g;
+    float ribbon=exp(-pow((mid-.08+.17*g.g)*7.,2.));
+    night+=ribbon*(.045+.18*level)*pow(f.r*g.g,1.3)*mix(vec3(.038,.14,.23),vec3(.22,.082,.065),lace);
     night+=vec3(.018,.010,.028)*pow(max(0.,ray.y+.33),2.);
     float sunDist=length(ray-sun);
     vec3 corona=vec3(.62,.26,.10)*exp(-sunDist*6.3)*.69;
@@ -940,8 +943,20 @@ class Scene:
         # Keep the coastline and foil pinstripes in place between shutter samples.
         track = self.track
         on_people = self.people.focus(t)
-        focus = (1. - on_people) * track("focus", t) + on_people * 6.5
-        return kit.Lens(track("pos", t), track("look", t), track("fov", t), focus,
+        focus = (1. - on_people) * track("focus", t) + on_people * 4.36
+        pos, look = np.array(track("pos", t)), np.array(track("look", t))
+        if on_people > 0.:
+            i = self.people.active(t)
+            origin, across, facing = self.people.transforms[i]
+            beat = self.people.takes[i]
+            # A lateral dolly towards a two-shot. Pivot back towards the acting area
+            # as the lens closes so that the expression's half of the frame stays open.
+            time = np.clip((t-beat.start)/(beat.stop-beat.start),0.,1.)
+            slide = (.12-.24*time)*across
+            pos += on_people*(slide + kit.unit(look-pos)*.61)
+            look += on_people*(slide*.25+across*beat.side*.35 + np.array([0.,-.035,0.]))
+
+        return kit.Lens(pos, look, track("fov", t)-1.4*on_people, focus,
                         track("blur", t), aspect, roll=track("roll", t))
 
     def draw(self, stage, lens, t, mirror):
@@ -981,7 +996,7 @@ class Scene:
                     waveCount=count,
                     level=level, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
                     dawn=gain, sun=tuple(sun), key=tuple(key), fill=tuple(fill), chamber=chamber,
-                    shellDim=title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
+                    shellDim=(1.-.77*self.people.focus(t))*title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
             C.enable(gl.CULL_FACE)
             self.globe.render()
             C.disable(gl.CULL_FACE)

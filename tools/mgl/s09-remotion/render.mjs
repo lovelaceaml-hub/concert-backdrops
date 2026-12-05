@@ -27,7 +27,7 @@ for (const {output,props} of spec.jobs) {
         frame:0,imageFormat:'png',puppeteerInstance:browser});
     } else {
       await renderFrames({composition,serveUrl:url,inputProps:props,outputDir:output,
-        imageFormat:'png',concurrency:2,puppeteerInstance:browser,
+        imageFormat:'png',concurrency:props.width>=3840?1:2,puppeteerInstance:browser,
         onFrameUpdate:() => {},logLevel:'warn'});
     }
   } finally {

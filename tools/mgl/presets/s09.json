@@ -1022,7 +1022,7 @@
     "gap": 0.021,
     "bevel": 0.042,
     "face_steps": 28,
-    "map_size": 3072,
+    "map_size": 4096,
     "placements": [
       [
         7,
