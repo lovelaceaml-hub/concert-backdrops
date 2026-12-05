@@ -1,9 +1,9 @@
 {
  "about": "Changing this file on a working branch starts the ModernGL film render (.github/workflows/mgl-film.yml).",
- "shot": "s03",
- "quality": "film",
- "parts": 40,
- "name": "03 I Reminisce About Your Love - ModernGL first round - 1080p60",
- "folder": "",
- "music": "1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"
+ "shot": "s02",
+ "quality": "draft",
+ "parts": 20,
+ "name": "02 The Rose - ModernGL first round - draft",
+ "folder": "Song 02 - ModernGL working files",
+ "music": "1UoGwToBnpl-jlEJDRfqMnHMfluupGOhO"
 }
