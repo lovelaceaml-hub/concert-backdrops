@@ -46,30 +46,35 @@ void main(){
 """
 SPARK_VERT = """#version 330
 in vec3 pos,nrm; in vec2 st; in float mat,seed;
-uniform mat4 vp,bones[20]; uniform vec3 realEye; uniform float t,mirror,pxScale,light;
+uniform mat4 vp,bones[20]; uniform vec3 realEye,castHue; uniform float t,mirror,pxScale,light;
 out vec3 radiance; out float flare;
 void main(){
  int code=int(mat+.5), joint=code/10,kind=code%10;
  mat4 m=bones[joint];
  vec3 w=(m*vec4(pos,1.)).xyz,N=normalize(mat3(m)*nrm),V=normalize(realEye-w);
- float edge=pow(clamp(1.-abs(dot(N,V)),0.,1.),8.);
+ float view=abs(dot(N,V));
+ float edge=pow(clamp(1.-view,0.,1.),2.7);
  float face=float(kind==1 && joint==2),hand=float(joint==5 || joint==8);
  float hem=float(joint==1 && kind==0)*(1.-smoothstep(.012,.058,st.x));
  float tailoring=float(kind==3);
- float graphite=float(joint==2 && kind==2)*.14;
+ float head=float(joint==2), shoulder=float(joint==0 || joint==3 || joint==6);
  float pin=fract(seed*16473.57),phase=fract(seed*3478.81);
  float lace=.5+.5*cos(st.y*92.5+sin(st.x*11.)*2.);
- float rose=hem*(.04+.26*pow(lace,3.))+.038*hand+.38*tailoring+.014*face+.035*graphite;
- float power=.0008+1.40*edge+rose+.105*smoothstep(.989,1.,pin);
+ float anchor=.18*head+.15*shoulder+.31*hand+.08*face;
+ float seam=hem*(.06+.19*pow(lace,3.))+.17*tailoring;
+ float trace=pow(.5+.5*cos(st.y*37.+6.*sin(7.*st.x)),9.);
+ float aperture=smoothstep(.12,.58,.69*phase+.31*trace);
+ float power=(.115+.62*edge+anchor+seam+.15*trace)*aperture;
+ w+=N*(.002+.011*pin)+vec3(0.,.006*sin(t*.68+phase*6.283),0.);
  float pulse=.76+.24*sin(t*(.69+.25*phase)+6.283*phase);
  flare=smoothstep(.965,.999,pin)*smoothstep(.1,.77,power)*pulse;
- float radius=(.0021+.0034*pin+.012*flare)*(1.+.16*hand);
+ float radius=(.0024+.0052*pin+.007*flare)*(1.+.15*hand);
  vec4 clip=vp*vec4(w.x,w.y*mirror,w.z,1.);
  float size=radius*2.*pxScale/max(.12,clip.w);
  gl_PointSize=clamp(size,1.05,18.);
  float coverage=min(1.,size*size);
- radiance=mix(vec3(1.13,.79,.42),vec3(1.68,1.52,1.28),.25+.75*pin)
-          *light*power*coverage*(.56+1.2*pin)*pulse;
+ radiance=mix(castHue,vec3(1.84,1.68,1.64),.24+.58*pin)
+          *light*power*coverage*(.65+1.13*pin)*pulse;
  gl_Position=clip;
 }
 """
@@ -345,7 +350,8 @@ class Shore:
             c.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
             for i,person in enumerate(self.people):
                 kit.put(self.spark,**values,**lens_values,bones=pose(t,bool(i)),light=float(light),
-                        pxScale=target.height/(2.*lens_values['tanfov']))
+                        pxScale=target.height/(2.*lens_values['tanfov']),
+                        castHue=(.83,.58,1.37) if i else (1.38,.67,.65))
                 person.pearls.render(gl.POINTS)
         target.depth_mask=True
         target.use()
