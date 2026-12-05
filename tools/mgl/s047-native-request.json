@@ -3,5 +3,11 @@
   "s04": "f35b88fdf4835d20248bcb28d6ed1dcec5eb80c0",
   "s07": "c4ac1a566a3ad95afded65c30ed87384e9208bbc",
   "picture": "native 3840x2160 60 fps through ModernGL and Remotion",
-  "copy": "full approved expressions with 240 or more fully readable frames per staged thought"
+  "copy": "full approved expressions with 240 or more fully readable frames per staged thought",
+  "edition": "Living Light UHD60 - High Contrast Bookend",
+  "previous_run": 47519664877,
+  "reuse_before": {
+    "s04": 55,
+    "s07": 62
+  }
 }
