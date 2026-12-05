@@ -946,9 +946,12 @@ class Grains:
         lane, lane_now, *_ = self.lane_now(t)
         start, *_, finish = self.cfg["harvest_times"]
         harvest = kit.smooth(start, start+1.6, t) * (1.-kit.smooth(finish-1.6, finish, t))
-        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
-                "night": L("night", t), "dawn": L("dawn", t), "amb": L("amb", t), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
-                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
+        morning=kit.smooth(0.,119.,t)
+        upper=np.maximum(L("sky_top",t),np.array([.058,.116,.244])*(1.+.44*morning))
+        horizon=np.maximum(L("sky_low",t),[.215+.21*morning,.151+.12*morning,.208+.04*morning])
+        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": max(.12+.34*morning,L("sun", t)), "sunUp": max(.25+.36*morning,kit.smooth(-1.2, 1.8, L("sun_height", t))),
+                "night": min(.36,L("night", t)), "dawn": max(.38+.28*morning,L("dawn",t)), "amb": max(.74,L("amb",t)), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(upper), "skyLow": tuple(horizon),
                 "windBase": L("wind", t), "windGust": L("gust", t), "windDir": (math.sin(wd), -math.cos(wd)), "listen": L("listen", t),
                 "lane": lane, "laneNow": lane_now, "grow": (g["t"], g["speed"], g["curve"], g["takes"]),
                 "level": L("level", t), "pulse": self.pulse(t), "heroK": L("hero", t), "heroGlow": L("hero_glow", t), "H": H,

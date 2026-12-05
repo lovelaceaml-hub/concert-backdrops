@@ -73,7 +73,10 @@ void main(){
  // Let the first and last glimmers resolve outward along the embroidery.
  if(presence<1. && presence<.15+.8*(1.-rim)*(.65+.35*seed)) discard;
  // Broken rims and bone-attached points describe the hand and moving hem against the field.
- if(!solidSheaf){
+ if(material==5){
+  float hem=1.-smoothstep(.015,.032,abs(uv.y+.38));
+  col=dye*(.46+.68*lit+.13*rim)+vec3(.96,.66,.35)*(.06*lit+.13*hem);
+ } else if(!solidSheaf){
  vec2 pearl=stellarField(attached,modelNormal,t);
  float edge=1.-smoothstep(.045,.41,abs(dot(n,v)));
  bool accent=jointId==1 || jointId==4 || jointId==7 || jointId==15 || jointId==11 || jointId==19;
@@ -131,7 +134,7 @@ class Harvesters:
             rings = []
             arc = np.linspace(0., math.tau, count+1)
             for y, width, depth, forward in rows:
-                folds = 1. + (.052 if surface == 0 else .008)*np.cos(arc*8.+y*1.7)
+                folds = 1. + (.018 if surface == 5 and y < 0. else .008 if surface != 5 else 0.)*np.cos(arc*8.+y*1.7)
                 rings.append(np.stack([x_offset+width*folds*np.sin(arc), np.full_like(arc,y),
                                        forward+depth*folds*np.cos(arc)], 1))
             V,T = kit.sheet(np.array(rings), surface)
@@ -140,7 +143,10 @@ class Harvesters:
             V[:,7] = np.repeat([row[0] for row in rows],count+1)
             parts.append((np.column_stack([V, np.full(len(V),bone)]).astype("f4"),T))
 
-        profile(0,0,[(0,.22,.14,-.01),(.14,.22,.14,-.015),(.58,.16,.115,0),(.84,.22,.127,.007),(.93,.206,.099,0),(.977,.151,.077,0),(1.,.068,.053,0)])
+        # The only surface on the body joint is a smooth, opaque field coat.
+        profile(0,5,[(-.43,.23,.15,0),(-.38,.23,.15,0),(.08,.211,.142,0),
+                      (.56,.207,.142,0),(.84,.206,.142,0),(.94,.176,.114,0),
+                      (1.01,.073,.056,0)],64)
         # Chin, mouth, cheek, nose bridge, forehead and crown, read in profile.
         profile(1,1,[(0,.041,.053,.009),(.09,.071,.074,.014),(.26,.096,.097,.013),(.40,.103,.107,.014),(.55,.107,.108,.003),(.74,.106,.100,-.006),(.91,.078,.075,-.01),(1,.008,.009,-.013)],52)
         profile(2,2,[(0,.078,.056,-.063),(.23,.107,.075,-.054),(.61,.117,.105,-.026),(.85,.102,.097,-.024),(1,.012,.012,-.023)])
