@@ -105,7 +105,8 @@ def finish(song):
     entry, = [record for record in catalog if record["id"] == song]
     recording = drive_sync.get_id(drive_sync.service(), entry["audio"]["source"]["file_id"], OUT / "recording")
     run("ffmpeg", "-nostdin", "-v", "error", "-i", master, "-i", recording, "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", music)
+        "-c:v", "copy", "-af", f"atrim=duration={length-15},apad=whole_dur={length}",
+        "-t", length, "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", music)
     a, b = probe(master), probe(music)
     assert [stream["codec_type"] for stream in a["streams"]] == ["video"]
     assert [stream["codec_type"] for stream in b["streams"]] == ["video", "audio"]
@@ -116,7 +117,10 @@ def finish(song):
         assert abs(float(version["format"]["duration"]) - length) < .03
     assert picture_hash(master) == picture_hash(music)
     audio = b["streams"][1]
-    assert audio["codec_name"] == "aac" and abs(float(audio["duration"]) - (length - 15)) < .65
+    assert audio["codec_name"] == "aac" and abs(float(audio["duration"]) - length) < .04
+    silence = subprocess.run(["ffmpeg","-nostdin","-hide_banner","-ss",str(length-14.9),"-i",str(music),
+        "-vn","-af","silencedetect=noise=-65dB:d=14.7","-f","null","-"],check=True,capture_output=True,text=True).stderr
+    assert "silence_start:" in silence, silence
     run("ffmpeg", "-nostdin", "-xerror", "-v", "error", "-i", music, "-map", "0", "-f", "null", "-")
     closing = OUT / "closing-hold.jpg"
     run("ffmpeg", "-nostdin", "-v", "error", "-ss", length - 14.8, "-i", master,
@@ -127,7 +131,8 @@ def finish(song):
     report["reused_picture_parts"] = first_changed
     report["re-rendered_picture_parts"] = count - first_changed
     report["audio_stream_seconds"] = float(audio["duration"])
-    report["picture_after_audio_seconds"] = round(length - float(audio["duration"]), 3)
+    report["closing_hold_seconds"] = 15
+    report["closing_audio_silence_verified"] = True
     report["delivery"] = [publish(master, ""), publish(music, "")]
     evidence.write_text(json.dumps(report, indent=2) + "\n")
     publish(evidence, source_folder(song))
