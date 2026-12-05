@@ -102,7 +102,7 @@ function CampaignCue({cue, t, position}) {
     text, size: independentMeaning ? 55 : 48, font: 'sans-medium',
     offset: independentMeaning ? i * .13 : 0, leading: independentMeaning ? 1.10 : 1.22,
   })) : [
-    {text: cue.name.toUpperCase(), size: 27, font: 'sans-medium', offset: 0, leading: 1.62, label: true},
+    {text: cue.name.toUpperCase(), size: 35, font: 'sans-medium', offset: 0, leading: 1.30, label: true},
     ...cue.phrase.map((text, i) => ({text, size: 66, font: 'serif-bold', offset: i * .12, leading: i ? 1.10 : .98, large: true})),
     ...cue.explanation.map((text, i) => ({text, size: 40, font: 'sans-medium', offset: .19 + i * .08, leading: 1.08})),
   ];
@@ -112,18 +112,18 @@ function CampaignCue({cue, t, position}) {
     transformOrigin: passage ? 'center' : 'top center', textShadow: shadow,
   }}>
     {rows.map(({text, size, font, offset, leading, label, large}, i) => <div key={i} style={{
-      color: label ? `color-mix(in srgb, ${cue.colour} 65%, ${CREAM})` : CREAM,
+      color: label ? `color-mix(in srgb, ${cue.colour} 77%, ${CREAM})` : CREAM,
       fontFamily: `'${font}'`, fontSize: size, letterSpacing: label ? 6.75 : 0,
       lineHeight: leading, whiteSpace: 'pre',
     }}>{text.split(' ').map((word, j) => {
       const begin = cue.enter + offset + j * (cue.spacing ?? 0);
       const rise = fade(t, begin, .32);
       const out = fade(t, large ? cue.clear : clearSmaller, exitSpan);
-      const castLight = (!passage && large || independentMeaning) && j === 0;
+      const castLight = (!passage && (large || label) || independentMeaning) && j === 0;
       const glint = castLight ? (t - begin + .13) / .45 : 1;
       const lift = passage && !independentMeaning ? 0 : 13 * (1 - rise) - 8 * out;
       return <React.Fragment key={j}>{j > 0 && ' '}<span style={{position: 'relative', display: 'inline-block'}}>
-        {castLight && <GatheringLight progress={glint} tint={i === 2 ? cue.colour : undefined} quiet />}
+        {castLight && <GatheringLight progress={glint} tint={i === 2 || label ? cue.colour : undefined} quiet />}
         <span style={{display: 'inline-block', opacity: rise * (1 - out), transform: `translateY(${lift}px)`}}>{word}</span>
       </span></React.Fragment>;
     })}</div>)}

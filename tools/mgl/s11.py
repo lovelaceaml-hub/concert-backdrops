@@ -11,6 +11,7 @@ from PIL import Image
 
 import kit
 import lettering
+import s11_people
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
@@ -218,8 +219,8 @@ in vec2 uv;
 in float depth;
 flat in int material;
 out vec4 pixel;
-uniform vec3 eye, sunrise, sanctuary, beacon;
-uniform float level, dawn, t, arrival, pulse, pastel, performance, shadowStrength, crescendo;
+uniform vec3 eye, sunrise, sanctuary, beacon, peopleKey;
+uniform float level, dawn, t, arrival, pulse, pastel, performance, shadowStrength, crescendo, portrait;
 uniform sampler2DShadow shadowMap;
 uniform mat4 shadowVP;
 uniform vec3 shadowRay;
@@ -281,6 +282,19 @@ void main() {
     if(material==14) {base=vec3(.090,.033,.018);rough=.26;}
     if(material==16) {base=vec3(.68,.78,.89);rough=.33;metal=.21;}
     if(material==17) {base=vec3(.46,.57,.66);rough=.58;}
+    if(material==18) {base=vec3(.35,.170,.098);rough=.59;}
+    if(material==19) {base=vec3(.50,.274,.169);rough=.57;}
+    if(material==20) {base=vec3(.042,.024,.025)*(0.88+.12*noise3(p*85.));rough=.54;}
+    if(material==21) {base=vec3(.027,.093,.172);rough=.47;}
+    if(material==22) {base=vec3(.117,.055,.168);rough=.51;}
+    if(material==23) {base=vec3(.57,.51,.42);rough=.58;}
+    if(material==24) {base=vec3(.35,.31,.26);rough=.45;}
+    if(material==25) {base=vec3(.017,.013,.017);rough=.25;}
+    if(material==26) {base=vec3(.29,.090,.058);rough=.51;}
+    if(material==21 || material==22 || material==23) {
+        float thread=.94+.06*sin(uv.x*740.+uv.y*12.)*sin(uv.y*372.);
+        base*=thread*(.90+.10*noise3(p*126.));
+    }
     if(material<2) {
         vec2 tile=(abs(norm.y)>.57 ? p.xz : vec2(p.x+.47*p.z,p.y))*vec2(.91,1.8);
         tile.x+=.5*floor(tile.y);
@@ -324,6 +338,16 @@ void main() {
     colour+=light(base,metal,rough,norm,v,safeUnit(fillPoint),amber*fillGain*mix(.24,1.,castLight));
     colour+=light(base,metal,rough,norm,v,safeUnit(beaconVec),amber*guideGain);
     colour+=light(base,metal,rough,norm,v,sunrise,vec3(1.9,.88,.39)*dawn*.62*castLight);
+    if(material>=18) {
+        vec3 localKey=peopleKey-p;
+        float gain=17./(2.0+dot(localKey,localKey));
+        colour+=light(base,0.,rough,norm,v,safeUnit(localKey),gain*vec3(1.0,.68,.42));
+        colour+=base*vec3(.046,.066,.108);
+        if(material==18 || material==19) {
+            colour+=vec3(.076,.023,.010)*pow(1.-nv,2.)*(.52+.38*level);
+            colour+=base*noise3(p*270.)*.018;
+        }
+    }
     vec3 environment=mix(vec3(.031,.053,.101),vec3(.16,.23,.39),smoothstep(-.12,.62,refle.y));
     environment+=vec3(.34,.19,.095)*pow(max(0.,dot(refle,safeUnit(keyVec))),7.);
     environment+=vec3(1.40,.69,.23)*dawn*pow(max(0.,dot(refle,sunrise)),16.);
@@ -362,6 +386,7 @@ void main() {
         colour+=vec3(.105,.26,.69)*(.080+rim*.39)*(.5+level)
               + sparks*vec3(.19,.38,.88)*(.63+level);
     }
+    if(material<18) colour*=mix(1.,.65,portrait*smoothstep(6.,17.,depth));
     float haze=1.-exp(-depth*(.006+.004*max(dawn,.15)));
     colour=mix(colour,vec3(.024,.043,.083)*(.37+.62*level),haze*.81);
     if(pastel>0.) colour=mix(colour,skyColour(-v,sunrise,t,level,dawn,pastel),.90*pastel);
@@ -404,6 +429,12 @@ void main(){
     } else if(role<.5){
         q.x+=.023*sin(t*.91+figure.x*.23)*q.y*q.y;
         q.y+=.018*sin(t*1.1+figure.z*.81);
+        float breath=.017*sin(t*2.45+figure.z*.17);
+        float attention=smoothstep(.63,1.36,pos.y);
+        float turn=-sign(figure.x-5.)*(.052+.075*pulse)*attention;
+        q.x+=q.z*turn;
+        q.y+=breath*attention;
+        q.z+=.040*attention*pulse;
     }
     if(role<1.5 || role>3.5){
         float variance=.5+.5*sin(figure.x*15.78+figure.z*1.93);
@@ -545,29 +576,32 @@ void main() {
         pixel=vec4(clamp(c*edge*(.22+.40*level)*(1.-coda)*(1.-vanish),0.,24.),max(depth,.05));
         return;
     }
-    vec3 source=texture(dayMap,uv).rgb;
+    vec3 source=pow(max(texture(dayMap,uv).rgb,vec3(.001)),vec3(2.05));
     vec3 city=texture(nightMap,uv).rgb;
     float land=texture(landMap,uv).r;
     vec3 wx=vec3(cos(uv.x*6.283)*sin(uv.y*3.1416),cos(uv.y*3.1416),
                  sin(uv.x*6.283)*sin(uv.y*3.1416));
-    float fronts=fbm3(wx*vec3(12.,12.,13.)+vec3(t*.017,wx.y*.63,2.41));
-    float stream=fbm3(wx*vec3(31.,34.,29.)+vec3(t*.025,2.2,3.3));
-    float coverage=smoothstep(.46,.74,fronts+stream*.14);
-    float litCloud=smoothstep(.39,.73,fronts+stream*.20);
-    vec3 ocean=marine*(.45+.80*source.b);
-    vec3 ground=mix(vec3(.021,.112,.068),vec3(.182,.115,.060),smoothstep(.11,.67,source.r));
-    ground+=source*vec3(.052,.122,.061);
+    vec3 wind=vec3(t*.012,wx.y*.63,2.41);
+    float fronts=fbm3(wx*vec3(11.,14.,13.)+wind);
+    float stream=fbm3(wx*vec3(35.,38.,34.)+vec3(t*.019,2.2,3.3));
+    float coverage=smoothstep(.48,.72,fronts+stream*.13);
+    float sunward=fbm3((wx+vec3(.034,.012,-.015))*vec3(11.,14.,13.)+wind);
+    float shadowCoverage=smoothstep(.44,.72,sunward+stream*.13);
+    float litCloud=smoothstep(.46,.68,fronts+stream*.20);
+    float coastal=max(0.,textureLod(landMap,uv,4.).r-land);
+    vec3 ocean=marine*(.40+1.58*source.b)+coastal*vec3(.006,.057,.061);
+    vec3 ground=source*vec3(.65,.66,.56)+vec3(.014,.020,.012);
     vec3 colour=mix(ocean,ground,land);
     float illuminated=smoothstep(-.23,.68,mu);
     colour*=(.08+.13*day)+(.18+.81*day)*illuminated;
-    colour*=1.-.31*coverage;
-    float oceanGlint=pow(max(0.,dot(n,safeUnit(sun+view))),31.)*(1.-land);
-    colour+=vec3(.71,.40,.17)*oceanGlint*day*.29*(1.-coverage);
-    vec3 cloudTint=mix(vec3(.029,.090,.165),vec3(.47,.59,.76),illuminated*(.83*day+.16));
-    colour=mix(colour,cloudTint,coverage*.36);
-    colour+=cloudTint*litCloud*.15*illuminated*day;
+    colour*=1.-.38*shadowCoverage*smoothstep(-.04,.55,mu);
+    float oceanGlint=pow(max(0.,dot(n,safeUnit(sun+view))),53.)*(1.-land);
+    colour+=vec3(.85,.52,.27)*oceanGlint*day*.37*(1.-coverage)*(.68+.32*stream);
+    vec3 cloudTint=mix(vec3(.017,.053,.096),vec3(.58,.68,.81),illuminated*(.82*day+.15));
+    colour=mix(colour,cloudTint,coverage*.51);
+    colour+=cloudTint*litCloud*.14*illuminated*day;
     float night=1.-smoothstep(-.14,.37,mu+.12*day);
-    colour+=vec3(1.11,.59,.23)*pow(max(city.r,city.g),1.42)*(night*.76+.10)*arrival;
+    colour+=vec3(1.52,.83,.30)*pow(max(city.r,city.g),1.58)*(night*.93+.035)*arrival*(1.-.48*coverage);
     colour+=rim*(vec3(.031,.20,.53)*(.51+.42*level)
                   +vec3(.75,.30,.057)*dawn*illuminated*.65);
     vec3 globeInk = vec3(.72,.23,.13)*(1.-.18*rim);
@@ -1199,6 +1233,9 @@ def architecture(zion, rng):
             )
         )
     pieces.extend(near_shore())
+    pieces.extend(
+        (lantern(7.14, 1.12, -14.0, 0.82), lantern(10.24, 1.11, -14.08, 0.79))
+    )
     for side in (-1, 1):
         px = x + side * (14.8 if side > 0 else 16.5)
         pz = -10.7 if side > 0 else -7.8
@@ -1617,7 +1654,10 @@ def zion_points(cfg, rng):
         ("brass", strings, cfg["brass_sparks"] // 2, 0),
     ):
         for *anchor, _ in anchors:
-            add(person(rng, count, role), anchor, rng.random(), rng.random(), kind)
+            points = person(rng, count, role)
+            if role == "conductor":
+                points = [(p[np.abs(p[:, 0]) < 0.25], hue) for p, hue in points]
+            add(points, anchor, rng.random(), rng.random(), kind)
     for i in range(cfg["walkers"]):
         anchor = (rng.uniform(-14.0, 14.0), 0, rng.uniform(-3.6, 3.6))
         add(
@@ -1940,8 +1980,12 @@ class Scene:
                 stage.mesh(self.figure_p, mesh, (np.array(places), "4f", "figure")),
                 len(places),
             )
-            for mesh, places in zip(costumes, placements(self.zion))
+            for i, (mesh, places) in enumerate(zip(costumes, placements(self.zion)))
+            if i != 2
         ]
+        self.people = s11_people.Ensemble(
+            stage, STONE, cfg.get("actors", []), placements(self.zion)[2][0][:3]
+        )
         self.make_shadows(context, stage, building, brass, costumes)
         procession = np.column_stack(
             (
@@ -2046,7 +2090,8 @@ class Scene:
                 ),
                 len(places),
             )
-            for mesh, places in zip(costumes, placements(self.zion))
+            for i, (mesh, places) in enumerate(zip(costumes, placements(self.zion)))
+            if i != 2
         ]
 
     def shadows(self, stage, view, base, choir):
@@ -2084,6 +2129,7 @@ class Scene:
             kit.put(self.shadow_figures_p, **values, travel=0.0)
             for figures, count in self.shadow_figures:
                 figures.render(instances=count)
+        self.people.draw(values, view, choir > 0.01, depth=True)
         stage.ms.use()
         self.shadow_depth.use(5)
         return dict(
@@ -2226,6 +2272,16 @@ class Scene:
             beacon=leader,
             leader=leader,
             performance=1.0 if view == "performance" else 0.15,
+            portrait=1.0 if view == "welcome" else 0.0,
+            peopleKey=(
+                (7.10, 2.72, -12.65)
+                if view == "welcome"
+                else (
+                    (13.2, 3.55, -14.5)
+                    if view == "path" and t > 126
+                    else (6.7, 3.45, -20.45)
+                )
+            ),
         )
         choir = kit.smooth(
             self.zion["first_choir"] - 1.0, self.zion["first_choir"] + 3.0, t
@@ -2294,6 +2350,7 @@ class Scene:
             if view == "path" and values["walkers"] > 0.15:
                 kit.put(self.figure_p, **base, travel=travel)
                 self.procession_mesh.render(instances=self.procession_count)
+            self.people.draw(base, view, choir > 0.01)
         if mirror > 0 and show_land:
             if reflection > 0.0:
                 stage.mirror_tex.use(1)
@@ -2386,7 +2443,13 @@ class Scene:
             atmosphere.update(heartOrigin=tuple(origin), heartLight=gain)
         leader, guide = self.leader(t)
         shaft = 1.10 if view == "zion" else (0.68 if view == "performance" else 0.58)
-        mist = {"lake": 1.15, "path": 1.42, "performance": 0.73, "zion": 1.24}[view]
+        mist = {
+            "lake": 1.15,
+            "path": 1.42,
+            "performance": 0.73,
+            "zion": 1.24,
+            "welcome": 0.85,
+        }[view]
         stage.hdr.use(0)
         stage.run(
             self.aerial,
