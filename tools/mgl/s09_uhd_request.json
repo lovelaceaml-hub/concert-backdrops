@@ -1,0 +1,11 @@
+{
+  "quality": "assemble",
+  "selection": {
+    "base_run": "47518028936",
+    "patch_run": "47523604915",
+    "sections": [
+      44,
+      45
+    ]
+  }
+}
