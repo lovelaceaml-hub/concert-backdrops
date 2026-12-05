@@ -84,7 +84,7 @@ def stem(q, branch):
                      .54*np.sin(theta*2.4+branch*.7)-.24, 6.2*(q-.5)])
 
 
-def scenery(stage, seed, crown):
+def scenery(stage, seed, crown, material):
     rng=np.random.default_rng(seed)
     surfaces=[]; sparks=[]
     def patch(p, a, b, material):
@@ -164,7 +164,7 @@ def scenery(stage, seed, crown):
             patch(p,u,v,3)
             for k in range(0,101,4):
                 sparks.append([*p[k,0],k/100,rng.uniform(0,8)])
-    prog=stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
+    prog=stage.ctx.program(vertex_shader=VERT,fragment_shader=material)
     verts=[];idx=[];offset=0
     for v,i in surfaces:
         verts.append(v);idx.append(i+offset);offset+=len(v)
@@ -183,7 +183,8 @@ def directed(original, routes, palette, seed, holds=()):
             for start,end,metre,hand in routes:
                 axis=original.lens(self,(start+end)*.5,16/9,(0,0))
                 self.ways.append((start,end,metre,hand,axis))
-            self.carvings=[scenery(stage,seed,crown) for crown in (False,True)]
+            material=getattr(original,"flight_material",FRAG)
+            self.carvings=[scenery(stage,seed,crown,material) for crown in (False,True)]
 
         def lens(self,t,aspect,jitter):
             for a,b in holds:
