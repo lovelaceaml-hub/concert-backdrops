@@ -113,7 +113,14 @@ def K(t, pos, look_, fov, focus, blur, exposure, roll=0):
     if focus is None: focus = float(np.linalg.norm(np.array(pos) - np.array(look_)))
     return dict(t=t, pos=[round(float(v), 4) for v in pos], look=[round(float(v), 4) for v in look_], fov=fov, focus=round(focus, 3), blur=blur, roll=roll, exposure=exposure)
 def with_grain(t, off, aim, fov, blur, exposure):
-    g = grain(t); pos = g + np.array(off); return K(t, pos, g + np.array(aim), fov, float(np.linalg.norm(pos - g)), blur, exposure)
+    g=grain(t)
+    pos=g+np.array(off)
+    target=g+np.array(aim)
+    # The illuminated kernel stays to the right of the centre title during the arc.
+    right=np.cross(target-pos,[0.,1.,0.]); right/=np.linalg.norm(right)
+    shift=float(np.interp(t,[0.,3.5,7.1,10.5],[.145,.105,.060,0.]))
+    target-=right*shift
+    return K(t,pos,target,fov,float(np.linalg.norm(pos-g)),blur,exposure)
 cam = [
  # Begin beside the falling seed. The lens describes an arc and dips beneath the awn.
  with_grain(0., [.42,.14,.46], [-.19,.025,.04], 40,1.6,1.22),
