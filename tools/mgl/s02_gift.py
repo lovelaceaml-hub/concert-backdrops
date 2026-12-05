@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+import moderngl as gl
 
 import kit
 from s02_anatomy import extremities
@@ -57,9 +58,78 @@ void main(){
     col+=flame*.09*pow(max(0.,dot(normal,normalize(view+key))),17.);
     col+=mix(dye,vec3(1.,.80,.52),.35)*(thread*threads+.46*rim);
     col+=vec3(1.15,.86,.53)*pearl*(.42+.41*level);
+    if(part!=32){
+        // Dark silk supplies the weight; the moving surface constellation carries the outline.
+        float opening=.5+.5*sin(uv.x*15.+sin(uv.y*11.))*cos(13.*uv.y+.3*sin(7.*uv.x));
+        if(facing>.49 && opening>.8) discard;
+        col=.060*col+vec3(.020,.010,.009)+flame*(.061*contour+.018*threads);
+    }
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.05));
 }
 """
+
+
+STAR_VERT = """#version 330
+in vec3 at,nrm; in float region,seed;
+uniform mat4 vp,bones[33]; uniform vec3 eye;
+uniform float time,reflecting,plane,pixels,visibility;
+out vec3 tint; out float power,ray,depth;
+void main(){
+    int part=int(region+.5);
+    int joint=part==33?0:(part==34?16:(part==35?2:(part==36?18:part)));
+    mat4 m=bones[joint];
+    vec3 norm=normalize(mat3(m[0].xyz,normalize(m[1].xyz),m[2].xyz)*nrm);
+    vec3 p=(m*vec4(at,1.)).xyz+norm*.003;
+    vec3 view=normalize(eye-p);
+    float front=dot(view,norm),rim=pow(1.-clamp(abs(front),0.,1.),2.15);
+    float edge=(part==33||part==34)?1.-smoothstep(.04,.14,abs(at.y-(part==33?-.89:-1.41))):0.;
+    bool hand=part%16==6||part%16==9;
+    float detail=hand?.76:edge;
+    float tw=.78+.22*cos(time*(.9+seed*.7)+seed*41.);
+    power=visibility*(.075+1.36*rim+.74*detail)*(.45+.67*seed)*tw;
+    ray=smoothstep(.990,.999,seed)*max(rim,detail);
+    tint=mix(vec3(.92,.52,.22),vec3(1.0,.93,.77),smoothstep(.22,.90,seed+.24*rim));
+    if(part>=16 && part<=31 || part==34 || part==36)
+        tint=mix(vec3(.76,.51,.35),vec3(1.,.97,.84),smoothstep(.25,.93,seed+.21*rim));
+    if(reflecting>.5)p.y=2.*plane-p.y;
+    gl_Position=vp*vec4(p,1.);depth=gl_Position.w;
+    // Move the luminous grain a hair above its occluding fabric.
+    gl_Position.z-=.000015*gl_Position.w;
+    gl_PointSize=clamp(pixels/max(.1,depth)*(.0038+.0045*seed+.023*ray),1.2,34.);
+}
+"""
+STAR_FRAG = """#version 330
+in vec3 tint; in float power,ray,depth; out vec4 o;
+void main(){
+    vec2 p=2.*gl_PointCoord-1.;float r=length(p);
+    float core=1.-smoothstep(.03,.94,r);
+    float arms=exp(-22.*min(abs(p.x),abs(p.y)))*exp(-2.6*r)*ray;
+    o=vec4(tint*power*(1.9*core*core+3.1*arms),max(.05,depth));
+}
+"""
+
+
+def surface_stars(mesh,count=58000):
+    """Area-sample the clothed actors in rest space; points keep their bones and never reseed."""
+    v,faces=mesh
+    faces=faces[v[faces[:,0],8]!=32]
+    pts=v[faces,:3].copy()
+    mat=np.rint(v[faces[:,0],8]).astype(int)
+    # y is normalized per articulated segment; restore its metric for fair sampling.
+    scales=np.array([.54,.097,.27,.06,.28,.25,.112,.28,.25,.112,.42,.41,.165,.42,.41,.165])
+    yscale=scales[np.minimum(mat,31)%16]
+    yscale=np.where(np.isin(mat,[33,34]),.54,yscale)
+    yscale=np.where(np.isin(mat,[35,36]),.27,yscale)
+    pts[:,:,1]*=yscale[:,None]
+    area=np.linalg.norm(np.cross(pts[:,1]-pts[:,0],pts[:,2]-pts[:,0]),axis=1)
+    area*=np.where(np.isin(mat,[6,9,22,25]),2.8,1.)
+    rng=np.random.default_rng(3277)
+    chosen=faces[rng.choice(len(faces),size=count,p=area/area.sum())]
+    a,b=rng.random((2,count))
+    a=np.sqrt(a)
+    bary=np.column_stack((1.-a,a*(1.-b),a*b))
+    samples=(v[chosen,:6]*bary[:,:,None]).sum(axis=1)
+    return np.column_stack((samples,v[chosen[:,0],8],rng.random(count))).astype('f4')
 
 
 def body_mesh(offset):
@@ -197,12 +267,29 @@ class FlowerGift:
     def __init__(self, stage, settings):
         self.anchor=np.asarray(settings["anchor"])
         self.program=stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
-        self.mesh=stage.mesh(self.program, kit.join([body_mesh(0),body_mesh(16),flower()]))
+        model=kit.join([body_mesh(0),body_mesh(16),flower()])
+        self.mesh=stage.mesh(self.program,model)
+        self.stars_program=stage.ctx.program(vertex_shader=STAR_VERT,fragment_shader=STAR_FRAG)
+        stars=surface_stars(model)
+        self.star_count=len(stars)
+        self.stars=stage.ctx.vertex_array(self.stars_program,[
+            (stage.ctx.buffer(stars.tobytes()),'3f 3f 1f 1f','at','nrm','region','seed')])
+        self.stage=stage
 
-    def draw(self,t,view,mirror,level):
+    def draw(self,t,view,mirror,level,pixels):
         # A long entrance and exit take place outside the close shot.
         visibility=float(kit.smooth(35,42,t)*(1-kit.smooth(91,104,t)))
         if visibility>.001:
+            joints=pose(t,self.anchor)
             kit.put(self.program, **view, t=t, level=level, visibility=visibility,
-                    bones=pose(t,self.anchor), reflecting=float(mirror<0), plane=0.)
+                    bones=joints, reflecting=float(mirror<0), plane=0.)
             self.mesh.render()
+            ctx=self.stage.ctx
+            ctx.enable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
+            ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+            ctx.fbo.depth_mask=False
+            kit.put(self.stars_program,**view,time=t,bones=joints,reflecting=float(mirror<0),
+                    plane=0.,pixels=pixels,visibility=visibility)
+            self.stars.render(gl.POINTS,vertices=self.star_count)
+            ctx.fbo.depth_mask=True
+            ctx.disable(gl.BLEND)

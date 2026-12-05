@@ -1026,7 +1026,7 @@ class Rose:
         self.p_sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
         self.ground.render(); self.solid.render(); self.beds.render(); self.arcades.render()
-        self.gift.draw(t,lv,mirror,max(v["moonGain"],v["sunGain"]))
+        self.gift.draw(t,lv,mirror,max(v["moonGain"],v["sunGain"]), stage.H/(2*lens.tan))
         self.leaves.render(instances=self.n_leaves)
         self.garden_petals.render(instances=self.n_petals)
         self.hero_petals.render(instances=self.n_hero)

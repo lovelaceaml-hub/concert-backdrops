@@ -36,7 +36,7 @@ FRAG = "#version 330\n" + kit.NOISE + """
 in vec2 uv;
 uniform sampler2D page, example;
 uniform vec3 dye;
-uniform float time, opening, changing, ending, mirror;
+uniform float time, opening, changing, ending, mirror, colourSweep;
 out vec4 o;
 void main() {
     float x = uv.x, y = uv.y;
@@ -51,6 +51,10 @@ void main() {
     float reveal = smoothstep(-.08,.05,opening*1.50-x*.8-y*.26);
     vec3 a = texture(page, uv).rgb;
     vec3 b = texture(example, uv).rgb;
+    // Each word rises in the silk's own vertical direction, 0.13 seconds after the previous one.
+    float wordIndex=max(0.,floor(texture(page,uv).a*255.+.5)-1.);
+    float arrive=smoothstep(0.,.38,2.1*opening-.13*wordIndex);
+    a.g=texture(page,uv+vec2(0.,(1.-arrive)*.021)).g*arrive;
     // First the phrase lifts away; its smaller meaning lingers before the example comes through.
     a.g *= 1.-smoothstep(.0,.42,changing);
     a.b *= 1.-smoothstep(.16,.62,changing);
@@ -87,7 +91,7 @@ void main() {
     float piping=exp(-200.*abs(y-.071))+.68*exp(-170.*abs(y-.922));
     fog+=foil*(.043*piping+.042*outer*(.6+.4*sin(70.*x)));
     float hazeAlpha = bank * fade * (.92+.055*y);
-    rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*ink*glint*.52;
+    rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*phrase*glint*.60*colourSweep;
     float alpha = hazeAlpha*(1.-ink) + ink*fade;
     if (mirror < 0.) { rgb *= .37; alpha *= .52; }
     o = vec4(rgb,alpha);
@@ -98,7 +102,7 @@ void main() {
 def make_page(text, paragraph=False):
     """Separate name, salutation and explanatory ink so their arrivals can overlap."""
     density=2
-    channels = [Image.new("L", (WIDTH*density, HEIGHT*density)) for _ in range(3)]
+    channels = [Image.new("L", (WIDTH*density, HEIGHT*density)) for _ in range(4)]
 
     def typeset(channel, value, top, size, font_name, *, leading=1.10, tracking=0):
         font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size*density)
@@ -118,7 +122,18 @@ def make_page(text, paragraph=False):
             else:
                 line = trial
         lines.append(line)
+        sequence=0
         for line in lines:
+            if channel==1:
+                placements=ImageDraw.Draw(channels[3])
+                prefix=""
+                for word in line.split():
+                    x=TEXT_LEFT*density+font.getlength(prefix)
+                    w=font.getlength(word)
+                    placements.rectangle((int(x-1),int((top-4)*density),int(x+w+1),
+                                          int((top+size*.99)*density)),fill=sequence+1)
+                    prefix+=word+" "
+                    sequence+=1
             draw.text((TEXT_LEFT*density, top*density), line, font=font, fill=255, anchor="lt")
             top += round(leading * size)
         if top > HEIGHT - 24:
@@ -131,7 +146,7 @@ def make_page(text, paragraph=False):
     else:
         y = typeset(1, text["phrase"], 110, 72, "serif-bold-italic", leading=1.02)
         typeset(2, text["meaning"], y + 14, 43, "sans")
-    return Image.merge("RGB", channels)
+    return Image.merge("RGBA", channels)
 
 
 class Inscriptions:
@@ -149,7 +164,7 @@ class Inscriptions:
             pages = []
             for paragraph in (False, True):
                 page = make_page(cue, paragraph)
-                tex = stage.ctx.texture(page.size, 3, page.tobytes(), alignment=1)
+                tex = stage.ctx.texture(page.size, 4, page.tobytes(), alignment=1)
                 tex.build_mipmaps()
                 tex.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
                 tex.repeat_x = tex.repeat_y = False
@@ -176,6 +191,7 @@ class Inscriptions:
             kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(lens.r),
                     vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.30,
                     mirror=mirror, time=t, turn=side, page=6, example=7, dye=dye,
+                    colourSweep=float(cue["name"]=="Inclusiveness"),
                     opening=min(1., (t-cue["start"])/2.1),
                     changing=max(0.,min(1., (t-cue["turn"])/1.65)),
                     ending=max(0., (t-cue["end"]+1.35)/1.35))
