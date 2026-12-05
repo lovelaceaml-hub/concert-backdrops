@@ -70,6 +70,13 @@ So: near, subject, far and sky layers; warm motivated light against a cooler wor
    - Fine bright detail out of focus (a field of ears, many small lights): the blur's pattern turns every frame and the detail boils. Set `blur_spin = 2.32` on the scene class to hold the pattern still (see `s06.py`).
    - Hard-edged textures (cloud and coast edges on a globe): the kit's half-pixel jitter makes them shimmer. Make the lens with `jitter=(0, 0)` (see `lens` in `s10.py`).
 8. Anything drawn only some of the time (a mirror pass, a cached map) must never be read on a frame where it was not drawn: a part that starts there has nothing to read. Fade its share to nothing before the cut-off and read nothing after it (see `reflGain` in `s10.py`).
+9. Broken and wild pixels on Linux (December 5, the four films built on a Mac: three drafts failed the scan for these). A Mac's OpenGL forgives what the cloud's does not.
+   - Never raise a possibly negative number to a power (`pow(1.-dot(n,v),3.)` can be a hair below zero): wrap it in `max(...,0.)`, and square by hand.
+   - A sheet that closes to a point (a petal's root and tip) has no normal on those rows. Give them the next row's normal, and never `normalize` a vector that can be empty.
+   - A surface seen almost edge-on can give one sample of one pixel an enormous value, and the lens blur stamps it as a ball of dots for one frame. End every surface shader with `vec4(clamp(colour,0.,24.),max(depth,.05))`.
+   - A picture a scene draws for itself (its own mirror) gets no cleaning from the kit: one broken pixel there spreads to a dark block in the soft levels. Leave broken pixels out of that pass (`discard`).
+10. Light that is switched rather than faded shows as a one-frame fault. A slot that holds "the newest wave" cuts the older wave off while it is still visible: give each wave its own slot until it has ended.
+11. A render's name may hold only letters, digits, spaces and `, . ' ( ) _ -` (no exclamation mark), or the request is refused.
 
 ## Where your work goes
 
