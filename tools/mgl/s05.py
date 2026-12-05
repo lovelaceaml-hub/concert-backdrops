@@ -9,7 +9,6 @@ import moderngl as gl
 import numpy as np
 
 import kit
-import lettering
 from stars import NAMES, NINE, rgb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -617,64 +616,6 @@ void main(){
 }
 """
 
-EXPRESSION_VERTEX = """#version 330
-uniform mat4 vp;
-uniform vec4 rect;
-uniform vec2 origin;
-uniform vec3 at, right, up, forward;
-uniform float metres, lift, tilt;
-out vec2 uv;
-out float designX, depth;
-void main(){
-    const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
-    uv=corners[gl_VertexID];
-    vec2 local=rect.xy+uv*rect.zw;
-    vec2 p=local-origin;
-    vec3 w=at+metres*(p.x*right+(lift-p.y)*up+p.x*tilt*forward);
-    gl_Position=vp*vec4(w,1.);
-    designX=local.x;
-    depth=gl_Position.w;
-}
-"""
-
-EXPRESSION_FRAGMENT = """#version 330
-in vec2 uv;
-in float designX,depth;
-out vec4 o;
-uniform sampler2D ink;
-uniform vec2 texel;
-uniform vec3 hue;
-uniform float amount, head, chase, faceLight, mist, nameTint;
-uniform int paintDepth;
-void main(){
-    vec2 tx=texture(ink,uv).rg;
-    float sweep=smoothstep(-1.,16.,head-designX);
-    float alpha=clamp(amount*sweep,0.,1.);
-    if(paintDepth==1){
-        if(tx.x*alpha<.55) discard;
-        o=vec4(0.,0.,0.,max(depth,.05));
-        return;
-    }
-    // A bevel catches the high warm key. The cream face stays solid during reading.
-    float forwardEdge=texture(ink,uv-texel*vec2(1.2,1.35)).r;
-    float backEdge=texture(ink,uv+texel*vec2(1.3,1.7)).r;
-    float gold=max(tx.x-forwardEdge,0.);
-    float cool=max(tx.x-backEdge,0.);
-    float travel=(head-designX)/26.;
-    float ribbon=exp(-travel*travel)*chase;
-    float longShadow=texture(ink,uv-texel*vec2(3.4,3.2)).g*.78;
-    float cover=tx.x*alpha;
-    float shade=max(tx.g*.49,longShadow)*alpha*(1.-cover);
-    vec3 ivory=mix(vec3(.99,.91,.75),vec3(.82,.75,.63)+hue*.26,nameTint);
-    vec3 face=ivory*faceLight+vec3(1.0,.78,.45)*gold*.37-hue*cool*.13;
-    face=mix(face,hue*.54+vec3(.62,.48,.35),ribbon*.67);
-    vec3 rim=hue*(gold*.43+tx.g*ribbon*.23)*alpha;
-    vec3 haze=vec3(.039,.066,.097)*(tx.g*.07)*alpha*mist;
-    o=vec4(clamp(face*cover+rim+haze,0.,24.),clamp(cover+shade,0.,1.));
-}
-"""
-
-
 HEART_VERTEX = """#version 330
 in vec3 pos,nrm;
 uniform mat4 vp;
@@ -770,13 +711,12 @@ class Scene:
         self.mote_prog = ctx.program(vertex_shader=MOTES_VERTEX,fragment_shader=MOTES_FRAGMENT)
         self.mote_stream = ctx.buffer(reserve=(len(self.track_dust)+len(self.mote_base))*16,dynamic=True)
         self.mote_specks = ctx.vertex_array(self.mote_prog,[(self.mote_stream,"4f","particle")])
-        self.setup_words(stage)
+        self.title_cues = {block["id"]:block for block in cfg["words"]
+                           if block["id"] in ("concert","title","card")}
         self.expression_air = stage.screen(EXPRESSION_AIR)
-        self.word_shader = ctx.program(vertex_shader=EXPRESSION_VERTEX,fragment_shader=EXPRESSION_FRAGMENT)
-        self.word_mesh = ctx.vertex_array(self.word_shader,[])
-        self.words_in_meadow = self.setup_expressions()
-        self.heart_program = ctx.program(vertex_shader=HEART_VERTEX,fragment_shader=HEART_FRAGMENT)
-        self.heart = stage.mesh(self.heart_program,glass_heart())
+        self.reading_cues = (*cfg["expressions"], *cfg["passages"])
+        self.heart_program = ctx.program(vertex_shader=HEART_VERTEX, fragment_shader=HEART_FRAGMENT)
+        self.heart = stage.mesh(self.heart_program, glass_heart())
         greeting = cfg["greeting_camera"]
         self.greeting_camera = kit.Track([dict(t=t,sample=sample) for t,sample in greeting])
         self.greeting_bounds = (greeting[0][0],greeting[-1][0])
@@ -883,98 +823,11 @@ class Scene:
         capacity = count + n + len(self.heroes) + len(self.dew) + 12
         self.bubbles = Instanced(ctx, self.film, sphere(15, 28), capacity, "4f 4f 2f", ("bubble", "tint", "seed"))
 
-    @staticmethod
-    def ink_bounds(piece):
-        """Measure the artwork, ignoring transparent padding around glyphs and logos."""
-        mask = piece["cover"]
-        y, x = np.nonzero(mask >= .30)
-        dx, dy = piece["w"]/mask.shape[1], piece["h"]/mask.shape[0]
-        return np.array([x.min()*dx, y.min()*dy, (x.max()+1)*dx, (y.max()+1)*dy])
-
-    def centre_bookend(self, block, emblem_top=None):
-        middle_x = self.letters.aspect*540.
-        ink = [self.ink_bounds(item[0]) for item in block.items]
-        for line in range(block.lines):
-            row = [i for i,item in enumerate(block.items) if item[4] == line]
-            left = min(block.items[i][1]+ink[i][0] for i in row)
-            right = max(block.items[i][1]+ink[i][2] for i in row)
-            shift = middle_x - (left+right)*.5
-            for i in row:
-                item = block.items[i]
-                item[1] += shift
-                item[6] += shift
-        top = min(item[2]+bounds[1] for item,bounds in zip(block.items,ink))
-        bottom = max(item[2]+bounds[3] for item,bounds in zip(block.items,ink))
-        if emblem_top is not None:
-            top = min(top,emblem_top)
-        shift = 540. - (top+bottom)*.5
-        for item in block.items:
-            item[2] += shift
-        left = min(item[1] for item in block.items)
-        right = max(item[1]+item[0]["w"] for item in block.items)
-        block.box = (left,top+shift,right,bottom+shift)
-        block.pivot = (middle_x,540.)
-        return shift
-
-    def setup_words(self, stage):
-        self.letters = typography = lettering.Lettering(stage)
-        colours = {"cream": (1., .93, .80), "white": (1., .98, .94),
-                   "gold": (1., .76, .36), "ink": (.024, .043, .086)}
-        for i, name in enumerate(NAMES):
-            c = rgb("#6F8CFF" if i == 8 else NINE[i])
-            colours[name.lower()] = tuple(.78*c/c.max() + .12)
-        logo = brand.logo_rgba(height=max(80, int(520*typography.k)))
-        self.blocks = {}
-        for spec in self.cfg["words"]:
-            block = lettering.Block(typography, spec, colours, {"emblem": logo})
-            if "glint" in spec:
-                block.spec["_glint"] = colours[spec["glint"]]
-            self.blocks[spec["id"]] = block
-        self.emblem = typography.picture(logo, 1.)
-        mark = self.ink_bounds(self.emblem)
-        self.mark_offset = (mark[0]+mark[2])*.5 - self.emblem["w"]*.5
-        for name in ("concert","title"):
-            self.centre_bookend(self.blocks[name])
-        _, y, height = self.cfg["shapes"]["card"]
-        top = y + (mark[1]-.5)*height
-        self.closing_mark_y = y + self.centre_bookend(self.blocks["card"],emblem_top=top)
-        self.accents = [typography.word(word, "serif-italic", 60)[0] for word in
-                        ("Merci", "Danke", "Gracias", "Grazie", "Obrigado")]
-
-    def setup_expressions(self):
-        cues = []
-        for cue in (*self.cfg["expressions"],*self.cfg["passages"]):
-            levels = []
-            for part in cue["parts"]:
-                font, size, spacing = part["font"], part["size"], part["tracking"]
-                count = len(part["lines"])
-                x0,y0 = cue["at"]
-                words = []
-                for line,text in enumerate(part["lines"]):
-                    entries = [self.letters.word(word,font,size,spacing) for word in text.split()]
-                    gap = self.letters.font(font,size).getlength(" ")/self.letters.k+spacing*size
-                    width = sum(w for _,w in entries)+gap*(len(entries)-1)
-                    x = x0-width*.5
-                    y = y0+part["y"]+(line-(count-1)*.5)*size*1.16-size*.53
-                    row = []
-                    for piece,advance in entries:
-                        row.append((piece,x-piece["pad"],y-piece["pad"],self.ink_bounds(piece)))
-                        x += advance+gap
-                    ink_left = min(x+box[0] for _,x,_,box in row)
-                    ink_right = max(x+box[2] for _,x,_,box in row)
-                    centre = x0-(ink_left+ink_right)*.5
-                    words.extend((piece,x+centre,y) for piece,x,y,_ in row)
-                left = min(x+p["pad"] for p,x,_ in words)
-                right = max(x+p["w"]-p["pad"] for p,x,_ in words)
-                levels.append((part,words,left,right))
-            cues.append((cue,levels))
-        return cues
-
     def expression_state(self, lens, t):
-        active = next((row for row in self.words_in_meadow if row[0]["start"]<=t<row[0]["end"]),None)
+        active = next((cue for cue in self.reading_cues if cue["start"]<=t<cue["end"]),None)
         if active is None:
             return None
-        cue,_ = active
+        cue = active
         start,end = cue["start"],cue["end"]
         amount = float(kit.smooth(start,start+.54,t))*(1.-float(kit.smooth(end-.55,end,t)))
         depth = max(4.1,lens.focus*.91)
@@ -994,57 +847,11 @@ class Scene:
         ctx.disable(gl.DEPTH_TEST)
         ctx.enable(gl.BLEND)
         ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
-        story = "hero" not in state[0][0]
+        story = "hero" not in state[0]
         stage.run(self.expression_air,stage.ms,at=(x/(1080.*lens.aspect),y/1080.),
                   hue=tuple(hue),shade=amount*(.57 if story else .46))
         ctx.disable(gl.BLEND)
         ctx.enable(gl.DEPTH_TEST)
-
-    def draw_expression(self, stage, lens, t, state):
-        (cue,levels),_,metres,_,_,at,hue = state
-        ctx,program = stage.ctx,self.word_shader
-        values = dict(vp=lens.vp,at=tuple(at),right=tuple(lens.r),up=tuple(lens.u),
-                      forward=tuple(lens.f),origin=tuple(cue["at"]),metres=metres,
-                      tilt=0. if cue.get("closing",False) else .037,
-                      hue=tuple(hue),faceLight=1.04+.18*self.look("warm",t),
-                      mist=self.look("mist",t),ink=0)
-        ctx.enable(gl.BLEND)
-        ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
-        stage.ms.depth_mask = False
-        drawn = []
-        for part,words,left,right in levels:
-            entry = min(1.,max(0.,(t-part["start"])/part["arrive"]))
-            exit = float(kit.smooth(part["fade"],part["fade"]+part["leave"],t))
-            if entry<=0. or exit>=1.:
-                continue
-            write = part["style"]=="write"
-            head = left-50+(right-left+110)*lettering.ease(entry) if write else right+100
-            chase = (1-kit.smooth(.81,1.,entry))*kit.smooth(.03,.16,entry) if write else 0.
-            for i,(piece,x,y) in enumerate(words):
-                prose = part["kind"]=="passage"
-                lag = (.47*i/max(1,len(words)-1) if prose else min(i*.135/part["arrive"],.79))
-                reveal = min(1.,max(0.,(entry-lag)/(1.-lag))) if not write else 1.
-                lift = (-9*(1.-kit.smooth(0.,.69,reveal)) if prose
-                        else -22*(1.-lettering.ease(reveal)))+8*exit
-                amount = lettering.ease(reveal)*(1.-exit)
-                if amount<=.002:
-                    continue
-                cover = piece["cover"]
-                params = dict(rect=(x,y,piece["w"],piece["h"]),texel=(1./cover.shape[1],1./cover.shape[0]),
-                              lift=lift,amount=amount,head=head,chase=float(chase),
-                              nameTint=1. if part["kind"]=="name" else 0.)
-                drawn.append((piece,params))
-                piece["tex"].use(0)
-                kit.put(program,**values,**params,paintDepth=0)
-                self.word_mesh.render(vertices=6)
-        # Write lens depth for the solid glyph core while explicitly preserving the colour pass.
-        ctx.blend_func = (gl.ZERO,gl.ONE,gl.ONE,gl.ZERO)
-        stage.ms.depth_mask = True
-        for piece,params in drawn:
-            piece["tex"].use(0)
-            kit.put(program,**params,paintDepth=1)
-            self.word_mesh.render(vertices=6)
-        ctx.disable(gl.BLEND)
 
     def values(self, t, lens):
         L = self.look
@@ -1158,7 +965,7 @@ class Scene:
         heroes = self.answer(t)
         a,b = heroes[first],heroes[second]
         phase = (t-start)/(end-start)
-        move = lettering.ease(phase)
+        move = float(kit.smooth(0.,1.,phase))
         origin = a[:3]-.48*a[3]*lens.u
         target = b[:3]+.54*b[3]*lens.u
         path = lambda p: (1-p)*origin+p*target+.59*math.sin(math.pi*p)*lens.r
@@ -1192,7 +999,7 @@ class Scene:
         step = np.arange(12,dtype=float)/12
         side = np.where(np.arange(12)<6,-1.,1.)
         local = np.mod(step*2.,1.)
-        ease = lettering.ease(phase)
+        ease = float(kit.smooth(0.,1.,phase))
         color = cue["colour"]
         if color==0:                         # a wave, carried from left to right
             x = -.77+step*1.60+.19*math.sin(ease*math.tau)
@@ -1246,7 +1053,7 @@ class Scene:
         heroes = self.answer(t)
         parts = [np.column_stack((field,self.palette[self.flock_hue],alpha,phase,np.zeros(count))),heroes]
         if expression:
-            cue,_ = expression[0]
+            cue = expression[0]
             if "hero" in cue:
                 parts.append(self.bubble_gesture(lens,t,cue,heroes[cue["hero"]]))
         if t >= sh["gather_at"]-6.5:
@@ -1344,7 +1151,7 @@ class Scene:
         if expression:
             _,amount,_,_,_,anchor,hue = expression
             values.update(letterGround=(anchor[0],anchor[2]),letterHue=tuple(hue),
-                          letterLight=(.22 if "hero" not in expression[0][0] else .61)*amount)
+                          letterLight=(.22 if "hero" not in expression[0] else .61)*amount)
         else:
             values.update(letterLight=0.)
         flowers, depth = self.plants_in_view(self.flowers,lens,147)
@@ -1380,8 +1187,6 @@ class Scene:
             stage.ms.depth_mask = True
             ctx.disable(gl.BLEND)
         self.draw_heart_reply(stage,lens,t,values["sun"])
-        if expression:
-            self.draw_expression(stage,lens,t,expression)
         self.draw_motes(stage,lens,t)
 
     def air(self, stage, lens, t):
@@ -1391,9 +1196,9 @@ class Scene:
             stage.run(self.shafts,stage.scratch_fbo,**values,terrainDepth=0)
             stage.add_scratch()
 
-        opening = self.blocks["concert"].enter
-        title_exit = self.blocks["title"].exit
-        closing = self.blocks["card"].enter
+        opening = self.title_cues["concert"]["enter"]
+        title_exit = self.title_cues["title"]["exit"]
+        closing = self.title_cues["card"]["enter"]
         bookend = kit.smooth(opening["t"],opening["t"]+opening["takes"],t)
         bookend *= 1-kit.smooth(title_exit["t"],title_exit["t"]+title_exit["takes"],t)
         card = kit.smooth(closing["t"],closing["t"]+closing["takes"],t)
@@ -1410,34 +1215,6 @@ class Scene:
         z = rel @ lens.f
         unit = 540/(max(.1,z)*lens.tan)
         return (540*lens.aspect+unit*(rel @ lens.r), 540-unit*(rel @ lens.u), unit, z)
-
-    def over(self, stage, t):
-        L = self.letters
-        L.exposure = self.shot(t)("exposure",t)
-        lens = self.lens(t,L.aspect,(0,0))
-        sh = self.cfg["shapes"]
-        fade = kit.smooth(sh["mark_at"],sh["mark_at"]+sh["mark_takes"],t)
-        if fade > 0:
-            x,y,scale,_ = self.screen_position(lens,sh["centre"])
-            h = scale*sh["height"]
-            k = kit.smooth(sh["card_at"],sh["card_at"]+sh["card_takes"],t)
-            _, _, ch = sh["card"]
-            cx = L.aspect*540. - self.mark_offset*ch
-            x,y,h = (1-k)*x+k*cx, (1-k)*y+k*self.closing_mark_y, (1-k)*h+k*ch
-            w = h*self.emblem["w"]
-            L.put(self.emblem,x-w/2,y-h/2,alpha=float(fade),w=w,h=h)
-        for spec, piece in zip(self.cfg["accents"],self.accents):
-            i,start,end = spec
-            if start < t < end:
-                b = self.answer(t)[i]
-                x,y,scale,z = self.screen_position(lens,b[:3])
-                if z > 5:
-                    w = min(piece["w"],scale*b[3]*2.12)
-                    h = w*piece["h"]/piece["w"]
-                    fade = kit.smooth(start,start+1.5,t)*(1-kit.smooth(end-1.4,end,t))*b[7]
-                    L.put(piece,x-w/2,y-h/2,colour=(.94,.85,.72),alpha=float(fade*.72),w=w,h=h)
-        for block in self.blocks.values():
-            block.draw(t,self.blocks)
 
     def grade(self, t):
         return {"exposure": self.shot(t)("exposure",t)}
