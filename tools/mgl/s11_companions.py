@@ -96,19 +96,12 @@ void main(){
     float hem=1.-smoothstep(.065,.32,incidence);
     float wave=.5+.5*cos(8.8*local.y+3.*local.x-t*.92);
     vec3 pearl=mix(thread,vec3(1.22,1.12,1.30),.52);
-    // Make gaps in the dark body under the points. The holes follow the pose
-    // and disappear gracefully where they become too small for the camera.
-    vec3 cell=floor(local*23.);
-    float hole=fract(sin(dot(cell,vec3(11.1,49.7,17.3)))*415.37);
-    float footprint=max(length(dFdx(local)),length(dFdy(local)))*23.;
-    if(footprint<.58 && hem<.46 && hole<.31) discard;
-    vec3 c=undercoat*(.030+.064*key)+thread*.034*rim;
-    c+=pearl*(.31*hem+.10*rim)*(.76+.24*key);
+    vec3 c=mix(vec3(.19,.24,.33),undercoat,.19)*(.47+.66*key)
+          +thread*(.075+.15*rim);
+    c+=pearl*(.23*hem+.065*rim)*(.80+.20*key);
     if(finish>.5 && finish<1.5) c=mix(c,thread*.041,.42);
     if(finish>1.5) c+=pearl*(.074+.13*key+.074*wave);
-    // Microfacets are anchored to the cloth as the body turns.
-    float fibre=.5+.5*cos(138.*local.y+sin(44.*local.z)*.69);
-    c*=.95+.12*fibre;
+
     pixel=vec4(clamp(c*(.67+.22*level),0.,24.),depth);
 }
 """
@@ -147,10 +140,10 @@ def traveller(cloak):
     def piping(points,width,part,material=1):
         pieces.append(kit.tube(np.array(points),width,8,10*part+material))
 
-    coat=[(.70 if cloak else .91,.227,.14,-.026),(.98,.217,.135,0.),
-          (1.14,.173,.116,-.012),(1.30,.221,.136,.009),(1.46,.272,.139,.019),
-          (1.52,.238,.112,.009),(1.57,.104,.087,.01)]
-    pieces.append(shell(coat,0,folds=.064))
+    coat=[(.69 if cloak else .87,.277,.174,0.),(.98,.265,.168,0.),
+          (1.14,.258,.165,0.),(1.30,.259,.165,0.),(1.46,.270,.161,0.),
+          (1.52,.224,.135,0.),(1.57,.098,.084,0.)]
+    pieces.append(shell(coat,0))
     pieces.append(shell([(1.515,.084,.081,.018),(1.67,.079,.084,.015)],0))
     head=[(1.615,.055,.077,.030),(1.65,.098,.113,.032),
           (1.705,.132,.145,.023),(1.77,.141,.151,.007),
@@ -172,7 +165,6 @@ def traveller(cloak):
                              (1.82,.081,.086,0),(1.875,.040,.052,.004)],1,(0.,0.,-.150)))
     for sign in (-1,1):
         z=1 if sign<0 else 0
-        piping([(sign*.20,1.514,.066),(sign*.118,1.428,.119),(sign*.034,1.357,.13)],.006,0)
         piping([(sign*.115,1.796,.084),(sign*.088,1.812,.136),
                 (sign*.050,1.812,.149)],.005,1)
         arm=2 if z else 3
@@ -275,9 +267,8 @@ class Companions:
         if not people:
             return
         values=[]
-        self.ctx.enable(gl.BLEND)
-        # Add light over the scenery while preserving each performer's depth.
-        self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ONE,gl.ZERO)
+        self.ctx.disable(gl.BLEND)
+        # The tunic is an opaque depth surface in direct and reflected views.
         for i, (anchor, yaw, glance, step, offer, lean, size, yarn, coat) in enumerate(
             people
         ):
@@ -297,7 +288,7 @@ class Companions:
             kit.put(self.program, **actor)
             self.meshes[i].render()
             values.append(actor)
-        self.ctx.enable(gl.PROGRAM_POINT_SIZE)
+        self.ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
         target=self.ctx.fbo; target.depth_mask=False
         for points,actor in zip(self.points,values):
