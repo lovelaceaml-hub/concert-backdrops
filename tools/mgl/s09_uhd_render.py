@@ -34,7 +34,7 @@ def render(first, last, target, size=SIZE, fps=60):
     assert int(parts.probe(target)["nb_read_packets"]) == last-first
 
 
-def publish(file, path):
+def publish(file, path, replace_id=None):
     api = drive.service()
     parent = drive.folder(api,path,create=True)
     with file.open("rb") as stream:
@@ -42,7 +42,14 @@ def publish(file, path):
     found = [f for f in drive.children(api,parent) if f["name"]==file.name]
     if len(found)>1:
         raise ValueError(f"More than one Drive file named {file.name}")
-    fid = found[0]["id"] if found else drive.put(api,file,path)
+    if replace_id:
+        if path or len(found)!=1 or found[0]["id"]!=replace_id:
+            raise ValueError(f"The previous verified delivery changed for {file.name}")
+        previous=api.files().get(fileId=replace_id,fields="sha256Checksum").execute()
+        fid=replace_id if previous["sha256Checksum"]==digest else drive.put(api,file,path)
+        assert fid==replace_id
+    else:
+        fid = found[0]["id"] if found else drive.put(api,file,path)
     meta = api.files().get(fileId=fid,fields="size,sha256Checksum,parents,permissions(type)").execute()
     assert meta.get("sha256Checksum")==digest and int(meta["size"])==file.stat().st_size
     assert parent in meta["parents"] and all(v["type"]!="anyone" for v in meta["permissions"])
@@ -50,8 +57,8 @@ def publish(file, path):
     return fid
 
 
-def part_folder():
-    return f"{WORKING}/Cinematic UHD render parts/run-{os.environ['GITHUB_RUN_ID']}"
+def part_folder(run_id=None):
+    return f"{WORKING}/Cinematic UHD render parts/run-{run_id or os.environ['GITHUB_RUN_ID']}"
 
 
 def proof(index):
@@ -85,10 +92,21 @@ def film(index):
     publish(dst,part_folder())
 
 
-def finish_film():
+def finish_film(selection=None):
     folder=OUT/"parts"
+    base_folder=part_folder(selection["base_run"]) if selection else part_folder()
+    new_folder=part_folder(selection["patch_run"]) if selection else base_folder
+    replaced=set(selection["sections"]) if selection else set()
+    if selection and replaced!={44,45}:
+        raise ValueError("The final sunrise cue spans only sections 44 and 45")
+    previous_ids={}
+    if selection:
+        old_report=drive.get(drive.service(),"check.json",base_folder,OUT/"prior")
+        previous=json.loads(old_report.read_text())
+        assert previous["pass"] and previous["parts"]==PARTS
+        previous_ids=previous["private Drive files"]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda i:drive.get(drive.service(),f"part{i:03}.mp4",part_folder(),folder),range(PARTS)))
+        list(pool.map(lambda i:drive.get(drive.service(),f"part{i:03}.mp4",new_folder if i in replaced else base_folder,folder),range(PARTS)))
     silent=OUT/f"{TITLE}.mp4"
     music=OUT/f"{TITLE} - with music.mp4"
     parts.join(folder,silent,"s09",60,[3840,2160])
@@ -103,10 +121,16 @@ def finish_film():
     audio = json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","a",
                         "-show_streams","-of","json",str(music)]))["streams"]
     assert len(audio)==1 and audio[0]["codec_name"]=="aac" and 275.4<float(audio[0]["duration"])<276.
-    ids={f.name:publish(f,"") for f in (silent,music)}
+    ids={f.name:publish(f,"",previous_ids.get(f.name)) for f in (silent,music)}
     report=OUT/"check.json"
     audit=json.loads(report.read_text())
     audit["private Drive files"]=ids
+    if selection:
+        audit["selected sections"]=selection
+        audit["selected section SHA256"]={}
+        for i in sorted(replaced):
+            with (folder/f"part{i:03}.mp4").open("rb") as stream:
+                audit["selected section SHA256"][i]=hashlib.file_digest(stream,"sha256").hexdigest()
     report.write_text(json.dumps(audit,indent=2))
     for file in [report,OUT/"contact.jpg"]:
         publish(file,part_folder())
@@ -117,13 +141,16 @@ if __name__=="__main__":
     cmd=sys.argv[1]
     if cmd=="plan":
         mode=json.loads((ROOT/"tools/mgl/s09_uhd_request.json").read_text())["quality"]
-        count={"proof":2,"film":PARTS}[mode]
+        indices={"proof":[0,1],"film":list(range(PARTS)),"inset":[44,45],"assemble":[0]}[mode]
         drive.folder(drive.service(),part_folder(),create=True)
         with open(os.environ["GITHUB_OUTPUT"],"a") as output:
             print("mode="+mode,file=output)
-            print("matrix="+json.dumps({"index":list(range(count))}),file=output)
+            print("matrix="+json.dumps({"index":indices}),file=output)
     elif cmd=="render":
-        {"proof":proof,"film":film}[sys.argv[2]](int(sys.argv[3]))
+        {"proof":proof,"film":film,"inset":film}[sys.argv[2]](int(sys.argv[3]))
     elif cmd=="finish":
         if sys.argv[2]=="film":
             finish_film()
+        elif sys.argv[2]=="assemble":
+            request=json.loads((ROOT/"tools/mgl/s09_uhd_request.json").read_text())
+            finish_film(request["selection"])

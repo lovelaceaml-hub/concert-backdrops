@@ -31,6 +31,7 @@ jobs:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: python tools/mgl/s09_uhd_render.py plan
   render:
+    if: needs.plan.outputs.mode != 'assemble'
     needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 285
@@ -63,6 +64,7 @@ jobs:
           INDEX: ${{ matrix.index }}
         run: python tools/mgl/s09_uhd_render.py render "$MODE" "$INDEX"
   finish:
+    if: always() && needs.plan.result == 'success' && (needs.render.result == 'success' || (needs.plan.outputs.mode == 'assemble' && needs.render.result == 'skipped'))
     needs: [plan, render]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
