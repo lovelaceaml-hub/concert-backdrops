@@ -159,42 +159,31 @@ def corner(i, t0, t1):
                  lines=[dict(picture="emblem", height=110)]),
             dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
                  lines=[dict(text="All You Stars of Zion", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-def inscription(identifier, text, at, start, stop, *, name=None, colour="gold", meaning=False):
-    lines = []
-    if name:
-        lines.append(dict(text=name.upper(), font="sans-medium", size=39,
-                          track=.24, colour=colour, space=3))
-    for line in text.split("|"):
-        lines.append(dict(text=line, font="serif" if meaning else "serif-bold-italic",
-                          size=70 if meaning else 103, space=12 if len(lines)==1 and name else 0,
-                          colour="cream"))
-    return dict(id=identifier, inscription=True, at=at, grow=.004,
-                enter=dict(style="rise", t=start, takes=.9, far=16),
-                exit=dict(style="up", t=stop, takes=.68, far=11), lines=lines)
-
 words = [
- dict(id="concert", at=[760, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
+ dict(id="concert", at=[960, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
              dict(text="The Words of Mother’s Love", font="serif", size=74, colour="cream", space=22), dict(text="That Bring Peace", font="serif-italic", size=74, colour="cream"),
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
- dict(id="title", at=[760, 330], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=18.4, takes=2.4),
+ dict(id="title", at=[960, 330], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=18.4, takes=2.4),
       lines=[dict(text="All You Stars", font="serif-bold", size=164, colour="cream"), dict(text="of Zion", font="serif-bold-italic", size=164, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- # A neighbour speaks. The star carries the answer across the intervening silence.
- inscription("greet", "“How are you?”", [904,743], 21.3, 29.4,
-             name="Greeting", colour="greeting"),
- inscription("greetStory", "The first phrase to peace.", [855,785], 34.4, 42.9, meaning=True),
- inscription("comp", "“You’re amazing.", [795,707], 55.9, 62.8,
-             name="Compliment", colour="compliment"),
- inscription("comp2", "You’re doing great!”", [657,787], 65.1, 72.9),
- inscription("compStory", "Warm compliments bring happiness|to both sides.", [995,735],
-             79.0, 87.1, meaning=True),
- inscription("enc", "“I’ll pray (or root) for you.", [953,750], 113.2, 121.5,
-             name="Encouragement", colour="encouragement"),
- inscription("enc2", "Everything will go well.”", [931,727], 128.9, 137.0),
- inscription("encStory2", "Offer sincere support|and encouragement.", [895,730],
-             144.6, 152.2, meaning=True),
- *corner(1, 49.4, 55.0), *corner(2, 90.2, 96.4), *corner(3, 164.8, 171.0),
+ # Each complete thought has its own mist location and a settled reading hold.
+ dict(id="greeting", inscription=True, at=[957, 678], depth=36, enter=dict(style="write", t=20.9, takes=1.12, far=13), exit=dict(style="up", t=26.31, takes=0.3, far=12), lines=[dict(text="GREETING", font="sans-medium", size=48, track=0.2, colour="greeting"), dict(text="How are you?", font="serif-bold-italic", size=122, colour="cream", space=12)], glint="greeting"),
+ dict(id="greetingMeaning", inscription=True, at=[876, 728], depth=42, enter=dict(style="rise", t=28.15, takes=0.48, far=13), exit=dict(style="up", t=33.4, takes=0.3, far=12), lines=[dict(text="The first phrase to peace.", font="serif", size=75, colour="cream")]),
+ dict(id="greetingNeighbor", inscription=True, at=[978, 718], depth=44, enter=dict(style="rise", t=34.04, takes=0.48, far=13), exit=dict(style="up", t=39.3, takes=0.3, far=12), lines=[dict(text="The neighbor you meet in the elevator,", font="serif", size=68, colour="cream"), dict(text="the friend you pass in the hallway,", font="serif-bold-italic", size=68, colour="cream")]),
+ dict(id="greetingNeighborhood", inscription=True, at=[1050, 699], depth=48, enter=dict(style="rise", t=39.87, takes=0.48, far=13), exit=dict(style="up", t=45.13, takes=0.3, far=12), lines=[dict(text="the grateful people who take care", font="serif", size=68, colour="cream"), dict(text="of and protect the neighborhood…", font="serif-bold-italic", size=68, colour="cream")]),
+ dict(id="greetingHello", inscription=True, at=[887, 752], depth=44, enter=dict(style="rise", t=45.68, takes=0.48, far=13), exit=dict(style="up", t=51.16, takes=0.3, far=12), lines=[dict(text="Greet those you see every day", font="serif", size=67, colour="cream"), dict(text="or pass by casually with a hearfelt hello.", font="serif-bold-italic", size=67, colour="cream")]),
+ dict(id="compliment", inscription=True, at=[914, 673], depth=38, enter=dict(style="write", t=54.28, takes=1.12, far=13), exit=dict(style="up", t=62.07, takes=0.3, far=12), lines=[dict(text="COMPLIMENT", font="sans-medium", size=48, track=0.2, colour="compliment"), dict(text="You’re amazing.", font="serif-bold-italic", size=95, colour="cream", space=12), dict(text="You’re doing great!", font="serif-bold-italic", size=95, colour="cream")], glint="compliment"),
+ dict(id="complimentMeaning", inscription=True, at=[1010, 734], depth=44, enter=dict(style="rise", t=64.69, takes=0.48, far=13), exit=dict(style="up", t=70.23, takes=0.3, far=12), lines=[dict(text="Warm compliments bring", font="serif", size=72, colour="cream"), dict(text="happiness to both sides", font="serif-bold-italic", size=72, colour="cream")]),
+ dict(id="complimentEffort", inscription=True, at=[852, 713], depth=43, enter=dict(style="rise", t=72.06, takes=0.48, far=13), exit=dict(style="up", t=77.51, takes=0.3, far=12), lines=[dict(text="Affirm others’ efforts and growth", font="serif", size=68, colour="cream"), dict(text="with heartfelt praise.", font="serif-bold-italic", size=68, colour="cream")]),
+ dict(id="complimentHearts", inscription=True, at=[966, 728], depth=46, enter=dict(style="rise", t=79.43, takes=0.48, far=13), exit=dict(style="up", t=85.58, takes=0.3, far=12), lines=[dict(text="Sometimes one kind word is enough", font="serif", size=73, colour="cream"), dict(text="to warm two hearts at once.", font="serif-bold-italic", size=73, colour="cream")]),
+ dict(id="encouragement", inscription=True, at=[940, 674], depth=38, enter=dict(style="write", t=113, takes=1.12, far=13), exit=dict(style="up", t=120.76, takes=0.3, far=12), lines=[dict(text="ENCOURAGEMENT", font="sans-medium", size=48, track=0.2, colour="encouragement"), dict(text="I'll pray (or root) for you.", font="serif-bold-italic", size=87, colour="cream", space=12), dict(text="Everything will go well.", font="serif-bold-italic", size=87, colour="cream")], glint="encouragement"),
+ dict(id="encouragementMeaning", inscription=True, at=[1005, 736], depth=44, enter=dict(style="rise", t=123.31, takes=0.48, far=13), exit=dict(style="up", t=128.66, takes=0.3, far=12), lines=[dict(text="Offer sincere support and encouragement", font="serif", size=70, colour="cream")]),
+ dict(id="encouragementSupport", inscription=True, at=[915, 718], depth=46, enter=dict(style="rise", t=129.27, takes=0.48, far=13), exit=dict(style="up", t=135.28, takes=0.3, far=12), lines=[dict(text="Knowing that there are people", font="serif", size=70, colour="cream"), dict(text="who support and cheer me on", font="serif-bold-italic", size=70, colour="cream")]),
+ dict(id="encouragementStrength", inscription=True, at=[1040, 710], depth=52, enter=dict(style="rise", t=136.02, takes=0.48, far=13), exit=dict(style="up", t=141.85, takes=0.3, far=12), lines=[dict(text="gives me strength in any situation.", font="serif", size=73, colour="cream")]),
+ dict(id="encouragementSend", inscription=True, at=[891, 729], depth=44, enter=dict(style="rise", t=142.52, takes=0.48, far=13), exit=dict(style="up", t=148.31, takes=0.3, far=12), lines=[dict(text="Please send your heartfelt support", font="serif", size=68, colour="cream"), dict(text="and encouragement to those who", font="serif-bold-italic", size=68, colour="cream")]),
+ dict(id="encouragementDifficult", inscription=True, at=[986, 714], depth=49, enter=dict(style="rise", t=148.98, takes=0.48, far=13), exit=dict(style="up", t=154.99, takes=0.3, far=12), lines=[dict(text="are going through a difficult situation.", font="serif", size=72, colour="cream")]),
+ *corner(1, 12.5, 18.2), *corner(2, 90.2, 96.4), *corner(3, 164.8, 171.0),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=183.4, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
@@ -218,7 +207,7 @@ cast = [
               [[18,22,"lean_in",{"side":"L"}],[21.4,26.7,"wave",{"side":"L","fingers":"spread","period":1.7}],
                [27.1,34.0,"hand_on_heart",{"side":"R"}]], rose),
     neighbour("man", [5.8,6.7,-26.8], 10.8, -49, 29, [17.1,35.2],
-              [[20,25.5,"listen",{"side":"R"}],[25.4,31.2,"wave",{"side":"R","period":1.8}],
+              [[20,25.5,"listen",{"side":"R"}],[26.57,31.2,"wave",{"side":"R","period":1.8}],
                [31.0,34.7,"nod",{}]], champagne),
     neighbour("man", [9.5,7.8,-96.0], 8.6, -42, 31, [32,54.3],
               [[34,42,"look_up",{"amount":22}],[41,52,"raise_hand",{"side":"R","ease":2.0}]], rose),

@@ -89,20 +89,33 @@ class CloudWriting:
         self.mist = stage.screen(MIST)
 
     def draw(self,scene,stage,t,blocks):
+        block = next((item for item in blocks if item.enter['t'] <= t < item.exit['t'] + item.exit['takes']), None)
+        if block is None:
+            return
         ctx=stage.ctx
         self.fbo.use()
         self.fbo.clear(0,0,0,0)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-        for block in blocks:
-            block.draw(t,scene.blocks)
+        block.draw(t,scene.blocks)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
         stage.sum_fbo.use()
         # Light projected into near mist tracks the camera by its earlier pose. Depth
         # produces real parallax as it rounds a close paper star, with no jitter.
         lens=scene.lens(t,stage.W/stage.H,(0,0))
-        beam=scene.lens(max(0,t-.11),lens.aspect,(0,0))
-        depth=15.
-        station=beam.pos+depth*beam.f
+        ref_time = (block.enter['t'] + block.enter['takes'] + block.exit['t']) * .5
+        beam = scene.lens(ref_time, lens.aspect, (0,0))
+        depth = block.spec.get('depth', 44.)
+        world = beam.pos + depth*beam.f
+        relative = world - lens.pos
+        distance = np.clip(relative @ lens.f, .87*depth, 1.13*depth)
+        span = distance*lens.tan
+        x = np.clip(relative @ lens.r, -.13*span*lens.aspect, .13*span*lens.aspect)
+        y = np.clip(relative @ lens.u, -.10*span, .10*span)
+        station = lens.pos + distance*lens.f + x*lens.r + y*lens.u
+        # The world point supplies parallax. Keep its margins when the camera travels far.
+        right = kit.unit(.84*lens.r+.16*beam.r)
+        up = kit.unit(.84*lens.u+.16*beam.u)
+        normal = kit.unit(np.cross(up,right))
         # Assign each inscription to the star that carries its campaign colour.
         if t < 53:
             name,shade="second",(1.,.17,.19)
@@ -111,8 +124,8 @@ class CloudWriting:
         else:
             name,shade="enc",(.67,.37,1.)
         self.ink.use(0)
-        kit.put(self.prog,ink=0,vp=lens.vp,station=tuple(station),rightAxis=tuple(beam.r),
-                upAxis=tuple(beam.u),normalAxis=tuple(beam.f),
-                extent=(depth*beam.tan*beam.aspect,depth*beam.tan),
+        kit.put(self.prog,ink=0,vp=lens.vp,station=tuple(station),rightAxis=tuple(right),
+                upAxis=tuple(up),normalAxis=tuple(normal),
+                extent=(span*lens.aspect,span),
                 stepUV=(1./stage.W,1./stage.H),source=tuple(scene.place(name)),sourceColour=shade)
         self.sheet.render(gl.TRIANGLES)

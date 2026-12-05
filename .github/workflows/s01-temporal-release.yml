@@ -1,0 +1,74 @@
+name: Song 01 temporal UHD masters
+on:
+  push:
+    branches: [codex/s01-temporal-uhd]
+    paths: [tools/mgl/uhd/temporal_request.json]
+permissions: {contents: read}
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  OPENBLAS_NUM_THREADS: '1'
+  LP_NUM_THREADS: '4'
+  PYTHONHASHSEED: '0'
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      matrix: ${{ steps.ink.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - run: |
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium --only-shell
+      - id: ink
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/temporal_release.py prepare
+  picture:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    strategy:
+      max-parallel: 12
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
+        run: python tools/mgl/uhd/temporal_release.py render "$PART"
+  deliver:
+    needs: picture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/temporal_release.py finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Song 01 temporal release checks
+          path: |
+            work/temporal/delivery/check.json
+            work/temporal/delivery/delivery.json
+          retention-days: 5

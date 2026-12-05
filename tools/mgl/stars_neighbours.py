@@ -4,7 +4,8 @@ import moderngl as gl
 
 import kit
 from p3d.actor import Actor
-from p3d import cloth, assets
+from p3d import assets
+from light_figure import silhouette
 
 
 SKIN_VERT = """#version 330
@@ -24,36 +25,16 @@ in vec3 place, surface, cloth;
 uniform vec3 eye, fw, threadColour;
 uniform float lit, time, arrival;
 out vec4 colour;
-
-float filament(float turns) {
-    float edge = abs(fract(turns + .5) - .5);
-    float footprint = max(fwidth(turns), .002);
-    return (1. - smoothstep(.016, .016 + footprint, edge)) / (1. + 2. * footprint);
-}
 void main() {
-    vec3 n = normalize(surface), view = normalize(eye - place);
-    float facing = abs(dot(n, view));
-    float rim = pow(max(1. - facing, 0.), 1.7);
-    float h = cloth.y;
-    if(h > arrival + .035) discard;
-    float displacement = sin(h*9. + cloth.x*3.) + .48*sin(h*18.-cloth.z*11.);
-    float spun = filament(h*46. + cloth.x*12. + displacement*2.2);
-    float silk = filament(cloth.x*27.+cloth.z*21.+2.7*sin(h*9.)+1.3*sin(cloth.z*12.));
-    vec3 keyDir = normalize(vec3(-.54,.51,-.66));
-    float key = max(dot(n,keyDir),0.);
-    float broad = pow(max(1.-facing,0.),2.35);
-    float edge = pow(max(1.-facing,0.),5.2);
-    float rimKey=.38+.62*max(dot(n,normalize(vec3(-.4,.7,.2))),0.);
-    vec3 gold=mix(threadColour,vec3(1.,.87,.59),.53);
-    vec3 pearl=mix(gold,vec3(1.,.96,.79),.72);
-    // Matte blue-black within the silhouette makes the outline continuous in a
-    // wide shot. The narrow, warmer specular line follows the actual surface.
-    vec3 body=mix(vec3(.007,.011,.034),threadColour*.052,.32+.68*key);
-    body+=threadColour*(.052*key+.14*spun+.08*silk)*(.42+.58*broad)*lit;
-    body+=gold*broad*(.68+1.43*rimKey)*lit + pearl*edge*2.9*lit;
-    float knot=pow(max(sin(time*.72+dot(cloth,vec3(12.,19.,16.))),0.),6.)*spun*silk;
-    body+=pearl*(2.4*knot+.32*exp(-abs(h-arrival)*54.));
-    colour = vec4(clamp(body, 0., 10.), max(.05, dot(place-eye, fw)));
+    if (cloth.y > arrival + .035) discard;
+    float facing = abs(dot(normalize(surface), normalize(eye-place)));
+    float rim = pow(1.-facing, 2.7);
+    vec3 white = vec3(1.,.94,.83);
+    vec3 glow = mix(threadColour, white, .58);
+    float drift = .93 + .07*sin(cloth.y*11. - time*.72);
+    vec3 light = glow*(.34 + .33*(1.-facing))*drift;
+    light += mix(glow,white,.62)*rim*1.65;
+    colour = vec4(light*lit, max(.05,dot(place-eye,fw)));
 }
 """
 
@@ -86,28 +67,6 @@ void main(){
 """
 
 
-PLEAT_VERT = """#version 330
-in vec3 rest;
-uniform mat4 vp;
-uniform vec3 foot;
-uniform float phase, heading, actorScale, height, coatHem;
-out vec3 place, cloth, surface;
-void main() {
-    vec3 p=rest;
-    float angle=atan(p.x,p.z);
-    float drop=clamp((.65 - p.y/height)/(.65-coatHem),0.,1.);
-    float pleats=cos(13.*angle+.44*sin(3.*angle)+drop*.95);
-    p.xz *= 1.+drop*(.08*pleats+.04*sin(phase+.8*angle));
-    p.x += drop*drop*.034*sin(phase+2.*drop);
-    mat2 turn=mat2(cos(heading),-sin(heading),sin(heading),cos(heading));
-    p.xz=turn*p.xz;
-    place=foot+p*actorScale;
-    cloth=vec3(.075*angle,p.y/height,.2*pleats);
-    surface=normalize(vec3(p.x+.16*p.z*pleats,.072,p.z-.16*p.x*pleats));
-    gl_Position=vp*vec4(place,1.);
-}
-"""
-
 BEAD_VERT = """#version 330
 in vec3 pos, nrm;
 in float seed;
@@ -137,73 +96,28 @@ void main(){
 }
 """
 
-HAIR_FRAG = """#version 330
-in vec3 place,surface,cloth;
-uniform vec3 eye,fw,threadColour;
-uniform float arrival,lit;
-out vec4 colour;
-void main(){
-    if(cloth.y>arrival+.035) discard;
-    vec3 n=normalize(surface),v=normalize(eye-place);
-    float rim=pow(max(0.,1.-abs(dot(n,v))),2.15);
-    float direction=cloth.x+.15*sin(4.8*cloth.z+cloth.x*1.8)-.36*cloth.z;
-    float wave=fract(direction*38.);
-    float footprint=max(fwidth(direction)*38.,.012);
-    float striation=(1.-smoothstep(.026,.026+footprint,abs(wave-.5)))/(1.+footprint);
-    vec3 silk=mix(threadColour,vec3(1.,.87,.66),.52);
-    vec3 c=vec3(.009,.010,.029)+silk*(rim*1.85+.20*striation)*lit;
-    colour=vec4(c,max(.05,dot(place-eye,fw)));
-}
-"""
-
-class Hair:
-    """A short brushed crown and a longer swept nape, rooted to the skinned head."""
-    def __init__(self,ctx,program,rig):
-        rings,cols=19,60
-        angle,u=np.meshgrid(np.arange(cols)*2*np.pi/cols,np.linspace(.008,1.,rings))
-        scale=rig.height/1.6
-        front=.5+.5*np.cos(angle)
-        limit=2.24-1.08*front+.11*np.sin(2.*angle)
-        phi=u*limit
-        radius=1.+.028*np.sin(10.*angle+1.9*u)
-        self.rest=np.stack([.089*radius*np.sin(phi)*np.sin(angle),
-                            .12*np.cos(phi)-.10,
-                            .102*radius*np.sin(phi)*np.cos(angle)],axis=-1)*scale
-        if rig.shape=="woman":
-            locks=u**4*(1.-front)**1.35
-            self.rest[...,1]-=scale*.21*locks
-            self.rest[...,2]-=scale*.044*locks
-        self.rest[...,1]+=rig.height
-        self.rest[...,2]+=rig.head_centre[2]-.004*scale
-        du=np.gradient(self.rest,axis=0)
-        da=np.roll(self.rest,-1,axis=1)-np.roll(self.rest,1,axis=1)
-        normals=np.cross(du,da)
-        normals/=np.maximum(np.linalg.norm(normals,axis=-1,keepdims=True),1e-8)
-        patterns=np.stack([angle/(2*np.pi),self.rest[...,1]/rig.height,u],axis=-1)
-        self.rest=self.rest.reshape(-1,3)
-        self.normals=normals.reshape(-1,3)
-        self.head=rig.idx["head"]
-        ids=np.arange(rings*cols,dtype='i4').reshape(rings,cols)
-        a,c=ids[:-1],ids[1:]; b,d=np.roll(a,-1,axis=1),np.roll(c,-1,axis=1)
-        self.data=ctx.buffer(reserve=self.rest.shape[0]*24,dynamic=True)
-        self.mesh=ctx.vertex_array(program,[(self.data,'3f 3f','position','normal'),
-            (ctx.buffer(patterns.astype('f4').tobytes()),'3f','pattern')],
-            ctx.buffer(np.stack([a,b,c,c,b,d],-1).tobytes()))
-
-    def draw(self,matrices,scale,base):
-        M=matrices[self.head]
-        pos=(self.rest@M[:,:3].T+M[:,3])*scale+base
-        n=self.normals@M[:,:3].T
-        self.data.write(np.column_stack([pos,n]).astype('f4').tobytes())
-        self.mesh.render(gl.TRIANGLES)
+def light_body(rig):
+    names = {"trunk": "root", "chest": "neck", "head": "head"}
+    segments = ("upperarm01", "lowerarm01", "wrist", "metacarpal2",
+                "upperleg01", "lowerleg01", "foot", "foot")
+    for i, side in enumerate(("L", "R")):
+        for part, bone in zip(("shoulder", "elbow", "wrist", "finger", "hip", "knee", "ankle", "toe"), segments):
+            names[part + str(i)] = bone + "." + side
+    if names["chest"] not in rig.idx:
+        names["chest"] = rig.names[rig.parent[rig.idx["head"]]]
+    joints = {name: rig.idx[key] for name, key in names.items()}
+    points = {key: rig.head[joint].copy() for key, joint in joints.items()}
+    for i in ("0", "1"):
+        wrist = points["wrist"+i]
+        points["finger"+i] = wrist + 1.12*(rig.tail[joints["finger"+i]] - wrist)
+        points["toe"+i] = rig.tail[joints["toe"+i]]
+    return silhouette(points, joints, np.array([0.,1.,0.]), np.array([0.,0.,1.]))
 
 
 class Neighbours:
     def __init__(self, ctx, cast):
         self.ctx = ctx
         self.skin = ctx.program(vertex_shader=SKIN_VERT, fragment_shader=SKIN_FRAG)
-        self.pleats = ctx.program(vertex_shader=PLEAT_VERT,fragment_shader=SKIN_FRAG)
-        self.hair = ctx.program(vertex_shader=SKIN_VERT,fragment_shader=HAIR_FRAG)
         self.beads = ctx.program(vertex_shader=BEAD_VERT, fragment_shader=BEAD_FRAG)
         self.fold = ctx.program(vertex_shader=FOLD_VERT, fragment_shader=FOLD_FRAG)
         angles = np.arange(10) * np.pi / 5
@@ -222,28 +136,20 @@ class Neighbours:
             gestures = [(on-start,off-start,action,opts)
                         for on,off,action,opts in spec["actions"]]
             actor = Actor(rig=rig, facing=spec['facing'], seed=spec['seed'], gesture=gestures)
-            # Bind the weave to the neutral surface. It moves with the sleeve and fingers.
-            fixed = ctx.buffer((rig.verts0/rig.height).astype('f4').tobytes())
-            moving = ctx.buffer(reserve=len(rig.verts0)*24, dynamic=True)
+            rest, normal, joints, weights, faces = light_body(rig)
+            fixed = ctx.buffer((rest/rig.height).astype('f4').tobytes())
+            moving = ctx.buffer(reserve=len(rest)*24, dynamic=True)
             mesh = ctx.vertex_array(self.skin, [(moving,'3f 3f','position','normal'),(fixed,'3f','pattern')],
-                                    ctx.buffer(rig.tris.astype('i4').tobytes()))
-            long = spec['shape'] == 'woman'
-            garment = cloth.skirt(rig, hem=.08 if long else .63, flare=1.72 if long else 1.38,
-                                  top=.65, cols=52, rows=22, margin=.035)
-            rings = np.arange(garment.rows*garment.cols,dtype='i4').reshape(garment.rows,garment.cols)
-            a,c = rings[:-1],rings[1:]
-            b,d = np.roll(a,-1,axis=1),np.roll(c,-1,axis=1)
-            faces = np.stack([a,b,c,c,b,d],-1)
-            coat = ctx.vertex_array(self.pleats,[(ctx.buffer(garment.rest.astype('f4').tobytes()),'3f','rest')],
-                                    ctx.buffer(faces.tobytes()))
-            surface=assets.Surface(rig,3300,salt=spec['seed'],density={'hand':1.5,'torso':.85})
-            pts=ctx.buffer(reserve=surface.n*24,dynamic=True)
-            dots=ctx.vertex_array(self.beads,[(pts,'3f 3f','pos','nrm'),
-                                  (ctx.buffer(surface.seed.astype('f4').tobytes()),'1f','seed')])
-            self.figures.append((spec,actor,moving,mesh,coat,surface,pts,dots,Hair(ctx,self.hair,rig)))
+                                    ctx.buffer(faces.astype('i4').tobytes()))
+            rng = np.random.default_rng(spec["seed"])
+            pick = rng.choice(len(rest), 430, replace=False)
+            pts = ctx.buffer(reserve=len(pick)*24, dynamic=True)
+            dots = ctx.vertex_array(self.beads, [(pts,'3f 3f','pos','nrm'),
+                                    (ctx.buffer(rng.random(len(pick)).astype('f4').tobytes()),'1f','seed')])
+            self.figures.append((spec, actor, rest, normal, joints, weights, moving, mesh, pick, pts, dots))
 
     def draw(self,lens,t):
-        for spec,actor,moving,mesh,coat,surface,pts,dots,hair in self.figures:
+        for spec,actor,rest,normal,joints,weights,moving,mesh,pick,pts,dots in self.figures:
             start,end = spec['visible']
             if not start < t < end: continue
             reveal = kit.smooth(start,start+1.6,t)*(1.-kit.smooth(end-1.6,end,t))
@@ -255,25 +161,20 @@ class Neighbours:
             kit.put(self.fold,size=spec['size']*.55*reveal,**common)
             self.paper.render(gl.TRIANGLES)
             matrices=actor.frame(t-start)['M']
-            v,n = actor.rig.skin(matrices,with_normals=True)
+            transforms = np.einsum("vk,vkij->vij", weights, matrices[joints])
+            v = np.einsum("vij,vj->vi", transforms[:,:,:3], rest) + transforms[:,:,3]
+            n = np.einsum("vij,vj->vi", transforms[:,:,:3], normal)
             v = v * (spec['size']/actor.rig.height) + foot + [0,spec['size']*.04,0]
             moving.write(np.column_stack([v,n]).astype('f4').tobytes())
             kit.put(self.skin,time=t,arrival=reveal*1.20-.11,**common)
             mesh.render(gl.TRIANGLES)
-            kit.put(self.pleats,phase=t*.74,heading=np.radians(spec['facing']),
-                    actorScale=spec['size']/actor.rig.height,height=actor.rig.height,
-                    coatHem=.05 if spec['shape']=='woman' else .38,
-                    time=t,arrival=reveal*1.20-.11,**dict(common,foot=tuple(foot+[0,spec['size']*.04,0])))
-            coat.render(gl.TRIANGLES)
-            kit.put(self.hair,arrival=reveal*1.20-.11,**common)
-            hair.draw(matrices,spec['size']/actor.rig.height,foot+[0,spec['size']*.04,0])
-            pts.write(np.column_stack([surface.at(v),surface.at(n)]).astype('f4').tobytes())
+            pts.write(np.column_stack([v[pick], n[pick]]).astype('f4').tobytes())
             self.ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
             self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
             target=self.ctx.fbo
             target.depth_mask=False
             kit.put(self.beads,size=spec['size'],pixels=self.ctx.viewport[3]/(2*lens.tan),time=t,
                     arrival=reveal,tint=tuple(spec['colour']),**kit.lens_values(lens))
-            dots.render(gl.POINTS,vertices=surface.n)
+            dots.render(gl.POINTS,vertices=len(pick))
             target.depth_mask=True
             self.ctx.disable(gl.BLEND)
