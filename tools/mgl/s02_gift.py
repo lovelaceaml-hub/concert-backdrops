@@ -5,7 +5,6 @@ import numpy as np
 import moderngl as gl
 
 import kit
-from s02_anatomy import extremities
 
 
 VERT = """#version 330
@@ -23,51 +22,21 @@ FRAG = """#version 330
 in vec3 p,N; in vec2 uv; in float depth; flat in int part;
 uniform vec3 eye; uniform float t,level,visibility,plane,reflecting;
 out vec4 o;
-float ridge(float v){
-    float width=max(.065,fwidth(v)*.60);
-    return (1.-smoothstep(.018,.018+width,abs(fract(v+.5)-.5))) / (1.+width);
-}
 void main(){
     if(reflecting>.5 && p.y<plane+.018) discard;
-    vec3 normal=N*inversesqrt(max(dot(N,N),.0001));
-    vec3 view=normalize(eye-p);
-    float facing=abs(dot(view,normal)), rim=pow(1.-min(facing,1.),2.6);
-    float flute=uv.x*14.+1.5*sin(uv.y*4.1+.21*float(part));
-    float threads=ridge(flute)+.24*ridge(uv.y*14.+2.4*sin(uv.x*8.+uv.y));
-    vec2 cell=vec2(flute,uv.y*33.);
-    vec2 d=abs(fract(cell)-.5);
-    float seed=fract(sin(dot(floor(cell),vec2(23.17,97.23)))*1834.473);
-    float pearl=(1.-smoothstep(.06,.24+min(.12,length(fwidth(cell))*.25),length(d)))
-                *smoothstep(.66,.96,seed)*(.65+.35*cos(t*1.4+seed*16.));
-    int joint=part%16;
-    bool first=part<16||part==33||part==35;
-    vec3 dye=first?vec3(.36,.10,.075):vec3(.16,.105,.30);
-    float thread=.33;
-    if(joint==1 || joint==2 || joint==3 || joint==6 || joint==9){
-        dye=first?vec3(.24,.088,.042):vec3(.22,.12,.16);thread=.12;
-    }
-    if(part==33||part==34){dye=first?vec3(.34,.16,.10):vec3(.21,.14,.38);thread=.16;}
-    if(part==35||part==36){dye=vec3(.115,.05,.036);thread=.071;}
-    if(part==32) dye=mix(vec3(.09,.35,.12),vec3(.95,.045,.094),smoothstep(.43,.50,uv.y));
+    vec3 normal=normalize(N);
+    float facing=clamp(abs(dot(normalize(eye-p),normal)),0.,1.);
     vec3 key=normalize(vec3(-.7,.48,.76));
-    vec3 col=dye*(.20+.91*max(dot(normal,key),0.));
-    vec3 flame=first?vec3(1.45,.68,.285):vec3(1.10,.72,1.08);
-    float leaf=.5+.5*cos(12.56*uv.x-5.*uv.y);
-    float contour=pow(1.-min(facing,1.),3.4);
-    col+=flame*(.49*contour+.095*threads*(.4+.6*leaf))*(.83+.17*level);
-    col+=flame*.09*pow(max(0.,dot(normal,normalize(view+key))),17.);
-    col+=mix(dye,vec3(1.,.80,.52),.35)*(thread*threads+.46*rim);
-    col+=vec3(1.15,.86,.53)*pearl*(.42+.41*level);
-    if(part!=32){
-        // Dark silk supplies the weight; the moving surface constellation carries the outline.
-        float opening=.5+.5*sin(uv.x*15.+sin(uv.y*11.))*cos(13.*uv.y+.3*sin(7.*uv.x));
-        if(facing>.49 && opening>.8) discard;
-        col=.060*col+vec3(.020,.010,.009)+flame*(.061*contour+.018*threads);
+    vec3 tint=part<16?vec3(1.0,.66,.48):vec3(.76,.64,1.0);
+    float drift=.94+.06*sin(uv.y*7.-t*.64);
+    vec3 col=tint*(.30+.29*(1.-facing))*drift+vec3(1.,.94,.85)*pow(1.-facing,2.6)*1.6;
+    if(part==32){
+        vec3 dye=mix(vec3(.09,.35,.12),vec3(.95,.045,.094),smoothstep(.43,.50,uv.y));
+        col=dye*(.35+.90*max(dot(normal,key),0.))+.12*pow(1.-facing,2.);
     }
-    o=vec4(clamp(col*visibility,0.,24.),max(depth,.05));
+    o=vec4(col*visibility*(.86+.14*level),max(depth,.05));
 }
 """
-
 
 STAR_VERT = """#version 330
 in vec3 at,nrm; in float region,seed;
@@ -109,7 +78,7 @@ void main(){
 """
 
 
-def surface_stars(mesh,count=58000):
+def surface_stars(mesh,count=2600):
     """Area-sample the clothed actors in rest space; points keep their bones and never reseed."""
     v,faces=mesh
     faces=faces[v[faces[:,0],8]!=32]
@@ -133,55 +102,25 @@ def surface_stars(mesh,count=58000):
 
 
 def body_mesh(offset):
-    # Profile radii are in metres; y is fractional along the moving bone.
-    torso = [(.135,0),(.16,.14),(.128,.37),(.184,.70),(.224,.79),(.21,.87),(.158,.94),(.085,1)]
-    neck = [(.078,0),(.067,.45),(.075,1)]
-    skull = [(.045,0),(.083,.09),(.115,.29),(.136,.49),(.14,.70),(.11,.87),(.005,1)]
-    leg = [(.072,0),(.087,.19),(.070,.63),(.056,1)]
-    shin = [(.034,-.055),(.061,.045),(.070,.28),(.058,.49),(.035,1)]
-    arm = [(.042,-.075),(.069,.015),(.076,.13),(.067,.24),(.048,.53),(.038,1)]
-    forearm = [(.02,-.045),(.041,.016),(.050,.18),(.035,.75),(.027,1)]
-    hand = [(.033,0),(.040,.33),(.030,.73),(.008,1)]
-    foot = [(.048,0),(.075,.32),(.066,.72),(.023,1)]
-    nose = [(.026,0),(.023,.49),(.011,1)]
-    profiles = [torso,neck,skull,nose,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
-    pieces = extremities(offset)
+    # One continuous chest profile, a blank ovoid head and plain mitten hands.
+    torso = [(.004,-.49),(.133,-.465),(.218,-.40),(.218,-.34),(.208,-.14),
+             (.187,.43),(.188,.70),(.178,.84),(.143,.95),(.084,1.02),(.004,1.065)]
+    neck = [(.046,-.16),(.056,.18),(.056,.69),(.036,1.15)]
+    skull = [(.012,-.04),(.068,.06),(.102,.25),(.116,.48),(.109,.69),(.078,.86),(.004,.94)]
+    leg = [(.044,-.08),(.079,.12),(.072,.52),(.048,1.11)]
+    shin = [(.040,-.10),(.053,.17),(.050,.48),(.032,1.13)]
+    arm = [(.033,-.13),(.061,.07),(.061,.25),(.047,.63),(.036,1.12)]
+    forearm = [(.029,-.12),(.043,.19),(.038,.62),(.027,1.10)]
+    hand = [(.016,-.12),(.031,.18),(.041,.48),(.030,.74),(.004,1.02)]
+    foot = [(.027,-.12),(.057,.29),(.047,.67),(.004,1.03)]
+    profiles = [torso,neck,skull,None,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
+    pieces = []
     for i,profile in enumerate(profiles):
-        if i in (2,3,6,9): continue
-        mesh=kit.lathe([profile], around=24, mat=offset+i)
-        if i==0:
-            mesh[0][:,2]*=.66
-        pieces.append(mesh)
-    # An apron dress for the visitor and a buttoned gardener's coat. Both
-    # have a weighted hem and move from the pelvis with the actor's bow.
-    tailor = 33 if offset == 0 else 34
-    hem = -.89 if offset == 0 else -1.41
-    profile=[(.23 if offset==0 else .32,hem),(.245 if offset==0 else .327,hem+.035),
-             (.221 if offset==0 else .266,hem*.56),(.198,-.20),(.16,.10)]
-    cloth=kit.lathe([profile],around=54,mat=tailor,
-       bump=lambda a,y,r:r*(1.+.055*np.cos(12*a+.5*y)*(1-y/2)))
-    cloth[0][:,2]*=.76
-    pieces.append(cloth)
-    for side in (-1,1):
-        pieces.append(kit.tube([(side*.057,1.0,.065),(side*.093,.91,.100),
-                                (side*.112,.79,.115),(side*.026,.58,.126)],.008,6,tailor))
-    for y in (.51,.35,.19):
-        pieces.append(kit.tube([(-.017,y,.146),(.015,y,.145)],.008,6,tailor))
-    # A separate hair cap leaves the forehead, ears and nose in the light.
-    angles=np.linspace(0,2*math.pi,35)
-    band=np.linspace(0,1,12)[:,None]
-    low=.30+.42*(.5+.5*np.cos(angles))**2
-    h=low+band*(1.045-low)
-    radius=.151*np.sqrt(np.maximum(0.,1.-((h-.52)/.533)**2))
-    scalp=np.stack([radius*np.sin(angles),h,radius*np.cos(angles)],-1)
-    pieces.append(kit.sheet(scalp,35 if offset==0 else 36))
-    # A crown of fine strands follows the vault and frames the face. The line
-    # stays broken in front so the head turn reads against the other carrier.
-    hair=[(.88,.105),(.78,.134),(.70,.145),(.61,.149),(.50,.144)]
-    for angle in np.linspace(.59,2*math.pi-.59,18):
-        strand=[(r*math.sin(angle+.14*(1-h)),h,r*math.cos(angle+.14*(1-h)))
-                for h,r in hair]
-        pieces.append(kit.tube(strand,.0048,5,35 if offset==0 else 36))
+        if profile is not None:
+            mesh=kit.lathe([profile], around=32, mat=offset+i)
+            if i==0:
+                mesh[0][:,2]*=.67
+            pieces.append(mesh)
     return kit.join(pieces)
 
 
