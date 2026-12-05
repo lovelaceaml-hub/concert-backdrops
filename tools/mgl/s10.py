@@ -21,6 +21,7 @@ import moderngl as gl
 from PIL import Image, ImageFilter
 import kit
 import lettering
+import s10_principals
 from stars import NINE, NAMES, rgb, DUST_VERT, DUST_FRAG, RAYS_FRAG
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -466,6 +467,9 @@ void main(){
  float px=pp.w*fb.x*grain/dd*pxScale;
  gl_PointSize=clamp(px,1.5,26.);
  col*=min(px*px/2.25,1.);
+ // Let the cast surfaces and the faces read behind the filaments.
+ float attention=smoothstep(18.5,21.5,t)*(1.-smoothstep(27.0,30.0,t));
+ col*=mix(1.,abs(role)>.5?.38:.13,attention);
  big=smoothstep(4.,9.,px)*step(.5,g2+g);
  gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
 }
@@ -928,7 +932,7 @@ class Scene:
         self.globe = stage.mesh(self.p_earth, ball); self.shell = stage.mesh(self.p_air, ball)
         self.build_maps(C)
         self.build_deck(stage)
-        self.build_figures(C)
+        self.build_figures(stage)
         self.build_glints(C)
         self.build_hearts(C)
         rng = np.random.default_rng(9); ns = self.cfg["sky"].get("ribbon_grains", 5200)
@@ -1015,7 +1019,8 @@ class Scene:
         self.arc_r = list(s["orch_rows"]) + list(rows)
 
     # ---- the players and singers
-    def build_figures(self, C):
+    def build_figures(self, stage):
+        C = stage.ctx
         s = self.st; rng = np.random.default_rng(s.get("seed", 3)); dn = s.get("density", 1.0); A = self.A; sec = self.cfg["sections"]
         kinds = {"singer0": (singer(rng, dn, 0), dict(slide=(0, 0, 0), amp=0.0)), "singer1": (singer(rng, dn, 1), dict(slide=(0, 0, 0), amp=0.0)),
                  "violin": violinist(rng, dn), "cello": cellist(rng, dn), "trumpet": trumpeter(rng, dn), "harp": harpist(rng, dn),
@@ -1029,6 +1034,9 @@ class Scene:
             n = max(int(2 * half * r / s["orch_gap"]), 2)
             for j in range(n):
                 phi = -half + (j + 0.5) / n * 2 * half; deg = math.degrees(phi)
+                # Leave an aisle between the principal desk and its listeners.
+                if i == 0 and j < n // 2:
+                    continue
                 if i == len(s["orch_rows"]) - 1:
                     kind = "harp" if j == 0 else "trumpet"
                 elif i == len(s["orch_rows"]) - 2:
@@ -1048,6 +1056,10 @@ class Scene:
                 colour = 1 + min(int((phi + half) / (2 * half) * 9), 8)
                 put("singer0" if (i + j) % 3 else "singer1", r, phi, y, f"choir{i}", colour, rng.uniform(0.94, 1.05), abs(phi) * 1.6)
         who["conductor"].append([A[0], 0.16, A[2], math.pi, 1.03, 0.0, 0, sec["conductor"], 1.2, 0, 0, 0])
+        self.principal_program = C.program(vertex_shader=s10_principals.VERT, fragment_shader=s10_principals.FRAG)
+        self.principal_mesh = stage.mesh(self.principal_program, s10_principals.seated_player(),
+                                         (np.asarray(who["violin"], "f4"), "4f 4f 4f", "fa", "fb", "fc"))
+        self.violin_count = len(who["violin"])
         self.figs = []; self.n_figures = 0; self.n_grains = 0
         for kind, (pts, mv) in kinds.items():
             inst = np.array(who[kind], "f4")
@@ -1192,6 +1204,9 @@ class Scene:
             kit.put(self.p_plat, reflTex=7, res=(stage.W, stage.H), reflGain=float(1.0 - kit.smooth(125.0, 158.0, far)), **v, **lv)
             self.p_plat["sunGain"].value = v["sunGain"] * self.look("sun_stage", t)
             self.deck.render()
+            if v["fade"] > .02:
+                kit.put(self.principal_program, **v, **lv)
+                self.principal_mesh.render(instances=self.violin_count)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); target.depth_mask = False
         air = self.earth.get("air", 1.05)
         kit.put(self.p_air, grow=air, **v, **lv)
