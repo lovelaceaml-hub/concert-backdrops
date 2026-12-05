@@ -2,7 +2,7 @@ name: Check the privately uploaded UHD masters and closing audio
 on:
   push:
     branches: [codex/uhd-936-cloud-review]
-    paths: [tools/mgl/uhd_delivery_check.json]
+    paths: [tools/mgl/uhd_delivery_check.json, tools/mgl/uhd_delivery_check.py]
 permissions: {contents: read}
 jobs:
   delivery:

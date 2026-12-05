@@ -1,6 +1,7 @@
 """Read back the private UHD delivery files and inspect their actual audio and closing holds."""
 import json
-import re
+from array import array
+from math import log10
 import subprocess
 import sys
 from pathlib import Path
@@ -16,17 +17,19 @@ def probe(path):
 
 
 def sound_level(path, start, seconds, require_samples):
-    check = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-ss", str(start), "-i", str(path),
-                            "-t", str(seconds), "-map", "0:a:0", "-af", "volumedetect",
-                            "-f", "null", "-"], text=True, capture_output=True, check=True)
-    samples = re.search(r"n_samples:\s*(\d+)", check.stderr)
-    if not samples or int(samples.group(1)) == 0:
-        assert not require_samples, "The expected soundtrack interval has no audio"
+    data = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-nostdin", "-ss", str(start), "-i", str(path),
+        "-t", str(seconds), "-map", "0:a:0", "-vn", "-ar", "48000", "-ac", "2",
+        "-c:a", "pcm_s16le", "-f", "s16le", "-"
+    ])
+    if not data:
+        assert not require_samples, f"The soundtrack interval {start}-{start+seconds} has no PCM samples"
         return None
-    peak = re.search(r"max_volume:\s*(-?[\d.]+) dB", check.stderr)
-    if not peak:
-        raise ValueError("FFmpeg did not return the audio peak")
-    return float(peak.group(1))
+    samples = array("h", data)
+    if sys.byteorder != "little":
+        samples.byteswap()
+    amplitude = max(abs(min(samples)), max(samples))
+    return round(20 * log10(max(amplitude, 1) / 32768), 3)
 
 
 def verify(song, frame_count, silent_id, music_id):
@@ -47,6 +50,8 @@ def verify(song, frame_count, silent_id, music_id):
             3840, 2160, "60/1", frame_count)
         assert len(audio) == int(label == "With music")
         if audio:
+            print(f"Song {song} scored audio starts at {audio[0]['start_time']} s "
+                  f"and spans {audio[0]['duration']} s", flush=True)
             peak = sound_level(path, 0, length - 15, True)
             assert peak is not None and peak > -40, "The concert recording is absent or too quiet"
             hold = sound_level(path, length - 14.90, 14.88, False)
