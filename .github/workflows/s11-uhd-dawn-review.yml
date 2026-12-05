@@ -1,0 +1,79 @@
+name: Song 11 dawn and modest costumes review
+on:
+  push:
+    branches: [codex/uhd-s11-remotion-type]
+    paths: [.github/workflows/s11-uhd-dawn-review.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [reaction, lighting, native]
+    env:
+      CHECK: ${{ matrix.check }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      DELIVERY: Song 11 - ModernGL working files/Dawn correction
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - name: Set up the standard CPU runner
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Render the corrected authored scene and publish private review evidence
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p private checks
+          renderer=tools/mgl/s11-remotion/render.py
+          browser=$(command -v google-chrome)
+          if [[ "$CHECK" == reaction ]]; then
+            clip="private/S11 Dawn correction - silent reaction.mp4"
+            python "$renderer" "$clip" --frames 7140:7620 --scale .5 --fps 30 --browser-executable "$browser"
+            python tools/mgl/flashscan.py "$clip" > checks/reaction.txt
+            python tools/drive_sync.py put "$clip" --path "$DELIVERY"
+            ffmpeg -v error -i "$clip" -vf 'fps=1,scale=480:270,tile=2x4' -frames:v 1 "private/S11 Dawn correction - reaction in order.jpg"
+            python tools/drive_sync.py put "private/S11 Dawn correction - reaction in order.jpg" --path "$DELIVERY"
+            python tools/drive_sync.py get-id 1pBusRbgSmGz-PVPcdK0DmkR4Lk1dVbF_ --as checks/before.mp4 >/dev/null
+            compare="private/S11 Dawn correction - before and after.mp4"
+            ffmpeg -v error -ss 119 -i checks/before.mp4 -i "$clip" -filter_complex_threads 1 -filter_complex "[0:v]fps=30,scale=960:540,setsar=1[left];[1:v]setsar=1[right];[left][right]hstack=shortest=1" -an -t 8 -c:v libx264 -preset fast -crf 17 -movflags +faststart "$compare"
+            python tools/drive_sync.py put "$compare" --path "$DELIVERY"
+          elif [[ "$CHECK" == lighting ]]; then
+            for frames in 0:192 3780:3972 13200:13392; do
+              clip="private/S11 Dawn correction - scene ${frames%:*}.mp4"
+              python "$renderer" "$clip" --frames "$frames" --scale .5 --fps 15 --browser-executable "$browser"
+              python tools/drive_sync.py put "$clip" --path "$DELIVERY"
+              frame="${clip%.mp4}.jpg"
+              ffmpeg -v error -ss 1 -i "$clip" -frames:v 1 "$frame"
+              python tools/drive_sync.py put "$frame" --path "$DELIVERY"
+            done
+          else
+            for frame in 780 7041 7248 7440 7578 13320; do
+              python "$renderer" checks/native.mp4 --frames "$frame:$((frame + 2))" --browser-executable "$browser"
+              ffprobe -v error -show_entries stream=width,height,avg_frame_rate,nb_frames -of json checks/native.mp4 > "checks/frame-$frame.json"
+              ffmpeg -v error -i checks/native.mp4 -frames:v 1 "private/S11 Dawn correction - native frame $frame.jpg"
+              python tools/drive_sync.py put "private/S11 Dawn correction - native frame $frame.jpg" --path "$DELIVERY"
+              rm checks/native.mp4
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-dawn-${{ matrix.check }}-checks
+          retention-days: 7
+          path: checks/*.json
