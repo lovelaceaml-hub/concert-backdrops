@@ -1,4 +1,4 @@
-name: Song 3 timed light and letter comparison
+name: Song 3 final folio and centered titles
 on:
   push:
     branches: [codex/uhd-s03]
@@ -40,7 +40,7 @@ jobs:
           ffmpeg -nostdin -v error -i "$d/Song 3 complete Gratitude - before and after.mp4" -vf 'fps=1/5,scale=720:-2,tile=2x7' -frames:v 1 -q:v 6 "$d/Song 3 complete Gratitude - moving frames.jpg"
           python tools/drive_sync.py put "$d/Song 3 complete Gratitude - before and after.mp4" --path "$folder"
           python tools/drive_sync.py put "$d/Song 3 complete Gratitude - moving frames.jpg" --path "$folder"
-          for pair in 'title:720' 'phrase:2880' 'meaning:3960'; do
+          for pair in 'title:720' 'phrase:2880' 'meaning:3960' 'closing:21540'; do
             name=${pair%%:*}; first=${pair#*:}
             movie="$d/$name.mp4"
             python tools/mgl/s03.py "$movie" --size 3840x2160 --fps 60 --frames "$first:$((first+18))"

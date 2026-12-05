@@ -11,7 +11,10 @@ const serveUrl=await bundle({entryPoint:fileURLToPath(new URL('./Film.jsx',impor
   publicDir:job.public,outDir:join(dirname(process.argv[2]),'bundle'),enableCaching:false});
 const browser=await openBrowser('chrome',options);
 try {
-  const composition=await selectComposition({serveUrl,id:'Song3Folio',puppeteerInstance:browser});
-  for(const {output,inputProps} of job.pages)
-    await renderStill({composition,serveUrl,output,inputProps,frame:0,imageFormat:'png',puppeteerInstance:browser});
+  for (const [id, items] of [['Song3Folio',job.pages],['Song3Title',job.titles]]) {
+    if (!items.length) continue;
+    const composition=await selectComposition({serveUrl,id,puppeteerInstance:browser});
+    for(const {output,inputProps} of items)
+      await renderStill({composition,serveUrl,output,inputProps,frame:0,imageFormat:'png',puppeteerInstance:browser});
+  }
 } finally {await browser.close({silent:true});}

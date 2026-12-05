@@ -54,5 +54,32 @@ function Folio({name,content,main}) {
     </div>
   </AbsoluteFill>;
 }
-registerRoot(()=><Composition id="Song3Folio" component={Folio} width={2480} height={1180}
-  fps={60} durationInFrames={1} defaultProps={{name:'',content:'',main:false}}/>);
+function TitleInk({entry}) {
+  const {at,lines} = entry;
+  const align=entry.align??'center';
+  return <AbsoluteFill style={{overflow:'hidden'}}>
+    <Typefaces/>
+    <div style={{position:'absolute',inset:0,width:1920,height:1080,transformOrigin:'0 0',transform:'scale(2)'}}>
+      <div style={{position:'absolute',width:1480,left:at[0],top:at[1],textAlign:align,
+        transform:align==='center'?'translateX(-50%)':'none'}}>
+        {lines.map((line,i) => {
+          const color=palette[line.colour]??palette.cream;
+          if (line.picture) return <Img key={i} src={staticFile('emblem.png')}
+            style={{display:'block',height:line.height,margin:'0 auto'}}/>;
+          if (line.rule) return <div key={i} style={{height:line.thick??2,width:line.rule,
+            marginTop:line.space??0,marginLeft:'auto',marginRight:'auto',
+            background:'linear-gradient(90deg,transparent,'+color+',transparent)'}}/>;
+          return <div key={i} style={{...fontStyle(line.font,line.size),marginTop:line.space??0,
+            color,lineHeight:line.leading??1.16,letterSpacing:(line.track??0)*line.size,
+            whiteSpace:'nowrap',textShadow:glow(color)}}>{line.text}</div>;
+        })}
+      </div>
+    </div>
+  </AbsoluteFill>;
+}
+registerRoot(()=><>
+  <Composition id="Song3Folio" component={Folio} width={2480} height={1180}
+    fps={60} durationInFrames={1} defaultProps={{name:'',content:'',main:false}}/>
+  <Composition id="Song3Title" component={TitleInk} width={3840} height={2160}
+    fps={60} durationInFrames={1} defaultProps={{entry:{at:[960,360],lines:[]}}}/>
+</>);
