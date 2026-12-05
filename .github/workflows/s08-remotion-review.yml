@@ -78,8 +78,9 @@ jobs:
             sleep 25
           done
           exit 1
-      - name: Composite the typography in Remotion
+      - name: Composite the typography in Remotion with system Chrome
         run: |
+          export S08_BROWSER="$(command -v google-chrome)"
           if [ "$GROUP" = proof ]; then
             review="$PWD/tools/mgl/presets/s08_review.json"
             count=1200
