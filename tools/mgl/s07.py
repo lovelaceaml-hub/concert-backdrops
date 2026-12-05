@@ -22,6 +22,8 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from s07_boats import Companions
+from s07_mist import Inscriptions
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
@@ -123,15 +125,35 @@ vec3 sky(vec3 r){
  }
  float az=atan(r.x,-r.z);
  float left=smoothstep(-.2,-1.5,az);
- float m1=.030+.060*ridge(az*4.+3.,9.)+.045*left;
+ float m1=.039+.085*ridge(az*4.+3.,9.)+.045*left;
  float m2=.014+.050*ridge(az*7.+13.,21.)+.020*left;
  float m3=.004+.030*ridge(az*11.-3.,41.);
  float e=.0012;
- c=mix(mix(hillCol,hazeCol,.72),c,smoothstep(m1-e,m1+e,r.y));
- c=mix(mix(hillCol,hazeCol,.50),c,smoothstep(m2-e,m2+e,r.y));
+ // Oblique bands of rock and forest cast cool shadows down the distant hillsides.
+ float shoulder=ridge(az*16.+r.y*37.,4.);
+ float ravine=smoothstep(.24,.77,shoulder+.10*sin(az*63.+r.y*42.));
+ vec3 farHill=mix(hillCol,hazeCol,.58)+.027*ravine*glowCol*(.26+.74*glowAmt);
+ c=mix(farHill,c,smoothstep(m1-e,m1+e,r.y));
+ float foothill=ridge(az*32.+r.y*15.,22.);
+ c=mix(mix(hillCol,hazeCol,.30+.31*foothill),c,smoothstep(m2-e,m2+e,r.y));
  c=mix(mix(hillCol,hazeCol,.30),c,smoothstep(m3-e,m3+e,r.y));
  c=mix(c,hazeCol,exp(-abs(r.y)*70.)*.40);
  return c;
+}
+"""
+
+# The ivory centre settles under the final lettering. Moving lake colours remain at the edges.
+CARD_FRAG = """#version 330
+in vec2 uv; out vec4 o; uniform float arrive;
+void main(){
+ vec2 p=(uv-.5)*vec2(1.45,1.);
+ float d=length(p*vec2(.94,.82));
+ float feather=1.-smoothstep(.39,.94,d);
+ float a=arrive*(.68+.32*feather);
+ vec3 warm=vec3(.53,.19,.105), lavender=vec3(.07,.11,.31);
+ vec3 c=mix(lavender,warm,clamp(.42+.58*uv.x-.31*uv.y,0.,1.));
+ c=mix(c,vec3(.034,.052,.13),feather*.9);
+ o=vec4(c*a,a);
 }
 """
 
@@ -518,12 +540,18 @@ def spread_points(cands, m, d0, rng):
     """Choose m of the candidate places, no two closer than a distance that is lowered until m fit."""
     d = d0
     while True:
-        keep = []
+        keep, cells = [], {}
         for p in cands:
-            if not keep or np.min(np.sum((np.asarray(keep) - p) ** 2, axis=1)) >= d * d:
-                keep.append(p)
-                if len(keep) == m:
-                    return np.asarray(keep), d
+            x, y = p
+            ix, iy = math.floor(x / d), math.floor(y / d)
+            neighbours = (q for du in (-1, 0, 1) for dv in (-1, 0, 1)
+                          for q in cells.get((ix + du, iy + dv), ()))
+            if any((x - q[0])**2 + (y - q[1])**2 < d*d for q in neighbours):
+                continue
+            keep.append(p)
+            cells.setdefault((ix, iy), []).append(p)
+            if len(keep) == m:
+                return np.asarray(keep), d
         d *= 0.93
 
 def pair_up(a, b):
@@ -583,6 +611,9 @@ class Lake:
         for p in (self.p_lant, self.p_halo, self.p_map):
             if "tints" in p: p["tints"].write(np.array(self.papers, "f4").tobytes())
             if "glows" in p: p["glows"].write(np.array(self.glows, "f4").tobytes())
+        self.inscriptions = Inscriptions(stage, cfg["inscriptions"])
+        self.companions = Companions(stage, cfg["companions"])
+        self.card_field = stage.screen(CARD_FRAG)
         self.setup_words(stage)
         print(f"lake: {len(self.inst)} lanterns ({len(self.actors)} in the heart), {len(self.farpts)} far lights, {self.n_reeds} reeds", flush=True)
 
@@ -780,8 +811,15 @@ class Lake:
 
     def lens(self, t, aspect, jitter):
         tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.15, far=4000.0, jitter=jitter)
+        pos = np.asarray(tr("pos", t))
+        look = np.asarray(tr("look", t))
+        # Float the horizon below the illuminated writing while preserving the travelling camera.
+        reading = max((kit.smooth(c["start"]-2.8, c["start"]+1.4, t)
+                       * (1.-kit.smooth(c["end"]-1.8, c["end"]+2.6, t))
+                       for c in self.cfg["inscriptions"]), default=0.)
+        look = look + [0, np.linalg.norm(look-pos)*.056*reading, 0]
+        return kit.Lens(pos, look, tr("fov", t), tr("focus", t), tr("blur", t), aspect,
+                        roll=tr("roll", t), near=0.15, far=4000.0, jitter=(0., 0.))
 
     def project(self, lens, xz):
         c = np.array([xz[0], 0.0, xz[1]]) - lens.pos; z = c @ lens.f
@@ -821,6 +859,7 @@ class Lake:
             if vao is not None:
                 kit.put(prog, **v, **lv)
                 vao.render(instances=count) if count else vao.render()
+        self.companions.draw(self, lens, t, mirror)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target.depth_mask = False
         k = self.cfg["lake"]
@@ -849,6 +888,8 @@ class Lake:
                         spread=b.get("speed", 2.0) * (1.0 if mirror > 0 else 1.0), pxScale=px, tone=tuple(self.glows[b.get("paper", 0)] * b.get("gain", 1.0)), **v, **lv)
                 if mirror > 0:
                     self.sparks.render(gl.POINTS, vertices=int(self.n_sparks * b.get("share", 1.0)))
+        C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+        self.inscriptions.draw(self, lens, t, mirror)
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def over(self, stage, t):
@@ -856,6 +897,9 @@ class Lake:
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
+        if t > 237.8:
+            kit.put(self.card_field[0], arrive=kit.smooth(237.8,241.9,t))
+            self.card_field[1].render(vertices=3)
         if show > 0:
             # the emblem lies where the lanterns made it, then rises to its place on the end card
             lens = self.lens(min(t, sh["card_at"]), L.aspect, (0, 0))
