@@ -308,6 +308,7 @@ function readCue(
   t: number,
   warm: number,
   dust: Map<string, Spark[]>,
+  reducedResolution: boolean,
 ) {
   const age = t - cue.start;
   const x0 =
@@ -344,7 +345,8 @@ function readCue(
     const dissolve = part.style === "dissolve";
     const prose = part.kind === "passage";
     const isName = part.kind === "name";
-    const steady = part.style === "steady-rise";
+    // The smaller preview raster needs a fixed baseline for this italic rise.
+    const steady = reducedResolution && part.style === "steady-rise";
     applyFont(c, part.font, part.size, part.tracking);
     let i = 0;
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
@@ -530,7 +532,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     const cue = [...props.type.expressions, ...props.type.passages].find(
       (q) => q.start <= t && t < q.end,
     );
-    if (cue) readCue(c, cue, t, warm, phraseDust.current);
+    if (cue) readCue(c, cue, t, warm, phraseDust.current, height < 1080);
   }
   useLayoutEffect(paint, [frame, width, height]);
   return (
