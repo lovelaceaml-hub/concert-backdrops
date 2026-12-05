@@ -109,7 +109,13 @@ void main(){
         if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
         if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
     }
-    if(slot!=32){
+    if(limb==0){
+        // An opaque, flat-front garment replaces every earlier body part on this joint.
+        // The continuous cloth face owns the depth, including in the reflected draw.
+        float hem=ridge(uv.y*6.4)*(1.-smoothstep(.02,.17,uv.y));
+        vec3 cloth=slot<16?vec3(.66,.26,.13):vec3(.19,.51,.64);
+        col=cloth*(.48+.46*key+.24*back)+gold*(.08*rim+.10*hem);
+    } else if(slot!=32){
         // Preserve the letter and seal. Light passes between the stars on both people.
         vec3 attached=vec3(localPos.x,localPos.y*(limb==2?.28:.44),localPos.z);
         float edge=1.-smoothstep(.065,.40,facing);
@@ -128,7 +134,7 @@ void main(){
 
 def body_mesh(offset):
     # Profile radii are in metres; y is fractional along the moving bone.
-    torso = [(.135,0),(.16,.14),(.128,.37),(.184,.70),(.224,.79),(.21,.87),(.158,.94),(.085,1)]
+    robe = None  # The trunk has no anatomical mesh.
     neck = [(.078,0),(.067,.45),(.075,1)]
     skull = [(.041,0),(.065,.064),(.092,.15),(.103,.26),(.127,.39),(.137,.52),(.137,.69),(.116,.84),(.079,.95),(.005,1)]
     leg = [(.072,0),(.087,.19),(.070,.63),(.056,1)]
@@ -138,24 +144,25 @@ def body_mesh(offset):
     hand = [(.033,0),(.040,.33),(.030,.73),(.008,1)]
     foot = [(.048,0),(.075,.32),(.066,.72),(.023,1)]
     nose = [(.026,0),(.023,.49),(.011,1)]
-    profiles = [torso,neck,skull,nose,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
+    profiles = [robe,neck,skull,nose,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
     pieces = []
     for i,profile in enumerate(profiles):
-        if i==3:
-            continue  # the nose is sculpted into the face below
+        if i in (0,3):
+            continue  # The robe and sculpted nose are constructed separately.
         mesh=kit.lathe([profile], around=42 if i==2 else 28, mat=offset+i)
-        if i==0:
-            mesh[0][:,2]*=.66
         pieces.append(mesh)
-    # An accordion-folded coat gathers at the waist and frames the hands.
-    hem = -.78 if offset==0 else -.41
-    coat=[(.206,hem),(.202,hem+.06),(.169,-.17),(.138,.24),(.15,.30)]
-    pleat=lambda a,y,r:r*(1.+.047*np.cos(a*15)*(1.-np.clip(y,0.,1.)))
-    dressed=kit.lathe([coat],around=90,mat=offset,bump=pleat)
-    dressed[0][:,2]*=.77
-    pieces.append(dressed)
-    collar=[(-.135,.86,.080),(-.075,.70,.130),(0,.56,.145),(.072,.73,.13),(.12,.89,.085)]
-    pieces.append(kit.tube(collar,.009,7,offset))
+    hem=-.70 if offset==0 else -.41
+    profile=[(.23,hem),(.226,hem+.055),(.220,.08),(.216,.38),(.214,.66),
+             (.213,.82),(.186,.92),(.092,.99),(.071,1.04)]
+    mantle=kit.lathe([profile],around=80,mat=offset)
+    vertices=mantle[0]
+    vertices[:,2]*=.69
+    vertices[:,5]/=.69
+    pieces.append(mantle)
+    trim=[(.218,hem+.055),(.22,hem+.070)]
+    edge=kit.lathe([trim],around=80,mat=offset)
+    edge[0][:,2]*=.69
+    pieces.append(edge)
     # Draw the face in the same material as the animated head. Local y here
     # is fractional head height while x and z are measured in metres.
     for side in (-1,1):
@@ -213,24 +220,6 @@ def body_mesh(offset):
                                    [.006,.0065,.005,.0037],8,offset+finger_slot))
         pieces.append(kit.tube([(.021,.17,.002),(.038,.35,.019),(.046,.56,.025),(.035,.67,.030)],
                                [.012,.0105,.008,.005],8,offset+finger_slot))
-    # Wrap a silk mantle round one pair of shoulders. Its asymmetrical hem
-    # carries a bronze cord. The other figure has a tailored vest and lapels.
-    az,u=np.meshgrid(np.linspace(-math.pi,math.pi,41),np.linspace(0.,1.,9),indexing='ij')
-    if offset==0:
-        fall=.14+.22*(1.-np.cos(az))+.27*(.5+.5*np.sin(az))
-        y=.90-fall*u;r=.107+.116*np.sin(np.pi*u*.65)
-        q=np.stack((r*np.sin(az),y,.78*r*np.cos(az)),-1)
-        pieces.append(kit.sheet(q,offset+40))
-        pieces.append(kit.tube(q[:,-1,:],.007,8,offset+80))
-        pieces.append(oval([.099,.766,.104],[.016,.020,.008],offset+80))
-    else:
-        for sign in (-1,1):
-            a=np.array([[sign*.060,.92,.087],[sign*.145,.78,.105],[sign*.054,.46,.142]])
-            b=np.array([[sign*.105,.89,.107],[sign*.102,.74,.137],[sign*.054,.46,.143]])
-            pieces.append(kit.sheet(np.stack((a,b)),offset+40,facing=(0,0,1)))
-            pieces.append(kit.tube(a,[.006,.004,.002],7,offset+80))
-    # The human carries one embroidered piece of clothing into the light.
-    for y in (.55,.43,.32): pieces.append(oval([.035,y,.142],[.009,.012,.007],offset+80))
     return kit.join(pieces)
 
 

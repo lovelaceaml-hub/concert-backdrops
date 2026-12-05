@@ -1075,13 +1075,18 @@ class Table:
         level = L("level", t)
         flick = 1 + 0.035 * math.sin(t * 9.1) + 0.025 * math.sin(t * 14.7 + 1.3) + 0.03 * math.sin(t * 3.3 + 0.4)
         lampK = level * flick * (1 + 0.16 * self.pulse(t))
-        top, low = np.array(L("sky_top", t)), np.array(L("sky_low", t))
+        progress=kit.smooth(0.,320.,t)
+        sky_fill=np.array([.050+.085*progress,.076+.105*progress,.128+.072*progress])
+        top=np.maximum(np.array(L("sky_top",t)), sky_fill*.74)
+        low=np.maximum(np.array(L("sky_low",t)), sky_fill*np.array([2.1,1.7,1.16]))
+        ambient=np.maximum(np.array(L("amb",t)),sky_fill*2.4)
+        bounce=np.maximum(np.array(L("fill",t)),sky_fill*np.array([1.75,1.48,1.03]))
         return {"t": t, "LAMP": tuple(self.LAMP + [0, 0.012 * level, 0]), "lampCol": tuple(self.s["lamp_colour"]), "lampK": float(lampK),
-                "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "skyAmb": tuple(L("amb", t)),
-                "fillCol": tuple(L("fill", t)), "skyMid": tuple(0.5 * (top + low) + np.array(L("amb", t)) * 0.15),
+                "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "skyAmb": tuple(ambient),
+                "fillCol": tuple(bounce), "skyMid": tuple(0.5 * (top + low) + ambient * 0.20),
                 "openA": L("open", t), "sealK": L("seal", t), "foldK": L("fold", t), "level": level,
-                "skyTop": tuple(top), "skyLow": tuple(low), "cloudCol": tuple(L("cloud", t)), "night": L("night", t),
-                "moonK": L("moon", t), "dawn": L("dawn", t), "sunK": L("sun_disc", t), "cover": L("cover", t), "mistK": L("mist", t),
+                "skyTop": tuple(top), "skyLow": tuple(low), "cloudCol": tuple(L("cloud", t)), "night": min(.42,L("night", t)),
+                "moonK": L("moon", t), "dawn": max(.22+.24*progress,L("dawn", t)), "sunK": L("sun_disc", t), "cover": L("cover", t), "mistK": L("mist", t),
                 "MOON": tuple(kit.unit(self.s["moon_toward"])), "rain": L("rain", t), "wind": L("wind", t), "threadK": L("thread", t)}
 
     def lens(self, t, aspect, jitter):
