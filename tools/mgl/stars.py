@@ -743,11 +743,14 @@ class Stars:
         L, k = self.look, self.cfg["sky"]
         el = math.radians(L("sun_height", t)); az = math.radians(k["sun_turn"])
         sun = (math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el))
-        f = self.f
-        return {"t": t, "thick": k["thick"], "sunGain": L("sun", t), "moonGain": L("moon", t), "lampGain": k["lamp"],
-                "night": L("night", t), "dawn": L("dawn", t), "haze": L("haze", t),
+        # Pearl-blue fill keeps the opening and quiet passages luminous.
+        def twilight(channel, minimum):
+            return tuple(np.maximum(L(channel,t),minimum))
+        return {"t": t, "thick": k["thick"], "sunGain": L("sun",t),
+                "moonGain": max(.85,L("moon",t)), "lampGain": k["lamp"],
+                "night": L("night", t), "dawn": max(.18,L("dawn",t)), "haze": L("haze", t),
                 "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "MOON": tuple(kit.unit(k["moon_toward"])), "moonCol": tuple(k["moon_colour"]),
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "shadeCol": tuple(L("shade", t)),
+                "skyTop": twilight("sky_top",(.022,.045,.12)), "skyLow": twilight("sky_low",(.10,.13,.23)), "shadeCol": twilight("shade",(.05,.082,.17)),
                 "noiseTex": 2, "heightTex": 3, "lampTex": 4, "bankTex": 5, "level": L("level", t), "pulse": self.pulse(t),
                 "lampRect": (self.lamp_origin[0], self.lamp_origin[1], 1 / (self.lamp_shape[0] * 2.0), 1 / (self.lamp_shape[1] * 2.0)),
                 "heartT": self.cfg["shapes"]["heart_at"], "heartDur": self.cfg["shapes"]["heart_takes"],
