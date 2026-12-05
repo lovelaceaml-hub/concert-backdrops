@@ -14,12 +14,19 @@ from the lamp (with soft shadows of the things and the birds near it), the sky t
 and at dawn the sun through the panes with the glazing bars' shadows.
 """
 import math
+import json
 import sys
 from pathlib import Path
 import numpy as np
 import moderngl as gl
+from PIL import Image
 import kit
 import lettering
+from s03_correspondents import Correspondents
+from s03_flight import build_rail, lens_on, passage, InkLight
+from s03_atelier import casement_detail, marquetry_window, lakeside
+from s03_folio_render import ASSETS as INK_ASSETS
+from s03_folio import Folio, PressedEmblem, endpaper, Frontispiece
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
@@ -173,6 +180,7 @@ def window_leaf():
     # a brass handle on the meeting stile
     parts.append(kit.tube(np.array([(0.03, yc - 0.05, z + 0.03), (0.03, yc, z + 0.045), (0.03, yc + 0.05, z + 0.03)]), 0.006, 8, BRASS))
     glass = kit.quad((0.0, WY0, z), (WX, WY0, z), (WX, WY1, z), (0.0, WY1, z), 0, facing=(0.4, 1, 5))
+    parts.append(casement_detail(WX,WY0,WY1,WZ))
     return kit.join(parts), glass
 
 def room():
@@ -192,6 +200,40 @@ def room():
         parts.append(kit.sheet(P, CURTAIN, uv=np.stack([U, V], axis=-1), facing=(sg * 1.5, 1, 6)))
     rod = kit.tube(np.array([(-1.75, 2.0, WZ + 0.11), (0, 2.0, WZ + 0.11), (1.75, 2.0, WZ + 0.11)]), 0.011, 10, BRASS)
     parts.append(rod)
+    return kit.join(parts)
+
+def carnations():
+    """Three coral paper carnations, with serrated flounces cut into each petal."""
+    rng = np.random.default_rng(711)
+    # A pierced brass flower frog seats all three stems inside the cut-glass bowl.
+    centre=(-.301,0.,.088)
+    profile=[(0.,.001),(.034,.001),(.044,.006),(.050,.019),(.049,.033),
+             (.044,.041),(.041,.043),(.038,.039),(.040,.027),(.032,.009),(.001,.006)]
+    facets=lambda a,y,r:r*(1.+.045*np.cos(16*a)*np.sin(np.pi*np.clip(y/.045,0,1)))
+    parts=[kit.move(kit.lathe([profile],80,INKGLASS,facets),centre)]
+    a=np.linspace(0.,2*np.pi,97)
+    rim=np.stack([.043*np.cos(a),np.full_like(a,.042),.043*np.sin(a)],axis=1)
+    parts.append(kit.move(kit.tube(rim,.0015,7,BRASS),centre))
+    for x,y,z,k in ((-.33,.187,.024,1.),(-.369,.14,.048,.8),(-.302,.139,.077,.7)):
+        base = np.array([x,y,z])
+        parts.append(kit.tube([[x+.035,.009,z+.047],[x+.022,y*.47,z+.016],base],.0026,7,19))
+        for layer,(reach,width,lift,count) in enumerate(((.042,.026,.009,13),(.034,.022,.023,12),
+                                                       (.024,.018,.033,11),(.013,.013,.038,9))):
+            for j in range(count):
+                angle=2*np.pi*(j+.34*layer+rng.uniform(-.13,.13))/count
+                r=np.array([np.cos(angle),0,np.sin(angle)])
+                v=np.array([-r[2],0,r[0]])
+                u,w=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,18),indexing="ij")
+                flute=np.cos(w*17+j)*.0026*u**2
+                radius=reach*u+flute
+                h=lift*u+.012*np.sin(u*np.pi)-.005*w*w*u+flute*1.5
+                pos=base+k*(radius[...,None]*r + (width*w*(.10+.9*u))[:,:,None]*v + h[...,None]*[0,1,0])
+                parts.append(kit.sheet(pos,18))
+        for sg in (-1,1):
+            u,w=np.meshgrid(np.linspace(0,1,12),np.linspace(-1,1,5),indexing="ij")
+            pos=np.stack([x+.019+sg*.054*u,y*.43+.047*u+.008*np.sin(u*np.pi),
+                          z+.022+.013*w*np.sin(np.pi*u)],-1)
+            parts.append(kit.sheet(pos,19))
     return kit.join(parts)
 
 def bird_sheet(nx=45):
@@ -315,7 +357,7 @@ void main(){
 
 ROOM_FRAG = "#version 330\n" + LIGHT + SCRIPT + """
 in vec3 wp, wn; in vec2 uv; flat in float fmat;
-uniform vec3 threadHead; uniform float threadK;
+uniform vec3 threadHead; uniform float threadK; uniform sampler2D hideNormal, textileMap;
 out vec4 color;
 float star8(vec2 p,float r){
  float k=.3926991; float a=mod(atan(p.y,p.x),2.*k)-k; vec2 q=length(p)*vec2(cos(a),abs(sin(a)));
@@ -340,6 +382,19 @@ void main(){
   float gx=(noise2(vec2(xx*46.+.6,f.y*520.))-pores)*.5, gz=(sin((f.y+.0015)*95.+warp*9.)-sin(f.y*95.+warp*9.))*.10;
   vec3 nn=abs(n.y)>.5?normalize(vec3(gx*.10*near,1.,gz*near+(1.-seam)*.4*sign(fz-.086))):n;
   float rough=.24+.22*pores-.06*rings;
+  // A shaped leather skiver is let into the parquet top, then tooled and gilt.
+  vec2 boardEdge=abs(f-vec2(-.06,.025))-vec2(.83,.35);
+  float skiver=length(max(boardEdge,0.))+min(max(boardEdge.x,boardEdge.y),0.)-.047;
+  float lineWidth=max(fwidth(skiver)*.8,.00038);
+  float rule=1.-smoothstep(.0006,.0006+lineWidth,min(abs(skiver+.006),abs(skiver+.013)));
+  float border=1.-smoothstep(.0025,.0035+lineWidth,abs(skiver+.026));
+  float tooling=.5+.5*cos((f.x+f.y)*720.);
+  vec3 hide=mix(vec3(.044,.052,.044),vec3(.080,.109,.085),noise2(f*24.))*(.86+.23*pores);
+  hide=mix(hide,vec3(.43,.248,.09),.78*rule+.54*border*tooling);
+  float inset=1.-smoothstep(-lineWidth,lineWidth,skiver);
+  alb=mix(alb,hide,inset); rough=mix(rough,.43+.12*pores,inset);
+  vec2 hideSlope=texture(hideNormal,f*3.9).rg*2.-1.;
+  nn=normalize(mix(nn,n+vec3(hideSlope.x,0.,hideSlope.y)*.31,inset));
   // the things standing on it darken the wood round their feet
   float ao=1.;
   for(int i=0;i<nocc;i++){ if(occ[i].y<.2){ float dd=length(wp.xz-occ[i].xz); ao*=mix(.55,1.,smoothstep(occ[i].w*.75,occ[i].w*1.6,dd)); } }
@@ -368,7 +423,7 @@ void main(){
   if(m==3){
    float e=.5-max(abs(uv.x),abs(uv.y));
    float dk=noise2(uv*46.+seed)*.6+noise2(uv*150.+seed)*.4;
-   if(e<.004+.016*dk) discard;
+   if(e<.0008+.0026*dk) discard;
    float fibre=noise2(wp.xz*vec2(900.,260.))*.5+noise2(wp.xz*1700.)*.5; float cloud=noise2(uv*5.+seed);
    float laid=.5+.5*sin(uv.x*520.);
    alb*=(.88+.14*fibre)*(.93+.1*cloud)*(.985+.03*laid*near);
@@ -442,10 +497,42 @@ void main(){
   c+=vec3(1.,.70,.30)*(sweep*1.3+crease*smoothstep(0.,.25,foldK)*(1.2+.3*sin(t*2.6+uv.y*30.)));
  }else if(m==12){                            // linen curtains
   float weave=noise2(uv*vec2(900.,2600.))*.5+noise2(uv*vec2(2400.,700.))*.5;
-  vec3 alb=vec3(.60,.52,.42)*(.8+.3*weave);
+  vec2 textile=vec2(uv.x*7.5,uv.y*19.);
+  textile.x+=.5*mod(floor(textile.y),2.);
+  vec2 motif=fract(textile)-.5;
+  float leaf=exp(-30.*abs(length(motif*vec2(1.7,.95))-.30));
+  float sprig=exp(-40.*abs(abs(motif.x)-(.08+.14*cos(motif.y*7.))))*smoothstep(.46,.16,abs(motif.y));
+  vec3 alb=mix(vec3(.088,.034,.045),vec3(.37,.19,.135),leaf*.54+sprig*.42)*(.88+.2*weave);
+  float jacquard=dot(texture(textileMap,uv*vec2(1.55,5.15)).rgb,vec3(.299,.587,.114));
+  alb*=.64+.83*jacquard;
+  alb+=vec3(.24,.12,.046)*clamp((jacquard-.26)*2.2,0.,1.);
+  alb+=vec3(.15,.073,.032)*pow(1.-abs(dot(v,n)),3.);
   c=shade(wp,n,v,alb,.9,0.,1.,0.)+alb*skyAmb*.35+alb*sunCol*sunGain*.10;
  }else if(m==13){
   c=shade(wp,n,v,vec3(.05,.03,.02),.6,0.,1.,0.);
+ }else if(m==20){                            // aged satin bronze, with a narrow lit crown
+  float weather=noise3(wp*77.);
+  vec3 alloy=mix(vec3(.34,.16,.055),vec3(.77,.48,.22),weather);
+  c=shade(wp,n,v,alloy,.29,1.,.94,0.)+.12*alloy*(skyAmb+lampCol*lampK);
+ }else if(m==21){
+  float grain=noise3(wp*vec3(31.,3.,171.));vec3 walnut=mix(vec3(.084,.034,.021),vec3(.24,.11,.046),grain);
+  c=shade(wp,n,v,walnut,.32,0.,1.,0.)+walnut*(skyAmb*.18+.04);
+ }else if(m==22 || m==24){                   // stone and cypress share the blue aerial fill
+  float grit=noise3(wp*19.);float warm=max(dot(n,SUN),0.)*sunGain;
+  vec3 lit=skyMid*.85+vec3(.017,.026,.057)+sunCol*(.035+.64*warm);
+  vec3 stone=vec3(.35,.33,.31)*(.83+.19*grit);
+  vec3 tree=mix(vec3(.042,.080,.067),vec3(.092,.124,.092),grit);
+  c=(m==22?stone:tree)*lit+skyMid*.16;
+ }else if(m==27){
+  vec3 ink=vec3(.010,.017,.031);
+  c=shade(wp,n,v,ink,.16,.23,1.,0.)+envir(reflect(-v,n),wp)*.13;
+ }else if(m==23){
+  c=vec3(1.,.50,.19)*(1.30-.84*sunGain);
+ }else if(m==18 || m==19){
+  float grain=.91+.09*noise3(wp*2300.);
+  vec3 albedo=m==18?mix(vec3(.47,.014,.038),vec3(.92,.15,.19),uv.x):vec3(.064,.21,.088);
+  c=shade(wp,n,v,albedo*grain,.74,0.,1.,0.)+albedo*.12;
+  if(m==18) c+=albedo*(.038+.1*uv.x*uv.x)*lampK;
  }else{                                      // a thread of gold light
   int k=m-15; float head=threadHead[k];
   if(uv.x>head) discard;
@@ -487,6 +574,23 @@ void main(){
   vec2 d2=normalize(vec2(-.35,.20)); vec2 r2=k-vec2(-.45,0.);
   if(d2.x*r2.y-d2.y*r2.x>0.) q=about(q,vec3(-.45,0.,0.),vec3(d2,0.),sg*c);
  }
+ // A reverse-fold gives the crane a long neck, a downturned beak,
+ // a counterbalancing tail and two clearly separated pointed wings.
+ float raised=smoothstep(.45,2.65,c);
+ float neck=smoothstep(.18,.82,x);
+ float beak=smoothstep(.77,1.,x);
+ float tail=smoothstep(.12,.99,-x);
+ float wing=max(s-D,0.);
+ vec3 crane=vec3(.89*x-.18*neck+.24*beak,
+        .95*neck-.41*beak+.56*tail+.36*min(s/D,1.)-.13+wing*(1.18*cos(b)+.32),
+        sg*(.13*min(s/D,1.)+wing*(1.26+.40*sin(b))));
+ crane.x-=.48*wing;
+ // A diagonal mountain fold runs out from the shoulder into each wing.
+ float shoulder=clamp((s-D)/.8,0.,1.);
+ float wingPleat=abs(x+.24-.52*shoulder);
+ crane.y+=shoulder*(.19*wingPleat-.11*x);
+ crane.z*=1.-.13*shoulder*abs(x);
+ q=mix(q,crane,raised);
  q.y-=D*sin(a)*.8;
  vec3 f=normalize(ib.xyz), u=ic.xyz; vec3 r=normalize(cross(f,u)); u=cross(r,f);
  wp=ia.xyz+(f*q.x+u*q.y+r*q.z)*ia.w;
@@ -506,15 +610,18 @@ void main(){
  float e=.5-max(abs(q.x),abs(q.y));
  float near=smoothstep(3.,.7,dist);
  float dk=noise2(q*46.+seed*9.);
- if(e<.004+.016*dk) discard;
+ if(e<.0008+.0026*dk) discard;
  float fibre=.5, cloud=.5, ink=0.;
  if(near>0.){fibre=noise2(q*vec2(700.,200.))*.5+noise2(q*1300.)*.5; cloud=noise2(q*5.+seed*7.); ink=script(q,seed*31.);}
  vec3 cream=vec3(.86,.80,.68);
- vec3 alb=mix(cream,tint,inked*.86)*(.88+.14*fibre*near)*(.93+.1*cloud);
- alb=mix(alb,mix(vec3(.060,.040,.032),alb*.25,inked*.5),ink*.8*mix(1.,.55,glow)*smoothstep(0.,.5,near));
- float crease=min(abs(s),abs(s-D)); alb*=mix(.80,1.,smoothstep(0.,.012,crease));
+ vec3 alb=mix(cream,tint,inked*.51)*(.88+.14*fibre*near)*(.93+.1*cloud);
+ alb=mix(alb,mix(vec3(.060,.040,.032),alb*.25,inked*.5),ink*.43*mix(1.,.55,glow)*smoothstep(0.,.5,near));
+ float valley=abs(x+.24-.52*max(s-D,0.)/.8);
+ float crease=min(min(abs(s),abs(s-D)),mix(1.,valley,smoothstep(D,D+.05,s))); alb*=mix(.80,1.,smoothstep(0.,.012,crease));
  alb*=mix(.84,1.,smoothstep(0.,.03,e-.016*dk));
- float foil=smoothstep(.0085,.0055,abs(e-.034))*near;
+ // Narrow raw edge catches the window; the two paper faces carry different sizing.
+ alb=mix(alb,cream, .46*(1.-smoothstep(.003,.017,e))+.11*max(0.,-sg));
+ float foil=smoothstep(.0055,.0025,abs(e-.026))*near;
  vec3 c=shade(wp,n,v,alb,.78,0.,1.,0.);
  // the lamp and the sun come through thin paper
  vec3 d=LAMP-wp; vec3 l=normalize(d); vec3 E=lampCol*lampK/(dot(d,d)+.03);
@@ -747,11 +854,20 @@ def ease(x):
 class Table:
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; s = self.s = cfg["scene"]
+        self.flight = kit.Track(build_rail())
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         self.lamp_at = np.array(s["lamp"], float); self.LAMP = self.lamp_at + [0, 0.262, 0]
         self.stack_at = np.array(s["stack"], float); self.stack_top = self.stack_at + [0, 0.040, 0]
         self.env_at = np.array(s["envelope"], float); self.heart_at = np.array(s["heart"], float)
         self.p_room = C.program(vertex_shader=ROOM_VERT, fragment_shader=ROOM_FRAG)
+        folder=Path(__file__).parent/'assets'/'s03-atelier'
+        self.material_maps=[]
+        for name in ('Brown_Normal.webp','Paisley_BaseColor.webp'):
+            with Image.open(folder/name) as source:
+                rgb_image=source.convert('RGB')
+                texture=C.texture(rgb_image.size,3,rgb_image.tobytes(),alignment=1)
+            texture.build_mipmaps();texture.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR)
+            self.material_maps.append(texture)
         self.p_glass = C.program(vertex_shader=ROOM_VERT, fragment_shader=GLASS_FRAG)
         self.p_bird = C.program(vertex_shader=BIRD_VERT, fragment_shader=BIRD_FRAG)
         self.p_sky = C.program(vertex_shader=SKY_VERT, fragment_shader=SKY_FRAG); self.sky = C.vertex_array(self.p_sky, [])
@@ -760,8 +876,8 @@ class Table:
         self.p_halo = C.program(vertex_shader=HALO_VERT, fragment_shader=HALO_FRAG)
         self.p_mote = C.program(vertex_shader=MOTE_VERT, fragment_shader=MOTE_FRAG)
         self.p_rays = stage.screen(RAYS_FRAG)
-        things = [room(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
-                  envelope(self.env_at, s["envelope_turn"]), ribbon(), key(s["key"], -34), thimble(s["thimble"]),
+        things = [passage(),room(), marquetry_window(WZ,WY0,WY1,WX), lakeside(), kit.move(lamp_body(), self.lamp_at), letter_stack(self.stack_at, s["stack_turn"]), loose_letters(),
+                  envelope(self.env_at, s["envelope_turn"]), carnations(), ribbon(), key(s["key"], -34), thimble(s["thimble"]),
                   book((0.31, 0.046, 0.215), s["books"], -14, 0.0), book((0.26, 0.036, 0.18), np.array(s["books"]) + [0.012, 0, 0.008], 9, 0.046),
                   inkwell(s["inkwell"]), heart_card(self.heart_at, s["heart_turn"])]
         self.threads = []
@@ -789,6 +905,13 @@ class Table:
                            (*(np.array(s["thimble"]) + [0, 0.012, 0]), 0.011), (*(np.array(s["books"]) + [-0.07, 0.03, 0.0]), 0.105),
                            (*(np.array(s["books"]) + [0.08, 0.03, 0.0]), 0.105), (*(self.stack_at + [0, 0.0, 0]), 0.085),
                            (*(self.heart_at + [0, 0.012, 0]), 0.05)]
+        self.ink_light=InkLight(stage)
+        self.correspondents=Correspondents(stage,cfg["performance"])
+        self.action_cues=[interval for cue in cfg["correspondence"]
+                          for interval in (cue["gesture"],cue.get("vignette"))
+                          if interval and interval[2]!="letter"]
+        self.folio=Folio(stage,cfg["correspondence"])
+        self.frontispiece=Frontispiece(stage,INK_ASSETS)
         self.setup_words(stage)
         print(f"table: {self.n} letters that fold into birds, {len(self.threads)} threads of light", flush=True)
 
@@ -848,8 +971,19 @@ class Table:
         from p3d import brand
         sh = self.cfg["shapes"]; m = int(self.actor.sum())
         pts = brand.logo_points(n=6000, seed=7)
-        pick = rng.choice(len(pts["x"]), m, replace=False, p=pts["weight"] / pts["weight"].sum())
-        emb = np.stack([pts["x"][pick], pts["y"][pick], rng.normal(0, 0.012, m)], axis=1) * sh["emblem_height"]
+        # Trace the heart rims and globe in order: random points through
+        # both solid hearts left the contours of the mark disconnected.
+        indices=[]
+        weights=[.26,.26,.16,.02,.15,.075,.075]
+        for part,share in enumerate(weights):
+            pool=np.flatnonzero(pts["part"]==part)
+            if part<2:
+                pool=pool[pts["edge"][pool]>.66]
+            count=round(m*share) if part<6 else m-len(indices)
+            sample=pool[np.argsort(pts["order"][pool],kind="stable")]
+            indices.extend(sample[np.linspace(0,len(sample)-1,count,dtype=int)])
+        pick=np.array(indices)
+        emb = np.stack([pts["x"][pick], pts["y"][pick], rng.normal(0, 0.0016, m)], axis=1) * sh["emblem_height"]
         ecol = np.asarray(pts["rgb"], float)[pick]
         if ecol.max() > 1.5: ecol = ecol / 255.0
         who = np.where(self.actor)[0]
@@ -873,12 +1007,23 @@ class Table:
         P = (1 - s2) ** 2 * P + 2 * s2 * (1 - s2) * self.gate2 + s2 ** 2 * Cp
         sE = np.where(self.actor, ease((t - sh["emblem_at"] - self.e_delay) / sh["emblem_takes"]), 0.0)
         settle = 1 - ease((t - sh["emblem_at"] - sh["emblem_takes"] - sh["emblem_spread"]) / 5.0)
-        E = self.E + np.stack([np.sin(t * 0.5 + self.sway) * 0.006, np.sin(t * 0.4 + self.sway * 1.3) * 0.008, 0 * self.sway], axis=1) * (0.25 + 0.75 * settle)
+        E = self.E + np.stack([np.sin(t * 0.5 + self.sway) * 0.006, np.sin(t * 0.4 + self.sway * 1.3) * 0.008, 0 * self.sway], axis=1) * (0.03 + 0.45 * settle)
         P = P + (E - P) * sE[:, None] + np.stack([np.cos(self.sway * 4) * 0.10, 0.10 + 0.05 * np.sin(self.sway * 5), 0.12 + 0.06 * np.sin(self.sway * 3)], axis=1) * np.sin(np.pi * sE)[:, None]
         tau = t - self.L
         up = ease(tau / 1.7)
         hover = self.stack_top + self.hov * up[:, None] + np.stack([0 * tau, 0.012 * np.sin(tau * 1.9) * up, 0 * tau], axis=1)
+        # The received envelope supplies the exact starting point of the first crane.
+        first = np.array(self.cfg["performance"]["anchor"])+self.cfg["performance"]["scale"]*np.array([.30,1.15,.14])
+        hover[0]+=(first-self.stack_top)*(1.-up[0])
         s0 = ease((tau - 3.7) / 2.8)[:, None]
+        # The flock flies up and out along the lake; keep a passage open
+        # in front of the correspondents, ink and window ledge. The first
+        # letter still folds at its place on the desk and the mark settles exactly.
+        air=s0[:,0]*(1.-sE)
+        spread=.29+.60*kit.smooth(145.,245.,t)
+        P[:,0]+=air*(np.sin(self.sway*1.7)*spread)
+        P[:,1]+=air*(.31+.53*kit.smooth(145.,240.,t)+.18*np.sin(self.sway))
+        P[:,2]-=air*(.68+1.85*kit.smooth(145.,240.,t)+.50*np.cos(self.sway))
         return hover + (P - hover) * s0, sE, tau
 
     def flock(self, t):
@@ -905,6 +1050,7 @@ class Table:
         b = 1.38 * ease((tau - 2.0) / 1.3) + fly * amp * np.sin(t * self.flap_rate * 6.283 + self.flap_ph)
         c = math.pi * ease((tau - 3.0) / 0.9); beak = math.pi * ease((tau - 3.75) / 0.6)
         size = self.size * (1 + (self.cfg["shapes"]["emblem_bird"] / (SHEET / math.sqrt(2)) - 1) * sE)
+        size *= 1.-.43*ease((tau-2.)/4.)*(1.-sE)
         size = np.where(tau < 0, 0.0, size) * np.where(self.actor, self.look("actors", t), 1.0)
         ink = ease(tau / 2.6)
         tint = self.tint * (1 - sE[:, None]) + self.Ecol * sE[:, None]
@@ -920,12 +1066,18 @@ class Table:
         for i, (name, h) in enumerate(zip(NAMES, NINE)):
             c = rgb(light.get(i, h)); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)
         logo = brand.logo_rgba(height=int(520 * L.k))
-        self.blocks = {}
-        for spec in self.cfg.get("words", []):
-            b = lettering.Block(L, spec, cols, {"emblem": logo})
-            if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
-            self.blocks[spec["id"]] = b
+        self.titles=[]
+        origins=json.loads((INK_ASSETS/"titles.json").read_text())
+        for spec in self.cfg.get("words",[]):
+            key=spec["id"]
+            if key in ("concert","title"): continue
+            with Image.open(INK_ASSETS/f"title-{key}.png") as raw:
+                image=np.asarray(raw.convert('RGBA'))
+                tx=L.picture(image,raw.height/2)
+            self.titles.append((spec,tx,*origins[key]))
         self.emblem = L.picture(logo, 1.0)
+        self.endpaper = L.picture(endpaper(),1080.)
+        self.relief = PressedEmblem(stage,brand.logo_rgba(height=480,pad=0))
 
     def pulse(self, t):
         hits = self.cfg.get("hits", [])
@@ -948,27 +1100,60 @@ class Table:
                 "MOON": tuple(kit.unit(self.s["moon_toward"])), "rain": L("rain", t), "wind": L("wind", t), "threadK": L("thread", t)}
 
     def lens(self, t, aspect, jitter):
-        tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.03, far=500.0, jitter=jitter)
+        return lens_on(self.flight,t,aspect,jitter)
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens)
         rows, P, tau = self.flock(t)
+        if 74.<t<337.6:
+            # The air in front of the window rises. Its inner current gives
+            # the letter and the welcoming hands a clear passage through the flock.
+            rel=P-lens.pos
+            z=rel@lens.f
+            high=rel@lens.u
+            half=np.maximum(z,.08)*lens.tan
+            across=np.abs(rel@lens.r)/(half*lens.aspect)
+            awake=ease((t-74.)/4.)*(1.-ease((t-326.)/11.6))
+            forward=ease((z+.16)/.22)*(1.-ease((z-lens.focus-.12)/.50))
+            centre=1.-ease((across-.75)/.55)
+            lift=np.maximum(.72*half+rows[:,3]*1.7-high,0.)
+            wind=awake*centre*forward*ease((tau-.2)/.9)
+            P=P+wind[:,None]*lift[:,None]*lens.u
+            rows[:,:3]=P
+            scale=np.minimum(rows[:,3],.12*np.maximum(z,.018)+.004)
+            rows[:,3]+=(scale-rows[:,3])*awake
         heads, spots = self.thread_state(t)
         # the nearest flying birds throw soft shadows from the lamp
         occ = list(self.static_occ)
+        start,end=self.cfg["performance"]["present"]
+        emergence=float(kit.smooth(start,start+4.,t)*(1-kit.smooth(end-5.,end,t)))
+        if emergence>.001:
+            origin=np.array(self.cfg["performance"]["anchor"])
+            scale=self.cfg["performance"]["scale"]*emergence
+            for x in (-.73,.77):
+                occ.append((*(origin+scale*np.array([x,.82,0.])),scale*.17))
+                occ.append((*(origin+scale*np.array([x,.04,.05])),scale*.13))
         d = np.linalg.norm(P - self.LAMP, axis=1); d[tau < 0.3] = 1e9
         for i in np.argsort(d)[:14]:
             if d[i] < 1.2: occ.append((*P[i], 0.42 * rows[i, 3]))
+        count_occ = min(len(occ),24)
         occ = np.array(occ + [(0, 9, 0, 0)] * (24 - len(occ)), "f4")[:24]
         angle = math.radians(self.s["open_angle"]) * v["openA"]
         for p in (self.p_room, self.p_glass, self.p_bird, self.p_chim, self.p_mote):
             kit.put(p, **v, **lv)
             if "occ" in p: p["occ"].write(occ.tobytes())
-            if "nocc" in p: p["nocc"].value = int(min(len(self.static_occ) + 14, 24))
+            if "nocc" in p: p["nocc"].value = count_occ
         kit.put(self.p_room, hinge=(0.0, 0.0, 0.0), threadHead=tuple(heads))
+        for slot,texture in enumerate(self.material_maps,8):
+            texture.use(slot)
+        kit.put(self.p_room,hideNormal=8,textileMap=9)
         self.room.render()
+        self.correspondents.draw(lens,t,v["level"],self.LAMP)
+        self.correspondents.welcome(lens,t,v["level"],self.LAMP)
+        for cue in self.action_cues:
+            if cue[0]<t<cue[1]:
+                self.correspondents.draw_action(lens,t,v["level"],self.LAMP,cue)
+                break
         for sg in (1.0, -1.0):
             kit.put(self.p_room, hinge=(sg, angle, 0.0)); self.leaf.render()
         kit.put(self.p_flame, vp=lens.vp, at=tuple(self.lamp_at + [0, 0.232, 0]), t=t, size=0.55 + 0.6 * v["level"], lampK=v["lampK"],
@@ -995,6 +1180,12 @@ class Table:
         kit.put(self.p_mote, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5, pxScale=stage.H / (2 * lens.tan),
                 moteK=self.s["mote_gain"])
         self.motes.render(gl.POINTS, vertices=self.n_motes)
+        self.ink_light.draw(stage,lens,t)
+        # Read the letter where it rises in the warm light of the lamp.
+        C.blend_func=(gl.ONE, gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        self.frontispiece.draw(lens,t,self.LAMP)
+        self.relief.draw(lens,t,self.cfg["shapes"])
+        self.folio.draw(lens,t,self.LAMP,v["level"])
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def air(self, stage, lens, t):
@@ -1014,6 +1205,9 @@ class Table:
         """The lettering and the emblem, laid sharp over the picture."""
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
+        paper = kit.smooth(343.,347.9,t)
+        if paper>0:
+            L.put(self.endpaper,0,0,alpha=float(paper),w=1920,h=1080)
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
         if show > 0:
             lens = self.lens(t, L.aspect, (0, 0)); c = np.array(sh["centre"], float) - lens.pos
@@ -1027,11 +1221,23 @@ class Table:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
-        for b in self.blocks.values():
-            b.draw(t, self.blocks)
+        for spec,texture,x,y in self.titles:
+            start,end=spec["enter"],spec["exit"]
+            enter=kit.smooth(start["t"],start["t"]+start["takes"],t)
+            leave=kit.smooth(end["t"],end["t"]+end["takes"],t)
+            alpha=enter*(1-leave)
+            if alpha>.001:
+                L.put(texture,x,y+18*(1-enter)-11*leave,alpha=alpha)
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
+    from s03_folio_render import bake, ink_file, inscriptions
+    _, cfg = kit.options("s03")
+    required = (ink_file(kind, text)
+                for cue in cfg["correspondence"]
+                for kind, _, _, text in inscriptions(cue))
+    if any(not path.is_file() for path in required):
+        bake()
     kit.render("s03", Table)

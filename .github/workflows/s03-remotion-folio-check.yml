@@ -1,0 +1,51 @@
+name: Song 3 complete projected inscriptions
+on:
+  push:
+    branches: [codex/uhd-s03]
+    paths: [.github/workflows/s03-remotion-folio-check.yml]
+permissions: {contents: read}
+jobs:
+  reading:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+      S03_REMOTION: '1'
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64
+          python -m pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s03-remotion --no-audit --no-fund
+      - name: Match the original with-music film through the complete Gratitude exchange
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/s03-reading"
+          mkdir -p "$d"
+          folder="Song 03 - ModernGL working files/Cinematic UHD60 lettering/run-${{ github.run_id }}"
+          python tools/drive_sync.py get-id 1Mfrej0zM2VG0Flr6jnY_ubFQOu5hKBDj --as "$d/previous.mp4"
+          python tools/mgl/s03.py "$d/latest.mp4" --size 640x360 --fps 24 --subframes 1 --frames 1056:2736
+          ffmpeg -nostdin -v error -ss 44 -i "$d/previous.mp4" -i "$d/latest.mp4" -filter_complex '[0:v]fps=24,scale=640:360,setsar=1[a];[1:v]setsar=1[b];[a][b]hstack=shortest=1[v]' -map '[v]' -map 0:a:0 -t 70 -c:v libx264 -preset fast -crf 17 -c:a aac -movflags +faststart "$d/Song 3 complete Gratitude - before and after.mp4"
+          ffmpeg -nostdin -v error -i "$d/Song 3 complete Gratitude - before and after.mp4" -vf 'fps=1/5,scale=720:-2,tile=2x7' -frames:v 1 -q:v 6 "$d/Song 3 complete Gratitude - moving frames.jpg"
+          python tools/drive_sync.py put "$d/Song 3 complete Gratitude - before and after.mp4" --path "$folder"
+          python tools/drive_sync.py put "$d/Song 3 complete Gratitude - moving frames.jpg" --path "$folder"
+          for pair in 'title:720' 'phrase:2880' 'meaning:3960' 'example:5040' 'closing:21540'; do
+            name=${pair%%:*}; first=${pair#*:}
+            movie="$d/$name.mp4"
+            python tools/mgl/s03.py "$movie" --size 3840x2160 --fps 60 --frames "$first:$((first+6))"
+            python tools/mgl/flashscan.py "$movie"
+            frame="$d/Song 3 $name - Remotion UHD frame.jpg"
+            ffmpeg -nostdin -v error -i "$movie" -frames:v 1 -q:v 5 "$frame"
+            python tools/drive_sync.py put "$frame" --path "$folder"
+          done
