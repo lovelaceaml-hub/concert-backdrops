@@ -190,7 +190,7 @@ readings = [
  dict(name="Respect", colour="#637AFF",source="resp",side=1,start=71.0,turn=83.5,end=99.0,
       phrase="I'd love to hear more about your thoughts.",meaning="When opinions differ, listen carefully to others.",
       example="In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."),
- dict(name="Encouragement",colour="#A768FF",source="enc",side=-1,start=131.2,turn=147.8,end=165.9,
+ dict(name="Encouragement",colour="#A768FF",source="enc",side=-1,start=131.2,turn=144.8,end=158.9,
       phrase="I'll pray (or root) for you. Everything will go well.",meaning="Offer sincere support and encouragement.",
       example="Knowing that there are people who support and cheer me on gives me strength in any situation. Please send your heartfelt support and encouragement to those who are going through a difficult situation."),
 ]
