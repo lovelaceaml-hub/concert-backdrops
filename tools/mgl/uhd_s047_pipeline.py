@@ -86,12 +86,20 @@ def picture_hash(path):
 def finish(song):
     title, length, count = SONGS[song]
     root = OUT / "parts"
+    request = json.loads((ROOT / "tools/mgl/s047-native-request.json").read_text())
+    first_changed = request.get("reuse_before", {}).get(song, 0)
+    previous_run = request.get("previous_run")
     def retrieve(index):
-        return drive_sync.get(drive_sync.service(), f"part{index:03d}.mp4", source_folder(song), root)
+        folder = source_folder(song)
+        if index < first_changed:
+            assert previous_run
+            folder = f"Working/{song.upper()}-Thoughts-UHD-{previous_run}"
+        return drive_sync.get(drive_sync.service(), f"part{index:03d}.mp4", folder, root)
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(retrieve, range(count)))
-    master = OUT / f"{title} - Living Light UHD60.mp4"
-    music = OUT / f"{title} - Living Light UHD60 - with music.mp4"
+    edition = request.get("edition", "Living Light UHD60")
+    master = OUT / f"{title} - {edition}.mp4"
+    music = OUT / f"{title} - {edition} - with music.mp4"
     parts.join(root, master, song, FPS, [3840, 2160])
     catalog = json.loads(CATALOG.read_text())["songs"]
     entry, = [record for record in catalog if record["id"] == song]
@@ -116,6 +124,8 @@ def finish(song):
     evidence = OUT / "check.json"
     report = json.loads(evidence.read_text())
     report["picture_hash"] = picture_hash(master)
+    report["reused_picture_parts"] = first_changed
+    report["re-rendered_picture_parts"] = count - first_changed
     report["audio_stream_seconds"] = float(audio["duration"])
     report["picture_after_audio_seconds"] = round(length - float(audio["duration"]), 3)
     report["delivery"] = [publish(master, ""), publish(music, "")]
