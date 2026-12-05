@@ -1,4 +1,4 @@
-name: Song 01 private temporal typography screening
+name: Song 01 private temporal typography and projection screening
 on:
   push:
     branches: [codex/s01-temporal-uhd]
@@ -46,10 +46,10 @@ jobs:
           python tools/mgl/uhd/ink.py capture . stars out/preview-ink --ink-height 540
           node apps/editor/render-uhd-ink.mjs out/preview-ink
           python tools/mgl/uhd/ink.py run . stars out/preview-ink out/after.mp4 --frames 240:624 --size 960x540 --fps 12
-          python tools/mgl/flashscan.py out/after.mp4
           ffmpeg -nostdin -v error -i out/before.mp4 -i out/after.mp4 -filter_complex '[0:v][1:v]hstack=inputs=2[v]' -map '[v]' -map 0:a:0 -c:v libx264 -preset fast -crf 17 -c:a copy 'out/proof/Song 01 - complete expression and response - before and after.mp4'
           ffmpeg -nostdin -v error -ss 3 -i out/after.mp4 -t 8 -an -c:v libx264 -crf 18 'out/proof/Song 01 - original silent performance.mp4'
           ffmpeg -nostdin -v error -i 'out/proof/Song 01 - complete expression and response - before and after.mp4' -vf 'fps=1/2,scale=640:180,tile=2x10' -frames:v 1 -q:v 3 'out/proof/Song 01 - private temporal comparison.jpg'
+          python tools/mgl/flashscan.py out/after.mp4
           python tools/mgl/uhd/ink.py capture . stars out/native-ink
           node apps/editor/render-uhd-ink.mjs out/native-ink
           python tools/mgl/uhd/ink.py run . stars out/native-ink 'out/proof/Song 01 - native UHD Remotion typography.mp4' --frames 1338:1354 --size 3840x2160 --fps 60
