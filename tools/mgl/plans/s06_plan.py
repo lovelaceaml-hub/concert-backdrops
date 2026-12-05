@@ -7,9 +7,6 @@ Drive file 1YqFkD3lQprvotC32xRfC8Dqno0I24hqs, 134.85 s). Film: 135 s of music an
     python3 tools/mgl/plans/s06_plan.py tools/mgl/presets/s06.json
 """
 import bisect, json, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from s06_reading import add_readings
 import numpy as np
 
 MUSIC, HOLD = 135.0, 15.0
@@ -158,14 +155,44 @@ cam = [
 # ---------------- the words
 W = "The Words of Mother’s Love That Bring Peace"
 TITLE = "Heavenly Mother Tells Us to Be Grains"
+def corner(i, t0, t1):
+    return [dict(id=f"corner{i}a", at=[70, 890], align="left", shadow=0.0, grow=0.0, enter=dict(style="write", t=t0, takes=1.2), exit=dict(style="wipe", t=t1, takes=1.0),
+                 lines=[dict(picture="emblem", height=110)]),
+            dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
+                 lines=[dict(text=TITLE, font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
+def name(id_, text, at, align, enter, exit_, width):
+    return dict(id=id_, at=at, align=align, enter=enter, exit=exit_, glint=text.lower(), outlined=True, grains=5000,
+                lines=[dict(text=text.upper(), font="sans-medium", size=49, track=.36, colour=text.lower()), dict(rule=width, colour=text.lower(), space=8, thick=1.1)])
 words = [
- dict(id="concert", at=[960, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
+ dict(id="concert", at=[700, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
              dict(text="The Words of Mother’s Love", font="serif", size=74, colour="cream", space=22), dict(text="That Bring Peace", font="serif-italic", size=74, colour="cream"),
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
- dict(id="title", at=[960, 360], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=15.6, takes=2.4),
+ dict(id="title", at=[700, 360], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=15.6, takes=2.4),
       lines=[dict(text="Heavenly Mother Tells Us", font="serif-bold", size=104, colour="cream"), dict(text="to Be Grains", font="serif-bold-italic", size=132, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
+ # Dew collects on the seedling, a passage opens across the field, and the ears bow.
+ name("consid", "Consideration", [204, 186], "left", dict(style="write", t=18.6, takes=1.05, pen=.30), dict(style="wipe", t=24.55, takes=.7), 305),
+ dict(id="consid1", at=[565, 74], settle=True, grow=.009, enter=dict(style="rise", t=32.4, takes=1.55, lag=.68, far=27), exit=dict(style="up", t=45.55, takes=.75, far=26),
+      lines=[dict(text="“Can I give you a hand", font="serif-bold-italic", size=100, colour="cream"),
+             dict(text="with anything?”", font="serif-italic", size=98, colour="cream")]),
+ dict(id="considMeaning", at=[943, 58], grow=0., enter=dict(style="rise", t=48.5, takes=1.06, far=16), exit=dict(style="wipe", t=54.65, takes=.67),
+      lines=[dict(text="Consideration begins with paying", font="serif", size=55),
+             dict(text="attention to those around you.", font="serif-italic", size=55)]),
+ name("conc", "Concession", [958, 151], "center", dict(style="drop", t=55.85, takes=1.02, far=19), dict(style="up", t=61.35, takes=.7), 278),
+ dict(id="conc1", at=[960, 110], grow=.011, enter=dict(style="write", t=62.5, takes=1.65, pen=.37), exit=dict(style="up", t=70.5, takes=.72, far=23), glint="concession",
+      lines=[dict(text="“Please, after you.”", font="serif-bold-italic", size=148)]),
+ dict(id="concMeaning", at=[960, 88], grow=0., enter=dict(style="rise", t=72.0, takes=1.1, far=18), exit=dict(style="up", t=79.25, takes=.58, far=20),
+      lines=[dict(text="When feeling impatient, take a breath", font="serif", size=61),
+             dict(text="and yield to others.", font="serif-italic", size=61)]),
+ name("resp", "Respect", [1260, 114], "center", dict(style="gather", t=83.5, takes=1.1, swirl=36, spread=.21), dict(style="wipe", t=89.0, takes=.7), 190),
+ dict(id="resp1", at=[1065, 70], settle=True, grow=.009, enter=dict(style="rise", t=90.4, takes=1.8, lag=.70, far=29), exit=dict(style="up", t=98.8, takes=.7, far=21),
+      lines=[dict(text="“I’d love to hear more", font="serif-bold-italic", size=102),
+             dict(text="about your thoughts.”", font="serif-italic", size=102)]),
+ dict(id="respMeaning", at=[1170, 93], grow=0., enter=dict(style="rise", t=100.2, takes=1.20, far=17), exit=dict(style="wipe", t=107.5, takes=.7),
+      lines=[dict(text="When opinions differ,", font="serif", size=60),
+             dict(text="listen carefully to others.", font="serif-italic", size=60)]),
+ *corner(1, 25.4, 31.0), *corner(2, 79.9, 85.9), *corner(3, 109.5, 116.1),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=CARDWORDS, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
@@ -210,5 +237,5 @@ cfg = dict(
  card_solid=CARDWORDS, words=words,
  grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.8, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
-json.dump(add_readings(cfg), open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
+json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 print("keys:", len(cam), "camera,", len(look), "look,", len(words), "word blocks")
