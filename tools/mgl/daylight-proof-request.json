@@ -1,44 +1,22 @@
 [
   {
     "song": "s07",
-    "source": "318f95ecf804e117ef108694b9944f397c5f2eb8",
+    "source": "04e0d2ec16d2ca7e46e5641d8d586b20506ee2cf",
     "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "dawn-relief-welcome",
+    "label": "warm-heart-and-quiet-water",
     "mode": "motion",
     "windows": [
       [
-        20.25,
-        8
-      ]
-    ]
-  },
-  {
-    "song": "s07",
-    "source": "318f95ecf804e117ef108694b9944f397c5f2eb8",
-    "previous": "1Eq-f6D-zZ6ELHyXmWU-h-1LIF49m0kOC",
-    "label": "dawn-relief-native",
-    "mode": "native",
-    "windows": [
-      [
-        24.5,
-        570,
-        180,
-        2750,
-        1700
+        88.5,
+        3
       ],
       [
-        53,
-        500,
-        160,
-        2740,
-        1930
+        145,
+        3
       ],
       [
-        146.5,
-        400,
-        160,
-        3000,
-        1900
+        215.5,
+        3
       ]
     ]
   }
