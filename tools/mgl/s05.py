@@ -1413,7 +1413,9 @@ class Scene:
         title_exit = self.title_cues["title"]["exit"]
         closing = self.title_cues["card"]["enter"]
         bookend = kit.smooth(opening["t"],opening["t"]+opening["takes"],t)
-        bookend *= 1-kit.smooth(title_exit["t"],title_exit["t"]+title_exit["takes"],t)
+        # The sky keeps the outgoing title's light for one breath after its ink has cleared.
+        release,length=self.cfg.get("opening_light_release",[title_exit["t"],title_exit["takes"]])
+        bookend *= 1-kit.smooth(release,release+length,t)
         card = kit.smooth(closing["t"],closing["t"]+closing["takes"],t)
         if bookend > .001 or card > .001:
             ctx = stage.ctx

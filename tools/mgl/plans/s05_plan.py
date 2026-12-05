@@ -73,6 +73,7 @@ def main(out):
     title.update(at=[960, 368], grow=0., shadow=.72)
     title["lines"] = [dict(text="God Bless You!", font="serif-bold", size=129, colour="cream"),
                       title["lines"][-1]]
+    title["exit"].update(t=16.04,takes=1.36)
     words = [opening, title]
     expressions = [
         expression("Greeting",0,0,"How are you?",["The first phrase to peace."],
@@ -115,7 +116,7 @@ def main(out):
     ]
     verify_reading(expressions+passages)
     # Each third still carries its corner emblem. The sayings get their own screen.
-    for i,(start,end) in enumerate([(13.9,17.7),(73.8,77.8),(137.0,141.0)],1):
+    for i,(start,end) in enumerate([(13.9,16.5),(73.8,77.4),(137.0,139.8)],1):
         block=shared[f"corner{i}a"]
         block["enter"]["t"],block["exit"]["t"]=start,end
         words.append(block)
@@ -229,6 +230,7 @@ def main(out):
                         [9, 119.4, 123.5], [11, 132.9, 137.6]],
                title_clearance=[1.93,19.6,23.6],
                camera=path, cuts=cuts, look=lighting, words=words,
+               opening_light_release=[18.4,2.4],
                greeting_camera=[[21.24,21.24],[21.58,21.58],[24.65,26.74],
                                 [31.15,27.19],[33.25,33.25],[33.58,33.58]],
                heart_reply=[85.24,87.74,6,7], expressions=expressions,

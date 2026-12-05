@@ -1192,8 +1192,8 @@
    },
    "exit": {
     "style": "leave",
-    "t": 18.4,
-    "takes": 2.4
+    "t": 16.04,
+    "takes": 1.36
    },
    "lines": [
     {
@@ -1228,7 +1228,7 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 17.7,
+    "t": 16.5,
     "takes": 1.0
    },
    "lines": [
@@ -1254,7 +1254,7 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 77.8,
+    "t": 77.4,
     "takes": 1.0
    },
    "lines": [
@@ -1280,7 +1280,7 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 141.0,
+    "t": 139.8,
     "takes": 1.0
    },
    "lines": [
@@ -1345,6 +1345,10 @@
     }
    ]
   }
+ ],
+ "opening_light_release": [
+  18.4,
+  2.4
  ],
  "greeting_camera": [
   [
