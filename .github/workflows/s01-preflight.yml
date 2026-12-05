@@ -1,0 +1,58 @@
+name: Song 1 second-round preflight
+on:
+  push:
+    branches: [codex/mgl-s01-round2]
+    paths: ['.github/workflows/s01-preflight.yml']
+permissions:
+  contents: read
+env:
+  SHOT: stars
+  QUIET: '120.64'
+  LOUD: '99.53'
+  DETAIL: '160.64'
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up software rendering
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install -q -r tools/mgl/requirements.txt
+          mkdir -p check scratch
+      - name: Measure camera and rendered light
+        run: |
+          python tools/mgl/drama.py "$SHOT" --quiet-at "$QUIET" --loud-at "$LOUD" | tee check/drama.json
+          python -c 'import json; assert json.load(open("check/drama.json"))["light, loudest / quietest"] >= 2'
+      - name: Time and inspect two full-size frames
+        run: |
+          python "tools/mgl/$SHOT.py" check/timing.png --sheet "$QUIET,$DETAIL" | tee check/timing.txt
+      - name: Scan two full-size 30-frame samples
+        run: |
+          for t in "$QUIET" "$DETAIL"; do
+            start=$(python -c "print(round(float('$t')*60))")
+            python "tools/mgl/$SHOT.py" "scratch/sample-$t.mp4" --frames "$start:$((start+30))"
+            python tools/mgl/flashscan.py "scratch/sample-$t.mp4" | tee "check/scan-$t.txt"
+          done
+      - name: Render the whole timeline small and inspect its frames
+        run: |
+          python "tools/mgl/$SHOT.py" scratch/whole.mp4 --fps 10 --size 320x180 --subframes 1
+          ffprobe -v error -show_entries stream=nb_frames,width,height,r_frame_rate,duration -of json scratch/whole.mp4 | tee check/whole.json
+          ffmpeg -v error -i scratch/whole.mp4 -vf 'fps=1/6,scale=320:180,tile=6x11' -frames:v 1 -q:v 2 check/contact.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s01-preflight
+          path: check/
+          retention-days: 3
