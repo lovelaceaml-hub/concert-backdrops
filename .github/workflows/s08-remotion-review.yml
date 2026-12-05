@@ -125,7 +125,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           python -m pip install --quiet numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
-      - name: Join and verify the Remotion render
+      - name: Join and verify the directed Remotion cut
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
         run: |
@@ -134,10 +134,10 @@ jobs:
           done
           if [ "$GROUP" = proof ]; then
             shot=s08_review
-            out='Song 8 Remotion - 1080p60 Proof Reel'
+            out='Song 8 Remotion - Directed 1080p60 Proof'
           else
             shot=s08_plate
-            out='Song 8 Remotion - Full Preview'
+            out='Song 8 Remotion - Directed Full Preview'
           fi
           python tools/mgl/parts.py join out/parts "out/film/$out.mp4" --shot "$shot"
           (cd out/film && sha256sum *.mp4 > SHA256SUMS.txt)
