@@ -283,6 +283,13 @@ def path_lanterns(garden):
             x = side * (6.20 + .38 * math.cos(z*.34))
             y = earth_height(z, garden["levels"], garden["boundaries"])
             pieces.append(kit.move(lantern, (x,y+.07,z), side*15))
+    # A low wet landing lets the two carriers stand at the basin's lip. It has
+    # a separate top, worn nosing and a recessed bronze ring.
+    landing=kit.lathe([
+        [(1.64,-.11),(1.67,-.05),(1.65,-.012),(1.57,.0),(.001,.0)]
+    ], around=92, mat=LIMESTONE)
+    fillet=kit.lathe([[(1.50,.004),(1.482,.004)]], around=92, mat=GOLD, outward=False)
+    pieces.append(kit.move(kit.join([landing,fillet]),(2.32,-4.55,-5.32)))
     return kit.join(pieces)
 
 
@@ -725,6 +732,17 @@ void main(){
     vec3 col=base*(key+local)+shiny*warm*polish*shadowed*(.16+.66*dawn+.65*level)
              +grazing*polish*(sky*.12+local*.30)
              +sky*reflectedMoon*polish*(.22+.38*level);
+    if(material==11 && p.y< -4.53){
+        // Feet occlude the close stone. The two warm pavilion lamps throw a
+        // longer, softer shadow away from the camera.
+        for(int i=0;i<2;i++){
+            float x=i==0?1.61:3.26-.14*smoothstep(54.2,58.1,t);
+            vec2 localGround=p.xz-vec2(x,-5.32);
+            float contact=exp(-dot(localGround*vec2(3.2,7.),localGround*vec2(3.2,7.)));
+            vec2 cast=(localGround-vec2(-.16,-.41))*vec2(3.0,1.2);
+            col*=1.-.53*contact-.26*exp(-dot(cast,cast));
+        }
+    }
     if(material==13){
         float edge=pow(max(1.-abs(dot(n,view)),0.),2.);
         col=mix(vec3(1.43,.65,.21),vec3(.48,.19,.057),edge)*(.75+.38*level);

@@ -156,10 +156,10 @@ def make_preset(end, anchors):
     page("gratitude", "phrase", 37.2, 43.0, left, 91, ["You've worked hard."])
     page("gratitude", "meaning", 43.9, 50.9, left, 58, [
         "Express gratitude even for small efforts", "and acts of kindness."])
-    page("gratitude", "example", 51.6, 61.1, [104, 32], 59, [
+    page("gratitude", "example", 51.6, 61.1, [104, 48], 59, [
         "Express your gratitude for the hands", "that prepared a warm meal for you and the",
         "kindness that drove you safely to your destination."])
-    page("gratitude", "example", 62.0, 69.8, [104, 44], 62, [
+    page("gratitude", "example", 62.0, 69.8, [104, 48], 62, [
         "As warm hearts come and go, happiness", "blooms in your familiar daily life."])
 
     page("compliment", "name", 71.1, 83.9, [1790, 175], 54, ["COMPLIMENT"], "drop")
@@ -200,7 +200,7 @@ def make_preset(end, anchors):
     return dict(
         output=dict(size=[1920, 1080], fps=60, seconds=end + hold, hold=hold, subframes=2,
                     samples=2, shutter=.55),
-        camera=cam, inserts=inserts, carriers=dict(anchor=[2.32,-4.71,-5.32], present=[0,224]), look=look, words=words, expressions=expressions, cascade=cascade,
+        camera=cam, inserts=inserts, carriers=dict(anchor=[2.32,-4.55,-5.32], present=[0,224]), look=look, words=words, expressions=expressions, cascade=cascade,
         air=dict(thread_in=[first - 1.7, first + .8], thread_out=[swell - 1.0, swell + 8],
                  arch_in=[blue_peak - 6, blue_peak - .8], arch_out=[blue_peak + 4, bridge],
                  descent_in=[climax - 9, climax - .8], descent_out=[climax + 2.4, resolve + 2.5]),

@@ -39,8 +39,8 @@ void main(){
                 *smoothstep(.66,.96,seed)*(.65+.35*cos(t*1.4+seed*16.));
     vec3 dye=part<16?vec3(.74,.23,.12):vec3(.16,.40,.74);
     if(part==32) dye=vec3(.71,.43,.12);
-    vec3 col=dye*(.18+.36*max(dot(normal,normalize(vec3(-.4,.6,.7))),0.));
-    col+=mix(dye,vec3(1.,.80,.52),.35)*(.49*threads+.54*rim);
+    vec3 col=dye*(.12+.28*max(dot(normal,normalize(vec3(-.4,.6,.7))),0.));
+    col+=mix(dye,vec3(1.,.80,.52),.35)*(.56*threads+.63*rim);
     col+=vec3(1.15,.86,.53)*pearl*(1.1+.78*level);
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.05));
 }
@@ -49,13 +49,13 @@ void main(){
 
 def body_mesh(offset):
     # Profile radii are in metres; y is fractional along the moving bone.
-    torso = [(.135,0),(.16,.14),(.128,.37),(.184,.70),(.219,.84),(.098,1)]
+    torso = [(.135,0),(.16,.14),(.128,.37),(.184,.70),(.224,.79),(.21,.87),(.158,.94),(.085,1)]
     neck = [(.078,0),(.067,.45),(.075,1)]
     skull = [(.045,0),(.083,.09),(.115,.29),(.136,.49),(.14,.70),(.11,.87),(.005,1)]
     leg = [(.072,0),(.087,.19),(.070,.63),(.056,1)]
-    shin = [(.053,0),(.070,.28),(.058,.49),(.035,1)]
-    arm = [(.057,0),(.067,.16),(.048,.53),(.038,1)]
-    forearm = [(.038,0),(.050,.18),(.035,.75),(.027,1)]
+    shin = [(.034,-.055),(.061,.045),(.070,.28),(.058,.49),(.035,1)]
+    arm = [(.042,-.075),(.069,.015),(.076,.13),(.067,.24),(.048,.53),(.038,1)]
+    forearm = [(.02,-.045),(.041,.016),(.050,.18),(.035,.75),(.027,1)]
     hand = [(.033,0),(.040,.33),(.030,.73),(.008,1)]
     foot = [(.048,0),(.075,.32),(.066,.72),(.023,1)]
     nose = [(.026,0),(.023,.49),(.011,1)]
@@ -66,6 +66,29 @@ def body_mesh(offset):
         if i==0:
             mesh[0][:,2]*=.66
         pieces.append(mesh)
+    # Draw the face in the same material as the animated head. Local y here
+    # is fractional head height while x and z are measured in metres.
+    for side in (-1,1):
+        for height,reach in [(.55,.117),(.50,.127)]:
+            brow=[(side*.026,height,reach),(side*.055,height+.022,reach-.004),
+                  (side*.087,height-.012,reach-.024)]
+            pieces.append(kit.tube(brow,.006,5,offset+2))
+        ear=[(side*.124,.31,.006),(side*.138,.40,.004),(side*.138,.53,.002),
+             (side*.126,.57,.003)]
+        pieces.append(kit.tube(ear,.012,6,offset+2))
+    # A crown of fine strands follows the vault and frames the face. The line
+    # stays broken in front so the head turn reads against the other carrier.
+    hair=[(.89,.082),(.78,.118),(.70,.137),(.61,.14),(.50,.135)]
+    for angle in np.linspace(.59,2*math.pi-.59,18):
+        strand=[(r*math.sin(angle+.14*(1-h)),h,r*math.cos(angle+.14*(1-h)))
+                for h,r in hair]
+        pieces.append(kit.tube(strand,.006,5,offset+2))
+    for hand in (6,9):
+        for finger in range(4):
+            x=(finger-1.5)*.015
+            pieces.append(kit.tube([(x,.49,.009),(x,.81,.018),
+                                    (x*.86,1.08-.065*abs(finger-1.5),.03)],
+                                   .008,5,offset+hand))
     return kit.join(pieces)
 
 
@@ -102,7 +125,7 @@ def pose(t, anchor):
         nose=head_root+(head_tip-head_root)*.40+facing*.101
         segments=[(hip,shoulder),(shoulder,head_root),(head_root,head_tip),(nose,nose+facing*.061)]
         for side in (-1,1):
-            root=shoulder+[side*.18,-.078,0]
+            root=shoulder+[side*.157,-.081,0]
             grip=vessel+[side*.123, -.010,.045+side*.076]
             rest=hip+[side*.27,-.11,.09]
             holding=1.-transfer*.86 if actor==0 else reach
