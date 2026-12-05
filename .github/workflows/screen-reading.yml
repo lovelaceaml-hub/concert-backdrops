@@ -1,0 +1,62 @@
+name: Screen the saying, gesture and meaning
+on:
+  push:
+    branches: [codex/cinematic-readings-proof]
+    paths: [.github/workflows/screen-reading.yml]
+permissions: {contents: read}
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"nn": "01", "scene": "stars", "ref": "ab2db6559628522f4ca659c9d1801c1472e08828", "previous": "1_PcfuRSlRmzZ6jdmLadUcs_srIV53Tk2", "start": 27.5, "frames": "2148:2166"}, {"nn": "02", "scene": "s02", "ref": "b0b29fae29e79ade730727ab8eab18559380352c", "previous": "1_jLr4WPsS05qM5X_3Lmhmqp9OZHi6ykC", "start": 43, "frames": "3024:3042"}, {"nn": "04", "scene": "s04", "ref": "743ea02d70186d549c97a00b9546b4cc1a044323", "previous": "1eY9qR7Edv0vOXRJn2Y53ynGomgFulZbG", "start": 80.5, "frames": "5220:5238"}, {"nn": "10", "scene": "s10", "ref": "30b0c83429d26ba0f01f9de9a039c6bae911bc04", "previous": "1aUqfX0atCSyljLMVNpWJpxlpKPgbNAxV", "start": 26, "frames": "2010:2028"}]
+    name: Song ${{ matrix.nn }} reading
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      NUMBER: ${{ matrix.nn }}
+      SCENE: ${{ matrix.scene }}
+      OLD: ${{ matrix.previous }}
+      BEGIN: ${{ matrix.start }}
+      NATIVE: ${{ matrix.frames }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.ref }}", persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render and compare nine continuous seconds
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          python tools/drive_sync.py get-id "$OLD" --as shots/before.mp4
+          python "tools/mgl/$SCENE.py" shots/reading.mp4 --start "$BEGIN" --seconds 9 --size 960x540 --fps 24 --subframes 1
+          MOVIE="shots/$NUMBER - Saying, gesture and meaning - matched comparison.mp4"
+          ffmpeg -v error -y -ss "$BEGIN" -i shots/before.mp4 -i shots/reading.mp4 -t 9 -filter_complex "[0:v]fps=24,scale=960:540[a];[a][1:v]hstack=2,pad=iw:ih+40:0:0:color=0x151625,drawtext=text='PREVIOUS FILM':x=26:y=h-28:fontsize=17:fontcolor=white,drawtext=text='REVISED FILM':x=986:y=h-28:fontsize=17:fontcolor=white" -an -c:v libx264 -crf 16 -movflags +faststart "$MOVIE"
+          python tools/drive_sync.py put "$MOVIE" --path "Song $NUMBER - ModernGL working files"
+          ffmpeg -v error -i "$MOVIE" -vf "fps=1,scale=840:-2,tile=1x9" -frames:v 1 shots/comparison.jpg
+          python tools/mgl/flashscan.py shots/reading.mp4 > shots/reading-scan.txt
+      - name: Sample from the native sixty-frame timeline
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          set -euo pipefail
+          NFILE="shots/$NUMBER - Reading in the scene - native UHD60 sample.mp4"
+          python "tools/mgl/$SCENE.py" "$NFILE" --frames "$NATIVE" --size 3840x2160 --fps 60
+          python tools/drive_sync.py put "$NFILE" --path "Song $NUMBER - ModernGL working files"
+          ffmpeg -v error -i "$NFILE" -vf scale=1280:-2 -frames:v 1 shots/native.jpg
+          python tools/mgl/flashscan.py "$NFILE" > shots/native-scan.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "screened-song-${{ matrix.nn }}"
+          retention-days: 5
+          path: |
+            shots/*.jpg
+            shots/*scan.txt
