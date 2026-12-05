@@ -1,0 +1,498 @@
+{
+  "output": {
+    "seconds": 283
+  },
+  "words": [
+    {
+      "id": "concert",
+      "at": [
+        960,
+        222
+      ],
+      "grow": 0.02,
+      "enter": {
+        "style": "write",
+        "t": 0.5,
+        "takes": 2.2,
+        "step": 0.35
+      },
+      "exit": {
+        "style": "to",
+        "t": 7.1,
+        "takes": 0.8
+      },
+      "glint": "gold",
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 176
+        },
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 40,
+          "track": 0.36,
+          "colour": "gold",
+          "space": 30
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif",
+          "size": 74,
+          "colour": "cream",
+          "space": 22
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-italic",
+          "size": 74,
+          "colour": "cream"
+        },
+        {
+          "rule": 300,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans",
+          "size": 24,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "at": [
+        960,
+        315
+      ],
+      "grains": 14000,
+      "enter": {
+        "style": "gather",
+        "t": 7.1,
+        "takes": 3.3,
+        "from": "concert",
+        "swirl": 150
+      },
+      "exit": {
+        "style": "leave",
+        "t": 18.4,
+        "takes": 2.4
+      },
+      "lines": [
+        {
+          "text": "Almighty God",
+          "font": "serif-bold",
+          "size": 114,
+          "colour": "cream"
+        },
+        {
+          "text": "Who Knows the Future",
+          "font": "serif-bold-italic",
+          "size": 114,
+          "colour": "cream",
+          "leading": 1.05
+        },
+        {
+          "rule": 460,
+          "colour": "gold",
+          "space": 26,
+          "thick": 2
+        }
+      ],
+      "glint": "gold"
+    },
+    {
+      "id": "corner1a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 44.1,
+        "takes": 0.9500000000000002
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 49.1,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner1b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 44.4,
+        "takes": 0.6500000000000004
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 49.1,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Almighty God Who Knows the Future",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner2a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 118.1,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 124.1,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner2b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 118.4,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 124.1,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Almighty God Who Knows the Future",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner3a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 194.1,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 199.6,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner3b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 194.4,
+        "takes": 1.1500000000000004
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 199.6,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Almighty God Who Knows the Future",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "at": [
+        960,
+        514
+      ],
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "rise",
+        "t": 259.07,
+        "takes": 0.83,
+        "far": 30
+      },
+      "exit": {
+        "style": "up",
+        "t": 400,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 34,
+          "track": 0.36,
+          "colour": "rose"
+        },
+        {
+          "text": "The Words of",
+          "font": "serif",
+          "size": 57,
+          "colour": "ink",
+          "space": 14
+        },
+        {
+          "text": "Mother’s Love",
+          "font": "serif-bold",
+          "size": 146,
+          "colour": "rose",
+          "leading": 0.89
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-bold-italic",
+          "size": 89,
+          "colour": "navy"
+        },
+        {
+          "rule": 362,
+          "colour": "rose",
+          "space": 10
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans-medium",
+          "size": 27,
+          "track": 0.53,
+          "colour": "ink",
+          "space": 16
+        }
+      ]
+    },
+    {
+      "id": "campaign_close",
+      "at": [
+        960,
+        900
+      ],
+      "grow": 0,
+      "shadow": 0,
+      "lines": [
+        {
+          "text": "Today, achieve peace through the ‘Words of Mother's Love.'",
+          "size": 37,
+          "font": "sans-medium",
+          "colour": "navy"
+        }
+      ],
+      "enter": {
+        "t": 261.2,
+        "style": "rise",
+        "takes": 0.85,
+        "lag": 0,
+        "far": 8
+      },
+      "exit": {
+        "t": 284,
+        "style": "up",
+        "takes": 0.5
+      }
+    }
+  ],
+  "expressions": [
+    {
+      "name": "Gratitude",
+      "phrase": [
+        "Thank you. It's all thanks to you.",
+        "You've worked hard."
+      ],
+      "explanation": [
+        "Express gratitude even for small",
+        "efforts and acts of kindness."
+      ],
+      "colour": "#FFAF4C",
+      "at": [
+        1412,
+        274
+      ],
+      "enter": 111.1,
+      "clear": 116.6,
+      "spacing": 0.14,
+      "gesture": "bow"
+    },
+    {
+      "name": "Encouragement",
+      "phrase": [
+        "I'll pray (or root) for you.",
+        "Everything will go well."
+      ],
+      "explanation": [],
+      "colour": "#A768FF",
+      "at": [
+        490,
+        310
+      ],
+      "enter": 131.1,
+      "clear": 137.2,
+      "spacing": 0.18,
+      "gesture": "joined"
+    }
+  ],
+  "passages": [
+    {
+      "passage": [
+        "Express your gratitude for the",
+        "hands that prepared a warm meal",
+        "for you and the kindness that drove",
+        "you safely to your destination."
+      ],
+      "colour": "#FFAF4C",
+      "gesture": "bow",
+      "at": [
+        1471,
+        198
+      ],
+      "enter": 117.1,
+      "clear": 125.8
+    },
+    {
+      "passage": [
+        "As warm hearts come and go,",
+        "happiness blooms in your",
+        "familiar daily life."
+      ],
+      "colour": "#FFAF4C",
+      "gesture": "bow",
+      "at": [
+        462,
+        272
+      ],
+      "enter": 126.02,
+      "clear": 130.83
+    },
+    {
+      "passage": [
+        "Offer sincere support",
+        "and encouragement"
+      ],
+      "role": "meaning",
+      "spacing": 0.15,
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        338
+      ],
+      "enter": 137.78,
+      "clear": 143.12
+    },
+    {
+      "passage": [
+        "Knowing that there are people",
+        "who support and cheer me on",
+        "gives me strength in any situation."
+      ],
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        283
+      ],
+      "enter": 143.4,
+      "clear": 150.25
+    },
+    {
+      "passage": [
+        "Please send your heartfelt support",
+        "and encouragement to those who",
+        "are going through a difficult situation."
+      ],
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        283
+      ],
+      "enter": 150.51,
+      "clear": 157.32
+    }
+  ]
+}
