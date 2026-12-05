@@ -1,5 +1,7 @@
 # Healing Concert UHD screening
 
+[Play the silent eleven-song screening reel](https://drive.google.com/file/d/1vY6DpcCoEc2rgr80Qu16aWTkt4vbPOyJ/view). The 87-second reel includes eight comparison excerpts and three character studies. It has one chapter for each song.
+
 The moving comparisons pair earlier and revised pictures at the same song time. Each song’s pull request also contains its source and production checks. Masters carry the concert recording. The pull requests link the silent stage versions.
 
 | Song | Comparison | Current full picture | Editable source |
