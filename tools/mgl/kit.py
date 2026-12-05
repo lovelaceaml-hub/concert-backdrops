@@ -26,6 +26,7 @@ def options(name):
     p.add_argument("--start", type=float, default=0.0)
     p.add_argument("--seconds", type=float, default=None)
     p.add_argument("--subframes", type=int, default=None)
+    p.add_argument("--frames", default=None, help="FIRST:END, frame numbers of the whole film, for a part of it")
     a = p.parse_args()
     cfg = json.loads(a.preset.read_text())
     out = cfg["output"]
@@ -447,6 +448,11 @@ class Stage:
             C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE)
             self.run(self.p_mix, self.sum_fbo, sharp=0, soft=1, focus=lens.focus, blur=blur, maxr=maxr, share=1.0 / n)
             C.disable(gl.BLEND)
+        if hasattr(scene, "over"):                  # sharp things laid over the picture: lettering, a mark
+            self.sum_fbo.use(); C.disable(gl.DEPTH_TEST); C.enable(gl.BLEND)
+            C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            scene.over(self, t)
+            C.disable(gl.BLEND)
         g = self.cfg.get("grade", {})
         # the glow: a few halvings and back up, added softly
         src = self.sum
@@ -530,7 +536,9 @@ def render(name, make_scene):
             big.paste(picture(t, i), ((i % cols) * W, (i // cols) * H))
         big.save(a.output, quality=92); print(f"sheet in {time.monotonic() - t0:.1f}s: {a.output}"); return
     seconds = a.seconds if a.seconds is not None else cfg["output"]["seconds"] - a.start
-    count = round(seconds * stage.fps)
+    first = round(a.start * stage.fps); count = round(seconds * stage.fps)
+    if a.frames:                                    # a part of the film, by the whole film's frame numbers
+        first, end = (int(v) for v in a.frames.split(":")); count = end - first
     ff = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
           "-video_size", f"{W}x{H}", "-framerate", str(stage.fps), "-i", "-", "-an",
           "-vf", "vflip,scale=out_color_matrix=bt709:flags=accurate_rnd",
@@ -540,7 +548,7 @@ def render(name, make_scene):
     enc = subprocess.Popen(ff, stdin=subprocess.PIPE)
     t1 = time.monotonic()
     for i in range(count):
-        enc.stdin.write(stage.frame(scene, track, a.start + i / stage.fps, i))
+        enc.stdin.write(stage.frame(scene, track, (first + i) / stage.fps, first + i))
         if i % 30 == 0 or i == count - 1:
             print(f"{i + 1}/{count} {time.monotonic() - t1:.1f}s", flush=True)
     enc.stdin.close()
