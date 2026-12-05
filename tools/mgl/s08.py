@@ -59,11 +59,14 @@ def petal_mesh():
     for count, extent, width, lift, offset in ((8, 1, .22, .24, 0), (6, .61, .17, .38, .19)):
         for i in range(count):
             a = i * math.tau / count + offset
-            r, x = np.meshgrid(np.linspace(0, 1, 14), np.linspace(-1, 1, 7), indexing="ij")
-            spread = width * np.sin(np.pi * r) ** .55 * (1.04 - .23 * r)
-            forward = (.055 + r * extent * (.95 + .045 * math.sin(3.6 * i))) * (1 - .23 * x * x)
-            sideways = x * spread
-            ly = lift * r ** 1.48 + .13 * x * x * np.sin(np.pi * r) - .07 * r + .025 * x * r
+            r, x = np.meshgrid(np.linspace(0, 1, 22), np.linspace(-1, 1, 13), indexing="ij")
+            # The folded foot, broad outer lip and inrolled margins retain volume in profile.
+            spread = width * np.sin(np.pi * r) ** .64 * (.66 + .78*r)
+            forward = .055 + r * extent * (.92 + .065 * math.sin(3.6 * i)) - .053*x*x*np.sin(np.pi*r)
+            sideways = x * spread + .062*r*r*math.sin(i*2.17)
+            curl = .083*np.sin(np.pi*r)*x*x + .064*r**3*math.sin(i*1.76)
+            ly = lift*r**1.48 + curl - .07*r + .05*x*r*np.sin(np.pi*r)
+            ly += .012*np.cos(x*11.+r*6.+i)*np.sin(np.pi*r)**2
             p = np.stack([np.cos(a) * forward - np.sin(a) * sideways, ly,
                           np.sin(a) * forward + np.cos(a) * sideways], axis=-1)
             parts.append(kit.sheet(p, PETAL, uv=np.stack([r, x], axis=-1), facing=(0, 2, 0)))
@@ -302,7 +305,10 @@ def terrace_practicals(config, scenes):
         carriage = data["vertices"], data["faces"]
     for z in (-18., -10.4, -2.4, 6.8):
         for side in (-1, 1):
-            x = side*(6.75+.24*math.cos(z*.35))
+            # The third encounter is photographed from the lower west aisle. Keep
+            # its foreground post beyond the lens path and its shade off the faces.
+            setback = 2.85 if side < 0 and z == -10.4 else 0.
+            x = side*(6.75+setback+.24*math.cos(z*.35))
             y = earth_height(z, config["levels"], config["boundaries"])
             out.append(kit.move(carriage, (x,y,z), turn=171 if side==1 else 9))
     return kit.join(out)
@@ -787,7 +793,13 @@ void main(){
         vec3 tint=flowerColours[int(lamps[basin].g+.5)];
         float rib=exp(-abs(uv.y)*14.)*.25+ .08*cos(uv.y*26.+uv.x*8.);
         float margin=smoothstep(.47,1.,abs(uv.y))*uv.x;
-        base=mix(tint*1.35+vec3(.043,.036,.07),vec3(.48,.28,.35)+tint*.32,margin* .65+rib);
+        float veins=.5+.5*cos(uv.y*40.-sin(uv.x*3.5)*8.);
+        float throat=1.-smoothstep(.10,.76,uv.x);
+        base=mix(tint*.86+vec3(.039,.028,.055),vec3(.57,.43,.39)+tint*.16,
+                 clamp(margin*.76+rib+.12*uv.x,0.,1.));
+        base*=.72+.21*veins+.095*detail;
+        base*=1.-.40*throat;
+        base+=vec3(.045,.022,.021)*pow(max(uv.x,0.),2.);
         key+=vec3(.42,.32,.52)*pow(max(1.-abs(dot(n,view)),0.),2.)+local*.36;
         polish=.15;
     }else if(material==7){
