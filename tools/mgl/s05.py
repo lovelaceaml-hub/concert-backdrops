@@ -762,10 +762,15 @@ class Scene:
         index = self.shot_index(frame)
         track = self.shots[index]
         cut = self.starts[index]
-        # Settle into each composition from rest for the first fraction of a second.
-        if index and t < cut+.85:
-            u = max(0., (t-cut)/.85)
-            t = cut + .85*u**3*(3.-2.*u)
+        # Ease both sides of a downbeat edit so the close petals do not jump a second time.
+        ease = .85
+        end = self.starts[index+1] if index+1 < len(self.starts) else math.inf
+        if index and t < cut+ease:
+            u = max(0.,(t-cut)/ease)
+            t = cut + ease*u**3*(3.-2.*u)
+        elif t > end-ease:
+            u = max(0.,(end-t)/ease)
+            t = end - ease*u**3*(3.-2.*u)
         return kit.Lens(track("pos",t),track("look",t),track("fov",t),track("focus",t),
                         track("blur",t),aspect,roll=track("roll",t),
                         near=.06,far=1600.)
