@@ -15,7 +15,7 @@ uniform float size, mirror;
 out vec2 uv;
 void main(){
  uv=st;
- float bow=.082*(1.-4.*pos.x*pos.x);
+ float bow=.32*(1.-4.*pos.x*pos.x);
  vec3 w=origin+size*(side*pos.x+vertical*pos.y+.19*normal*bow);
  gl_Position=vp*vec4(w.x,mirror*w.y,w.z,1.);
 }
@@ -32,11 +32,14 @@ void main(){
  float smallFade=1.-smoothstep(.32,1.,leave);
  float written=1.-smoothstep(limit-.025,limit,uv.x);
  float a=max(ink.r*mainFade,ink.g*smallFade)*written;
- float bevel=max(ink.r-texture(lettering,uv-vec2(.0012,.0025)).r,0.);
+ vec2 stepUV=1./vec2(textureSize(lettering,0));
+ float bevel=max(ink.r-texture(lettering,uv-vec2(2.,2.4)*stepUV).r,0.);
+ float carved=max(ink.r-texture(lettering,uv+vec2(1.7,2.1)*stepUV).r,0.);
  float ribbon=exp(-pow((uv.x-limit+.022)/.044,2.))*(1.-smoothstep(.90,1.,enter));
  float glint=pow(max(0.,1.-abs(uv.x-.03-mod(elapsed*.12,1.4))*16.),4.);
- vec3 base=mix(vec3(1.,.88,.71),tint,ink.b);
- vec3 radiance=base*(1.+ink.b*(.36+.35*glint)) + vec3(.23,.16,.075)*bevel+tint*ribbon*.95;
+ vec3 base=mix(vec3(.96,.89,.76),tint,ink.b);
+ base*=1.-.23*carved;
+ vec3 radiance=base*(1.+ink.b*(.36+.35*glint)) + vec3(.38,.27,.15)*bevel+tint*ribbon*.95;
  float shade=ink.a*.66*written*smallFade;
  if(mirror<0.){ radiance*=.42; shade=0.; }
  if(a+shade<.001) discard;
@@ -45,25 +48,42 @@ void main(){
 """
 
 def inscription_texture(stage, read, example):
-    width, height = 1440, 470
-    face, small, tint = [Image.new("L", (width, height)) for _ in range(3)]
-    def line(mask, y, text, style, point_size):
-        font = ImageFont.truetype(str(TYPE / (FONTS[style] + ".ttf")), point_size)
-        if font.getlength(text) > width - 100:
-            point_size = int(point_size * (width - 100) / font.getlength(text))
-            font = ImageFont.truetype(str(TYPE / (FONTS[style] + ".ttf")), point_size)
-        ImageDraw.Draw(mask).text((width/2, y), text, anchor="mt", font=font, fill=255)
-    # Raised letters have a solid stroke, and a slight shadow solely around their edges.
-    heading = read["name"].upper()
-    for mask in (face, tint):
-        line(mask, 16, heading, "sans-medium", 64)
-        draw = ImageDraw.Draw(mask)
-        draw.line((643, 95, 695, 95), fill=205, width=3)
-        draw.line((745, 95, 797, 95), fill=205, width=3)
-        draw.polygon([(720,85),(726,94),(720,101),(714,94)],fill=240)
+    scale = max(1.,min(2.,stage.W/1920.))
+    width,height=round(1440*scale),round(470*scale)
+    face,small,tint=[Image.new("L",(width,height)) for _ in range(3)]
+    def line(mask,y,text,style,point_size,tracking=0.):
+        point_size=round(point_size*scale)
+        tracking*=scale
+        file=str(TYPE / (FONTS[style] + ".ttf"))
+        font=ImageFont.truetype(file,point_size)
+        advance=font.getlength(text)+(len(text)-1)*tracking
+        if advance>width-100*scale:
+            point_size=int(point_size*(width-100*scale)/advance)
+            font=ImageFont.truetype(file,point_size)
+            advance=font.getlength(text)+(len(text)-1)*tracking
+        pen=ImageDraw.Draw(mask)
+        if tracking:
+            x=(width-advance)*.5
+            for char in text:
+                pen.text((round(x),round(y*scale)),char,anchor="lt",font=font,fill=255)
+                x+=font.getlength(char)+tracking
+        else:
+            pen.text((width/2,round(y*scale)),text,anchor="mt",font=font,fill=255)
+    for mask in (face,tint):
+        line(mask,14,read["name"].upper(),"sans-medium",56,5.0)
+        pen=ImageDraw.Draw(mask)
+        # The name rests on two intersecting wave trains. A quiet solid core
+        # remains visible after the passing specular highlight has gone.
+        for sign in (-1.,1.):
+            pp=[]
+            for q in np.linspace(-1,1,93):
+                xx=720+q*118
+                yy=89+sign*6.2*np.cos(q*np.pi*1.32)*(1-q*q)
+                pp.append((round(xx*scale),round(yy*scale)))
+            pen.line(pp,fill=210,width=max(1,round(2*scale)))
     if example:
         for index, text in enumerate(read["example"]):
-            line(small, 124 + 61*index, text, "serif-bold", 58)
+            line(small, 122 + 61*index, text, "serif-bold", 58)
     else:
         y = 117
         for text in read["phrase"]:
@@ -74,7 +94,7 @@ def inscription_texture(stage, read, example):
             line(small, y, text, "sans-medium", 43)
             y += 55
     union = np.maximum(np.array(face), np.array(small))
-    penumbra = Image.fromarray(union).filter(ImageFilter.GaussianBlur(8))
+    penumbra = Image.fromarray(union).filter(ImageFilter.GaussianBlur(7.5*scale))
     rgba = Image.merge("RGBA", (face, small, tint, penumbra))
     tex = stage.ctx.texture((width, height), 4, rgba.tobytes())
     tex.build_mipmaps()

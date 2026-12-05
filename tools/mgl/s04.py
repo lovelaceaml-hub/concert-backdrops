@@ -25,6 +25,7 @@ import kit
 import lettering
 import s04_lakelight as lake_light
 from s04_shore import Shore
+from s04_headland import PROBE, Headland
 from stars import NINE, NAMES, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +35,7 @@ NR, NP = 20, 8                 # rings and warm places the water can hold at one
 
 # ------------------------------------------------------------------ shaders
 
-WORLD = kit.NOISE + """
+WORLD = kit.NOISE + PROBE + """
 uniform sampler2D cloudTex;
 uniform float t, cover, moonGain, night, dawn, sunGain, haze;
 uniform vec3 MOON, SUN, moonCol, sunCol, skyTop, skyLow, shadeCol;
@@ -58,14 +59,30 @@ vec3 sky(vec3 r,float direct){
   if(hs<.035){vec3 f=fract(q)-.5-(vec3(hash3(id+1.1),hash3(id+2.3),hash3(id+3.7))-.5)*.5;
    c+=night*vec3(.8,.88,1.)*smoothstep(.10,0.,length(f))*(.7+.3*sin(t*(1.+3.*hash3(id+5.))+hs*900.))*2.2;}
  }
- c+=moonCol*moonGain*(direct*(smoothstep(.99978,.99990,toMoon)*7.+pow(toMoon,2500.)*1.4)+pow(toMoon,90.)*.22+pow(toMoon,10.)*.06);
+ // A shaded lunar limb and dark maria survive the larger projection.
+ vec3 east=normalize(cross(MOON,vec3(0,1,0)));
+ vec3 north=cross(east,MOON);
+ vec2 lunar=vec2(dot(r,east),dot(r,north))/.0175;
+ float disc=dot(lunar,lunar);
+ if(direct>.5 && disc<1.04 && toMoon>0.){
+   vec3 ball=vec3(lunar,sqrt(max(0.,1.-disc)));
+   float maria=texture(cloudTex,.5+.25*lunar).g*.69+texture(cloudTex,lunar*.83).r*.31;
+   float relief=texture(cloudTex,lunar*2.6).g;
+   float basalt=mix(.44,1.14,smoothstep(.36,.57,maria))*(.87+.18*relief);
+   c+=moonCol*moonGain*basalt*(.20+2.8*max(0.,dot(ball,normalize(vec3(-.48,.30,.74)))))*
+      (1.-smoothstep(.92,1.04,disc));
+ }
+ c+=moonCol*moonGain*(pow(toMoon,2100.)*.51+pow(toMoon,92.)*.17+pow(toMoon,12.)*.05);
  c+=sunCol*sunGain*direct*(smoothstep(.99972,.99990,toSun)*9.+pow(toSun,900.)*1.5);
  float fine; float d=deck(r,fine);
  vec3 cl=shadeCol*(.30+1.45*fine*fine);
  cl+=moonCol*moonGain*(pow(toMoon,5.)*.5*(1.-.75*d)+.05*fine);
  vec3 under=mix(vec3(.18,.30,.39),sunCol*vec3(1.25,.82,.5),pow(toSun,2.))*(.45+.75*fine);
  cl=mix(cl,under,dawn*clamp(exp(-h*3.5)*(.22+.78*toSun*toSun)+.4*pow(toSun,4.),0.,1.));
- return mix(c,cl,d*.96);
+ float veil=texture(cloudTex,r.xz/(.12+max(.0,r.y))*.088+vec2(t*.0009,.26)).g;
+ c+=vec3(.044,.064,.10)*night*(.14+.45*pow(veil,3.));
+ cl+=vec3(.22,.24,.28)*pow(fine,4.)*(.35*moonGain+1.4*dawn)*(.2+.8*pow(toSun,3.));
+ return mix(c,cl,d*.93);
 }
 // the mist lies low: how much of it a ray passes through
 float fogTau(float y0,vec3 r,float d){
@@ -161,6 +178,9 @@ void main(){
  vec2 w1=vec2(t*.05,t*.03), w2=vec2(-t*.07,t*.045);
  vec2 pa=vec2(p.x*.8+p.y*.6,-p.x*.6+p.y*.8), pb=vec2(p.x*.28-p.y*.96,p.x*.96+p.y*.28);
  float f1=1.-smoothstep(.12,.45,foot/7.3), f2=1.-smoothstep(.12,.45,foot/2.3), f3=1.-smoothstep(.12,.45,foot/.61), f4=1.-smoothstep(.12,.45,foot/.17);
+ float wake=dot(p,vec2(.39,.92))*.69-t*.51;
+ float swell=(sin(wake+1.6*sin(p.x*.064))* .026 + sin(p.y*1.25+p.x*.43-t*.81)*.009)*(.39+.61*chop);
+ slope+=vec2(.39,.92)*swell*f1;
  if(f1>0.) slope+=(textureLod(rippleTex,p/7.3+w1*.3,1.).rg-.5)*.030*(.35+.65*chop)*f1;
  if(f2>0.) slope+=(textureLod(rippleTex,pa/2.3+w1,1.).ba-.5)*.055*chop*f2;
  if(f3>0.) slope+=(textureLod(rippleTex,pb/.61+w2,1.).rg-.5)*.050*chop*f3;
@@ -190,7 +210,9 @@ void main(){
  vec4 tx=textureLod(reflTex,mix(uvr,floorUV,sheltered*.82),mix(mip,.8,sheltered));
  if(any(isnan(tx))||any(isinf(tx))) tx=vec4(0.,0.,0.,1e4);
  float open=smoothstep(300.,9800.,tx.a);
+ vec3 fieldLight=reflectedSky(R,.12+.38*chop);
  vec3 refl=tx.rgb+skyR*open;
+ refl+=open*fieldLight*mix(vec3(.012,.028,.055),vec3(.082,.069,.047),dawn)*(.56+.44*pow(1.-nv,3.));
  // glitter: the moon's and then the sun's light on every small facet that is turned the right way
  vec3 Hm=normalize(V+MOON); float nh=max(dot(n,Hm),1e-3); float tan2=(1.-nh*nh)/(nh*nh);
  float D=exp(-tan2/sig2)/(3.14159*sig2*nh*nh*nh*nh);
@@ -206,7 +228,9 @@ void main(){
  body+=vec3(.11,.064,.024)*sheltered*(.14+.86*reply);
  // warm light in the water: a web of light over each warm place, its colour toward the rim
  float ca=texture(rippleTex,p/2.6+vec2(t*.021,-t*.017)).r, cb=texture(rippleTex,p/1.1-vec2(t*.03,t*.012)).g;
- float web=pow(1.-abs(ca+cb-1.),6.);
+ float web=pow(1.-abs(ca+cb-1.),11.);
+ float tributary=1.-smoothstep(.028,.119,abs(ca-cb+sin(.38*p.x+.19*p.y-t*.26)*.12));
+ web=web*.65+.55*tributary;
  vec3 warm=vec3(0.);
  for(int i=0;i<NP;i++){
   float g=poolA[i].w; if(g<=.001) continue;
@@ -488,6 +512,7 @@ class Lake:
         sp = np.concatenate(sp)
         self.sparks = C.vertex_array(self.p_spark, [(C.buffer(sp.astype("f4").tobytes()), "4f", "sa")], skip_errors=True)
         self.n_sparks = len(sp)
+        self.headland = Headland(stage)
         self.shore = Shore(stage)
         self.inscriptions = lake_light.Inscriptions(stage,cfg,self.pool_rgb)
         self.p_crest = C.program(vertex_shader=lake_light.CREST_VERT, fragment_shader=lake_light.CREST_FRAG)
@@ -670,7 +695,7 @@ class Lake:
                 "liftT": sh["lift_at"], "liftDur": sh["lift_takes"], "liftSpread": sh["lift_spread"], "flatSize": sh["flat_size"],
                 "upSize": sh["emblem_height"], "upHeight": sh["centre"][1], "centre": (fc[0], 0.0, fc[1]),
                 "emblemFade": L("emblem", t), "emblemGain": w["emblem_gain"],
-                "cloudTex": 2, "rippleTex": 3, "heartTex": 4, "landTex": 5, "dayMap": 7, "reflTex": 1}
+                "cloudTex": 2, "rippleTex": 3, "heartTex": 4, "landTex": 5, "dayMap": 7, "morningProbe": 8, "reflTex": 1}
 
     def lens(self, t, aspect, jitter):
         tr = self.track
@@ -679,7 +704,7 @@ class Lake:
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens, mirror)
-        self.cloud.use(2); self.ripple.use(3); self.heart_tex.use(4); self.land.use(5); self.day.use(7)
+        self.cloud.use(2); self.ripple.use(3); self.heart_tex.use(4); self.land.use(5); self.day.use(7); self.headland.probe.use(8)
         px = stage.H / (2 * lens.tan)
         if mirror > 0:
             C.disable(gl.DEPTH_TEST)
@@ -694,6 +719,7 @@ class Lake:
         self.blades.render(instances=self.n_blades)
         if self.n_heads:
             self.heads.render(instances=self.n_heads)
+        self.headland.draw(v,lv)
         self.shore.draw(t,v,lv)
         rise = kit.smooth(172.28,184.0,t)
         fade = 1.-kit.smooth(204.,209.,t)
