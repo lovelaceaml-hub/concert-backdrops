@@ -876,17 +876,13 @@ class Lake:
         return float(sum(h[1] * math.exp(-(t - h[0]) / 0.30) for h in self.cfg.get("hits", []) if 0 <= t - h[0] < 2.0))
 
     def reading(self,t):
-        # One slow composition covers the saying and its answer, with an unlettered
-        # crossing between the two. Return to the travelling camera while the boats yield.
+        # Keep the reading composition through the silent breath, including the moment
+        # one boat gives the other room. The action itself moves across that settled lens.
         for cue in self.cfg["inscriptions"]:
-            windows=[(cue["start"],cue["end"])]
-            if cue["name"]=="Concession":
-                windows=[(cue["beats"][0][0],cue["beats"][0][1]),
-                         (cue["beats"][1][0],cue["beats"][-1][1])]
-            for start,end in windows:
-                if start-3.0 < t < end+3.2:
-                    k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+3.2,t))
-                    return cue,k
+            start,end=cue["start"],cue["end"]
+            if start-3. < t < end+3.2:
+                k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+3.2,t))
+                return cue,k
         return None,0.
 
     def values(self, t):
@@ -940,6 +936,15 @@ class Lake:
             eye=np.array([mid[0]+np.sin(azimuth)*distance,height,mid[1]+np.cos(azimuth)*distance])
             # Aim just over the far shore to leave the upper third to the writing.
             target=np.array([mid[0],height+.010*distance,mid[1]])
+            if cue["name"]=="Concession":
+                # Hold the lens back while the two hulls pass. Only after the turn do
+                # we travel with the companion who went through the opening.
+                follow=kit.smooth(150.,159.,t)
+                shore_eye=np.array([2.2+.07*np.sin(t*.16),1.88,-175.8])
+                shore_target=np.array([-.4,2.01,-191.4])
+                eye=shore_eye+(eye-shore_eye)*follow
+                target=shore_target+(target-shore_target)*follow
+                distance=np.linalg.norm(eye-target)
             pos=pos+(eye-pos)*read
             look=look+(target-look)*read
             fov+=(39.-fov)*read
