@@ -176,12 +176,12 @@
       "grow": 0,
       "enter": {
         "style": "write",
-        "t": 118.1,
+        "t": 78.05,
         "takes": 1.2
       },
       "exit": {
         "style": "wipe",
-        "t": 124.1,
+        "t": 84.05,
         "takes": 1
       },
       "lines": [
@@ -201,12 +201,12 @@
       "grow": 0,
       "enter": {
         "style": "write",
-        "t": 118.4,
+        "t": 78.35,
         "takes": 1.6
       },
       "exit": {
         "style": "wipe",
-        "t": 124.1,
+        "t": 84.05,
         "takes": 1
       },
       "lines": [
