@@ -131,6 +131,9 @@ uniform float time, level, warm, mist, pastel, prism, gates;
 uniform vec3 eye, sun, palette[9];
 uniform vec2 prismOrigin;
 float sq(float x){return x*x;}
+vec3 surfaceNormal(vec3 n){
+    return dot(n,n)>1.e-10 ? normalize(n) : vec3(0.,1.,0.);
+}
 vec3 airLow(){return mix(mix(vec3(.105,.185,.235),vec3(.68,.48,.28),warm),
                          vec3(.80,.55,.57),pastel);}
 vec3 airTop(){return mix(mix(vec3(.027,.071,.139),vec3(.115,.29,.47),warm*.84),
@@ -234,7 +237,7 @@ void main(){
             sky=mix(sky,sky*trans+integrated,smoothstep(.025,.11,d.y));
         }
     }
-    o=vec4(sky,skyDist);
+    o=vec4(clamp(sky,0.,24.),max(skyDist,.05));
 }
 """
 
@@ -295,7 +298,8 @@ void main(){
         float tilt=(seed.y-.5)*.44;
         p.x += p.y*sin(seed.x)*tilt;
         p.z += p.y*cos(seed.x)*tilt;
-        N=normalize(N+vec3(N.y*sin(seed.x),0.,N.y*cos(seed.x))*tilt);
+        vec3 tilted=N+vec3(N.y*sin(seed.x),0.,N.y*cos(seed.x))*tilt;
+        N=dot(tilted,tilted)>1.e-10 ? normalize(tilted) : vec3(0.,1.,0.);
         float wind=sin(time*1.16+root.x*.48+root.z*.17)
                    +.32*sin(time*2.15+root.z*.88+seed.x);
         p.xz+=p.y*p.y*vec2(.072,.041)*wind;
@@ -362,7 +366,7 @@ vec3 creekReflection(vec3 p, vec3 V, vec3 other, float share){
 }
 void main(){
     if(reflected==1 && p.y<waterline+.013) discard;
-    vec3 n=normalize(N);
+    vec3 n=surfaceNormal(N);
     if(n.y<0. && kind>.5 && kind<1.5) n=-n;
     if(kind>.5 && kind<1.5){
         vec3 Ndetail=vec3(.038*sin(uv.y*85.+uv.x*14.),0.,.023*cos(uv.x*64.));
@@ -432,7 +436,9 @@ void main(){
         float fen=(1.-smoothstep(.87,1.21,bank))*smoothstep(-190.,-151.,p.z);
         if(fen>.001) direct=creekReflection(p,V,direct,fen);
     }
-    o=vec4(distanceFog(direct,p),max(dot(p-eye,fw),.05));
+    vec3 colour=distanceFog(direct,p);
+    if(any(isnan(colour))||any(isinf(colour))) discard;
+    o=vec4(clamp(colour,0.,24.),max(dot(p-eye,fw),.05));
 }
 """
 
@@ -473,7 +479,7 @@ uniform float tanfov;
 out vec4 o;
 """ + AIR + """
 void main(){
-    vec3 n=normalize(N), V=normalize(eye-p);
+    vec3 n=surfaceNormal(N), V=normalize(eye-p);
     float cosine=clamp(dot(n,V),0.,1.);
     if(cosine<=0.) discard;
     vec3 r=reflect(-V,n);
@@ -523,7 +529,8 @@ void main(){
     // In the emblem, the aligned films take the ink of the logo while keeping a lit curved rim.
     transmitted=mix(transmitted,hue*(.57+.38*rim)+env*.15,gathering*.84);
     a=mix(a,alpha*(.68+.27*rim),gathering);
-    o=vec4(transmitted*a,a);
+    if(any(isnan(transmitted))||any(isinf(transmitted))) discard;
+    o=vec4(clamp(transmitted,0.,24.)*a,a);
 }
 """
 

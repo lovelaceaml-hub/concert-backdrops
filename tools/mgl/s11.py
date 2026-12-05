@@ -131,7 +131,7 @@ void main() {
         vec3 air = skyColour(-view,sunrise,t,level,dawn,pastel);
         colour = mix(colour,air,.87*pastel);
     }
-    pixel = vec4(colour,depth);
+    pixel = vec4(clamp(colour,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value: keep it in range
 }
 """
 )
@@ -171,7 +171,7 @@ void main() {
     colour += vec3(.011,.019,.023)*(.5+.5*a*b)*fade*level;
     float mist = max(smoothstep(62.,131.,depth),.96*pastel);
     if(mist>0.) colour = mix(colour,skyColour(-v,sunrise,t,level,dawn,pastel),mist);
-    pixel = vec4(colour,depth);
+    pixel = vec4(clamp(colour,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value: keep it in range
 }
 """
 )
@@ -224,7 +224,7 @@ void main() {
     if(atmosphere==1) {
         float edge = pow(max(1.-facing,0.),5.);
         vec3 c = mix(vec3(.065,.29,.63),vec3(.89,.39,.12),smoothstep(-.32,.22,mu)*dawn);
-        pixel = vec4(c*edge*(.26+.58*level)*(1.-coda)*(1.-vanish),depth);
+        pixel = vec4(clamp(c*edge*(.26+.58*level)*(1.-coda)*(1.-vanish),0.,24.),max(depth,.05));
         return;
     }
     vec3 source = texture(dayMap,uv).rgb;
@@ -245,7 +245,7 @@ void main() {
     vec3 globeInk = vec3(.72,.23,.13)*(1.-.18*rim);
     colour = mix(colour, globeInk, coda);
     if(vanish>0.) colour=mix(colour,skyColour(-view,sunrise,t,level,dawn,pastel),vanish);
-    pixel = vec4(colour,depth);
+    pixel = vec4(clamp(colour,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value: keep it in range
 }
 """
 )
