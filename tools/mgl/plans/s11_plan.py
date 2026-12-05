@@ -93,7 +93,24 @@ def words():
             space=16,
         ),
     ]
-    return list(blocks.values())
+    return list(blocks.values()) + [
+        dict(
+            id="campaign_close",
+            at=[960, 900],
+            grow=0.0,
+            shadow=0.0,
+            lines=[
+                dict(
+                    text="Today, achieve peace through the ‘Words of Mother's Love.'",
+                    size=37,
+                    font="sans-medium",
+                    colour="navy",
+                )
+            ],
+            enter=dict(t=261.2, style="rise", takes=0.85, lag=0.0, far=8),
+            exit=dict(t=284, style="up", takes=0.5),
+        )
+    ]
 
 
 def expressions():
@@ -103,7 +120,10 @@ def expressions():
         dict(
             name="Gratitude",
             phrase=["Thank you. It's all thanks to you.", "You've worked hard."],
-            explanation="Thanks even for small efforts and kindness",
+            explanation=[
+                "Express gratitude even for small",
+                "efforts and acts of kindness.",
+            ],
             colour="#FFAF4C",
             at=[1412, 274],
             enter=picture(111),
@@ -114,13 +134,69 @@ def expressions():
         dict(
             name="Encouragement",
             phrase=["I'll pray (or root) for you.", "Everything will go well."],
-            explanation="Sincere support",
+            explanation=["Offer sincere support and encouragement"],
             colour="#A768FF",
             at=[490, 310],
             enter=picture(131),
             clear=picture(137.10),
             spacing=0.18,
             gesture="joined",
+        ),
+    ]
+
+
+def passages():
+    # The phrase stays on its verse cue. Each complete sentence then has an
+    # unbroken reading window, with Gratitude's sentence break on the scene cut.
+    return [
+        dict(
+            passage=[
+                "Express your gratitude for the",
+                "hands that prepared a warm meal",
+                "for you and the kindness that drove",
+                "you safely to your destination.",
+            ],
+            colour="#FFAF4C",
+            gesture="bow",
+            at=[1471, 280],
+            enter=117.10,
+            clear=125.80,
+        ),
+        dict(
+            passage=[
+                "As warm hearts come and go,",
+                "happiness blooms in your",
+                "familiar daily life.",
+            ],
+            colour="#FFAF4C",
+            gesture="bow",
+            at=[462, 272],
+            enter=126.02,
+            clear=130.83,
+        ),
+        dict(
+            passage=[
+                "Knowing that there are people",
+                "who support and cheer me on",
+                "gives me strength in any situation.",
+            ],
+            colour="#A768FF",
+            gesture="joined",
+            at=[468, 283],
+            enter=141.31,
+            clear=148.02,
+        ),
+        dict(
+            passage=[
+                "Please send your heartfelt support",
+                "and encouragement to those who",
+                "are going through a difficult situation.",
+            ],
+            colour="#A768FF",
+            gesture="joined",
+            at=[468, 283],
+            enter=148.28,
+            clear=154.86,
         ),
     ]
 
@@ -213,9 +289,8 @@ def preset():
                 (125.92, [18.1, 2.75, 1.0], [5.35, 5.6, -15.2], 38, 2.8, 0.99, -0.3),
                 (130.5, [16.8, 2.82, -0.2], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
                 (137.55, [16.76, 2.84, -0.24], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
-                (142.0, [15.15, 3.36, -5.75], [5.7, 2.67, -13.75], 42, 2.8, 1.02, 0),
-                (146.0, [14.72, 3.77, -5.4], [7.0, 4.18, -17.2], 42, 2.7, 1.00, 0.2),
-                (156.0, [11.9, 3.89, -8.05], [5.9, 4.9, -24.0], 43, 2.4, 0.94, 0),
+                (141.1, [15.7, 3.17, -3.75], [5.1, 6.9, -18.0], 42, 2.8, 1.02, 0),
+                (155.0, [15.45, 3.30, -4.07], [5.13, 6.83, -18.3], 42, 2.8, 1.00, 0),
                 (162.86, [9.1, 4.45, -9.5], [5.8, 4.95, -26.0], 42, 2.2, 1.1, 0),
             ],
         ),
@@ -415,6 +490,13 @@ def preset():
         "title_centre": [960, 540],
         "words": words(),
         "expressions": expressions(),
+        "passages": passages(),
+        "heart_pass": {
+            "start": picture(137.68),
+            "end": picture(141.05),
+            "from": [8.0, 1.29, -18.70],
+            "to": [2.0, 1.52, -20.97],
+        },
     }
 
 

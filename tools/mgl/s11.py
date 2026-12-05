@@ -90,6 +90,8 @@ uniform vec3 eye, fw, rt, up, sunrise, sanctuary, beacon;
 uniform float tanfov, aspect, t, level, dawn, pulse, pastel, shaft, guide, mist, skyDist, heavens, column, titleLight;
 uniform vec3 wordOrigin, wordRight, wordUp, wordTint;
 uniform float wordAir, wordGesture;
+uniform vec3 heartOrigin;
+uniform float heartLight;
 """
     + kit.NOISE
     + """
@@ -168,6 +170,13 @@ void main() {
         float light=exp(-ribbon*ribbon*1.1-x*x*.040)*softFog;
         result=result*(1.-.28*softFog)+wordTint*(.007*softFog+.060*light);
         trans*=1.-.32*softFog;
+    }
+    if(heartLight>0.) {
+        vec3 offset=heartOrigin-eye;
+        float nearHeart=dot(ray,offset);
+        vec3 miss=offset-ray*nearHeart;
+        float visible=1.-smoothstep(maxD-.2,maxD+.5,nearHeart);
+        result+=exp(-dot(miss,miss)*5.2)*visible*heartLight*vec3(.18,.045,.034);
     }
     if(any(isnan(result))||any(isinf(result))) discard;
     pixel=vec4(clamp(result*(1.-pastel),0.,24.),min(.82,1.-trans)*(1.-pastel));
@@ -582,6 +591,39 @@ void main(){
     float centre=exp(-r*66.);
     float halo=exp(-r*10.5)*(1.-smoothstep(.78,1.,r));
     pixel=vec4(gain*(vec3(3.4,2.05,.82)*centre+vec3(.59,.23,.068)*halo),0.);
+}
+"""
+
+HEART_VERTEX = """#version 330
+in vec3 pos, nrm;
+uniform mat4 vp;
+uniform vec3 eye, fw, heartOrigin;
+uniform float mirror, size, turn;
+out vec3 p, n;
+out float depth;
+void main(){
+    float c=cos(turn), s=sin(turn);
+    mat3 turnY=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
+    p=heartOrigin+turnY*pos*size;
+    n=turnY*nrm;
+    vec3 q=vec3(p.x,p.y*mirror,p.z);
+    gl_Position=vp*vec4(q,1.);
+    depth=max(.05,dot(q-vec3(eye.x,eye.y*mirror,eye.z),fw));
+}
+"""
+
+HEART_PIXEL = """#version 330
+in vec3 p,n;
+in float depth;
+out vec4 pixel;
+uniform vec3 eye;
+void main(){
+    vec3 N=normalize(n), V=normalize(eye-p);
+    float softLight=.32+.68*max(0.,dot(N,normalize(vec3(.42,.72,.55))));
+    float rim=pow(1.-max(dot(N,V),0.),2.1);
+    float enamel=pow(max(dot(N,normalize(V+vec3(-.45,.68,.40))),0.),18.);
+    vec3 light=softLight*vec3(1.45,.20,.30)+rim*vec3(1.02,.45,.17)+enamel*vec3(.56,.51,.41);
+    pixel=vec4(light,depth);
 }
 """
 
@@ -1890,33 +1932,49 @@ class ExpressionCue:
         self.letters = letters
         self.enter = spec["enter"]
         self.clear = spec["clear"]
-        self.end = self.clear + self.exit_gap + self.exit_span
-        self.spacing = spec["spacing"]
+        passage = spec.get("passage")
+        self.end = self.clear + self.exit_span + (0.0 if passage else self.exit_gap)
+        spacing = spec.get("spacing", 0.0)
         self.gesture = float(spec["gesture"] == "joined")
         self.tint = tuple(
             (int(spec["colour"][i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)
         )
         x, y = spec["at"]
+        rise_centre = 0 if passage else 117
         self.right, self.up = lens.r, lens.u
         self.scale = lens.tan * 30.0 / 540.0
         self.origin = (
             lens.pos
             + 30.0 * lens.f
-            + self.scale * ((x - 540 * lens.aspect) * lens.r + (540 - y - 117) * lens.u)
+            + self.scale
+            * ((x - 540 * lens.aspect) * lens.r + (540 - y - rise_centre) * lens.u)
         )
-        style = [
-            dict(
-                text=spec["name"].upper(),
-                size=27,
-                font="sans-medium",
-                track=0.25,
-                colour="accent",
-                leading=1.62,
-            ),
-            dict(text=spec["phrase"][0], size=66, font="serif-bold", leading=0.98),
-            dict(text=spec["phrase"][1], size=66, font="serif-bold", leading=1.06),
-            dict(text=spec["explanation"], size=40, font="sans-medium", space=6),
-        ]
+        if passage:
+            style = [
+                dict(text=line, size=48, font="sans-medium", leading=1.22)
+                for line in passage
+            ]
+            offsets = [0.0] * len(passage)
+        else:
+            style = [
+                dict(
+                    text=spec["name"].upper(),
+                    size=27,
+                    font="sans-medium",
+                    track=0.25,
+                    colour="accent",
+                    leading=1.62,
+                ),
+                dict(text=spec["phrase"][0], size=66, font="serif-bold", leading=0.98),
+                dict(text=spec["phrase"][1], size=66, font="serif-bold", leading=1.10),
+                *[
+                    dict(text=line, size=40, font="sans-medium", leading=1.08)
+                    for line in spec["explanation"]
+                ],
+            ]
+            offsets = [0.0, 0.0, 0.12] + [
+                0.19 + 0.08 * i for i in range(len(spec["explanation"]))
+            ]
         colours = {
             "cream": (1.16, 1.02, 0.81),
             "accent": tuple(
@@ -1924,19 +1982,27 @@ class ExpressionCue:
             ),
         }
         block = lettering.Block(
-            letters, dict(at=[0, -117], lines=style, enter={}, exit={}), colours
+            letters, dict(at=[0, -rise_centre], lines=style, enter={}, exit={}), colours
         )
-        center_title_lines(block, 0)
+        top, bottom = center_title_lines(block, 0)
+        if passage:
+            shift_block(block, -0.5 * (top + bottom))
         self.words = []
-        for line, offset in enumerate((0.0, 0.0, 0.12, 0.19)):
+        for line, offset in enumerate(offsets):
             row = [item for item in block.items if item[4] == line]
             for i, (piece, px, py, colour, *_rest) in enumerate(row):
-                starts = self.enter + offset + i * self.spacing
-                stops = self.clear if line in (1, 2) else self.clear + self.exit_gap
+                starts = self.enter + offset + i * spacing
+                stops = (
+                    self.clear
+                    if passage or line in (1, 2)
+                    else self.clear + self.exit_gap
+                )
                 self.words.append((piece, px, py, colour, starts, stops))
         self.settled = max(word[4] + self.rise for word in self.words)
         if round(self.clear * 60) - math.ceil(self.settled * 60 - 1e-8) < 240:
-            raise ValueError(f"{spec['name']} has fewer than 240 settled frames")
+            raise ValueError(
+                f"Lettering at {self.enter:.2f}s has fewer than 240 settled frames"
+            )
 
     def atmosphere(self, t):
         return dict(
@@ -1968,6 +2034,36 @@ class ExpressionCue:
                 zoom=zoom,
                 pivot=(x, y),
             )
+
+
+def enamel_heart():
+    """A rounded closed shell with a softened notch and tip."""
+    angle = np.linspace(0.0, 2 * np.pi, 128, endpoint=False)
+    edge = np.column_stack(
+        (
+            np.sin(angle) ** 3,
+            (
+                13 * np.cos(angle)
+                - 5 * np.cos(2 * angle)
+                - 2 * np.cos(3 * angle)
+                - np.cos(4 * angle)
+                + 2.4
+            )
+            / 16,
+        )
+    )
+    for _ in range(4):
+        edge = 0.5 * edge + 0.25 * (
+            np.roll(edge, 1, axis=0) + np.roll(edge, -1, axis=0)
+        )
+    edge = np.vstack((edge, edge[0]))
+    rings = np.linspace(0.002, np.pi - 0.002, 29)
+    shape = np.empty((len(rings), len(edge), 3))
+    shape[:, :, :2] = np.sin(rings)[:, None, None] * edge[None, :, :]
+    shape[:, :, 2] = 0.34 * np.cos(rings)[:, None]
+    vertices, indices = kit.sheet(shape, facing=(0, 0, 0))
+    vertices[:, 3:6] *= -1
+    return vertices, indices
 
 
 class Scene:
@@ -2065,6 +2161,12 @@ class Scene:
             vertex_shader=GUIDE_VERTEX, fragment_shader=GUIDE_PIXEL
         )
         self.guide_point = context.vertex_array(self.guide_p, [])
+        self.heart_pass = cfg.get("heart_pass")
+        if self.heart_pass:
+            self.heart_p = context.program(
+                vertex_shader=HEART_VERTEX, fragment_shader=HEART_PIXEL
+            )
+            self.heart_mesh = stage.mesh(self.heart_p, enamel_heart())
         self.zion_p, self.zion_sparks = self.points(
             context,
             ZION_POINTS,
@@ -2101,7 +2203,7 @@ class Scene:
             ExpressionCue(
                 self.letters, cue, self.lens(cue["enter"], self.letters.aspect, (0, 0))
             )
-            for cue in cfg.get("expressions", [])
+            for cue in cfg.get("expressions", []) + cfg.get("passages", [])
         ]
 
     def make_shadows(self, context, stage, building, brass, costumes):
@@ -2208,6 +2310,8 @@ class Scene:
             block = self.blocks[name]
             top, bottom = center_title_lines(block, center_x)
             shift_block(block, center_y - 0.5 * (top + bottom))
+        if "campaign_close" in self.blocks:
+            center_title_lines(self.blocks["campaign_close"], center_x)
 
         card = self.blocks["card"]
         top, bottom = center_title_lines(card, center_x)
@@ -2303,6 +2407,18 @@ class Scene:
         if apparition > light:
             return (self.zion["centre_x"], 8.0 - 3.0 * apparition, -15.0), apparition
         return migration, light
+
+    def heart(self, t):
+        cue = self.heart_pass
+        if not cue or not cue["start"] < t < cue["end"]:
+            return None
+        u = float(kit.smooth(cue["start"], cue["end"], t))
+        origin = np.array(cue["from"]) * (1 - u) + np.array(cue["to"]) * u
+        origin[1] += 2.65 * math.sin(math.pi * u)
+        gain = lettering.ease((t - cue["start"]) / 0.68) * lettering.ease(
+            (cue["end"] - t) / 0.64
+        )
+        return origin, gain, u
 
     def draw(self, stage, lens, t, mirror):
         context = stage.ctx
@@ -2406,6 +2522,20 @@ class Scene:
             )
             self.water.render()
 
+        heart = self.heart(t)
+        if heart is not None:
+            origin, gain, u = heart
+            eye = lens.pos - origin
+            turn = math.atan2(eye[0], eye[2]) + 0.46 * math.sin(2 * math.pi * u)
+            kit.put(
+                self.heart_p,
+                **base,
+                heartOrigin=tuple(origin),
+                size=0.43 * gain,
+                turn=turn,
+            )
+            self.heart_mesh.render()
+
         context.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         context.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target = context.fbo
@@ -2465,6 +2595,11 @@ class Scene:
         for cue in self.expressions:
             if cue.enter - 0.22 <= t <= cue.end + 0.12:
                 atmosphere.update(cue.atmosphere(t))
+        heart = self.heart(t)
+        atmosphere["heartLight"] = 0.0
+        if heart is not None:
+            origin, gain, _ = heart
+            atmosphere.update(heartOrigin=tuple(origin), heartLight=gain)
         leader, guide = self.leader(t)
         shaft = 1.10 if view == "zion" else (0.68 if view == "performance" else 0.58)
         mist = {"lake": 1.15, "path": 1.42, "performance": 0.73, "zion": 1.24}[view]

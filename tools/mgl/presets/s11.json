@@ -552,57 +552,39 @@
       "roll": 0
     },
     {
-      "t": 142.1,
+      "t": 141.2,
       "pos": [
-        15.15,
-        3.36,
-        -5.75
+        15.7,
+        3.17,
+        -3.75
       ],
       "look": [
-        5.7,
-        2.67,
-        -13.75
+        5.1,
+        6.9,
+        -18.0
       ],
-      "focus": 12.401,
+      "focus": 18.148,
       "fov": 42,
       "blur": 2.8,
       "exposure": 1.02,
       "roll": 0
     },
     {
-      "t": 146.1,
+      "t": 155.1,
       "pos": [
-        14.72,
-        3.77,
-        -5.4
+        15.45,
+        3.3,
+        -4.07
       ],
       "look": [
-        7.0,
-        4.18,
-        -17.2
+        5.13,
+        6.83,
+        -18.3
       ],
-      "focus": 14.107,
+      "focus": 17.929,
       "fov": 42,
-      "blur": 2.7,
+      "blur": 2.8,
       "exposure": 1.0,
-      "roll": 0.2
-    },
-    {
-      "t": 156.1,
-      "pos": [
-        11.9,
-        3.89,
-        -8.05
-      ],
-      "look": [
-        5.9,
-        4.9,
-        -24.0
-      ],
-      "focus": 17.071,
-      "fov": 43,
-      "blur": 2.4,
-      "exposure": 0.94,
       "roll": 0
     },
     {
@@ -1644,57 +1626,39 @@
           "roll": 0
         },
         {
-          "t": 142.1,
+          "t": 141.2,
           "pos": [
-            15.15,
-            3.36,
-            -5.75
+            15.7,
+            3.17,
+            -3.75
           ],
           "look": [
-            5.7,
-            2.67,
-            -13.75
+            5.1,
+            6.9,
+            -18.0
           ],
-          "focus": 12.401,
+          "focus": 18.148,
           "fov": 42,
           "blur": 2.8,
           "exposure": 1.02,
           "roll": 0
         },
         {
-          "t": 146.1,
+          "t": 155.1,
           "pos": [
-            14.72,
-            3.77,
-            -5.4
+            15.45,
+            3.3,
+            -4.07
           ],
           "look": [
-            7.0,
-            4.18,
-            -17.2
+            5.13,
+            6.83,
+            -18.3
           ],
-          "focus": 14.107,
+          "focus": 17.929,
           "fov": 42,
-          "blur": 2.7,
+          "blur": 2.8,
           "exposure": 1.0,
-          "roll": 0.2
-        },
-        {
-          "t": 156.1,
-          "pos": [
-            11.9,
-            3.89,
-            -8.05
-          ],
-          "look": [
-            5.9,
-            4.9,
-            -24.0
-          ],
-          "focus": 17.071,
-          "fov": 43,
-          "blur": 2.4,
-          "exposure": 0.94,
           "roll": 0
         },
         {
@@ -2849,6 +2813,35 @@
           "space": 16
         }
       ]
+    },
+    {
+      "id": "campaign_close",
+      "at": [
+        960,
+        900
+      ],
+      "grow": 0.0,
+      "shadow": 0.0,
+      "lines": [
+        {
+          "text": "Today, achieve peace through the ‘Words of Mother's Love.'",
+          "size": 37,
+          "font": "sans-medium",
+          "colour": "navy"
+        }
+      ],
+      "enter": {
+        "t": 261.2,
+        "style": "rise",
+        "takes": 0.85,
+        "lag": 0.0,
+        "far": 8
+      },
+      "exit": {
+        "t": 284,
+        "style": "up",
+        "takes": 0.5
+      }
     }
   ],
   "expressions": [
@@ -2858,7 +2851,10 @@
         "Thank you. It's all thanks to you.",
         "You've worked hard."
       ],
-      "explanation": "Thanks even for small efforts and kindness",
+      "explanation": [
+        "Express gratitude even for small",
+        "efforts and acts of kindness."
+      ],
       "colour": "#FFAF4C",
       "at": [
         1412,
@@ -2875,7 +2871,9 @@
         "I'll pray (or root) for you.",
         "Everything will go well."
       ],
-      "explanation": "Sincere support",
+      "explanation": [
+        "Offer sincere support and encouragement"
+      ],
       "colour": "#A768FF",
       "at": [
         490,
@@ -2886,5 +2884,82 @@
       "spacing": 0.18,
       "gesture": "joined"
     }
-  ]
+  ],
+  "passages": [
+    {
+      "passage": [
+        "Express your gratitude for the",
+        "hands that prepared a warm meal",
+        "for you and the kindness that drove",
+        "you safely to your destination."
+      ],
+      "colour": "#FFAF4C",
+      "gesture": "bow",
+      "at": [
+        1471,
+        280
+      ],
+      "enter": 117.1,
+      "clear": 125.8
+    },
+    {
+      "passage": [
+        "As warm hearts come and go,",
+        "happiness blooms in your",
+        "familiar daily life."
+      ],
+      "colour": "#FFAF4C",
+      "gesture": "bow",
+      "at": [
+        462,
+        272
+      ],
+      "enter": 126.02,
+      "clear": 130.83
+    },
+    {
+      "passage": [
+        "Knowing that there are people",
+        "who support and cheer me on",
+        "gives me strength in any situation."
+      ],
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        283
+      ],
+      "enter": 141.31,
+      "clear": 148.02
+    },
+    {
+      "passage": [
+        "Please send your heartfelt support",
+        "and encouragement to those who",
+        "are going through a difficult situation."
+      ],
+      "colour": "#A768FF",
+      "gesture": "joined",
+      "at": [
+        468,
+        283
+      ],
+      "enter": 148.28,
+      "clear": 154.86
+    }
+  ],
+  "heart_pass": {
+    "start": 137.78,
+    "end": 141.15,
+    "from": [
+      8.0,
+      1.29,
+      -18.7
+    ],
+    "to": [
+      2.0,
+      1.52,
+      -20.97
+    ]
+  }
 }
