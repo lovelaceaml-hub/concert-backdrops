@@ -25,6 +25,7 @@ import lettering
 from measured_sky import SKY_PROBE, load_probe
 from s07_boats import Companions
 from s07_mist import Inscriptions
+from s07_flight import Trails, flight, near_lanterns
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
@@ -690,6 +691,7 @@ class Lake:
         for p in (self.p_lant, self.p_halo, self.p_map):
             if "tints" in p: p["tints"].write(np.array(self.papers, "f4").tobytes())
             if "glows" in p: p["glows"].write(np.array(self.glows, "f4").tobytes())
+        self.trails=Trails(stage)
         self.inscriptions = Inscriptions(stage, cfg["inscriptions"])
         self.companions = Companions(stage, cfg["companions"])
         self.card_field = stage.screen(CARD_FRAG)
@@ -765,7 +767,7 @@ class Lake:
         lit[dark & (wlit < 1e5)] = wlit[dark & (wlit < 1e5)]
         inst[:, 19] = lit
         self.shape(inst, rng, n0)
-        self.inst = inst
+        self.inst = np.concatenate([inst,near_lanterns()])
         # small lights far across the lake
         m = f["far_count"]
         fx = rng.uniform(-f["far_half_width"], f["far_half_width"], m); fz = rng.uniform(f["far_z"], f["z_near"], m)
@@ -967,6 +969,7 @@ class Lake:
             focus+=(distance-focus)*read
             blur+=(.46-blur)*read
             roll*=1.-read
+        pos,look,fov,focus,blur,roll=flight(self,t,pos,look,fov,focus,blur,roll)
         return kit.Lens(pos,look,fov,focus,blur,aspect,roll=roll,
                         near=.15,far=4000.,jitter=(0.,0.))
 
@@ -1012,8 +1015,10 @@ class Lake:
                 kit.put(prog, **v, **lv)
                 vao.render(instances=count) if count else vao.render()
         self.companions.draw(self, lens, t, mirror)
+        self.trails.draw(lens,t,mirror)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target.depth_mask = False
+        self.trails.glow(lens,t,mirror)
         k = self.cfg["lake"]
         kit.put(self.p_halo, haloGain=k["halo"], **v, **lv)
         self.halos.render(gl.TRIANGLES, vertices=6, instances=n)
