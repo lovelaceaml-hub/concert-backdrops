@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        study: [welcome, native]
+        study: [welcome, native, thought]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
       GALLIUM_DRIVER: llvmpipe
@@ -33,20 +33,31 @@ jobs:
         run: |
           set -euo pipefail
           old=shots/previous.mp4
-          movie='shots/07 May No One Ever Feel Lonely - lantern welcome comparison.mp4'
+          movie='shots/07 May No One Ever Feel Lonely - wordless lantern welcome comparison.mp4'
           python tools/drive_sync.py get-id 1x_qKRsL3dUShngsZun_uZ3rav9t0SFc4 --as "$old"
           echo "9ba7f45258e7373c23bbe85e270a7e5f5f4aef22b6d776f8f5885b5a73ee918d  $old" | sha256sum --check
           python tools/mgl/s07.py shots/revised.mp4 --frames 610:820 --size 960x540 --fps 30
           ffmpeg -v error -y -ss 20.333333333 -i "$old" -i shots/revised.mp4 -filter_complex "[0:v]fps=30:start_time=0,scale=960:540[a];[a][1:v]hstack,pad=1920:580:0:0:color=0x17202a,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='Delivered 1080p film':fontsize=20:fontcolor=white:x=20:y=550,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='Cinematic UHD scene study':fontsize=20:fontcolor=white:x=980:y=550" -frames:v 210 -an -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$movie"
           python tools/drive_sync.py put "$movie" --path 'Song 07 - ModernGL working files'
           ffmpeg -v error -i "$movie" -vf 'fps=1,scale=1000:-2,tile=1x7' -frames:v 1 -q:v 2 shots/comparison.jpg
+      - name: View a complete saying, wordless sky and separate meaning
+        if: matrix.study == 'thought'
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          set -euo pipefail
+          movie='shots/07 May No One Ever Feel Lonely - saying and meaning study.mp4'
+          python tools/mgl/s07.py "$movie" --frames 690:1110 --size 1008x568 --fps 24
+          ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of json "$movie" > shots/reading.json
+          python tools/mgl/flashscan.py "$movie" | tee shots/reading-scan.txt
+          python tools/drive_sync.py put "$movie" --path 'Song 07 - ModernGL working files'
+          ffmpeg -v error -i "$movie" -vf 'fps=1,scale=620:-2,tile=3x6' -frames:v 1 -q:v 2 shots/reading.jpg
       - name: Screen one continuous second at native 3840 by 2160 and 60 fps
         if: matrix.study == 'native'
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
         run: |
           set -euo pipefail
-          movie='shots/07 May No One Ever Feel Lonely - native UHD welcome proof.mp4'
-          python tools/mgl/s07.py "$movie" --frames 1520:1580 --size 3840x2160 --fps 60
+          movie='shots/07 May No One Ever Feel Lonely - native UHD sky-writing proof.mp4'
+          python tools/mgl/s07.py "$movie" --frames 1896:1956 --size 3840x2160 --fps 60
           ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of json "$movie" | tee shots/native.json
           jq -e '.streams[0] | .width==3840 and .height==2160 and .r_frame_rate=="60/1" and .nb_read_packets=="60"' shots/native.json
           python tools/mgl/flashscan.py "$movie" | tee shots/scan.txt
@@ -54,7 +65,7 @@ jobs:
           ffmpeg -v error -i "$movie" -vf "fps=5,scale=760:-2,tile=1x5" -frames:v 1 shots/native-motion.jpg
           ffmpeg -v error -i "$movie" -frames:v 1 -q:v 2 shots/native-frame.jpg
           python tools/mgl/drama.py s07 --quiet-at 144.72 --loud-at 218.75 | tee shots/drama.txt
-          python tools/mgl/s07.py shots/read-and-crest.jpg --size 800x450 --subframes 1 --sheet 29.5,38.8,57,72,93,117,148,168,202,217.36,218.75,221.86
+          python tools/mgl/s07.py shots/read-and-crest.jpg --size 800x450 --subframes 1 --sheet 26,32,37.2,41,52.5,60,70,93,102,140,148,158,166,217.36,218.75,221.86
       - uses: actions/upload-artifact@v4
         if: always()
         with:
