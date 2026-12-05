@@ -319,6 +319,22 @@ function readCue(
         Math.sin(Math.PI * clamp(age / (cue.end - cue.start))));
   const y0 = cue.at[1] + (cue.closing ? 0 : 4 * Math.sin(age * 0.69));
   const hue = site[cue.colour];
+  if (cue.closing) {
+    // Feather the valley's blue shadow into the space the last line occupies.
+    const line = cue.parts[0];
+    c.save();
+    c.globalAlpha =
+      fade(t, line.start, line.arrive) * (1 - fade(t, line.fade, line.leave));
+    c.translate(x0, y0);
+    c.scale(1, 0.4);
+    const shade = c.createRadialGradient(0, 0, 130, 0, 0, 830);
+    shade.addColorStop(0, "rgba(17,27,44,.62)");
+    shade.addColorStop(0.52, "rgba(17,27,44,.47)");
+    shade.addColorStop(1, "rgba(17,27,44,0)");
+    c.fillStyle = shade;
+    c.fillRect(-830, -830, 1660, 1660);
+    c.restore();
+  }
   for (const part of cue.parts) {
     const phase = clamp((t - part.start) / part.arrive);
     const exiting = fade(t, part.fade, part.leave);
