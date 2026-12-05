@@ -7,3 +7,7 @@ All 25 saying, meaning and example cues are typeset with the supplied campaign c
 The river, terrain, olive crowns, leaf geometry, water reflection, portal, heart, trails and lighting are original procedural assets. The performers, expressions and embedded fonts use the same credited sources as the verified prior master. [Source and licence records](S09-UHD-SOURCES.md)
 
 The matched 8.6-second proof starts at 3:12.440 and compares frames with the delivered UHD master. The native proof contains 87 continuous frames at 3840 × 2160 and 60 fps across the camera crossing.
+
+## Valley materials
+
+The rocky banks use the diffuse and OpenGL normal maps from Poly Haven's *Rocky Terrain 02*. The sky and its reflection use the upper hemisphere of *Blouberg Sunrise 2*. Both assets are released under CC0. The production contains a locally tone-mapped sRGB copy of the sky and the original 1K rock maps. [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) · [Blouberg Sunrise 2](https://polyhaven.com/a/blouberg_sunrise_2) · [CC0 licence](https://polyhaven.com/license)

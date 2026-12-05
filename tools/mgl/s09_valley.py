@@ -1,4 +1,6 @@
 """A true depth-buffered river valley beyond the aperture. Coordinates are metres on the stage."""
+from pathlib import Path
+from PIL import Image
 import numpy as np
 import moderngl as gl
 import kit
@@ -30,7 +32,7 @@ out vec3 W,N;
 void main(){W=p;N=n;gl_Position=vp*vec4(p,1.);}
 """
 SURFACE_F="""#version 330
-in vec3 W,N;out vec4 o;uniform vec3 eye,fw;uniform float t,route;
+in vec3 W,N;out vec4 o;uniform vec3 eye,fw;uniform float t,route;uniform sampler2D granite,relief,skyMap;
 float river(float z){return .54*sin(z*.22+.31)+.020*(-z)+1.63*sin(z*.081+1.1);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(17.13,113.91)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
@@ -39,6 +41,10 @@ void main(){
     float band=abs(W.x-river(W.z)); vec3 v=normalize(eye-W);
     float moss=noise(W.xz*1.35)*.57+noise(W.xz*4.95)*.27+noise(W.xz*.32)*.16;
     vec3 n=normalize(N);if(n.y<0.)n=-n;
+    vec2 geo=W.xz*.33+vec2(W.y*.21,-W.y*.38);
+    vec3 sampleRock=pow(texture(granite,geo).rgb,vec3(2.15));
+    vec3 normDetail=texture(relief,geo).xyz*2.-1.;
+    n=normalize(n+vec3(normDetail.x,.0,normDetail.y)*.35);
     vec3 keyDir=normalize(vec3(-.43,.28,-.86));
     float direct=max(0.,dot(n,keyDir)),sky=max(.0,n.y);
     float crack=pow(abs(sin(W.y*9.3+W.x*.58+2.9*noise(W.xz*.85))),.52);
@@ -47,6 +53,9 @@ void main(){
     vec3 mossland=mix(vec3(.015,.049,.039),vec3(.125,.126,.072),moss);
     float grass=smoothstep(.63,.94,sky)*smoothstep(.39,.63,moss+.14);
     vec3 base=mix(stone,mossland,grass);
+    float filmed=dot(sampleRock,vec3(.2126,.7152,.0722));
+    base*=.42+3.8*filmed;
+    base+=sampleRock*vec3(.063,.073,.095);
     vec3 col=base*(vec3(.23,.37,.53)*(sky*.62+.24)+vec3(1.68,.88,.48)*direct);
     col+=vec3(.087,.073,.088)*pow(1.-abs(dot(n,v)),3.);
     float littoral=1.-smoothstep(1.42,2.05,band);
@@ -61,7 +70,10 @@ void main(){
     vec3 water=mix(vec3(.010,.041,.052),vec3(.116,.144,.175),skyReflection);
     float fresnel=.16+.84*pow(1.-max(dot(wn,v),0.),3.);
     float glint=pow(max(dot(refl,keyDir),0.),78.);
-    water=mix(vec3(.012,.040,.045),water,fresnel)+vec3(1.36,.65,.25)*glint;
+    vec2 suv=vec2(fract(.89+atan(refl.x,-refl.z)*.159155),.386-asin(clamp(max(0.,refl.y)*.78,0.,.99))*.263);
+    vec3 clouds=pow(texture(skyMap,suv).rgb,vec3(2.2));
+    water+=clouds*vec3(.11,.115,.16)*skyReflection;
+    water=mix(vec3(.004,.032,.040),water,fresnel)+vec3(.65,.37,.16)*glint;
     float wake=exp(-abs(W.x-river(W.z)-.19)*4.)*exp(-abs(W.z-route)*.67);
     water+=vec3(.46,.137,.065)*wake*chop;
     col=mix(col,water,littoral);
@@ -71,7 +83,7 @@ void main(){
 }
 """
 SKY="""#version 330
-in vec2 uv;out vec4 o;uniform vec3 fw,rt,up;uniform float tanfov,aspect,t;
+in vec2 uv;out vec4 o;uniform vec3 fw,rt,up;uniform float tanfov,aspect,t;uniform sampler2D skyMap;
 float h(vec2 p){return fract(sin(dot(p,vec2(125.7,18.97)))*43837.21);}
 float n(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(h(i),h(i+vec2(1,0)),a.x),mix(h(i+vec2(0,1)),h(i+1.),a.x),a.y);}
 void main(){vec3 d=normalize(fw+rt*(uv.x*2.-1.)*aspect*tanfov+up*(uv.y*2.-1.)*tanfov);
@@ -84,6 +96,11 @@ vec3 c=mix(vec3(.012,.023,.067),vec3(.186,.150,.190),horizon);
 c+=vec3(.47,.19,.079)*exp(-s*4.2)*(1.-cloud*.42);
 c=mix(c,vec3(.112,.115,.167)+vec3(.36,.17,.081)*exp(-s*3.2),cloud*.68);
 c+=vec3(.84,.52,.24)*exp(-s*15.)*.39+vec3(3.,2.2,1.1)*(1.-smoothstep(.016,.022,s));
+vec2 suv=vec2(fract(.89+atan(d.x,-d.z)*.159155),.386-asin(clamp(max(0.,d.y)*.78,0.,.998))*.263);
+vec3 photo=pow(texture(skyMap,suv).rgb,vec3(2.2));
+float warmth=exp(-s*2.7);
+photo*=mix(vec3(.215,.208,.28),vec3(.60,.38,.27),warmth);
+c=mix(c,photo,.66)+vec3(.090,.032,.012)*exp(-s*9.);
 o=vec4(c,170.);}
 """
 LEAF_V="""#version 330
@@ -126,20 +143,34 @@ float z=max(.05,dot(W-eye,fw));o=vec4(mix(c,vec3(.124,.13,.178),1.-exp(-.020*z))
 """
 
 def forest(ctx,rng):
-    # Four irregular, overlapping olive crowns form the silhouette of each tree.
+    # A silver olive: one old trunk, five branches, and open fans of small leaves.
+    # Plant instances share the topology; orientation and crown colour vary by bank.
     verts=[];faces=[]
-    for ox,oy,oz,rx,ry,rz in [(0,.49,0,.054,.56,.05),(-.16,.79,.045,.31,.32,.27),
-        (.17,.85,.05,.30,.37,.24),(.04,1.08,-.12,.29,.31,.30),(.01,.71,-.17,.29,.30,.25)]:
-        phi=np.linspace(.012,np.pi-.012,8);a=np.linspace(0,2*np.pi,12)
-        phi,a=np.meshgrid(phi,a,indexing="ij")
-        r=1.+.083*np.sin(3.*a+2.*phi)*np.sin(phi)+.052*np.sin(6.*a-5.*phi)*np.sin(phi)
-        vec=np.stack((np.sin(phi)*np.cos(a),np.cos(phi),np.sin(phi)*np.sin(a)),axis=-1)
-        pts=np.array([ox,oy,oz])+vec*np.array([rx,ry,rz])*r[...,None]
-        v,idx=kit._grid(pts,np.stack((a,phi),axis=-1),0,wrap=True)
-        length=sum(len(vs) for vs in verts);verts.append(v[:,:6]);faces.append(idx+length)
+    def branch(start,end,radius):
+        start,end=np.array(start),np.array(end)
+        d=kit.unit(end-start);u=kit.unit(np.cross(d,[0.,0.,1.]));v=np.cross(d,u)
+        angles=np.linspace(0,2*np.pi,8)
+        ring=np.cos(angles)[:,None]*u+np.sin(angles)[:,None]*v
+        xyz=np.stack((start+ring*radius,end+ring*radius*.34))
+        surface,idx=kit._grid(xyz,np.zeros((*xyz.shape[:2],2)),0,wrap=True)
+        faces.append(idx+sum(map(len,verts)));verts.append(surface[:,:6])
+    branch([0,0,0],[.035,.66,.026],.052)
+    for j in range(6):
+        ang=2.4*j;tip=np.array([np.sin(ang)*.31,.77+.10*np.cos(1.9*j),np.cos(ang)*.28])
+        branch([.018,.32,.012],tip,.028)
+        for _ in range(17):
+            spray=tip+rng.normal(0,[.077,.095,.076])
+            for k in range(3):
+                along=kit.unit(rng.normal([.03,.22,.16],[.76,.42,.76]))*rng.uniform(.045,.128)
+                side=kit.unit(np.cross(along,[.1,1.,.1]))*.028
+                start=spray+rng.normal(0,.028,3)
+                xyz=np.array([start,start+along*.45+side,start+along,start+along*.45-side])
+                n=kit.unit(np.cross(side,along));n=n if n[1]>0 else -n
+                ids=sum(map(len,verts));faces.append(np.array([[ids,ids+1,ids+2],[ids,ids+2,ids+3]]))
+                verts.append(np.column_stack((xyz,np.tile(n,(4,1)))))
     count=960;z=rng.uniform(-81,1,count)
     x=channel(z)+rng.choice([-1,1],count)*(2.83+rng.exponential(5.3,count))
-    scale=rng.uniform(.14,.61,count)
+    scale=rng.uniform(.29,1.14,count)
     inst=np.column_stack((x,height(x,z)-.055,z,scale,rng.uniform(0,6.28,count),rng.uniform(.1,.93,count))).astype("f4")
     prog=ctx.program(vertex_shader=FOREST_V,fragment_shader=FOREST_F)
     tree_instances=ctx.buffer(inst.tobytes(),dynamic=True)
@@ -150,6 +181,13 @@ def forest(ctx,rng):
 class Valley:
     def __init__(self,stage):
         c=stage.ctx; self.sky=stage.screen(SKY)
+        root=Path(__file__).resolve().parents[2]/"assets/s09-flight"
+        self.textures=[]
+        for file in ("rocky_terrain_02_diff_1k.jpg","rocky_terrain_02_nor_gl_1k.jpg","blouberg_sunrise_sky.jpg"):
+            with Image.open(root/file) as im:
+                rgb=im.convert("RGB")
+                tex=c.texture(rgb.size,3,rgb.tobytes());tex.build_mipmaps()
+                self.textures.append(tex)
         self.p=c.program(vertex_shader=SURFACE_V,fragment_shader=SURFACE_F)
         xx,zz=np.meshgrid(np.linspace(-35,35,231),np.linspace(-92,2,362))
         yy=height(xx,zz); dz,dx=np.gradient(yy,zz[:,0],xx[0,:])
@@ -176,8 +214,10 @@ class Valley:
         c=stage.ctx; values=kit.lens_values(lens)
         fb.use();fb.clear(0,0,0,1,depth=1)
         c.disable(gl.DEPTH_TEST|gl.BLEND|gl.CULL_FACE)
-        stage.run(self.sky,fb,t=t,**values);c.enable(gl.DEPTH_TEST)
-        kit.put(self.p,t=t,route=route,**values);self.surface.render()
+        for i,tex in enumerate(self.textures):
+            tex.use(6+i)
+        stage.run(self.sky,fb,t=t,skyMap=8,**values);c.enable(gl.DEPTH_TEST)
+        kit.put(self.p,t=t,route=route,granite=6,relief=7,skyMap=8,**values);self.surface.render()
         kit.put(self.leaves,t=t,route=route,**values);self.reeds.render(instances=self.count)
         delta=self.trees[:,:3]-lens.pos
         depth=delta@lens.f

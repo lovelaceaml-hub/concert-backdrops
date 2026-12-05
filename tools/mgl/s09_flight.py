@@ -81,7 +81,7 @@ if(kind<.5){
 """
 PORTAL="""#version 330
 in vec2 uv;out vec4 o;uniform sampler2D oldView,valley;uniform vec3 fw,rt,up,cam,door;
-uniform float tanfov,aspect,t,enter,exitMix;
+uniform float tanfov,aspect,t,enter,exitMix;uniform vec3 disk;
 float boundary(float a){
 return .76/pow(pow(abs(cos(a)),4.)+pow(abs(sin(a)),4.),.25)
 +.27*exp(-pow((a-1.57)/.24,2.))-.20*exp(-pow((a+.02)/.25,2.))+.16*exp(-pow((a+2.88)/.23,2.));}
@@ -95,7 +95,16 @@ void main(){
     seen=(1.-smoothstep(-.018,.012,sd))*step(d.z,0.);
   }
   vec4 old=texture(oldView,uv),country=texture(valley,uv);
-  float open=seen*enter*(1.-exitMix);o=mix(old,country,open);
+  float open=seen*enter;
+  if(exitMix>0.){
+    // The sky is revealed first. The valley stays on the round Earth until its last inlet closes.
+    vec2 d=(uv-disk.xy)*vec2(aspect,1.);
+    float edge=mix(2.4,disk.z,smoothstep(0.,.47,exitMix))*(1.-smoothstep(.45,1.,exitMix));
+    float radius=length(d);
+    float feather=.034+.038*(1.-exitMix);
+    open*=1.-smoothstep(edge-feather,edge+feather,radius);
+  }
+  o=mix(old,country,open);
 }
 """
 
@@ -213,11 +222,18 @@ class Flight:
         c=stage.ctx;c.enable(gl.BLEND|gl.PROGRAM_POINT_SIZE);c.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
         fb=c.fbo;fb.depth_mask=False
         tail=np.asarray(trail)
+        valid=(tail-lens.pos)@lens.f>.72
+        bad=np.flatnonzero(~valid)
+        if len(bad):
+            tail=tail[bad[-1]+1:]
+        if len(tail)<3:
+            fb.depth_mask=True;c.disable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
+            return
         tangent=np.gradient(tail,axis=0);side=np.cross(tangent,lens.f)
         side/=np.maximum(np.linalg.norm(side,axis=1,keepdims=True),.001)
-        u=np.linspace(0,1,len(tail));tw=.022*np.sin(np.pi*u)**.69
+        u=np.linspace(0,1,len(tail));tw=.009*np.sin(np.pi*u)**.69
         pts=np.stack((tail+side*tw[:,None],tail-side*tw[:,None]),axis=1)
-        ribbon=np.column_stack((pts.reshape(-1,3),np.repeat(energy*.26*np.sin(np.pi*u)*(.4+.6*u),2))).astype("f4")
+        ribbon=np.column_stack((pts.reshape(-1,3),np.repeat(energy*.18*np.sin(np.pi*u)*(.4+.6*u),2))).astype("f4")
         self.thread_buf.write(ribbon.tobytes());kit.put(self.thread,vp=lens.vp)
         self.thread_vao.render(gl.TRIANGLE_STRIP,vertices=len(ribbon))
         specks=[]
@@ -225,7 +241,7 @@ class Flight:
             point=tail[min(len(tail)-1,int(a*(len(tail)-1)))]
             offset=lens.r*(b-.5)*.31+lens.u*(k-.28)*.31
             bubble=i%5==0
-            size=.065+.036*d if bubble else .021+.055*d
+            size=.043+.030*d if bubble else .016+.035*d
             specks.append([*(point+offset),size,energy*(.42+.3*k)*np.sin(np.pi*a),0 if bubble else 1])
         self.light_buf.write(np.asarray(specks,"f4").tobytes())
         kit.put(self.lights,**kit.lens_values(lens),pixels=stage.H/(2.*lens.tan))
@@ -251,7 +267,11 @@ class Flight:
         self.film.use(1);self.under.use(0)
         c.disable(gl.DEPTH_TEST|gl.BLEND|gl.CULL_FACE)
         # Only rays through the physical jigsaw opening get the second landscape.
-        stage.run(self.comp,stage.ms,oldView=0,valley=1,cam=outside.pos,door=aperture(t),t=t,
+        centre=-lens.pos
+        z=max(.1,centre@lens.f)
+        disk=(.5+.5*(centre@lens.r)/(z*lens.tan*lens.aspect),
+              .5+.5*(centre@lens.u)/(z*lens.tan),3.16/(2.*z*lens.tan))
+        stage.run(self.comp,stage.ms,disk=disk,oldView=0,valley=1,cam=outside.pos,door=aperture(t),t=t,
                   **kit.lens_values(outside),enter=kit.smooth(194.65,195.40,t),
                   exitMix=kit.smooth(216.0,223.15,t))
         c.enable(gl.DEPTH_TEST)
