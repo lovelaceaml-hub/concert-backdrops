@@ -174,13 +174,15 @@ cam = [
  K(52.7, [-21.4, 38.8, -118.6], [-80, 78, -213], 42, 92, 0.35, 0.47),
  K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.49),
  # the light crosses the seas: a long glide over the coasts as they light
- K(60.82, [-30.0, 42.0, -124.0], [-90, 84, -230], 42, 100, 0.35, 0.95, -2),
+ K(60.82, [-22.9, 39.5, -121.2], [-82, 79, -214], 42, 90, 0.35, 0.80),
+ K(66.7, [-23.8, 40.0, -122.0], [-83, 79, -215], 42, 90, 0.35, 0.85),
  # once round the world: the Earth turns under the lens, which follows the light from coast to coast (see `over`)
- over(69.4, 14, -40, 134, 55, 44, 110, 0.3, 0.92, 2),          # out over the Pacific
+ over(71.6, 14, -40, 134, 55, 44, 110, 0.3, 0.92, 2),          # out over the Pacific
  over(74.14, 13, -52, 140, 64, 45, 120, 0.3, 0.92),            # Hawaii
- over(82.51, 25, -56, 150, 72, 45, 130, 0.3, 0.92, -2),        # Japan
- over(89.4, 13, -50, 162, 78, 46, 140, 0.3, 0.9),              # India
- over(95.39, 21, -38, 176, 84, 46, 150, 0.3, 0.9, 1),          # Egypt
+ # A wider view keeps Japan and the receiving coast on the right as the words turn up on the left.
+ K(80.0, [-48, 74, -34], [-115, 70, -250], 46, 165, .3, .92),
+ K(89.4, [-47, 74.5, -33], [-114, 71, -250], 46, 165, .3, .92),
+ K(98.6, [-45.5, 75, -32], [-113, 72, -250], 46, 165, .3, .92),
  over(101.93, 39, -28, 188, 93, 46, 150, 0.3, 0.9),            # Europe
  over(104.9, 40, -25, 192, 97, 46, 160, 0.3, 0.92),
  # the second climax: rise away from the Earth and fly back to find the choir ablaze
@@ -195,11 +197,9 @@ cam = [
  K(129.84, [3.0, 7.5, 25.0], [0, 14, -50], 42, 50, 0.45, 0.88, 2),
  K(133.68, [-6.0, 11.0, 32.0], [0, 22, -90], 44, 90, 0.35, 0.88),
  K(137.95, [-12.0, 10.0, 36.0], [0, 26, -110], 44, 120, 0.3, 0.9),
- K(144.03, [-17.0, 9.0, 38.0], [2, 30, -130], 45, 200, 0.28, 0.88, -2),
- K(147.49, [-18.0, 9.5, 42.0], [4, 34, -150], 46, 240, 0.25, 0.88),
- # before dawn: slow
- K(151.26, [-14.5, 8.0, 43.0], [3, 32, -150], 45, 240, 0.25, 0.92),
- K(157.27, [-8.0, 6.8, 44.0], [1, 31, -140], 44, 240, 0.25, 0.92),
+ K(140.0, [-16, 9, 39], [-43, 32, -145], 46, 145, .25, .88),
+ K(148.5, [-16.8, 9.6, 40.5], [-43, 32.5, -145], 46, 145, .25, .88),
+ K(158.0, [-17.2, 10, 42.0], [-43, 33, -145], 46, 145, .25, .92),
  # sunrise over the rim
  K(161.0, [-4.0, 6.2, 44.0], [0, 31, -130], 44, 240, 0.25, 0.9),
  K(165.47, CAM_RISE, [0, 31, -120], 44, 240, 0.25, 0.72),
@@ -232,13 +232,23 @@ words = [
  dict(id="title", at=[960, 300], grains=14000, enter=dict(style="gather", t=6.99, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=19.6, takes=2.6),
       lines=[dict(text="Our Mother", font="serif-bold", size=160, colour="cream"), dict(text="Saves the World", font="serif-bold-italic", size=160, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- *corner(1, 52.4, 58.6), *corner(2, 109.9, 112.7), *corner(3, 150.2, 156.6),
+ *corner(1, 69.4, 74.2), *corner(2, 109.9, 112.7), *corner(3, 131.3, 136.4),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.8, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
              dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
 ]
 
+# Each inscription is fixed in space at its camera mark. Lines within a beat
+# share the same pause; the next beat replaces the previous one.
+inscriptions = [
+ dict(name="Inclusiveness", city="carib", colour=4, start=48.7, mark=54, depth=86, at=[470, 458], arrival="write",
+      phrase=["It's okay.", "I understand."], meaning=["embracing", "others' faults"]),
+ dict(name="Respect", city="tokyo", colour=6, start=80, mark=89.4, depth=155, at=[414, 495], arrival="rise",
+      phrase=["I'd love to hear more", "about your thoughts."], meaning=["listening when", "opinions differ"]),
+ dict(name="Consideration", city="bogota", colour=8, start=140, mark=148.5, depth=120, at=[419, 417], arrival="settle",
+      phrase=["Can I give you a hand", "with anything?"], meaning=["noticing others", "and offering help"]),
+]
 cfg = dict(
  about="Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  output=dict(size=[1920, 1080], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
@@ -251,6 +261,7 @@ cfg = dict(
           dust_count=7000, ribbon_grains=9000),
  shapes=dict(seen_from=SEEN, globe_fit=1.03, points=56000, count=60000, grain=2.6, heart_at=186.2, heart_takes=4.6, heart_spread=3.2,
              mark_at=204.7, mark_takes=2.4, mark_glow=0.5, mark_fit=1.12, card_at=206.4, card_takes=5.0, card=[960, 392, 320]),
+ inscriptions=inscriptions, inscription_timing=dict(beat=6, enter=1.15, exit=.55),
  sections=sections, landings=landings, ribbons=ribbons, hits=hits, words=words,
  grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.24, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)

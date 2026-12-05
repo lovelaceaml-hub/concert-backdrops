@@ -617,6 +617,167 @@ def arc_sheet(c, r0, y0, r1, y1, a0, a1, n, mat, facing):
     uv = np.stack(np.broadcast_arrays(np.array([0.0, 1.0])[:, None], a[None, :]), axis=-1)
     return kit.sheet(P, mat, uv=uv, facing=facing)
 
+# Each word is a separate textured piece on a shallow arc, measured in design
+# pixels at a fixed point in world space. The camera, depth test and mirror
+# see the same inscription from their respective positions.
+INSCRIPTION_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 centre, rightStep, upStep, backStep;
+uniform vec4 rect;
+uniform float mirror, rise;
+out vec2 uv;
+out float along;
+void main(){
+ const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
+ uv=corners[gl_VertexID];
+ vec2 p=rect.xy+uv*rect.zw;
+ along=p.x;
+ float bend=p.x*p.x/5200.;
+ vec3 world=centre+rightStep*p.x+upStep*(bend-p.y-rise)+backStep*bend;
+ gl_Position=vp*vec4(world.x,world.y*mirror,world.z,1.);
+}
+"""
+INSCRIPTION_FRAG = """#version 330
+in vec2 uv;
+in float along;
+uniform sampler2D mask;
+uniform vec3 hue;
+uniform float opacity, pen, filament;
+out vec4 color;
+void main(){
+ float edge=1.-smoothstep(pen-3.,pen+3.,along);
+ float tip=exp(-abs(pen-along)/24.);
+ vec2 ink=texture(mask,uv).rg;
+ vec3 cream=vec3(1.28,1.16,.94);
+ float a=ink.r*edge;
+ vec3 rgb=mix(cream,hue*2.+.32,tip)*a;
+ float shade=ink.g*.60*edge;
+ if(filament>.5){
+  float taper=sin(3.14159*uv.x);
+  a=exp(-8.*abs(uv.y-.5))*taper*edge;
+  rgb=mix(hue*.65,cream*2.,tip)*a;
+  shade=0.;
+ }
+ color=vec4(rgb*opacity,max(a,shade)*opacity);
+}
+"""
+
+
+# A hairline of city light joins each inscription to its geographical source.
+# The expanding tip follows a cubic flight path; its wake subsides while reading.
+CITY_THREAD_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 source, centre, rightStep, upStep, backStep;
+uniform float mirror;
+out float pathT, across;
+void main(){
+ pathT=float(gl_VertexID/2)/72.;
+ across=float(gl_VertexID%2)*2.-1.;
+ vec3 end=centre+rightStep*126.-upStep*73.;
+ vec3 p1=mix(source,end,.26)+upStep*115.-backStep*45.;
+ vec3 p2=end+rightStep*240.-upStep*30.;
+ float u=1.-pathT;
+ vec3 pos=u*u*u*source+3.*u*u*pathT*p1+3.*u*pathT*pathT*p2+pathT*pathT*pathT*end;
+ vec3 tangent=u*u*(p1-source)+2.*u*pathT*(p2-p1)+pathT*pathT*(end-p2);
+ vec3 side=cross(backStep,tangent);
+ pos+=side/max(length(side),.00001)*length(upStep)*across*4.;
+ gl_Position=vp*vec4(pos.x,pos.y*mirror,pos.z,1.);
+}
+"""
+CITY_THREAD_FRAG = """#version 330
+in float pathT, across;
+uniform float progress, opacity;
+uniform vec3 hue;
+out vec4 color;
+void main(){
+ float wake=progress-pathT;
+ float tip=exp(-abs(wake)*95.);
+ float edge=1.-smoothstep(.015,.030,-wake);
+ float filament=exp(-abs(across)*(6.-tip*3.));
+ float a=edge*opacity*filament*(.18+.45*exp(-max(wake,0.)*10.)+.37*tip);
+ color=vec4(mix(hue*1.35,vec3(2.2,1.8,1.2),tip)*a,a*.65);
+}
+"""
+
+class Inscriptions:
+    def __init__(self, stage, letters, cfg, track):
+        self.timing = cfg["inscription_timing"]
+        self.shader = stage.ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
+        self.quad = stage.ctx.vertex_array(self.shader, [])
+        self.thread = stage.ctx.program(vertex_shader=CITY_THREAD_VERT, fragment_shader=CITY_THREAD_FRAG)
+        self.thread_strip = stage.ctx.vertex_array(self.thread, [])
+        self.cues = []
+        for cue in cfg["inscriptions"]:
+            lens = kit.lens_at(track, cue["mark"], 16 / 9)
+            depth = cue["depth"]
+            unit = depth * lens.tan / 540
+            x, y = cue["at"]
+            centre = lens.pos + lens.f * depth + unit * ((x - 960) * lens.r + (540 - y) * lens.u)
+            basis = dict(centre=tuple(centre), rightStep=tuple(lens.r * unit),
+                         upStep=tuple(lens.u * unit), backStep=tuple(lens.f * unit))
+            beats = []
+            for lines, font, size, tracking in (
+                ([cue["name"].upper()], "sans-medium", 48, .14),
+                (cue["phrase"], "serif-bold-italic", 69, 0),
+                (cue["meaning"], "serif-bold", 64, 0),
+            ):
+                words = []
+                widest = 0
+                for row, line in enumerate(lines):
+                    pieces = [letters.word(word, font, size, track=tracking) for word in line.split()]
+                    gap = letters.font(font, size).getlength(" ") / letters.k
+                    width = sum(advance for _, advance in pieces) + gap * (len(pieces) - 1)
+                    widest = max(widest, width)
+                    left = -width / 2
+                    top = (row - len(lines) / 2) * size * 1.10
+                    for piece, advance in pieces:
+                        rect = (left - piece["pad"], top - piece["pad"], piece["w"], piece["h"])
+                        words.append((piece["tex"], rect))
+                        left += advance + gap
+                beats.append((words, widest, len(lines) * size * .55 + 18))
+            self.cues.append((cue, basis, beats))
+
+    def draw(self, lens, t, mirror, earth_centre, radius, rotation, landings):
+        beat = self.timing["beat"]
+        for cue, basis, beats in self.cues:
+            age = t - cue["start"]
+            if not 0 <= age < beat * len(beats):
+                continue
+            index = int(age / beat)
+            local = age - index * beat
+            enter = min(local / self.timing["enter"], 1.)
+            leave = float(kit.smooth(beat - self.timing["exit"], beat, local))
+            words, width, baseline = beats[index]
+            head = (lettering.ease(enter) - .5) * (width + 110)
+            hue = tuple(rgb(NINE[cue["colour"] - 1]))
+            source = earth_centre + 1.012 * radius * (rotation @ landings[cue["city"]])
+            remaining = len(beats) * beat - age
+            kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
+                    progress=lettering.ease(age / 1.4), opacity=lettering.ease(age / .25) * lettering.ease(remaining / .75))
+            self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
+            kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, filament=0.)
+            for order, (texture, rect) in enumerate(words):
+                texture.use(0)
+                lag = .48 * order / max(1, len(words) - 1)
+                q = lettering.ease((enter - lag) / (1 - lag))
+                travel = 0.
+                pen = width + 200
+                if index == 0 and cue["arrival"] == "write":
+                    pen = head
+                elif cue["arrival"] == "settle" and index == 1:
+                    travel = 32 * (1 - q) - 11 * math.sin(math.pi * q)
+                else:
+                    travel = 25 * (1 - q)
+                kit.put(self.shader, rect=rect, pen=pen, rise=travel - 9 * leave, opacity=q * (1 - leave))
+                self.quad.render(vertices=6)
+            # A tapered thread, in the hue of this flight, catches the light
+            # below the words and thins before the next reading beat.
+            span = min(width, 320)
+            kit.put(self.shader, filament=1., rect=(-span / 2, baseline, span, 7.),
+                    pen=(lettering.ease(enter) - .5) * (span + 90), rise=0., opacity=.8 * (1 - leave))
+            self.quad.render(vertices=6)
+
+
 class Scene:
     blur_spin = 2.32
     mirrored = True
@@ -657,6 +818,7 @@ class Scene:
         self.dust = C.vertex_array(self.p_dust, [(C.buffer(dust.astype("f4").tobytes()), "4f", "seed")], skip_errors=True)
         self.n_dust = nd
         self.setup_words(stage)
+        self.inscriptions = Inscriptions(stage, self.letters, cfg, self.track) if cfg.get("inscriptions") else None
         print(f"s10: {self.n_figures} figures of {self.n_grains} grains, {self.n_glints} lights on the Earth, {self.n_hearts} in the hearts", flush=True)
 
     # ---- the Earth's maps, and the map of when each place receives the light
@@ -954,6 +1116,9 @@ class Scene:
             kit.put(self.p_dust, pxScale=px, focus=lens.focus, blurPx=lens.blur * 0.01 * stage.H * 0.5, level=v["level"],
                     dustCol=tuple(k["dust_colour"]), dustGain=k["dust"] * (0.3 + 0.7 * v["level"]) * (1 - 0.6 * v["day"]), fade=1.0, t=t, **lv)
             self.dust.render(gl.POINTS, vertices=self.n_dust)
+        if self.inscriptions:
+            C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+            self.inscriptions.draw(lens, t, mirror, self.E, self.R, M, self.landing)
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def air(self, stage, lens, t):

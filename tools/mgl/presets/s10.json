@@ -151,6 +151,76 @@
    320
   ]
  },
+ "inscriptions": [
+  {
+   "name": "Inclusiveness",
+   "city": "carib",
+   "colour": 4,
+   "start": 48.7,
+   "mark": 54,
+   "depth": 86,
+   "at": [
+    470,
+    458
+   ],
+   "arrival": "write",
+   "phrase": [
+    "It's okay.",
+    "I understand."
+   ],
+   "meaning": [
+    "embracing",
+    "others' faults"
+   ]
+  },
+  {
+   "name": "Respect",
+   "city": "tokyo",
+   "colour": 6,
+   "start": 80,
+   "mark": 89.4,
+   "depth": 155,
+   "at": [
+    414,
+    495
+   ],
+   "arrival": "rise",
+   "phrase": [
+    "I'd love to hear more",
+    "about your thoughts."
+   ],
+   "meaning": [
+    "listening when",
+    "opinions differ"
+   ]
+  },
+  {
+   "name": "Consideration",
+   "city": "bogota",
+   "colour": 8,
+   "start": 140,
+   "mark": 148.5,
+   "depth": 120,
+   "at": [
+    419,
+    417
+   ],
+   "arrival": "settle",
+   "phrase": [
+    "Can I give you a hand",
+    "with anything?"
+   ],
+   "meaning": [
+    "noticing others",
+    "and offering help"
+   ]
+  }
+ ],
+ "inscription_timing": {
+  "beat": 6,
+  "enter": 1.15,
+  "exit": 0.55
+ },
  "sections": {
   "conductor": 6.99,
   "violins": 8.4,
@@ -1034,12 +1104,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 52.4,
+    "t": 69.4,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 58.6,
+    "t": 74.2,
     "takes": 1.0
    },
    "lines": [
@@ -1059,12 +1129,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 52.699999999999996,
+    "t": 69.7,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 58.6,
+    "t": 74.2,
     "takes": 1.0
    },
    "lines": [
@@ -1154,12 +1224,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 150.2,
+    "t": 131.3,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 156.6,
+    "t": 136.4,
     "takes": 1.0
    },
    "lines": [
@@ -1179,12 +1249,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 150.5,
+    "t": 131.60000000000002,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 156.6,
+    "t": 136.4,
     "takes": 1.0
    },
    "lines": [
@@ -3834,23 +3904,41 @@
   {
    "t": 60.82,
    "pos": [
-    -30.0,
-    42.0,
-    -124.0
+    -22.9,
+    39.5,
+    -121.2
    ],
    "look": [
-    -90,
-    84,
-    -230
+    -82,
+    79,
+    -214
    ],
    "fov": 42,
-   "focus": 100,
+   "focus": 90,
    "blur": 0.35,
-   "roll": -2,
-   "exposure": 0.95
+   "roll": 0,
+   "exposure": 0.8
   },
   {
-   "t": 69.4,
+   "t": 66.7,
+   "pos": [
+    -23.8,
+    40.0,
+    -122.0
+   ],
+   "look": [
+    -83,
+    79,
+    -215
+   ],
+   "fov": 42,
+   "focus": 90,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.85
+  },
+  {
+   "t": 71.6,
    "pos": [
     -42.18,
     12.24,
@@ -3886,58 +3974,58 @@
    "exposure": 0.92
   },
   {
-   "t": 82.51,
+   "t": 80.0,
    "pos": [
-    -59.91,
-    44.55,
-    -101.51
+    -48,
+    74,
+    -34
    ],
    "look": [
-    -4.28,
-    110.0,
-    -250.52
+    -115,
+    70,
+    -250
    ],
-   "fov": 45,
-   "focus": 130,
+   "fov": 46,
+   "focus": 165,
    "blur": 0.3,
-   "roll": -2,
+   "roll": 0,
    "exposure": 0.92
   },
   {
    "t": 89.4,
    "pos": [
-    -49.68,
-    2.52,
-    -101.03
+    -47,
+    74.5,
+    -33
    ],
    "look": [
-    -6.29,
-    102.73,
-    -241.6
+    -114,
+    71,
+    -250
    ],
    "fov": 46,
-   "focus": 140,
+   "focus": 165,
    "blur": 0.3,
    "roll": 0,
-   "exposure": 0.9
+   "exposure": 0.92
   },
   {
-   "t": 95.39,
+   "t": 98.6,
    "pos": [
-    -38.0,
-    22.17,
-    -85.99
+    -45.5,
+    75,
+    -32
    ],
    "look": [
-    -3.11,
-    102.91,
-    -247.6
+    -113,
+    72,
+    -250
    ],
    "fov": 46,
-   "focus": 150,
+   "focus": 165,
    "blur": 0.3,
-   "roll": 1,
-   "exposure": 0.9
+   "roll": 0,
+   "exposure": 0.92
   },
   {
    "t": 101.93,
@@ -4138,73 +4226,55 @@
    "exposure": 0.9
   },
   {
-   "t": 144.03,
+   "t": 140.0,
    "pos": [
-    -17.0,
-    9.0,
-    38.0
+    -16,
+    9,
+    39
    ],
    "look": [
-    2,
-    30,
-    -130
+    -43,
+    32,
+    -145
    ],
-   "fov": 45,
-   "focus": 200,
-   "blur": 0.28,
-   "roll": -2,
+   "fov": 46,
+   "focus": 145,
+   "blur": 0.25,
+   "roll": 0,
    "exposure": 0.88
   },
   {
-   "t": 147.49,
+   "t": 148.5,
    "pos": [
-    -18.0,
-    9.5,
+    -16.8,
+    9.6,
+    40.5
+   ],
+   "look": [
+    -43,
+    32.5,
+    -145
+   ],
+   "fov": 46,
+   "focus": 145,
+   "blur": 0.25,
+   "roll": 0,
+   "exposure": 0.88
+  },
+  {
+   "t": 158.0,
+   "pos": [
+    -17.2,
+    10,
     42.0
    ],
    "look": [
-    4,
-    34,
-    -150
+    -43,
+    33,
+    -145
    ],
    "fov": 46,
-   "focus": 240,
-   "blur": 0.25,
-   "roll": 0,
-   "exposure": 0.88
-  },
-  {
-   "t": 151.26,
-   "pos": [
-    -14.5,
-    8.0,
-    43.0
-   ],
-   "look": [
-    3,
-    32,
-    -150
-   ],
-   "fov": 45,
-   "focus": 240,
-   "blur": 0.25,
-   "roll": 0,
-   "exposure": 0.92
-  },
-  {
-   "t": 157.27,
-   "pos": [
-    -8.0,
-    6.8,
-    44.0
-   ],
-   "look": [
-    1,
-    31,
-    -140
-   ],
-   "fov": 44,
-   "focus": 240,
+   "focus": 145,
    "blur": 0.25,
    "roll": 0,
    "exposure": 0.92
