@@ -109,12 +109,15 @@ void main(){
         if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
         if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
     }
-    if(limb==0 && slot!=32){
+    if((limb==0 || surface==7) && slot!=32){
         // An opaque, flat-front garment replaces every earlier body part on this joint.
         // The continuous cloth face owns the depth, including in the reflected draw.
-        float hem=ridge(uv.y*6.4)*(1.-smoothstep(.02,.17,uv.y));
-        vec3 cloth=slot<16?vec3(.66,.26,.13):vec3(.19,.51,.64);
-        col=cloth*(.48+.46*key+.24*back)+gold*(.08*rim+.10*hem);
+        float hem=exp(-pow((uv.y-(surface==7?.88:.025))*66.,2.));
+        float weave=.5+.5*cos(uv.x*204.*6.283)*cos(uv.y*116.*6.283);
+        float softened=(.25+.64*key+.25*back);
+        float fold=(limb==0?1.-smoothstep(.04,.42,uv.y):0.)*(.5+.5*cos(uv.x*56.55));
+        vec3 cloth=slot<16?vec3(.63,.27,.16):vec3(.20,.41,.48);
+        col=cloth*softened*(.92+.065*weave+.09*fold)+gold*(.12*rim+.12*hem);
     } else if(slot!=32){
         // Preserve the letter and seal. Light passes between the stars on both people.
         vec3 attached=vec3(localPos.x,localPos.y*(limb==2?.28:.44),localPos.z);
@@ -149,12 +152,17 @@ def body_mesh(offset):
     for i,profile in enumerate(profiles):
         if i in (0,3):
             continue  # The robe and sculpted nose are constructed separately.
-        mesh=kit.lathe([profile], around=42 if i==2 else 28, mat=offset+i)
+        if i in (4,7):
+            profile=[(.046,-.06),(.080,.02),(.088,.16),(.085,.34),
+                     (.074,.62),(.060,.88),(.051,1.03)]
+        material=offset+i+(280 if i in (4,7) else 0)
+        mesh=kit.lathe([profile], around=42 if i==2 else 36, mat=material)
         pieces.append(mesh)
     hem=-.70 if offset==0 else -.41
     profile=[(.23,hem),(.226,hem+.055),(.220,.08),(.216,.38),(.214,.66),
              (.213,.82),(.186,.92),(.092,.99),(.071,1.04)]
-    mantle=kit.lathe([profile],around=80,mat=offset)
+    folds=lambda angle,y,r:r*(1.+.055*np.cos(angle*9)*(1.-np.clip((y+.10)/.31,0.,1.)))
+    mantle=kit.lathe([profile],around=96,mat=offset,bump=folds)
     vertices=mantle[0]
     vertices[:,2]*=.69
     vertices[:,5]/=.69
