@@ -71,7 +71,8 @@ def main(out):
         expression("Encouragement", 6, 2, [508,480],
                    ["I'll pray (or root) for you.", "Everything will go well."],
                    ["Offer sincere support","and encouragement"],
-                   (47.04,.85,56.98,.36), (47.12,1.82,54.02,.35), (51.42,1.12,56.96,.39)),
+                   (47.04,.85,56.98,.36), (47.12,1.82,54.02,.35), (51.42,1.12,56.96,.39),
+                   phrase_style="steady-rise"),
         # Leave room for the heart to reach the second bubble before its meaning appears.
         expression("Consideration", 7, 6, [524,490],
                    ["Can I give you a hand","with anything?"],

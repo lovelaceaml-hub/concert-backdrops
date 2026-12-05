@@ -344,13 +344,16 @@ function readCue(
     const dissolve = part.style === "dissolve";
     const prose = part.kind === "passage";
     const isName = part.kind === "name";
+    const steady = part.style === "steady-rise";
     applyFont(c, part.font, part.size, part.tracking);
     let i = 0;
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
     for (const [k, line] of part.lines.entries()) {
       const yy =
-        y0 + part.y + (k - (part.lines.length - 1) / 2) * part.size * 1.16;
-      const [left, baseline] = optical(c, line, x0, yy);
+        (steady ? cue.at[1] : y0) +
+        part.y +
+        (k - (part.lines.length - 1) / 2) * part.size * 1.16;
+      const [left, baseline] = optical(c, line, steady ? cue.at[0] : x0, yy);
       const y = baseline - 8 * exiting;
       const face = c.createLinearGradient(
         0,
@@ -437,7 +440,10 @@ function readCue(
         if (progress <= 0) continue;
         c.save();
         c.globalAlpha = ease(progress) * (1 - exiting);
-        const restingY = y + (prose ? 9 : 20) * (1 - ease(progress));
+        // Settle the baseline before the final opacity change, keeping the
+        // large italic lines on the same raster rows throughout the hold.
+        const lift = 1 - ease(steady ? progress / 0.85 : progress);
+        const restingY = y + (prose ? 9 : 20) * lift;
         expressionInk(c, word, px, restingY, face, hue, isName);
         if (isName) {
           const edge =
