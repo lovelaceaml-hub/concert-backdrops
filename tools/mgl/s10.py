@@ -864,9 +864,9 @@ class Inscriptions:
             stops = np.cumsum(cue["durations"])
             step = .125
             times = np.arange(start, start + stops[-1] + step, step)
-            # Build a flight corridor from fixed world stations two seconds
+            # Build a flight corridor from fixed world stations half a second
             # apart. The lazy cable hangs behind the carriage between stations.
-            knots=np.arange(start-1.,times[-1]+2.5,2.)
+            knots=np.arange(start-.5,times[-1]+.75,.5)
             stations=np.stack([self.placement(kit.lens_at(track,k,16/9),cue) for k in knots])
             path=[]
             for when in times:
@@ -925,6 +925,8 @@ class Inscriptions:
         depth = cue["depth"]
         unit = depth * lens.tan / 540
         x, y = cue["at"]
+        x=min(1350.,max(615.,x))
+        y=max(305.,y)
         centre = lens.pos + lens.f * depth + unit * ((x-960)*lens.r + (540-y)*lens.u)
         return np.array([centre, lens.r*unit, lens.u*unit, lens.f*unit])
 
