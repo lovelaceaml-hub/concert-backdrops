@@ -84,36 +84,6 @@ function GatherLight({from, to, centre, spread, colour, t, count=220}) {
     width:1920,height:1080,pointerEvents:'none'}}>{bits}</svg>;
 }
 
-function PhraseGroup({schedule,copy,t}) {
-  const page=schedule.pages.find(({beat})=>t>=beat[0] && t<beat[3]);
-  if (!page) return null;
-  const {kind,lines,beat}=page, [start,ready,fade,leave]=beat;
-  const incoming=progress(t,start,ready), outgoing=progress(t,fade,leave);
-  const isQuote=kind==='saying';
-  const [x,y]=page.anchor??schedule.anchor;
-  const longest=Math.max(...lines.map(line=>line.length));
-  const size=isQuote ? Math.min(100,1480/longest) : Math.min(page.sizeLimit??68,2220/longest);
-  const active=(1-outgoing);
-  const top=y+(1-incoming)*10-outgoing*5;
-  return <div style={{position:'absolute',left:x,top,width:910,
-    transform:'translate(-50%,-50%)',textAlign:'center',pointerEvents:'none',
-    color:palette.cream,textShadow:'0 2px 5px #060c1c,0 0 16px #43446f38'}}>
-    {isQuote && page===schedule.pages[0] && <div style={{...fontStyle('sans-medium',32),
-      color:copy.colour,letterSpacing:'.29em',marginBottom:18,opacity:incoming*active}}>
-      {copy.name.toUpperCase()}</div>}
-    {lines.map((line,index)=><div key={line} style={{...fontStyle('serif-italic',size),
-      lineHeight:1.13,whiteSpace:'nowrap'}}>
-      {line.split(' ').map((word,j)=>{
-        const delay=Math.min(.34,.07*j+.095*index);
-        const form=progress(t,start+delay,ready);
-        return <React.Fragment key={j}>{j>0?' ':''}<span style={{
-          display:'inline-block',opacity:form*active,
-          transform:`translateY(${(1-form)*(isQuote?9:5)}px)`}}>{word}</span></React.Fragment>;
-      })}
-    </div>)}
-  </div>;
-}
-
 function Emblem({mark, path, t}) {
   const alpha=progress(t,...mark);
   if (!alpha || !path.length) return null;
@@ -138,8 +108,7 @@ function Film(props) {
       {props.words.map((entry)=><Bookend key={entry.id} entry={entry} t={t}/>)}
       <GatherLight from={7.1} to={10.4} centre={[960,510]} spread={490}
         colour="#f9c982" t={t} count={380}/>
-      {props.expressions.map((schedule,i)=><PhraseGroup key={i}
-        schedule={schedule} copy={props.copy[i]} t={t}/>)}
+
       <Emblem mark={props.mark} path={props.markPath} t={t}/>
       {alpha>0 && <div style={{position:'absolute',left:close.anchor[0],top:close.anchor[1],
         transform:`translate(-50%,${(1-alpha)*14}px)`,color:palette.ink,opacity:alpha,

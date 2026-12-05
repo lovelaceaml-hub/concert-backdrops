@@ -39,10 +39,10 @@ READING = [
     ]),
     dict(anchor=[1400,354], pages=[
         page("saying",185.35,191.36,"Please, after you."),
-        page("meaning",195.38,201.72,"When feeling impatient,","take a breath and yield to others."),
-        page("example",202.05,208.05,"At the subway turnstile,","supermarket checkout, or behind the wheel…"),
-        page("example",208.4,214.12,"try yielding first","in busy situations."),
-        page("example",214.45,220.6,"A moment of patience","brings peace to your day.",anchor=[1555,124],size_limit=60),
+        page("meaning",199.95,206.28,"When feeling impatient,","take a breath and yield to others.",anchor=[1010,139],size_limit=63),
+        page("example",206.75,212.75,"At the subway turnstile,","supermarket checkout, or behind the wheel…",anchor=[1000,144],size_limit=61),
+        page("example",213.2,219.12,"try yielding first","in busy situations.",anchor=[1000,147],size_limit=60),
+        page("example",219.50,225.68,"A moment of patience","brings peace to your day.",anchor=[1555,124],size_limit=60),
     ]),
 ]
 

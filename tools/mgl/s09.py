@@ -13,6 +13,8 @@ from stars import NAMES, NINE, rgb
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
+from s09_flight import Flight
+from s09_inscriptions import Inscriptions
 from s09_reading import verify
 from s09_people import Performances  # noqa: E402
 
@@ -812,6 +814,8 @@ class Scene:
         self.palette = np.asarray([rgb(NINE[x[0]]) for x in EXPRESSIONS], "f4")
         self.puzzle["colours"].write(self.palette.tobytes())
         self.people = Performances(stage, self.track, spec.get("performances", ()), self.palette)
+        self.flight=Flight(stage,self.people)
+        self.inscriptions=Inscriptions(stage,[NAMES[x[0]] for x in EXPRESSIONS],self.palette)
 
         self.earth_colour, self.earth_detail = self.earth_maps(ctx, spec["map_size"])
         noise = np.stack([kit.fractal_noise((256, 512), 2.2, shape["seed"]),
@@ -960,8 +964,9 @@ class Scene:
             pos += on_people*(slide + kit.unit(look-pos)*.61)
             look += on_people*(slide*.25+across*beat.side*.35 + np.array([0.,-.035,0.]))
 
-        return kit.Lens(pos, look, track("fov", t)-1.4*on_people, focus,
-                        track("blur", t), aspect, roll=track("roll", t))
+        base=kit.Lens(pos,look,track("fov",t)-1.4*on_people,focus,
+                      track("blur",t),aspect,roll=track("roll",t))
+        return self.flight.lens(base,t)
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx
@@ -1020,7 +1025,12 @@ class Scene:
             self.actors.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
-        self.expression_light.draw(stage, lens, t, theta, radius,self.people)
+        self.expression_light.draw(stage,lens,t,theta,radius,self.people)
+        self.flight.landscape(stage,lens,t)
+        self.flight.props(stage,lens,t)
+
+    def over(self,stage,t):
+        self.inscriptions.draw(stage,self.lens(t,stage.W/stage.H,(0.,0.)),t,self.look("level",t))
 
     def draw_filaments(self, lens, t):
         # Arc sheets sit at different depths. The real shell occludes their far sides.

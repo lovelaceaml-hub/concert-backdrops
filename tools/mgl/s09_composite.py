@@ -52,6 +52,14 @@ def render(scene, expression_data, campaign, names, colours, logo):
               [float(t) for t in args.sheet.split(",")] if args.sheet else [])
     if not stills and frames < 1:
         raise ValueError("The Song 9 render needs a positive frame count")
+    # All four expressions and their explanations are drawn by the native scene.
+    # Render the bookend typography track only when the span contains one of its cues.
+    if not stills:
+        spans=[(w["enter"]["t"],w["exit"]["t"]+w["exit"].get("takes",1)) for w in cfg["words"]]
+        spans.extend([(7.1,10.4),(cfg["shapes"]["mark"][0],cfg["output"]["seconds"])])
+        if all((first+frames)/fps<=a or first/fps>=b for a,b in spans):
+            kit.render("s09",scene)
+            return
     if not (REMOTION/"node_modules"/"@remotion"/"renderer").exists():
         if not shutil.which("npm"):
             raise RuntimeError("Song 9 typography requires Node.js and npm")
