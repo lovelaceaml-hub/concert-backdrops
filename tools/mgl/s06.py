@@ -18,6 +18,11 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from measured_sky import SKY_PROBE, load_probe
+from s06_harvest import Harvesters
+from s06_flight import FlyingKernel, kernel_position, presence
+from s06_terraces import BANKS, STEPS, Terraces, field_height
+from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -225,7 +230,27 @@ def hero_grain():
 
 # ------------------------------------------------------------------ shaders
 
-WIND = """
+TERRAIN = STEPS + """
+// Long folded shoulders of the valley. Keep the original macro set level near the seed.
+float fieldHeight(vec2 p){
+ float r=length(p);
+ float swale=sin(p.x*.043+p.y*.026+.8*sin(p.y*.071))*.48+sin(p.y*.051-p.x*.012)*.31;
+ float foothill=(.52+.24*sin(p.x*.023+p.y*.017)+.24*cos(p.y*.032-p.x*.009));
+ return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8+bankHeight(p);
+}
+// A gust has a rolling crown, a broader trough and a break where the next gust catches it.
+float cropCoverage(vec2 p){
+ float u=bankPlace(p)+.36;
+ float d=min(min(abs(u-15.8),abs(u-27.5)),min(abs(u-47.),abs(u-76.)));
+ return smoothstep(.66,1.28,d);
+}
+float windCrown(vec2 p,float clock){
+ float along=dot(p,vec2(.91,.42)), across=dot(p,vec2(-.42,.91));
+ return .5+.5*sin(along*.73-clock*1.55+1.65*sin(across*.24+clock*.19)+.44*sin(along*.17-across*.57));
+}
+"""
+
+WIND = TERRAIN + """
 uniform float t, windBase, windGust, listen; uniform vec2 windDir;
 uniform vec4 lane, laneNow;      // start and direction of the lane; where the light is along it, its width, how far it opens
 // how far and which way a stalk bends (radians at its top): steady wind, travelling gusts, its own sway,
@@ -241,14 +266,28 @@ vec2 windAt(vec2 p,float seed){
  float open=smoothstep(10.,2.,al)*smoothstep(-34.,-10.,al)*laneNow.z, wd=laneNow.y;
  w=w*(1.-.75*open*exp(-d*d/(wd*wd*5.)))+vec2(-ld.y,ld.x)*(d<0.?-1.:1.)*open*exp(-d*d/(wd*wd))*1.05;
  float r=length(p);
- if(r>.05) w=mix(w,-p/r*(.36+.07*sin(t*.8+seed*20.)),listen*smoothstep(.1,.6,r)*exp(-r/9.));
+ if(r>.05){
+  float turn=smoothstep(.08,.65,r)*exp(-r/11.);
+  w=mix(w,-p/r*(.98+.10*sin(t*.67-r*.55)),listen*turn);
+ }
  return w;
 }
 """
 
-SKYLIB = kit.NOISE + """
+SKYLIB = SKY_PROBE + kit.NOISE + """
 uniform vec3 eye, SUN, sunCol, skyTop, skyLow, mistCol;
 uniform float sunGain, night, dawn, haze, mist, sunUp, amb;
+// Two ribbons of raking light carry the first gesture beyond the far stone courses.
+float valleyGlow(vec2 p,float clock){
+ float on=smoothstep(60.8,65.8,clock)*(1.-smoothstep(77.5,84.,clock));
+ float travelled=-p.y;
+ float front=(clock-60.8)*8.5+24.;
+ float path=p.x-4.9*sin(travelled*.082)-8.7*sin(travelled*.027);
+ float open=smoothstep(-3.,9.,front-travelled)*smoothstep(18.,42.,travelled);
+ float inner=exp(-path*path/58.);
+ float reflected=exp(-pow((path+11.3+2.4*sin(travelled*.055))/6.1,2.));
+ return on*open*(.72*inner+.26*reflected)*(.62+.38*noise2(p*.21));
+}
 vec3 hazeCol(vec3 ray){
  vec3 fs=normalize(vec3(SUN.x,0.,SUN.z)); float az=max(dot(normalize(vec3(ray.x,0.,ray.z)+1e-5),fs),0.);
  return mix(skyLow,sunCol*vec3(1.05,.6,.34),dawn*(.08+.72*pow(az,3.)));
@@ -273,6 +312,7 @@ void main(){
  float h=max(r.y,0.); float toSun=max(dot(r,SUN),0.);
  vec3 fs=normalize(vec3(SUN.x,0.,SUN.z)); float az=max(dot(normalize(vec3(r.x,0.,r.z)+1e-5),fs),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.45));
+ c+=measuredSky(r,SUN,0.)*(.003+.105*dawn)*mix(vec3(.30,.43,.82),vec3(1.,.82,.72),dawn);
  if(night>.003){
   for(int k=0;k<3;k++){
    float sc=k==0?80.:(k==1?160.:300.); vec3 p=r*sc; vec3 id=floor(p);
@@ -299,10 +339,27 @@ void main(){
  float h1=.010+.050*ridge(lon,3.1)*(.45+.55*smoothstep(.0,.5,abs(lon-atan(SUN.x,-SUN.z))+.15));
  float h2=.004+.022*ridge(lon+4.,7.3)+.004*noise2(vec2(lon*150.,2.))+.003*noise2(vec2(lon*520.,7.));
  vec3 hz=hazeCol(r);
- if(r.y<h1) c=hz*.72+dawn*sunCol*vec3(.3,.12,.05)*pow(az,6.)*smoothstep(h1-.012,h1,r.y);
- if(r.y<h2) c=hz*mix(.26,.42,smoothstep(h2,0.,r.y));
- c=mix(c,mix(hz,mistCol,.3),min(mist*6.,.5)*exp(-max(r.y,0.)*110.));
+ float highRidge=h1*1.65+.011*ridge(lon+1.7,12.);
+ float nearRidge=h2*1.58+.006*ridge(lon,16.);
+ vec3 slate=mix(vec3(.018,.035,.074),vec3(.136,.087,.097),dawn);
+ float folds=noise2(vec2(lon*73.+r.y*128.,lon*6.-r.y*88.));
+ if(r.y<highRidge) c=mix(slate,hz,.39)+sunCol*dawn*(.028+.042*folds)*smoothstep(highRidge-.035,highRidge,r.y);
+
+ if(r.y<nearRidge) c=mix(slate*.44,hz,.12)+vec3(.026,.016,.012)*dawn*folds;
+ c=mix(c,mix(hz,mistCol,.3),min(mist*2.,.2)*exp(-max(r.y,0.)*110.));
  o=vec4(c,3000.);
+}
+"""
+
+HARVEST_CARD = """#version 330
+in vec2 uv; out vec4 color; uniform float amount;
+void main(){
+ vec2 p=uv-vec2(.50,.55);
+ float horizon=exp(-7.*abs(uv.y-.20))*(.4+.6*smoothstep(.12,.94,uv.x));
+ float pool=exp(-dot(p*vec2(2.6,2.4),p*vec2(2.6,2.4)));
+ vec3 pigment=mix(vec3(.009,.019,.037),vec3(.041,.065,.084),pool);
+ pigment+=horizon*vec3(.068,.033,.016);
+ color=vec4(pigment*amount,amount);
 }
 """
 
@@ -354,7 +411,7 @@ void main(){
  vec3 P=vec3(wd.x*((1.-ca)/kap+od*ca)+op.x, sa/kap-od*sa, wd.y*((1.-ca)/kap+od*ca)+op.y);
  float nd=dot(n.xz,wd); vec2 np=n.xz-wd*nd;
  vec3 N=vec3(wd.x*(nd*ca+n.y*sa)+np.x, -nd*sa+n.y*ca, wd.y*(nd*ca+n.y*sa)+np.y);
- wp=P+vec3(foot.x,0.,foot.y); vn=N; lp=pos; uv=st; part=mat; seed=ib.y; hrel=q.y/(H*ia.z);
+ wp=P+vec3(foot.x,fieldHeight(foot),foot.y); vn=N; lp=pos; uv=st; part=mat; seed=ib.y; hrel=q.y/(H*ia.z);
  glow=level*smoothstep(0.,1.6,t-ib.z)*(1.+.25*pulse)+flare(foot)*step(ib.z,t);
  if(ib.w>1.5) glow=max(glow,heroGlow*smoothstep(0.,1.6,t-ib.z));
  vec2 fs=normalize(SUN.xz+1e-5); sheen=dot(w,fs);
@@ -409,7 +466,7 @@ void main(){
  vec3 n=normalize(vn); if(dot(n,v)<0.) n=-n;
  int m=int(part+.5);
  float rk=clamp(ripe*(.75+.5*fract(seed*5.3)),0.,1.);
- vec3 green=vec3(.085,.20,.055), gold=vec3(.66,.42,.13), straw=vec3(.72,.56,.28);
+ vec3 green=vec3(.064,.143,.088), gold=vec3(.66,.42,.13), straw=vec3(.72,.56,.28);
  vec3 alb=green; float trans=.2, specP=24., specG=.15, emis=0., ride=0.;
  if(m==0){
   alb=mix(green*vec3(.9,1.,.85),straw*.8,rk)*(.85+.25*noise2(vec2(lp.y*70.,seed*9.)));
@@ -445,6 +502,7 @@ void main(){
  float ao=mix(1.,mix(.22,1.,smoothstep(.0,.95,hrel)),canopy);
  float nearSoil=warm/(1.+dot(wp.xz,wp.xz)*.5)*exp(-wp.y*1.6);
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  vec3 amb=mix(skyLow*.22+warmCol*nearSoil*1.6,skyAmb,.5+.5*n.y)*ao+warmCol*nearSoil*(.5+.5*max(-n.y,0.));
  float sunVis=mix(1.,smoothstep(.30,.92,hrel),canopy)*(1.+sheenGain*sheen);
  float ns=dot(n,SUN);
@@ -466,24 +524,44 @@ void main(){
   c=skyLow*.4+(skyTop+skyLow)*fr*1.5+dewCol*dewGain*(.25+2.2*pow(max(dot(n,normalize(v+vec3(.2,.9,.3))),0.),14.)*tw+fr*.9);
   c+=sunCol*sunGain*sunVis*(pow(max(dot(n,hh),0.),90.)*8.+back*1.5);
  }
+ // Filled ears acquire one broad rim as the wind turns them, so a group reads as a
+ // swath of grain even where individual hairs are smaller than a screen pixel.
+ float crest=.5+.5*sin(dot(wp.xz,vec2(.91,.42))*.73-t*1.55+1.65*sin(dot(wp.xz,vec2(-.42,.91))*.24+t*.19));
+ float tipLight=smoothstep(.38,.96,hrel)*canopy*(.018+.052*crest)*glow;
+ c+=glowCol*tipLight*vec3(.96,.78,.5);
+ emis*=mix(1.,.38+.35*crest,smoothstep(3.2,12.,dist));
  c+=mix(glowCol,tint*1.25,clamp(band,0.,1.)*.85)*glow*emis*(.55+.45*pow(max(dot(n,v),0.),1.4));
  c+=tint*band*ride*(.22+.5*fr);
+ // Lit awns echo the passing seed across successive rows like folded lengths of silk.
+ float passing=smoothstep(51.8,54.9,t)*(1.-smoothstep(67.5,73.,t));
+ vec2 fromKernel=wp.xz-lightPos[0].xz;
+ float wake=exp(-.082*abs(fromKernel.x)) * exp(-.20*abs(fromKernel.y));
+ float rimLane=pow(.5+.5*cos(.74*fromKernel.y+.23*fromKernel.x),8.);
+ c+=vec3(.86,.47,.12)*passing*wake*rimLane*(.04+.57*smoothstep(.78,1.,hrel));
+ c+=vec3(.92,.49,.17)*valleyGlow(wp.xz,t)*(.031+.58*smoothstep(.76,1.,hrel));
  c=fogged(c,wp);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c*fade,dist);
 }
 """
 
-GROUND_VERT = """#version 330
-in vec3 pos; uniform mat4 vp; out vec3 wp;
-void main(){wp=pos; gl_Position=vp*vec4(pos,1.);}
+GROUND_VERT = "#version 330\n" + TERRAIN + """
+in vec3 pos; uniform mat4 vp; uniform vec4 grow; uniform float t, canopy, windGust; out vec3 wp;
+void main(){
+ wp=pos;
+ float r=length(wp.xz);
+ float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
+ float crown=windCrown(wp.xz,t);
+ wp.y+=fieldHeight(wp.xz)+grown*canopy*cropCoverage(wp.xz)*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
+ gl_Position=vp*vec4(wp,1.);
+}
 """
 
 GROUND_FRAG = "#version 330\n" + SKYLIB + WIND + FIELD + """
 // The soil: clods and furrows near the lens, the warmth that spreads from the grain through the cracks,
 // and far away the standing field itself, moving in the same wind.
 in vec3 wp; out vec4 color;
-uniform sampler2D heightTex; uniform float warm, warmR, ripe, canopy, sheenGain, tile, clod, litAt, litSpeed;
+uniform float harvestLight; uniform sampler2D heightTex; uniform float warm, warmR, ripe, canopy, sheenGain, tile, clod, litAt, litSpeed;
 uniform vec3 warmCol, glowCol; uniform vec4 lightPos[2]; uniform vec3 lightCol[2];
 void main(){
  vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist;
@@ -502,9 +580,10 @@ void main(){
  alb+=vec3(.05,.045,.04)*smoothstep(.93,.99,texture(heightTex,q*9.1+.7).g)*near;            // small pale stones
  // the field far away, where single stalks can no longer be told apart
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
- float carpet=smoothstep(12.,46.,r)*grown*smoothstep(4.,24.,dist);
+ float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist)*cropCoverage(p);
  float under=grown*smoothstep(.8,3.,r)*canopy;
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  float ns=max(dot(n,SUN),0.);
  vec3 c=alb*(skyAmb*(.35+.65*n.y)*(1.-.55*under)+sunCol*sunGain*ns*(1.-.85*under));
  float bed=.5+.5*sin(p.y*4.9+2.*noise2(p*.13));
@@ -524,20 +603,37 @@ void main(){
  float front=exp(-pow((edge-warmR*.92)/(.06+warmR*.07),2.))*.5/(1.+warmR*.6);
  c+=warmCol*vec3(1.,.72,.5)*warm*crack*(inside*core*.9+front)*(near*.85+.15)+warmCol*warm*alb*inside*core*2.2*(1.-h0*.5);
  if(carpet>.001){
-  float sd=hash2(floor(p*3.));
-  vec2 w=windAt(p,sd); vec2 fs=normalize(SUN.xz+1e-5);
-  float rk=clamp(ripe,0.,1.);
-  float streak=.72+.5*noise2(p*vec2(.8,2.6))*noise2(p*7.+3.);
-  vec2 cp=p/vec2(190.,130.)+noise2(p*.006)*.7; float tone=mix(1.,.62+.6*hash2(floor(cp)),smoothstep(55.,120.,r));
-  vec3 wheat=mix(vec3(.085,.20,.055)*1.2,vec3(.60,.40,.13),rk)*streak*tone*(.8+.25*bed);
-  vec3 f=wheat*(skyAmb*.8+sunCol*sunGain*(.40+.4*max(SUN.y*4.,0.))*(1.+sheenGain*dot(w,fs)));
-  f+=sunCol*sunGain*pow(max(dot(-v,SUN),0.),6.)*wheat*.9;
+  // Neighbouring stands have different orientations and maturity. At long range keep
+  // the soft, broken reflected patch from a gust while the individual awns average out.
+  float patch=noise2(p*.055+vec2(2.,7.));
+  float grainField=noise2(p*vec2(2.5,.47)+3.7*patch);
+  float smaller=noise2(p*vec2(11.2,5.7)+grainField*.31);
+  float azimuth=.32+.78*noise2(p*.026);
+  vec2 axis=vec2(cos(azimuth),sin(azimuth));
+  float bend=3.4*noise2(p*.091)+.75*noise2(p*.37);
+  float gust=.5+.5*sin(dot(p,axis)*.56-t*1.29+bend);
+  float crest=smoothstep(.40,.96,gust)*(.22+.78*noise2(p*.13-t*.052));
+  float rowSharp=1.-smoothstep(.07,.6,length(fwidth(p)));
+  float ears=(.60*grainField+.40*smaller)*rowSharp+(1.-rowSharp)*patch;
+  float silk=.28+.33*patch+.18*ears+.17*crest;
+  vec3 shade=mix(vec3(.052,.058,.061),vec3(.16,.088,.047),ripe);
+  vec3 tip=mix(vec3(.33,.25,.144),vec3(.61,.36,.149),ripe);
+  vec3 wheat=mix(shade,tip,silk);
+  vec3 f=wheat*(skyAmb*.91+sunCol*sunGain*(.53+.31*max(SUN.y*4.,0.)))*(.83+.29*ears);
   float gl=level*smoothstep(0.,1.6,t-litAt-r/litSpeed)+flare(p);
-  f+=glowCol*gl*.22*streak;
-  vec4 bd=banded(p); f+=bd.rgb*bd.a*.45;
+  f+=glowCol*gl*(.021+.023*ears+.034*crest)*(.83+.25*patch);
+  f+=vec3(.41,.194,.059)*valleyGlow(p,t)*(.24+.76*ears);
+  vec4 bd=banded(p); f+=bd.rgb*bd.a*(.1+.32*crest);
   c=mix(c,f,carpet);
  }
- c=mix(fogged(c,wp),fogged(c,wp)*.5,smoothstep(60.,600.,dist)*(1.-carpet));
+ // At a grazing angle the valley floor and the foot of the hills share one air colour.
+ float distant=smoothstep(35.,370.,dist);
+ vec3 valleyAir=mix(vec3(.010,.019,.039),vec3(.076,.044,.040),dawn);
+ c=mix(fogged(c,wp),valleyAir*(.83+.25*noise2(p*.015)),distant*.96);
+ vec2 feetA=p-vec2(-.57,-2.49),feetB=p-vec2(.83,-2.57);
+ float shadow=exp(-dot(feetA,feetA)*16.)+exp(-dot(feetB,feetB)*16.);
+ c*=1.-clamp(shadow*harvestLight*.7,0.,.70);
+ c+=harvestLight*(vec3(.115,.036,.009)*exp(-dot(feetA,feetA)*2.2)+vec3(.10,.014,.038)*exp(-dot(feetB,feetB)*2.2));
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c,dist);
 }
@@ -672,12 +768,14 @@ class Grains:
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; f = self.f = cfg["field"]
+        self.sky_probe,self.source_key=load_probe(C,"s06")
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         clods = np.abs(2 * kit.fractal_noise((512, 512), 1.9, 5) - 1) ** 0.55      # rounded clods with cracks between them
         clods = np.clip(clods * 0.75 + 0.25 * kit.fractal_noise((512, 512), 2.6, 8), 0, 1)
         self.h2 = np.stack([clods, kit.fractal_noise((512, 512), 1.5, 6)], axis=-1)
         self.height = C.texture((512, 512), 2, self.h2.astype("f2").tobytes(), dtype="f2")
         self.height.build_mipmaps(); self.height.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+        self.p_card = stage.screen(HARVEST_CARD)
         self.p_sky = stage.screen(SKY_FRAG); self.p_back = stage.screen(BACK_FRAG); self.p_rays = stage.screen(RAYS_FRAG)
         self.p_plant = C.program(vertex_shader=PLANT_VERT, fragment_shader=PLANT_FRAG)
         self.p_obj = C.program(vertex_shader=OBJ_VERT, fragment_shader=PLANT_FRAG)
@@ -692,7 +790,10 @@ class Grains:
         self.lift_sum = np.cumsum([self.look("lift", t) * 0.1 for t in self.lift_t])
         self.build_field(stage)
         self.build_ground(stage)
+        self.terraces = Terraces(stage)
         self.grain = stage.mesh(self.p_obj, hero_grain())
+        self.harvesters = Harvesters(C)
+        self.flying_kernel = FlyingKernel(stage)
         srng = np.random.default_rng(9); ns = 2600
         sp = srng.random((ns, 4)); sp[0, 0] = -1.0
         self.sparks = C.vertex_array(self.p_spark, [(C.buffer(sp.astype("f4").tobytes()), "4f", "cs")], skip_errors=True)
@@ -713,16 +814,26 @@ class Grains:
             n = int(math.pi * (r1 * r1 - r0 * r0) * per)
             r = np.sqrt(rng.uniform(r0 * r0, r1 * r1, n)); a = rng.uniform(0, 2 * np.pi, n)
             rows.append(np.stack([r * np.cos(a), r * np.sin(a), np.full(n, float(kind))], 1))
+        # The flying lens crosses the original 52 m crop disk. Keep real clumps beneath
+        # the elevated view, including the distant fields on the far side of the olive row.
+        valley_rng=np.random.default_rng(6709)
+        valley=np.column_stack((valley_rng.uniform(-85,85,28300),
+                                valley_rng.uniform(-131,-35,28300),np.ones(28300)))
+        rows.append(valley[np.hypot(valley[:,0],valley[:,1])>f["rings"][-1][1]])
         P = np.concatenate(rows); P = P[np.hypot(P[:, 0], P[:, 1]) > f.get("clear", 0.11)]
         # sown in rows, a little unevenly
         row = f.get("row", 0.16); P[:, 1] = np.round(P[:, 1] / row) * row + rng.normal(0, row * 0.16, len(P))
+        # Leave the watercourses clear of stems so the stones have a visible waterline.
+        along = -P[:,1] + 3.8*np.sin(P[:,0]*.083) + .94*np.sin(P[:,0]*.27+.6)
+        bank = np.min(np.abs(along[:,None] + .36 - np.array([d for d,_ in BANKS])),axis=1)
+        P = P[bank > .85]
         # the field thins toward its edge, and the air along the camera's low passes is kept clear
-        rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (f["rings"][-1][1] - f.get("thin_from", 38.0)), 0, 1)
+        rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (136. - f.get("thin_from", 38.0)), 0, 1)
         P = P[rng.random(len(P)) > 0.85 * edge * edge * (3 - 2 * edge)]
         keep = np.ones(len(P), bool)
         for t in np.arange(self.cfg["grow"]["t"], self.cfg["output"]["seconds"], 0.25):
             c = self.track("pos", t)
-            if c[1] < f.get("clear_below", 1.75):
+            if c[1]-field_height(c[0],c[2]) < f.get("clear_below", 1.75):
                 keep &= np.hypot(P[:, 0] - c[0], P[:, 1] - c[2]) > f.get("clear_path", 0.55)
         P = P[keep]
         P = np.concatenate([[[0.0, 0.0, 2.0]], P]); n = len(P)
@@ -734,6 +845,7 @@ class Grains:
         gl_ = self.cfg["glow"]
         lit = gl_["t"] + r / gl_["speed"] + rng.uniform(0, 0.8, n); lit[0] = gl_["hero"]
         self.inst = np.stack([P[:, 0], P[:, 1], size, turn, grow, seed, lit, P[:, 2]], 1).astype("f4")
+        self.plant_y = (field_height(P[:,0],P[:,1]) + .55*size).astype("f4")
         self.r = r
         self.lods = []
         caps = f["lod"]                                    # how many plants are drawn at each level of detail
@@ -762,12 +874,19 @@ class Grains:
         a = np.linspace(-1, 1, n); a = np.sign(a) * np.abs(a) ** 1.6 * PATCH; X, Z = np.meshgrid(a, a, indexing="ij")
         P = np.stack([X, self.soil(X, Z), Z], axis=-1)
         V, T = kit.sheet(P, 0)
-        far = 4000.0; rings = [PATCH, 6.0, 40.0, 400.0, far]; quads = []
-        for i in range(len(rings) - 1):                    # square rings round the patch, out to the horizon
-            a0, a1 = rings[i], rings[i + 1]
-            for (x0, x1, z0, z1) in ((-a1, a1, -a1, -a0), (-a1, a1, a0, a1), (-a1, -a0, -a0, a0), (a0, a1, -a0, a0)):
-                quads.append(kit.quad((x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1), 0))
-        Vq, Tq = kit.join(quads)
+        # Concentric square rings join the macro soil without gaps. Offset their vertices in
+        # the shader so the wheat canopy has a travelling silhouette in the crane shot.
+        # Keep the narrow terrace lip and watercourse on the same slope at grazing angles.
+        radii = np.unique(np.r_[np.geomspace(PATCH, 4000., 165), np.arange(10.,94.,.23)])
+        side = np.linspace(-1., 1., 126, endpoint=False)
+        edge = np.concatenate([np.stack([side, -np.ones_like(side)], 1),
+                               np.stack([np.ones_like(side), side], 1),
+                               np.stack([-side, np.ones_like(side)], 1),
+                               np.stack([-np.ones_like(side), -side], 1)])
+        edge = np.vstack([edge, edge[0]])
+        perimeter = radii[:, None, None] * edge[None, :, :]
+        outer = np.stack([perimeter[..., 0], np.zeros_like(perimeter[..., 0]), perimeter[..., 1]], -1)
+        Vq, Tq = kit.sheet(outer, 0)
         pos = np.concatenate([V[:, 0:3], Vq[:, 0:3]]).astype("f4"); tri = np.concatenate([T, Tq + len(V)]).astype("i4")
         self.ground = C.vertex_array(self.p_ground, [(C.buffer(pos.tobytes()), "3f", "pos")], index_buffer=C.buffer(tri.tobytes()))
 
@@ -794,7 +913,7 @@ class Grains:
 
     def setup_words(self, stage):
         from p3d import brand
-        L = self.letters = lettering.Lettering(stage)
+        L = self.letters = FieldLetters(stage)
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         for name, h in zip(NAMES, NINE):
             c = rgb(h); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)
@@ -804,6 +923,13 @@ class Grains:
             b = lettering.Block(L, spec, cols, {"emblem": logo})
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b
+        self.letter_planes = {}
+        for name, cue in self.cfg["word_planes"].items():
+            for key in cue["blocks"]:
+                block = self.blocks[key]
+                middle = (block.enter["t"] + block.exit["t"]) * .5
+                reference = self.lens(middle, L.aspect, (0, 0))
+                self.letter_planes[key] = (reference, cue["metres"], cols[name])
         self.emblem = L.picture(logo, 1.0)
 
     # ---- things that are a plain function of the time
@@ -851,9 +977,11 @@ class Grains:
         sun = (math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el))
         g = self.cfg["grow"]; gw = self.cfg["glow"]; wd = math.radians(k["wind_turn"])
         lane, lane_now, *_ = self.lane_now(t)
-        return {"t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
+        start, *_, finish = self.cfg["harvest_times"]
+        harvest = kit.smooth(start, start+1.6, t) * (1.-kit.smooth(finish-1.6, finish, t))
+        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
                 "night": L("night", t), "dawn": L("dawn", t), "amb": L("amb", t), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
                 "windBase": L("wind", t), "windGust": L("gust", t), "windDir": (math.sin(wd), -math.cos(wd)), "listen": L("listen", t),
                 "lane": lane, "laneNow": lane_now, "grow": (g["t"], g["speed"], g["curve"], g["takes"]),
                 "level": L("level", t), "pulse": self.pulse(t), "heroK": L("hero", t), "heroGlow": L("hero_glow", t), "H": H,
@@ -884,18 +1012,25 @@ class Grains:
             if rg["t"] <= t <= rg["t"] + rg["life"]:
                 f = (t - rg["t"]) / rg["life"]
                 LP[1] = (*self.hero_ear(t), rg.get("reach", 1.2)); LC[1] = np.array(rg["tone"]) * rg.get("light", 2.0) * math.sin(math.pi * f ** 0.6)
+        flight = presence(t)
+        if flight>0:
+            LP[0] = (*kernel_position(t), 2.15)
+            LC[0] = np.array([1.,.50,.16])*.96*flight
         return R, B, BC, LP, LC
 
     def lens(self, t, aspect, jitter):
-        tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.02, far=6000.0, jitter=jitter)
+        return self.harvest_lens(self.track, t, aspect, jitter)
+
+    @staticmethod
+    def harvest_lens(tr, t, aspect, jitter=(0,0)):
+        return kit.Lens(tr("pos",t),tr("look",t),tr("fov",t),tr("focus",t),
+                        tr("blur",t),aspect,roll=tr("roll",t),near=.012,far=6000.,jitter=jitter)
 
     def choose(self, lens, t):
         """Which plants are in the picture, and how finely each is drawn: the nearest in full, the rest in fewer pieces."""
         I = self.inst; g = self.cfg["grow"]
         up = (I[:, 4] < t) | (I[:, 7] > 1.5)
-        rel = np.stack([I[:, 0] - lens.pos[0], np.full(len(I), 0.55 - lens.pos[1]), I[:, 1] - lens.pos[2]], 1)
+        rel = np.stack([I[:, 0] - lens.pos[0], self.plant_y-lens.pos[1], I[:, 1] - lens.pos[2]], 1)
         z = rel @ lens.f; x = rel @ lens.r; y = rel @ lens.u
         m = 0.9 + 0.5 * I[:, 7]
         see = up & (z > -m) & (np.abs(x) < np.maximum(z, 0) * lens.tan * lens.aspect + m) & (np.abs(y) < np.maximum(z, 0) * lens.tan + m)
@@ -922,6 +1057,7 @@ class Grains:
             if name in prog: prog[name].write(data.tobytes())
 
     def draw(self, stage, lens, t, mirror):
+        self.sky_probe.use(11)
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens); arr = self.arrays(t); L = self.look
         self.height.use(3)
         C.disable(gl.DEPTH_TEST)
@@ -930,6 +1066,7 @@ class Grains:
         stage.scratch.use(0)
         kit.put(self.p_back[0], src=0); self.p_back[1].render(vertices=3)
         self.common(self.p_ground, v, lv, arr); self.ground.render()
+        self.terraces.draw(v, lens)
         # the wheat
         self.common(self.p_plant, v, lv, arr)
         self.drawn = []
@@ -938,6 +1075,8 @@ class Grains:
             if len(who):
                 self.p_plant["fat"].value = fat
                 ibuf.write(np.ascontiguousarray(self.inst[who]).tobytes()); vao.render(instances=len(who))
+        self.harvesters.draw(lens, t, self.cfg["harvest_times"])
+        self.flying_kernel.draw(lens,t,v)
         # the grain that falls, and lies where the first stalk grows
         g = self.cfg["grain"]; p, R = self.grain_at(t)
         self.common(self.p_obj, v, lv, arr)
@@ -988,6 +1127,17 @@ class Grains:
             if b["t"] <= t <= b["t"] + b.get("life", 3.0) + 0.2:
                 sparks(2, np.array(b.get("tone", glow)) * b.get("gain", 1.0), share=b.get("share", 1.0), p0=tuple(b["at"]), t0=b["t"],
                        life=b.get("life", 3.0), spread=b.get("speed", 9.0), scale=b.get("scale", 1.0), sharp=b.get("sharp", False))
+        flight = presence(t)
+        if flight>.005:
+            tip=kernel_position(t)
+            # The husk travels first. Its very short trailing pearls resolve into the sky.
+            halo(tip,.20,(1.,.65,.29),.074*flight)
+            for trail in range(1,9):
+                age=trail/9.
+                pt=kernel_position(t-(.06+.28*age))
+                pt[0]+=.045*age*math.sin(t*2.1+trail*.63)
+                pt[1]+=.036*age*math.cos(t*1.3+trail*.73)
+                halo(pt,.022+.025*age,(1.,.70,.42),.22*(1.-age)*flight)
         ear = self.hero_ear(t); hg = L("hero_glow", t) * kit.smooth(self.cfg["glow"]["hero"], self.cfg["glow"]["hero"] + 1.6, t)
         if hg > 0.003:                                     # the first ear keeps its own soft light
             halo(ear, 0.42, glow, hg * self.cfg["glow"].get("halo", 0.10))
@@ -1018,6 +1168,10 @@ class Grains:
         """The lettering and the emblem, laid sharp over the picture."""
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
+        card = kit.smooth(sh["card_at"], self.cfg["card_solid"], t)
+        if card:
+            kit.put(self.p_card[0], amount=card)
+            self.p_card[1].render(vertices=3)
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
         if show > 0:
             # the emblem stands where the grains made it, then rises to its place on the end card
@@ -1032,11 +1186,21 @@ class Grains:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
+        lens = self.lens(t, L.aspect, (0, 0))
         for b in self.blocks.values():
-            b.draw(t, self.blocks)
+            if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
+                if b.id in self.letter_planes:
+                    L.field(lens, *self.letter_planes[b.id])
+                    L.p_piece["outlined"].value=float(b.spec.get("outlined",False))
+                    L.settle = b.spec.get("settle", False) and t < b.enter["t"] + b.enter["takes"]
+                b.draw(t, self.blocks)
+                L.screen()
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s06", Grains)
+    from p3d import brand
+    from s06_composite import render
+
+    render(Grains, brand.logo_rgba)
