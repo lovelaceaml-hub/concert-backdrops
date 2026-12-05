@@ -90,7 +90,7 @@ function Card({block, t}) {
   if (t < enter.t || t >= exit.t + exit.takes) return null;
   const isCorner = block.id.startsWith('corner');
   const centered = block.id === 'concert' || block.id === 'title';
-  const x = block.at[0];
+  const x = centered ? 960 : block.at[0];
   const settled = ease((t - enter.t) / enter.takes);
   const vanish = ease((t - exit.t) / exit.takes);
   let y = block.at[1];
@@ -147,9 +147,11 @@ function layout(spec) {
       ...body(text, -50 + 59 * i), size: 54,
       t: edit.meaning[0] + motion.bodyLineStep * i, stop: edit.meaning[1], fade: .50,
     })),
-    ...campaign.explanations[name].flatMap((paragraph, i) => paragraph.map((text, j) => ({
-      ...body(text, -62 + j * 61), t: edit.body[i][0] + j * motion.bodyLineStep,
-      stop: edit.body[i][1], fade: motion.bodyExit, body: true,
+    ...campaign.explanations[name].flatMap((thought, i) => thought.map((text, j) => ({
+      ...body(text, (j - (thought.length - 1) * .5) * 55), t: edit.body[i][0] + j * motion.bodyLineStep,
+      stop: edit.body[i][1], fade: motion.bodyExit, body: true, beat: i,
+      size: text.length > 39 ? 46 : thought.length === 1 ? 65 : 52,
+      font: 'serif-bold', colour: '#fff3df',
     }))),
   ];
 }
@@ -185,7 +187,7 @@ function Expression({spec, rows, t}) {
   if (!active) return null;
   const statement = rows.filter((row) => row.size > 54);
   const reading = rows.filter((row) => row.size <= 54 && row.track === undefined);
-  const shade = Math.max(...reading.map((row) =>
+  const shade = Math.max(0, ...reading.filter((row) => !row.body).map((row) =>
     ease((t - row.t) / .60) * (1 - ease((t - row.stop) / row.fade))));
   const excerpt = campaign.edit[spec.id];
   const age = t - spec.title;
@@ -204,11 +206,22 @@ function Expression({spec, rows, t}) {
     {rows.map((row, i) => {
       if (t < row.t || t >= row.stop + row.fade) return null;
       const leaving = ease((t - row.stop) / row.fade);
-      return <Line key={i} id={`${spec.id}-${i}`} line={row} x={0} y={row.y}
-        elapsed={t - row.t} opacity={1 - leaving} leaving={leaving} accent={row.track === undefined ? rims[spec.id] : undefined}
+      const line = <Line id={`${spec.id}-${i}`} line={row} x={0} y={row.y}
+        elapsed={t - row.t} opacity={1 - leaving} leaving={leaving}
+        accent={row.track === undefined ? rims[spec.id] : undefined}
         rise={row.body ? motion.bodyRise : motion.wordRise}
         spacing={row.body ? motion.bodyStep : motion.wordStep}
-        distance={row.body ? 13 : (statement.includes(row) ? 25 : 17)} sweep={row.sweep}/>;
+        distance={row.body ? 9 : (statement.includes(row) ? 25 : 17)} sweep={row.sweep}/>;
+      if (!row.body) return <g key={i}>{line}</g>;
+      const [ledgeX, ledgeY] = excerpt.bodyAnchors[row.beat];
+      const shadow = `${spec.id}-relief-${i}`;
+      return <g key={i} transform={`translate(${ledgeX - x},${ledgeY - y})`}>
+        <defs><filter id={shadow} x="-15%" y="-55%" width="130%" height="210%">
+          <feDropShadow dx="0" dy="2.1" stdDeviation="3.6" floodColor="#100b25" floodOpacity=".93"/>
+          <feDropShadow dx=".9" dy="1.5" stdDeviation=".45" floodColor="#5a3457" floodOpacity=".88"/>
+        </filter></defs>
+        <g filter={`url(#${shadow})`}>{line}</g>
+      </g>;
     })}
   </g>;
 }
