@@ -161,7 +161,7 @@ def passages():
             ],
             colour="#FFAF4C",
             gesture="bow",
-            at=[1471, 280],
+            at=[1471, 198],
             enter=117.10,
             clear=125.80,
         ),
