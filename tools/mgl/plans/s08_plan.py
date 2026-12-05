@@ -119,7 +119,7 @@ def make_preset(end, anchors):
     title["exit"]["t"] = first + .8
     card["enter"].update(t=round(resolve + 3.7, 2), takes=2.18)
     words = [concert, title]
-    for i, start in enumerate((swell + 3, answer + 8, hush - 5.2, retreat + 1.7), 1):
+    for i, start in enumerate((quiet - 6.3, answer + 8, hush - 5.2, retreat + 1.7), 1):
         for j, suffix in enumerate("ab"):
             block = deepcopy(word[f"corner1{suffix}"])
             block.update(id=f"corner{i}{suffix}")
@@ -129,16 +129,16 @@ def make_preset(end, anchors):
             words.append(block)
     words.append(card)
 
-    # Each line takes the same clear space as the name, one at a time.
+    # Name first, then the complete phrase and its meaning share the same reading hold.
+    def expression(name, centre, title, phrase, release, sizes, yaw, sweep=False):
+        return dict(id=name, centre=centre, title=round(title, 2), phrase=round(phrase, 2),
+                    release=round(release, 2), sizes=sizes, yaw=yaw, sweep=sweep)
+
     expressions = [
-        dict(id="gratitude", at=[140, 555], style="write", exit="wipe", name=32,
-             sizes=[91, 70, 77], times=[20.6, 24.0, 34.9, 45.1, 52.2]),
-        dict(id="compliment", at=[1800, 620], style="drop", exit="up", name=32,
-             sizes=[78, 97], times=[climb - 9.7, climb - 5.3, climb + 1.8, blue_peak + 3.2]),
-        dict(id="encouragement", at=[95, 285], style="gather", exit="leave", name=32,
-             sizes=[71, 78], times=[violet - 2.2, violet + 2.4, violet_peak - 1.7, violet_peak + 8.5]),
+        expression("gratitude", [500, 513], 20.6, 24.0, 34.4, [88, 82, 82], .105, sweep=True),
+        expression("compliment", [1385, 480], climb - 9.7, climb - 5.3, climb + 5.2, [92, 89], -.09),
+        expression("encouragement", [530, 402], violet - 2.2, violet + 2.4, violet_peak + 2.0, [82, 81], .11),
     ]
-    expressions = [dict(q, times=[round(t, 2) for t in q["times"]]) for q in expressions]
     # World coordinates are (right, up, downhill). The last basin opens into the two heart terraces.
     cascade = [
         [2.75, 0, 6.15, 1.48, round(first - .65, 2), 0],
