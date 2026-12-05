@@ -1,0 +1,123 @@
+name: Song 8 centred review with supersampled terrace (cloud CPU)
+on:
+  push:
+    branches: [codex/mgl-s08-centred-title-evidence]
+    paths: [.github/workflows/s08-centred-final.yml]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  PYTHONHASHSEED: "0"
+  REVIEW_ROOT: Status/Preview/S08
+  OLD_DRAFT: Status/Preview/S08/ModernGL render parts/run-47484668043-s08-draft
+  OLD_EXCERPTS: Status/Preview/S08/ModernGL render parts/run-47484677461-s08_review-film
+  NEW_PARTS: Status/Preview/S08/ModernGL render parts/run-47486628001-s08-centred
+  STABLE_PART: Status/Preview/S08/ModernGL render parts/run-${{ github.run_id }}-s08-terrace
+jobs:
+  terrace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up the concert renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libgl1 libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Supersample the terrace insert with three shutter samples
+        run: |
+          mkdir -p out/input
+          python tools/mgl/s08.py out/input/terrace.mp4 --frames 4224:4392 --fps 30 --size 1920x1080 --subframes 3
+      - name: Rejoin the supersampled insert to its existing preview part
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python tools/drive_sync.py get part010.mp4 --path "$OLD_DRAFT" --to out/input
+          ffmpeg -v error -y -i out/input/part010.mp4 -i out/input/terrace.mp4 \
+            -filter_complex '[0:v]split[a0][c0];[a0]trim=end_frame=24,setpts=PTS-STARTPTS[a];[1:v]scale=960:540:flags=lanczos+accurate_rnd,setsar=1,setpts=PTS-STARTPTS[b];[c0]trim=start_frame=192,setpts=PTS-STARTPTS[c];[a][b][c]concat=n=3:v=1:a=0[v]' \
+            -map '[v]' -an -c:v libx264 -preset slow -crf 15 -profile:v high -pix_fmt yuv420p -r 30 \
+            -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart out/part010.mp4
+          python tools/mgl/flashscan.py out/part010.mp4
+          python tools/drive_sync.py put out/part010.mp4 --path "$STABLE_PART"
+  assemble:
+    needs: terrace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up the film check
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Fetch only the matching old and new parts
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, time
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive=ds.service()
+          for cut, old, edits, count in [
+              ("draft", "OLD_DRAFT", {0, 1, 14, 15}, 16),
+              ("excerpts", "OLD_EXCERPTS", {0, 4}, 5),
+          ]:
+              new=f"{os.environ['NEW_PARTS']}/{cut}"
+              for i in range(count):
+                  name=f"part{i:03d}.mp4"
+                  source=new if i in edits else os.environ[old]
+                  if cut=="draft" and i==10:
+                      source=os.environ["STABLE_PART"]
+                  for attempt in range(64):
+                      try:
+                          ds.get(drive, name, source, Path(f"out/parts/{cut}"))
+                          break
+                      except (SystemExit, Exception):
+                          if attempt==63:
+                              raise
+                          time.sleep(20)
+          path=Path("tools/mgl/presets")
+          preset=json.loads((path / "s08.json").read_text())
+          preset["output"].update(seconds=10, hold=0)
+          (path / "s08_centred_excerpts.json").write_text(json.dumps(preset))
+          PY
+      - name: Join, verify and capture the title frame
+        run: |
+          python tools/mgl/parts.py join out/parts/excerpts "out/excerpts/Song 8 - Cinematic revision - centred 1080p60 excerpts.mp4" --shot s08_centred_excerpts
+          python tools/mgl/parts.py join out/parts/draft "out/draft/Song 8 - Cinematic revision - centred title preview.mp4" --shot s08 --fps 30 --size 960x540
+          ffmpeg -nostdin -hide_banner -loglevel error -y -ss 0.20 -i "out/excerpts/Song 8 - Cinematic revision - centred 1080p60 excerpts.mp4" -frames:v 1 out/centred-title.png
+          (cd out/excerpts && sha256sum *.mp4 > SHA256SUMS.txt)
+          (cd out/draft && sha256sum *.mp4 > SHA256SUMS.txt)
+      - name: Save both verified films to private Drive
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for file in out/excerpts/*.mp4 out/draft/*.mp4; do
+            printf '%s\t' "$(basename "$file")"
+            python tools/drive_sync.py put "$file" --path "$REVIEW_ROOT"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s08-centred-review-check
+          path: |
+            out/centred-title.png
+            out/draft/contact.jpg
+            out/draft/check.json
+            out/draft/SHA256SUMS.txt
+            out/excerpts/contact.jpg
+            out/excerpts/check.json
+            out/excerpts/SHA256SUMS.txt
+          retention-days: 14
