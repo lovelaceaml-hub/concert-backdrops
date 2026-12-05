@@ -817,6 +817,8 @@ class Scene:
             self.horizon_pins[cue["start"]]=ref.pos+ref.f*distance+metres*((x-960.)*ref.r+(540.-y)*ref.u)
 
 
+        self.prepare_letters(stage)
+
     def setup_field(self, ctx):
         cfg = self.cfg["field"]
         rng = np.random.default_rng(cfg["seed"])
@@ -1402,6 +1404,8 @@ class Scene:
         self.draw_heart_reply(stage,lens,t,values["sun"])
         self.draw_motes(stage,lens,t)
 
+        self.bracts.draw(stage,lens,t,mirror)
+
     def air(self, stage, lens, t):
         values = self.values(t,lens)
         if values["gates"] > .001:
@@ -1431,9 +1435,33 @@ class Scene:
         unit = 540/(max(.1,z)*lens.tan)
         return (540*lens.aspect+unit*(rel @ lens.r), 540-unit*(rel @ lens.u), unit, z)
 
+    def prepare_letters(self,stage):
+        import lettering
+        from p3d import brand
+        from s05_flight_score import PAGES
+        from petal_letters import Bracts
+        self.bracts=Bracts(stage,self,PAGES)
+        self.letters=lettering.Lettering(stage)
+        colours={"cream":(1.,.93,.80),"gold":(1.,.76,.36),"white":(1.,.98,.94),"ink":(.02,.04,.12)}
+        logo=brand.logo_rgba(height=int(520*self.letters.k))
+        self.end_emblem=self.letters.picture(logo,1.)
+        self.blocks={spec["id"]:lettering.Block(self.letters,spec,colours,{"emblem":logo}) for spec in self.cfg["words"]}
+
+    def over(self,stage,t):
+        closing=self.title_cues["card"]["enter"]
+        alpha=kit.smooth(closing["t"],closing["t"]+closing["takes"],t)
+        if alpha>0:
+            height=146.
+            width=height*self.end_emblem["w"]
+            self.letters.put(self.end_emblem,960-width*.5,338-height,alpha=alpha,w=width,h=height)
+        for block in self.blocks.values():
+            block.draw(t,self.blocks)
+
     def grade(self, t):
         return {"exposure": self.shot(t)("exposure",t)}
 
 
 if __name__ == "__main__":
-    kit.render("s05", Scene)
+    from flight_path import directed
+    from s05_flight_score import ROUTES, PALETTE, HOLDS
+    kit.render("s05", directed(Scene, ROUTES, PALETTE, 5, HOLDS))
