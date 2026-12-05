@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 MGL = HERE.parent
 sys.path.insert(0, str(MGL))
 import kit  # noqa: E402
-from s11 import LetteringAir, brand  # noqa: E402
+from s11 import LetteringAir, brand, shot_camera_time  # noqa: E402
 
 
 def project(lens, p):
@@ -34,7 +34,8 @@ def render_props(score, first, end, fps):
 
     def view(t):
         index = max(0, bisect_right(cuts, round(t * 60)) - 1)
-        return kit.lens_at(tracks[index], t, 16 / 9), score["shots"][index]["view"]
+        shot = score["shots"][index]
+        return kit.lens_at(tracks[index], shot_camera_time(shot, t), 16 / 9), shot["view"]
 
     cues = score["expressions"] + score["passages"]
     lights = [LetteringAir(cue, view(cue["enter"])[0]) for cue in cues]

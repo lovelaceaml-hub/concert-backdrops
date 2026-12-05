@@ -1925,6 +1925,18 @@ def enamel_heart():
     return vertices, indices
 
 
+def shot_camera_time(shot, t):
+    """Start a cut nearly at rest without shifting its cue or the rest of the shot."""
+    ease = shot.get("camera_ease_in", 0)
+    if ease:
+        start = shot["frame"] / 60
+        elapsed = t - start
+        if 0 < elapsed < ease:
+            progress = elapsed / ease
+            return start + ease * progress * progress * (2 - progress)
+    return t
+
+
 class Scene:
     mirrored = True
     blur_spin = 2.32
@@ -2159,7 +2171,9 @@ class Scene:
         return max(0, bisect_right(self.cut_frames, frame) - 1)
 
     def lens(self, t, aspect, jitter):
-        tr = self.cameras[self.shot_index(t)]
+        index = self.shot_index(t)
+        tr = self.cameras[index]
+        t = shot_camera_time(self.cfg["shots"][index], t)
         return kit.Lens(
             tr("pos", t),
             tr("look", t),

@@ -1715,7 +1715,8 @@
           "exposure": 0.99,
           "roll": 0
         }
-      ]
+      ],
+      "camera_ease_in": 0.38
     },
     {
       "frame": 7026,

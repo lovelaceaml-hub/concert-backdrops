@@ -456,7 +456,10 @@ def preset():
         if timeline:
             timeline[-1]["t"] = (start_frame - 1) / 60
             cuts[-1]["camera"][-1]["t"] = (start_frame - 1) / 60
-        cuts.append(dict(frame=start_frame, view=view, camera=track))
+        cut = dict(frame=start_frame, view=view, camera=track)
+        if start == 106.43:
+            cut["camera_ease_in"] = 0.38
+        cuts.append(cut)
         timeline.extend(track)
     # t, motivated key intensity, terrestrial day, sunrise, walkers, assembly light.
     mood = [
