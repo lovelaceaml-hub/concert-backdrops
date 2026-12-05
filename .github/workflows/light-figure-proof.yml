@@ -54,7 +54,7 @@ jobs:
           if [ "$scene" = s05 ]; then
             python tools/mgl/s05_type_assets.py out/assets --fps 12
           else
-            python tools/mgl/uhd/ink.py capture . "$scene" out/ink
+            python tools/mgl/uhd/ink.py capture . "$scene" out/ink --ink-height 540
             node apps/editor/render-uhd-ink.mjs out/ink
           fi
           render 12 960 540 "$((from*12))" 96 out/after.mp4
@@ -68,6 +68,9 @@ jobs:
           python tools/drive_sync.py put "out/evidence/$title - comparison.jpg" --path "$dest"
           if [ "$scene" = s05 ]; then
             python tools/mgl/s05_type_assets.py out/assets --fps 60
+          else
+            python tools/mgl/uhd/ink.py capture . "$scene" out/ink
+            node apps/editor/render-uhd-ink.mjs out/ink
           fi
           for second in "${samples[@]}"; do
             render 60 3840 2160 "$((second*60))" 1 out/still.mp4
