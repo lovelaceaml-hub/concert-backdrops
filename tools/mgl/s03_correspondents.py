@@ -31,6 +31,29 @@ float ridge(float v){
     float width=max(.065,fwidth(v)*.60);
     return (1.-smoothstep(.018,.018+width,abs(fract(v+.5)-.5))) / (1.+width);
 }
+// Curved rows of fine stars are fixed to the performer in model space.
+// Use the strongest projection to keep foreshortened faces from stretching the pattern.
+float hashedCell(vec2 c) {
+    vec3 h = fract(vec3(c.xyx) * vec3(.1031,.11369,.13787));
+    h += dot(h, h.yzx + 19.19);
+    return fract((h.x+h.y)*h.z);
+}
+vec2 costumeStars(vec2 st, float t) {
+    vec2 c=floor(st), f=fract(st);
+    float k=hashedCell(c);
+    vec2 delta=f-(.20+.60*vec2(k,hashedCell(c+13.17)));
+    float dist=length(delta), aa=clamp(length(fwidth(st))*.42,.04,.43);
+    float core=(1.-smoothstep(.035,.08+aa,dist))/(1.+2.4*aa);
+    float shoulder=exp(-34.*dist*dist)*.23;
+    float glint=.63+.37*pow(.5+.5*cos(t*1.25+k*51.),5.);
+    return vec2((core+shoulder)*glint, k);
+}
+vec2 stellarField(vec3 local,vec3 normal,float t) {
+    vec3 weights=abs(normal);
+    vec2 plane=weights.x>weights.y && weights.x>weights.z ? local.zy :
+               weights.y>weights.z ? local.xz : local.xy;
+    return costumeStars(plane*64.,t);
+}
 void main(){
 
     vec3 normal=N*inversesqrt(max(dot(N,N),.0001));
@@ -82,6 +105,18 @@ void main(){
         if(surface==1) col=vec3(.65,.075,.075)*(.53+.82*key)+vec3(.73,.28,.22)*pow(max(dot(normal,H),0.),19.);
         if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
         if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
+    }
+    if(slot!=32){
+        // Preserve the letter and seal. Light passes between the stars on both people.
+        vec3 attached=vec3(localPos.x,localPos.y*(limb==2?.28:.44),localPos.z);
+        float edge=1.-smoothstep(.065,.40,facing);
+        vec2 speck=stellarField(attached,normal,t);
+        float thread=threads*.16*smoothstep(.18,.91,speck.y);
+        float strength=edge*(.38+1.72*speck.x)+speck.x*smoothstep(.38,.92,speck.y)*(.50+.82*edge)+thread;
+        float feature=surface==2||surface==3||surface==4 ? .20*(.45+.55*key) : 0.;
+        if(strength+feature<.14)discard;
+        vec3 goldLight=mix(vec3(1.45,.77,.36),vec3(1.2,1.17,1.04),.25+.52*speck.x+(slot>=16?.10:0.));
+        col=goldLight*(strength+feature)*(.72+.46*level);
     }
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.031));
 }
