@@ -33,12 +33,13 @@ function Typefaces() {
     `@font-face{font-family:${family};font-weight:${weight};font-style:${style};src:url('${staticFile(`type/${file}`)}') format('truetype')}`).join('\n')}</style>;
 }
 
-function Bookend({entry, t}) {
+function Bookend({entry, t, frame}) {
   const {enter,exit,at,lines} = entry;
   const outgoing = progress(t,exit.t,exit.t+(exit.takes??1));
   if (t < enter.t || outgoing >= 1) return null;
   const align = entry.align ?? 'center';
-  return <div style={{position:'absolute',left:at[0],top:at[1],width:1220,
+  const [dx,dy]=entry.positions?.[frame] ?? [0,0];
+  return <div style={{position:'absolute',left:at[0]+dx,top:at[1]+dy,width:1220,
     transform:align==='left'?'none':'translateX(-50%)',
     textAlign:align,pointerEvents:'none'}}>
     {lines.map((line,i) => {
@@ -62,11 +63,17 @@ function Bookend({entry, t}) {
       return <div key={i} style={{...lineStyle,...fontStyle(line.font,line.size),
         lineHeight:line.leading??1.16,letterSpacing:(line.track??0)*line.size,
         whiteSpace:'nowrap',
-        color:colour,textShadow:line.colour==='ink'?'none':glow(palette[entry.glint]??'#eec188')}}>
-        {expression && enter.style==='rise' ? line.text.split(' ').map((word,j)=><React.Fragment key={j}>
-          {j>0?' ':''}<span style={{display:'inline-block',opacity:progress(t,Math.min(enter.t+enter.takes-.25,begin+j*.13),enter.t+enter.takes),
-            transform:`translateY(${(1-progress(t,Math.min(enter.t+enter.takes-.25,begin+j*.13),enter.t+enter.takes))*13}px)`}}>{word}</span>
-        </React.Fragment>) : line.text}</div>;
+        WebkitTextStroke:entry.outlined ? '0.8px #f7d9a5' : undefined,
+        paintOrder:'stroke fill',color:colour,textShadow:line.colour==='ink'?'none':glow(palette[entry.glint]??'#eec188')}}>
+        {expression && enter.style==='rise' ? line.text.split(' ').map((word,j) => {
+          const order=lines.slice(0,i).reduce((count,prev)=>count+(prev.text?.split(' ').length??0),0)+j;
+          const start=Math.min(enter.t+enter.takes-.32,enter.t+order*.13);
+          const q=progress(t,start,Math.min(start+.62,enter.t+enter.takes));
+          const lift=(1-q)*15-(entry.settle ? 19*q*Math.sin(Math.PI*q) : 0);
+          return <React.Fragment key={j}>{j>0?' ':''}<span style={{
+            display:'inline-block',opacity:q,transform:`translateY(${lift}px)`}}>{word}</span>
+          </React.Fragment>;
+        }) : line.text}</div>;
     })}
   </div>;
 }
@@ -74,12 +81,13 @@ function Bookend({entry, t}) {
 
 function Film({offset,words}) {
   const {width,height,fps} = useVideoConfig();
-  const t=offset+useCurrentFrame()/fps;
+  const frame=useCurrentFrame();
+  const t=offset+frame/fps;
   return <AbsoluteFill style={{overflow:'hidden'}}>
     <Typefaces/>
     <div style={{position:'absolute',inset:0,width:1920,height:1080,transformOrigin:'0 0',
       transform:`scale(${width/1920},${height/1080})`}}>
-      {words.map((entry)=><Bookend key={entry.id} entry={entry} t={t}/>)}
+      {words.map((entry)=><Bookend key={entry.id} entry={entry} t={t} frame={frame}/>)}
       {t >= 132.70 && <div style={{position:'absolute',left:235,right:235,top:994,
         textAlign:'center',...fontStyle('serif',38),color:palette.cream,
         textShadow:glow(palette.gold),opacity:progress(t,132.70,134.52)}}>

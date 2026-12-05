@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 
+import numpy as np
 from PIL import Image
 import kit
 
@@ -15,6 +16,42 @@ TYPE = HERE / "s06-remotion"
 
 def run(*cmd, cwd=None):
     subprocess.run([str(x) for x in cmd], cwd=cwd, check=True)
+
+def projected_words(scene, cfg, first, last, fps, aspect):
+    """Place the reading near the same curved field plane as the native stroke pass."""
+    words = [dict(word) for word in cfg["words"]]
+    by_id = {word["id"]: word for word in words}
+    track = kit.Track(cfg["camera"])
+    for plane in cfg["word_planes"].values():
+        depth = plane["metres"]
+        for key in plane["blocks"]:
+            word = by_id[key]
+            begin, end = word["enter"]["t"], word["exit"]["t"]
+            ref = scene.harvest_lens(track,(begin+end)*.5,aspect)
+            px, py = word["at"]
+            x, y = px/960.-1., 1.-py/540.
+            bend = .07*x*x-.035*y
+            anchor = ref.pos+depth*(ref.f*(1.+bend)+ref.tan*(ref.r*aspect*x+ref.u*y))
+            positions = []
+            for index in range(first,last):
+                t = index/fps
+                if not begin <= t <= end+word["exit"]["takes"]:
+                    positions.append(None)
+                    continue
+                lens = scene.harvest_lens(track,t,aspect)
+                delta = anchor-lens.pos
+                distance = max(.02,float(delta@lens.f))
+                dx = np.clip((delta@lens.r)/(distance*lens.tan*aspect)-x,-.37,.37)
+                dy = np.clip((delta@lens.u)/(distance*lens.tan)-y,-.22,.22)
+                x_now=x+.14*dx
+                positions.append([round(float(960*.14*dx),3),
+                                  round(float(-540*(.14*dy+.014*(1.-x_now*x_now))),3)])
+            word["positions"] = positions
+    for word in words:
+        if word["id"] in ("concert","title","card"):
+            word["at"]=[960,word["at"][1]]
+    return words
+
 
 def render(scene, emblem):
     args, cfg = kit.options("s06")
@@ -44,10 +81,7 @@ def render(scene, emblem):
         public.mkdir()
         shutil.copytree(HERE / "type", public / "type")
         Image.fromarray(emblem(height=750)).save(public / "emblem.png")
-        words = [word.copy() for word in cfg["words"]]
-        for book in words:
-            if book["id"] in ("concert", "title", "card"):
-                book["at"] = [960, book["at"][1]]
+        words = projected_words(scene, cfg, first, last, fps, width / height)
         config = root / "plate.json"
         config.write_text(json.dumps(dict(cfg, words=[], word_planes={})))
         plate_args = [sys.argv[0], str(plate), "--preset", str(config),

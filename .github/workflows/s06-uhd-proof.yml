@@ -9,6 +9,7 @@ env:
   GALLIUM_DRIVER: llvmpipe
   OPENBLAS_NUM_THREADS: "1"
   LP_NUM_THREADS: "4"
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
   PROOF_PATH: "Song 06 - ModernGL working files/Cinematic UHD60 proofs/run-${{ github.run_id }}"
 jobs:
   prepare:

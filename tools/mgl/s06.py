@@ -981,7 +981,10 @@ class Grains:
         return R, B, BC, LP, LC
 
     def lens(self, t, aspect, jitter):
-        tr = self.track
+        return self.harvest_lens(self.track, t, aspect, jitter)
+
+    @staticmethod
+    def harvest_lens(tr, t, aspect, jitter=(0,0)):
         # Move from the sprout up to the hand that takes the weight. Ease back once both stand.
         lift=kit.smooth(45.0,48.8,t)*(1.-kit.smooth(52.3,55.4,t))
         transfer=kit.smooth(47.0,51.7,t)
