@@ -63,8 +63,16 @@ void main(){
  }else if(joint==1){
    // The robe is an opaque matte light form in the direct and reflected draws.
    // No illuminated point field or stitched contour crosses its smooth front.
-   c=mix(vec3(.19,.115,.10),vec3(.33,.215,.145),key)
-     +dye*.18+vec3(.73,.47,.26)*rim*.15+candle*spill*.19;
+   vec3 dawnDir=normalize(vec3(-.57,.66,.50));
+   float dawn=max(dot(n,dawnDir),0.);
+   float water=clamp(.50-.50*n.y,0.,1.);
+   float angle=atan(local.z,local.x);
+   float hem=smoothstep(.20,.63,.26-local.y);
+   float drape=cos(angle*7.+.36*sin(angle*3.))*.038*hem;
+   vec3 warm=vec3(.49,.33,.22), cool=vec3(.15,.10,.12);
+   vec3 cloth=mix(cool,warm,.17+.68*dawn)+dye*(.075+.070*dawn);
+   c=cloth*(.91+drape)+vec3(.82,.48,.26)*rim*.095
+     +vec3(.052,.075,.10)*water+candle*spill*.34;
  }else{
    float angle=atan(local.z,local.x);
    float phase=angle*11.+local.y*10.+1.8*sin(5.*local.y+angle*.3);
@@ -72,7 +80,7 @@ void main(){
    vec2 pearl=stellarField(local,n,t);
    float edge=1.-smoothstep(.035,.40,abs(dot(n,v)));
    float dash=.48+.52*smoothstep(-.75,.72,sin(local.y*115.+angle*5.));
-   float strand=thread*.43*dash*smoothstep(.14,.88,pearl.y);
+   float strand=thread*.55*dash*smoothstep(.14,.88,pearl.y);
    float tracing=material==3&&joint!=2 ? .79*dash : 0.;
    float strength=edge*(.50+1.3*pearl.x)*(.66+.34*dash)
                  + pearl.x*smoothstep(.25,.92,pearl.y)*(.82+.75*edge)+strand+tracing;
@@ -110,9 +118,9 @@ def figure(tied_hair):
     for f in np.linspace(-.87,.87,8):
         m.append(kit.sheet(np.stack([np.stack([(f+d)*w,y-.043,z],1) for d in (-.115,.115)]),0))
     # Single straight robe from shoulders to hem, with loose clearance.
-    m.append(shaped([(-.37,.240,0),(-.29,.244,0),(-.05,.235,0),(.18,.223,0),
-                     (.41,.213,0),(.60,.207,0),(.64,.193,0),(.682,.074,0)],1,1,.80))
-    m.append(shaped([(-.375,.240,0),(-.366,.246,0),(-.347,.246,0),(-.337,.240,0)],1,1,.80))
+    m.append(shaped([(-.347,.266,0),(-.31,.270,0),(-.15,.255,0),(.05,.236,0),
+                     (.30,.221,0),(.48,.216,0),(.60,.210,0),(.64,.193,0),(.682,.074,0)],
+                    1,1,.89))
     m.append(shaped([(0,.06,0),(.12,.06,0)],2,2,.95))
     m.append(shaped([(.077,.041,.044),(.091,.072,.036),(.14,.097,.02),(.195,.112,.005),
                      (.24,.115,-.002),(.293,.099,-.012),(.327,.065,-.015),(.34,.02,-.017)],2,2,1.03))
@@ -239,7 +247,7 @@ class Companions:
             knees, feet=[],[]
             for side in (-1,1):
                 hip=hips+np.array([side*.103,0,0])
-                knee=np.array([side*.112,.393,.07+.13*(1.-greeting)])
+                knee=np.array([side*.112,.393,.057+.056*(1.-greeting)])
                 ankle=np.array([side*.120,0.,.038 if side==1 else -.095])
                 knees.append(segment(hip,knee))
                 feet.append(segment(knee,ankle))
