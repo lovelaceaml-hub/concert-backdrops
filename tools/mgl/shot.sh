@@ -14,4 +14,4 @@ export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS="${LP_NUM_THREADS:-$(nproc)}" OPEN
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$root/work/moderngl/cache}"
 mkdir -p "$root/work/moderngl"
 out="${MGL_OUT:-$root/work/moderngl/$shot-1080p60.mp4}"
-cd "$here" && exec "$py" "$shot.py" "$@" "$out"
+exec "$py" "$here/$shot.py" "$@" "$out"        # from where it was called, so --preset and other paths mean what the caller wrote
