@@ -1,5 +1,10 @@
 const readingScore = require('./thought-score.json');
-const bookends = song.words.filter((block) => !block.id.startsWith('corner'));
+const creamBookend = song.output.seconds === 234;
+if (creamBookend) palette.ink = '#322436';
+const bookends = song.words.filter((block) => !block.id.startsWith('corner')).map((block) => {
+  if (!creamBookend || block.id !== 'card') return block;
+  return {...block, lines: block.lines.map((line) => ({...line, colour: 'ink'}))};
+});
 const cues = readingScore.flatMap(([name, tint, beats]) => beats.map((beat, index) => ({
   name, tint, beat, index,
 })));
@@ -65,8 +70,8 @@ function ThoughtFilm({plate, plateOffset = 0}) {
     {loaded && <svg style={{position:'absolute', width:'100%', height:'100%'}} viewBox="0 0 1920 1080">
       {bookends.map((block) => <Card key={block.id} block={block} t={t}/>)}
       {beating && <ReadingBeat key={beating.name + beating.index} entry={beating} t={t}/>}
-      {t >= closing && <Line id="campaign-close" line={{text: campaign.closing_line, size: 31, font:'sans-medium',
-        colour:'#302a49'}} x={960} y={942} elapsed={t - closing} rise={.7} distance={7}/>}
+      {t >= closing && <Line id="campaign-close" line={{text: campaign.closing_line, size: 35, font:'sans-medium',
+        colour: creamBookend ? 'ink' : 'cream'}} x={960} y={954} elapsed={t - closing} rise={.7} distance={7}/>}
     </svg>}
   </AbsoluteFill>;
 }
