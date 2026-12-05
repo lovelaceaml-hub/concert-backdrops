@@ -739,8 +739,8 @@ void main(){
             float x=i==0?1.61:3.26-.14*smoothstep(54.2,58.1,t);
             vec2 localGround=p.xz-vec2(x,-5.32);
             float contact=exp(-dot(localGround*vec2(3.2,7.),localGround*vec2(3.2,7.)));
-            vec2 cast=(localGround-vec2(-.16,-.41))*vec2(3.0,1.2);
-            col*=1.-.53*contact-.26*exp(-dot(cast,cast));
+            vec2 shadowOffset=(localGround-vec2(-.16,-.41))*vec2(3.0,1.2);
+            col*=1.-.53*contact-.26*exp(-dot(shadowOffset,shadowOffset));
         }
     }
     if(material==13){
