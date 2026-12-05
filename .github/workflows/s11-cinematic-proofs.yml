@@ -13,6 +13,7 @@ env:
   GALLIUM_DRIVER: llvmpipe
   LP_NUM_THREADS: "4"
   PROOF_FOLDER: Status/Render/S11 expression proofs ${{ github.run_id }}
+  PRIOR_FOLDER: Status/Render/S11 expression proofs 47491513994
   GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
 jobs:
   prepare:
@@ -34,24 +35,15 @@ jobs:
       max-parallel: 20
       matrix:
         include:
-          - { clip: gratitude-a, frames: '6600:6748', options: '' }
-          - { clip: gratitude-b, frames: '6748:6896', options: '' }
           - { clip: gratitude-c, frames: '6896:7044', options: '' }
-          - { clip: encouragement-a, frames: '7770:7958', options: '' }
-          - { clip: encouragement-b, frames: '7958:8146', options: '' }
-          - { clip: encouragement-c, frames: '8146:8320', options: '' }
-          - { clip: encouragement-d, frames: '8320:8480', options: '' }
-          - { clip: paragraph-a, frames: '7170:7260', options: '' }
-          - { clip: paragraph-b, frames: '7650:7740', options: '' }
-          - { clip: paragraph-c, frames: '8640:8730', options: '' }
-          - { clip: paragraph-d, frames: '9050:9140', options: '' }
-          - { clip: closing-a, frames: '16080:16170', options: '' }
-          - { clip: film-a, frames: '0:472', options: '--fps 10 --size 320x180 --subframes 1' }
-          - { clip: film-b, frames: '472:944', options: '--fps 10 --size 320x180 --subframes 1' }
           - { clip: film-c, frames: '944:1416', options: '--fps 10 --size 320x180 --subframes 1' }
           - { clip: film-d, frames: '1416:1888', options: '--fps 10 --size 320x180 --subframes 1' }
-          - { clip: film-e, frames: '1888:2360', options: '--fps 10 --size 320x180 --subframes 1' }
-          - { clip: film-f, frames: '2360:2830', options: '--fps 10 --size 320x180 --subframes 1' }
+          - { clip: motion-a, frames: '3270:3505', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: motion-b, frames: '3505:3740', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: motion-c, frames: '3740:3975', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: motion-d, frames: '3975:4210', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: motion-e, frames: '4210:4445', options: '--fps 30 --size 640x360 --subframes 1' }
+          - { clip: motion-f, frames: '4445:4680', options: '--fps 30 --size 640x360 --subframes 1' }
     env:
       CLIP: ${{ matrix.clip }}
       FRAMES: ${{ matrix.frames }}
@@ -97,17 +89,26 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           python -m pip install --quiet numpy google-api-python-client==2.187.0 google-auth==2.43.0
           mkdir proof qa
-          for group in gratitude encouragement paragraph closing film; do
+          for group in gratitude encouragement paragraph closing film motion; do
             case "$group" in
               gratitude) suffixes="a b c"; label=S11-Gratitude-1080p60 ;;
               encouragement) suffixes="a b c d"; label=S11-Encouragement-and-Heart-1080p60 ;;
               paragraph) suffixes="a b c d"; label=S11-Four-Paragraph-Beats-1080p60 ;;
               closing) suffixes="a"; label=S11-Campaign-Closing-1080p60 ;;
               film) suffixes="a b c d e f"; label=S11-Expression-Full-Cut-Preview ;;
+              motion) suffixes="a b c d e f"; label=S11-Complete-Campaign-Motion ;;
             esac
             for suffix in $suffixes; do
               name="$group-$suffix"
-              python tools/drive_sync.py get "$name.mp4" --path "$PROOF_FOLDER" --to proof >/dev/null
+              case "$name" in
+                gratitude-c|film-c|film-d|motion-*) source="$PROOF_FOLDER" ;;
+                *) source="$PRIOR_FOLDER" ;;
+              esac
+              for attempt in 1 2 3 4; do
+                python tools/drive_sync.py get "$name.mp4" --path "$source" --to proof >/dev/null && break
+                sleep 8
+              done
+              test -s "proof/$name.mp4"
               printf "file '%s.mp4'\n" "$name" >> "proof/$group.txt"
             done
             ffmpeg -v error -f concat -safe 0 -i "proof/$group.txt" -c copy -movflags +faststart "proof/$label.mp4"
