@@ -80,7 +80,30 @@ uniform float tanfov, aspect, t, level, dawn, pastel, skyDist;
 void main() {
     vec2 screen = uv * 2. - 1.;
     vec3 ray = normalize(fw + tanfov * (rt * aspect * screen.x + up * screen.y));
-    pixel = vec4(skyColour(ray,sunrise,t,level,dawn,pastel),skyDist);
+    vec3 colour=skyColour(ray,sunrise,t,level,dawn,pastel);
+    // Layers remain in sidereal space throughout the terrace flight. Light
+    // inside the galactic dust builds with the procession toward the summit.
+    vec2 dome=vec2(atan(ray.x,-ray.z),asin(clamp(ray.y,-1.,1.)));
+    float gal=dome.y-.24-.18*sin(dome.x*1.85-.7);
+    float veil=exp(-gal*gal*47.);
+    vec2 gas=vec2(dome.x*3.2,dome.y*7.6);
+    float bank=fbm2(gas+vec2(1.7,3.8));
+    float fil=fbm2(gas*3.+vec2(bank*4.,2.));
+    float dust=smoothstep(.32,.73,bank+.20*(fil-.5));
+    float lift=(.32+.7*level)*(1.-pastel*.90)*smoothstep(-.08,.12,ray.y);
+    vec3 fluorescence=mix(vec3(.012,.038,.14),vec3(.16,.069,.20),fil);
+    colour+=fluorescence*veil*lift*(dust*2.7+.25);
+    // Subpixel filtering keeps the fainter deep stars stable as the lens banks.
+    vec2 tile=dome*vec2(88.,77.);
+    vec2 cell=floor(tile); float pick=hash2(cell);
+    vec2 star=fract(tile)-(.18+.64*vec2(hash2(cell+.7),hash2(cell+7.3)));
+    float width=max(.025,length(fwidth(tile))*.52);
+    float grain=exp(-dot(star,star)/(width*width))*.0018/(width*width);
+    float bright=smoothstep(.991,1.,pick);
+    float crossRay=exp(-min(abs(star.x),abs(star.y))/(width*.55))*exp(-length(star)*11.);
+    colour+=mix(vec3(.52,.66,1.04),vec3(1.53,1.,.57),hash2(cell+4.))*
+            lift*(grain*step(.80,pick)+bright*(grain+crossRay*1.25))*(.7+veil);
+    pixel=vec4(colour,skyDist);
 }
 """
 )
@@ -1598,4 +1621,6 @@ class Scene:
 
 
 if __name__ == "__main__":
-    kit.render("s11", Scene)
+    from flight_path import directed
+    from s11_flight_score import ROUTES, PALETTE, HOLDS
+    kit.render("s11", directed(Scene, ROUTES, PALETTE, 11, HOLDS))
