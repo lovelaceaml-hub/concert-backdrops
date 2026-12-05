@@ -123,8 +123,8 @@ cam = [
  K(0.0, -16, 9.4, 1.25, 1.75, 2.70, 30, 1.0, 1.0),
  K(7.1, -14, 9.0, 1.30, 1.70, 2.72, 30, 1.0, 1.0),
  K(STIR, -9, 8.2, 1.50, 1.40, 2.78, 30, 1.0, 1.0),
- K(25.5, 0, 6.9, 1.95, 0.60, 2.85, 29, 1.1, 1.0),
- K(28.5, 6, 6.4, 2.25, 0.30, 2.90, 29, 1.1, 1.0),
+ K(25.5, -3, 5.9, 2.04, 0.45, 2.81, 27, 1.16, 1.0),
+ K(28.5, 9, 5.15, 2.32, 0.25, 2.87, 27, 1.1, 1.0),
  K(RINGS[0], 26, 5.7, 2.85, 0.0, 2.92, 29, 1.1, 0.98, 1.5),
  K(36.6, 44, 5.8, 3.30, 0.5, 2.92, 30, 1.0, 0.96),
  K(41.0, 50, 6.8, 3.45, 1.5, 2.86, 31, 0.9, 0.96),
@@ -139,7 +139,7 @@ cam = [
  K(109.5, -21, 7.6, 2.75, -1.2, 2.90, 31, 1.0, 0.98),
  K(118.8, -25, 7.1, 2.55, -1.2, 2.90, 31, 1.0, 0.98),
  K(CLIMAX1, -15, 9.5, 4.80, -0.3, 3.00, 36, 0.6, 0.94, 2.0),
- K(127.4, 3, 12.5, 6.80, 0.0, 3.00, 39, 0.45, 0.92, 0, -2.0),
+ K(127.4, 7, 14.3, 6.15, 0.0, 3.00, 39, 0.45, 0.92, 0, -2.0),
  K(131.0, 10, 12.3, 6.40, 0.2, 3.10, 39, 0.45, 0.93, -1.0, -2.0),
  K(138.1, 24, 10.5, 4.80, 1.2, 3.30, 36, 0.6, 0.94),
  K(148.7, 38, 9.2, 4.10, 1.3, 3.30, 34, 0.7, 0.95),
@@ -148,7 +148,7 @@ cam = [
  K(167.6, 49, 6.35, 3.16, 0.78, 2.92, 30, 1.0, 0.96),
  K(171.3, 44, 7.2, 3.50, 0.4, 2.60, 32, 0.9, 0.94, 1.5),
  K(RINGS[9], 26, 9.5, 4.60, 0.0, 2.40, 35, 0.6, 0.88),
- K(SUNUP, 8, 11.0, 5.40, 0.0, 3.30, 37, 0.5, 0.78, -1.5),
+ K(SUNUP, 13, 13.9, 4.45, .24, 3.45, 36, 0.5, 0.78, -1.5),
  K(PEAK, -4, 12.0, 5.80, 0.0, 4.00, 38, 0.45, 0.70),
  K(199.5, -2, 13.0, 5.60, 0.0, 6.20, 39, 0.4, 0.70, 1.0),
  K(205.0, 0, 14.0, 5.20, 0.0, 7.80, 39, 0.4, 0.72),
@@ -180,8 +180,8 @@ words = [
 # The camera follows the gift down to the jetty and then lifts back to the rose.
 for k in cam:
     if 58 <= k["t"] < 65:
-        k.update(pos=[1.1+(k["t"]-58.9)*.036, 2.22, 6.38-(k["t"]-58.9)*.024],
-                 look=[1.69,1.38,1.37],focus=5.08,fov=33,blur=.66)
+        k.update(pos=[1.48+(k["t"]-58.9)*.068, 1.63+(k["t"]-58.9)*.022, 5.94-(k["t"]-58.9)*.029],
+                 look=[1.68,1.50,1.36],focus=4.60,fov=32,blur=.72)
 readings = [
  dict(name="Inclusiveness", colour="#28BB4A", source="incl", side=-1,
       start=36.2,turn=48.2,end=57.8,phrase="It's okay. I understand.",
@@ -205,14 +205,14 @@ cfg = dict(
              near=len(NEAR), isles=len(ISLES), motes=1400, dust=7000,
              hero=dict(at=[0.0, 2.45, 0.0], lean=[0.05, 0.16], petals=52, mesh=[27, 39], colour=[0.88, 0.40, 0.38], colour_in=[0.80, 0.13, 0.15],
                        glow=[1.0, 0.58, 0.24], crease_toward=0.70)),
- sky=dict(sun_turn=27, moon_toward=[0.39, 0.30, -0.87], moon_colour=[0.55, 0.68, 1.0], halo=0.6, halo_size=4.2, light_fall=[0.09, 0.16], light_gain=[2.2, 1.2],
+ sky=dict(sun_turn=27, moon_toward=[0.39, 0.30, -0.87], moon_colour=[0.55, 0.68, 1.0], halo=0.46, halo_size=3.85, light_fall=[0.09, 0.16], light_gain=[2.2, 1.2],
           gather_reach=7.5, gather_colour=[1.0, 0.72, 0.36]),
  shapes=dict(centre=[0.0, 8.6, -1.0], count=760, ahead_of=7.0, within=30.0, hero_share=7.0, emblem_height=5.0, petal=0.27, globe=[-0.0154, 0.1624, 0.0],
              fly_at=196.4, fly_takes=5.0, spread=1.8, speed=14.0,
              mark_at=203.9, mark_takes=2.2, mark_glow=0.5, card_at=206.4, card_takes=5.2, card=[960, 330, 300]),
  readings=readings, gift=dict(anchor=[1.7,.45,1.4]),
  heroes=heroes, answers=answers, waves=waves, comets=comets, bursts=bursts, ripples=ripples, hits=hits, ribbon=ribbon, words=words,
- grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
+ grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.26, grain=0.003, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
 json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 print("keys:", len(cam), "camera,", len(look), "look tracks,", len(words), "word blocks")

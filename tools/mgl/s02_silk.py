@@ -21,7 +21,10 @@ void main() {
     float x = xy.x - 0.5;
     float swell = sin(4.1*x + time*0.12);
     float lift = 0.008*swell + 0.021*x*x + 0.003*sin(10.*x-time*.17);
-    float bow = .20*x*x + 0.015*sin(5.*x+time*.13) + turn*.035*x;
+    float ends=smoothstep(.32,.50,abs(x));
+    lift+=ends*(.027*sin(9.*x-time*.24)+.028*cos(11.*x));
+    float bow=.17*x*x+.017*sin(4.*x+time*.13)+turn*.035*x
+              +ends*.058*sin(16.*x+.5*sin(time*.32));
     vec3 p = center + scale * (across*x + vertical*((0.5-xy.y)*448./1312. + lift)
                                 + normal*bow);
     p.y *= mirror;
@@ -41,7 +44,8 @@ void main() {
     float fold = sin(x*8.-time*.11) + .34*sin(x*17.+time*.13);
     float fringe = noise2(vec2(x*10. + time*.025, y*4.));
     float profile = pow(abs(2.*y-1.), 3.);
-    float notch=.061*(1.-abs(2.*y-1.));
+    float notch=.066*(1.-abs(2.*y-1.))+.007*sin(6.28*y);
+    float endFold=smoothstep(.315,.485,abs(x-.5));
     float bank=smoothstep(notch,notch+.009,min(x,1.-x))*smoothstep(.0,.017,min(y,1.-y));
     float fade = smoothstep(-.1,.28,opening) * (1.-smoothstep(.48,1.,ending));
     float reveal = smoothstep(-.08,.05,opening*1.50-x*.8-y*.26);
@@ -57,7 +61,9 @@ void main() {
                  (1.-smoothstep(.22,.76,ending));
     float ink = clamp(name+phrase+body,0.,1.);
     float light = exp(-pow((x-.56-.25*sin(time*.16))*2.8,2.));
-    vec3 fog = mix(vec3(.036,.008,.023),vec3(.13,.026,.044),clamp(.39+.20*fold+.23*fringe,0.,1.));
+    vec3 silk=mix(vec3(.023,.019,.044),dye*.13+vec3(.038,.015,.032),.53+.21*fold);
+    vec3 fog=silk*(.77+.35*fringe);
+    fog+=endFold*(.035+.028*sin(80.*x+3.*y))*vec3(.94,.66,.37);
     fog += dye*.021*light*(1.-y);
     // The dyed selvedge and shot-silk threads catch light outside the letter strokes.
     float hem = .884 + .028*fold + .045*(fringe-.5);
@@ -65,7 +71,14 @@ void main() {
     float threads = .5+.5*sin(20.*y+3.*fold+1.2*fringe);
     float glint = exp(-pow((x-opening*1.55+.13)*15.,2.))*(1.-smoothstep(.78,1.,opening));
     vec3 foil = dye*.65 + vec3(.22,.12,.042);
-    vec3 rgb = fog + foil*((.055+.26*light)*line + .011*threads);
+    float topStitch=exp(-abs(y-.065-.022*sin(7.*x))*215.);
+    float stalk=abs(x-.092-.023*sin(8.*y+1.2));
+    float vine=exp(-stalk*190.)*smoothstep(.08,.20,y)*(1.-smoothstep(.76,.88,y));
+    vec2 twig=vec2((x-.092-.023*sin(8.*y+1.2))*25.,fract(y*7.)-.5);
+    float leaflet=exp(-10.*abs(length(vec2(twig.x+.25*sin(22.*y),twig.y*1.9))-.32))
+                  *smoothstep(.1,.2,y)*(1.-smoothstep(.76,.84,y));
+    vec3 rgb=fog+foil*((.18+.32*light)*line+.045*topStitch+.017*threads)
+                 +vec3(.63,.34,.13)*(.65*vine+.26*leaflet);
     vec3 letters = (dye*1.24+vec3(.12,.09,.06))*name
                  + vec3(1.44,1.24,.95)*phrase + vec3(1.02,.98,.88)*body;
     float underInk = max(texture(page,uv-vec2(.001,.004)).g*(1.-smoothstep(.0,.42,changing)),
@@ -73,7 +86,7 @@ void main() {
     float outer=smoothstep(.15,.035,min(x,1.-x));
     float piping=exp(-200.*abs(y-.071))+.68*exp(-170.*abs(y-.922));
     fog+=foil*(.043*piping+.042*outer*(.6+.4*sin(70.*x)));
-    float hazeAlpha = bank * fade * (.79+.12*y);
+    float hazeAlpha = bank * fade * (.92+.055*y);
     rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*ink*glint*.52;
     float alpha = hazeAlpha*(1.-ink) + ink*fade;
     if (mirror < 0.) { rgb *= .37; alpha *= .52; }
@@ -84,28 +97,29 @@ void main() {
 
 def make_page(text, paragraph=False):
     """Separate name, salutation and explanatory ink so their arrivals can overlap."""
-    channels = [Image.new("L", (WIDTH, HEIGHT)) for _ in range(3)]
+    density=2
+    channels = [Image.new("L", (WIDTH*density, HEIGHT*density)) for _ in range(3)]
 
     def typeset(channel, value, top, size, font_name, *, leading=1.10, tracking=0):
-        font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size)
+        font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size*density)
         draw = ImageDraw.Draw(channels[channel])
         if tracking:
             x = TEXT_LEFT
             for ch in value:
-                draw.text((x, top), ch, font=font, fill=255, anchor="lt")
-                x += font.getlength(ch) + tracking
+                draw.text((x*density, top*density), ch, font=font, fill=255, anchor="lt")
+                x += font.getlength(ch)/density + tracking
             return top + size
         lines, line = [], ""
         for word in value.split():
             trial = (line + " " + word).strip()
-            if line and font.getlength(trial) > TEXT_WIDTH:
+            if line and font.getlength(trial) > TEXT_WIDTH*density:
                 lines.append(line)
                 line = word
             else:
                 line = trial
         lines.append(line)
         for line in lines:
-            draw.text((TEXT_LEFT, top), line, font=font, fill=255, anchor="lt")
+            draw.text((TEXT_LEFT*density, top*density), line, font=font, fill=255, anchor="lt")
             top += round(leading * size)
         if top > HEIGHT - 24:
             raise ValueError(f"{text['name']} copy exceeds the silk ribbon.")
@@ -154,11 +168,13 @@ class Inscriptions:
             span = dist*lens.tan
             side = cue["side"]
             offset = np.clip(contact @ lens.r / max(dist,1.), -.4, .4)
-            center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*.54
+            # Keep the hands and both faces clear during the gardener's approach.
+            height=.514+.044*kit.smooth(49.,55.,t)*(1.-kit.smooth(58.,61.,t))
+            center = lens.pos + lens.f*dist + lens.r*span*(.44*side+.08*offset) + lens.u*span*height
             pages[0].use(6)
             pages[1].use(7)
             kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(lens.r),
-                    vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.4,
+                    vertical=tuple(lens.u), normal=tuple(lens.f), scale=span*2.30,
                     mirror=mirror, time=t, turn=side, page=6, example=7, dye=dye,
                     opening=min(1., (t-cue["start"])/2.1),
                     changing=max(0.,min(1., (t-cue["turn"])/1.65)),

@@ -4,6 +4,7 @@ import math
 import numpy as np
 
 import kit
+from s02_anatomy import extremities
 
 
 VERT = """#version 330
@@ -12,7 +13,7 @@ uniform mat4 vp, bones[33]; uniform float plane, reflecting;
 out vec3 p,N; out vec2 uv; out float depth; flat out int part;
 void main(){
     part=int(mat+.5); int joint=part==33?0:(part==34?16:(part==35?2:(part==36?18:part))); mat4 bone=bones[joint];
-    p=(bone*vec4(pos,1.)).xyz; N=mat3(bone)*nrm; uv=st;
+    p=(bone*vec4(pos,1.)).xyz; N=mat3(bone[0].xyz,normalize(bone[1].xyz),bone[2].xyz)*nrm; uv=st;
     vec3 q=p; if(reflecting>.5) q.y=2.*plane-q.y;
     gl_Position=vp*vec4(q,1.); depth=gl_Position.w;
 }
@@ -40,16 +41,22 @@ void main(){
     int joint=part%16;
     bool first=part<16||part==33||part==35;
     vec3 dye=first?vec3(.36,.10,.075):vec3(.16,.105,.30);
-    float thread=.27;
+    float thread=.33;
     if(joint==1 || joint==2 || joint==3 || joint==6 || joint==9){
-        dye=first?vec3(.43,.23,.14):vec3(.57,.33,.20);thread=.047;
+        dye=first?vec3(.24,.088,.042):vec3(.22,.12,.16);thread=.12;
     }
     if(part==33||part==34){dye=first?vec3(.34,.16,.10):vec3(.21,.14,.38);thread=.16;}
     if(part==35||part==36){dye=vec3(.115,.05,.036);thread=.071;}
     if(part==32) dye=mix(vec3(.09,.35,.12),vec3(.95,.045,.094),smoothstep(.43,.50,uv.y));
-    vec3 col=dye*(.38+.83*max(dot(normal,normalize(vec3(-.4,.6,.7))),0.));
+    vec3 key=normalize(vec3(-.7,.48,.76));
+    vec3 col=dye*(.20+.91*max(dot(normal,key),0.));
+    vec3 flame=first?vec3(1.45,.68,.285):vec3(1.10,.72,1.08);
+    float leaf=.5+.5*cos(12.56*uv.x-5.*uv.y);
+    float contour=pow(1.-min(facing,1.),3.4);
+    col+=flame*(.49*contour+.095*threads*(.4+.6*leaf))*(.83+.17*level);
+    col+=flame*.09*pow(max(0.,dot(normal,normalize(view+key))),17.);
     col+=mix(dye,vec3(1.,.80,.52),.35)*(thread*threads+.46*rim);
-    col+=vec3(1.15,.86,.53)*pearl*(.32+.36*level);
+    col+=vec3(1.15,.86,.53)*pearl*(.42+.41*level);
     o=vec4(clamp(col*visibility,0.,24.),max(depth,.05));
 }
 """
@@ -68,8 +75,9 @@ def body_mesh(offset):
     foot = [(.048,0),(.075,.32),(.066,.72),(.023,1)]
     nose = [(.026,0),(.023,.49),(.011,1)]
     profiles = [torso,neck,skull,nose,arm,forearm,hand,arm,forearm,hand,leg,shin,foot,leg,shin,foot]
-    pieces = []
+    pieces = extremities(offset)
     for i,profile in enumerate(profiles):
+        if i in (2,3,6,9): continue
         mesh=kit.lathe([profile], around=24, mat=offset+i)
         if i==0:
             mesh[0][:,2]*=.66
@@ -97,16 +105,6 @@ def body_mesh(offset):
     radius=.151*np.sqrt(np.maximum(0.,1.-((h-.52)/.533)**2))
     scalp=np.stack([radius*np.sin(angles),h,radius*np.cos(angles)],-1)
     pieces.append(kit.sheet(scalp,35 if offset==0 else 36))
-    # Draw the face in the same material as the animated head. Local y here
-    # is fractional head height while x and z are measured in metres.
-    for side in (-1,1):
-        for height,reach in [(.55,.117),(.50,.127)]:
-            brow=[(side*.026,height,reach),(side*.055,height+.022,reach-.004),
-                  (side*.087,height-.012,reach-.024)]
-            pieces.append(kit.tube(brow,.006,5,offset+2))
-        ear=[(side*.124,.31,.006),(side*.138,.40,.004),(side*.138,.53,.002),
-             (side*.126,.57,.003)]
-        pieces.append(kit.tube(ear,.012,6,offset+2))
     # A crown of fine strands follows the vault and frames the face. The line
     # stays broken in front so the head turn reads against the other carrier.
     hair=[(.88,.105),(.78,.134),(.70,.145),(.61,.149),(.50,.144)]
@@ -114,12 +112,6 @@ def body_mesh(offset):
         strand=[(r*math.sin(angle+.14*(1-h)),h,r*math.cos(angle+.14*(1-h)))
                 for h,r in hair]
         pieces.append(kit.tube(strand,.0048,5,35 if offset==0 else 36))
-    for hand in (6,9):
-        for finger in range(4):
-            x=(finger-1.5)*.015
-            pieces.append(kit.tube([(x,.49,.009),(x,.81,.018),
-                                    (x*.86,1.08-.065*abs(finger-1.5),.03)],
-                                   .008,5,offset+hand))
     return kit.join(pieces)
 
 
@@ -171,10 +163,10 @@ def pose(t,anchor):
     for actor in (0,1):
         side=1 if actor==0 else -1
         x=side*(-.88+.055*(offer if actor==0 else accept))
-        breath=.006*math.sin(t*1.25+actor)
+        breath=.008*math.sin(t*1.25+actor)
         lean=.15*offer*(1-release) if actor==0 else .095*accept+.12*bow
         hip=np.array([x,.88+breath-.045*bow*actor,0.])
-        shoulder=hip+[side*lean,.54-.095*bow*actor,.065*bow*actor]
+        shoulder=hip+[side*lean,.54-.131*bow*actor,.110*bow*actor]
         direction=side*(.65+.40*offer+.16*bow*actor-.30*settle)
         facing=np.array([math.sin(direction),0.,math.cos(direction)])
         head=shoulder+[0,.097,0]
@@ -190,7 +182,7 @@ def pose(t,anchor):
             else:
                 wrist=rest+facing*(.09+.10*bow*actor)+[0,.32*bow*actor,.03]
             elbow=(root+wrist)*.5+[arm*.08,-.125,.053]
-            segments.extend([(root,elbow),(elbow,wrist),(wrist,wrist+[side*.055,-.022,.029])])
+            segments.extend([(root,elbow),(elbow,wrist),(wrist,wrist+[side*.090,-.042,.052])])
         for leg in (-1,1):
             thigh=hip+[leg*.085,0,0]
             ankle=np.array([x+leg*.115,.075,leg*.06])

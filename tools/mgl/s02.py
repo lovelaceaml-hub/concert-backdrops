@@ -22,6 +22,7 @@ import kit
 import lettering
 from s02_gift import FlowerGift
 from s02_silk import Inscriptions
+from s02_rosarium import structure
 from stars import NINE, NAMES, rgb, RAYS_FRAG, SPARK_VERT, SPARK_FRAG, DUST_VERT, DUST_FRAG
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -139,7 +140,8 @@ vec3 surf(float u,float v,vec2 ry){
  float arc=u*W*L*hw; float au=abs(u);
  float reflex=(.04+o*(.10+.31*qv))*au*au*au*smoothstep(.15,.9,v)*L*(1.-kindv);
  float ruf=(.035*sin(u*3.7+sd*50.)*v*v*(.35+.65*o)+.014*sin(u*9.+sd*90.)*v*v*v)*L*(1.-kindv);
- float R=R0+reflex+ruf;
+ float rib=.009*L*v*(1.-v)*sin(15.*u+2.4*sin(4.*v+sd*3.));
+ float R=R0+reflex+ruf+rib;
  float ph=ib.x+clamp(arc/max(R0,.075),-2.1,2.1);
  Y-=reflex*.76;
  float furl=smoothstep(.76,1.,v)*o*(1.-kindv);
@@ -173,7 +175,7 @@ void main(){
  vec3 p0=surf(u,v,ry);
  vec3 pu=surf(u+.02,v,ry);
  vec3 pv=surf(u,v+.02,ry+vec2(sin(thv),cos(thv))*.02);
- vec3 n=normalize(cross(pu-p0,pv-p0));       // faces the heart of the rose
+ vec3 norm=cross(pu-p0,pv-p0); vec3 n=norm*inversesqrt(max(dot(norm,norm),1e-16));       // faces the heart of the rose
  vec3 a=normalize(vec3(ic.x,1.,ic.y)); vec3 bx=normalize(vec3(1.,0.,0.)-a*a.x); vec3 bz=cross(bx,a);
  vec3 base=ia.xyz+vec3(sin(t*.5+ig.y),0.,cos(t*.37+ig.y*1.7))*ig.x;
  wp=base+(bx*p0.x+a*p0.y+bz*p0.z)*ia.w;
@@ -209,7 +211,13 @@ void main(){
   base*=mix(.60,1.06,smoothstep(0.,.85,v));                          // deeper in the throat
   base=mix(base,base*.80+vec3(.13,.09,.08),rim*.65);                 // a paler rolled lip
   base*=1.-.13*vein*(1.-.5*inner);
-  base*=.93+.14*noise2(vec2(u*3.+seed*9.,v*4.));
+  float veinAxis=u*(3.5-1.65*v)+.17*sin(v*5.1+seed*6.);
+  float tributary=abs(fract(veinAxis*6.1+1.2*v+.4*abs(u))-.5);
+  float bound=max(.02,.85*fwidth(veinAxis*6.1));
+  float trace=1.-smoothstep(.014,.014+bound,tributary);
+  base*= (.92+.15*noise2(vec2(u*3.+seed*9.,v*4.)))*(1.-.13*trace);
+  base=mix(base,base*vec3(1.16,.83,.91),.57*(1.-v));
+  n=normalize(n+.028*vec3(sin(veinAxis*55.),.12,cos(veinAxis*55.))*(1.-smoothstep(.015,.11,bound)));
   if(inner<.5) base=mix(base,vec3(dot(base,vec3(.34)))*1.05+.015,.24);  // the outer face is paler and more matte
   thin=mix(.50,1.,smoothstep(.2,1.,max(au,v)))*(1.-.4*vein);
  }else{
@@ -225,7 +233,7 @@ void main(){
   float dif=max(nl,0.)*.85+max(nl+.35,0.)*.15;
   float sheen=pow(1.-max(dot(n,V),0.),3.)*(.3+.7*max(nl+.4,0.));
   float sp=pow(max(dot(n,normalize(V+Ld)),0.),20.)*.20;
-  c+=Lc*(base*dif*ao+through*max(-nl,0.)*thin*.75*mix(.55,1.,ao)+sheenCol*sheen*ao*.55+sp*ao*(1.-kind));
+  c+=Lc*(base*dif*ao+through*max(-nl,0.)*thin*.75*mix(.55,1.,ao)+sheenCol*sheen*ao*.34+sp*ao*(1.-kind)*.48);
  }
  // the rose's own light: its inner faces catch it, its outer faces let it through
  vec3 Lh=heart-wp; float dh=length(Lh)/sc; Lh=normalize(Lh);
@@ -236,7 +244,7 @@ void main(){
  c+=base*pointLights(wp,n,.4,int(floor(own+.5)))*ao*1.2;
  if(kind<.5){
   // the edge of the petal has thickness: a pale line that catches every light
-  c+=lip*(ambCol*.8+moonCol*moonGain*.35+sunCol*sunGain*.5+gcol*fall*1.0)*vec3(1.,.90,.86)*.35;
+  c+=lip*(ambCol*.8+moonCol*moonGain*.35+sunCol*sunGain*.5+gcol*fall*1.0)*vec3(1.,.81,.73)*.20;
   // frost along the lip, dew on the open faces
   float fr=frost*rim*(.35+.65*noise2(uv*vec2(14.,22.)+seed*5.));
   c+=fr*(moonCol*moonGain+ambCol*2.+sunCol*sunGain*.6)*(.07+2.4*glint(floor(uv*vec2(60.,90.))+seed*13.,V,.86));
@@ -348,7 +356,7 @@ in vec3 pos; in vec3 nrm; in vec2 st; in float mat;
 uniform mat4 vp; uniform float t, mirror;
 out vec3 wp, vn; out float part, hedge;
 void main(){
- hedge=mat>1.5?st.x:0.;
+ hedge=mat>1.5 && mat<2.5 ? st.x:0.;
  wp=pos+(mat<1.5?vec3(sin(t*.5+st.x),0.,cos(t*.37+st.x*1.7))*st.y:vec3(0.));
  vn=nrm; part=mat;
  gl_Position=vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
@@ -382,6 +390,12 @@ void main(){
   }
  }
  if(part>2.5){base=part<3.5?vec3(.24,.15,.068):mix(vec3(.016,.048,.038),vec3(.085,.20,.12),.5+.5*n.y);fr*=.25;}
+ if(part>4.5 && part<5.5){
+  float strata=noise3(wp*vec3(1.1,9.,1.45))+ .32*noise3(wp*vec3(9.,49.,10.));
+  float warm=smoothstep(.29,1.12,strata); base=mix(vec3(.082,.061,.054),vec3(.51,.355,.242),warm);
+  fr*=.12; n=normalize(n+.043*(vec3(noise3(wp*9.),noise3(wp*9.+5.),noise3(wp*9.+11.))-.5));
+ }
+ if(part>5.5){base=vec3(.21,.102,.043);fr=0.;}
  vec3 c=base*ambCol*(.7+.3*n.y);
  if(part>2.5)c+=base*(.10+.12*max(0.,n.y));
  vec3 fl=ambCol*1.3;
@@ -394,6 +408,14 @@ void main(){
  for(int i=0;i<4;i++) fl+=waveCol[i].rgb*waveAt(wp,i)*.45;
  c=mix(c,vec3(.78,.84,.95)*fl,fr*.62);
  c+=fr*fl*sparkle*2.6*smoothstep(60.,8.,dist);
+ if(part>4.5 && part<6.5){
+  float skyBounce=.18+.13*(1.-dawn);
+  c+=base*vec3(1.,.76,.60)*skyBounce;
+  c*=.78;
+  if(part>5.5)c+=vec3(.44,.24,.094)*pow(1.-abs(dot(n,V)),2.);
+ }
+ if(part>7.5)c=vec3(.028,.091,.045)*(.45+max(n.y,0.)+.9*max(0.,dot(n,MOON)))+sunGain*vec3(.059,.089,.031);
+ if(part>6.5 && part<7.5)c=vec3(1.45,.51,.13)*(.82+.18*max(n.y,0.))*(.60+.40*night);
  c=fogged(c,wp,dist);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c,dist);
@@ -563,7 +585,7 @@ void main(){
  float a3=sd*6.283;
  float u=pos.x,v=pos.y;
  vec3 p0=shape(u,v), pu=shape(u+.03,v), pv=shape(u,v+.03);
- vec3 n=normalize(cross(pu-p0,pv-p0));
+ vec3 norm=cross(pu-p0,pv-p0); vec3 n=norm*inversesqrt(max(dot(norm,norm),1e-16));
  float grow=smoothstep(0.,.10,s)*actors;
  wp=c+turn(p0,a1,a2,a3)*fa.w*grow; vn=turn(n,a1,a2,a3);
  col=mix(fd.rgb,fc.rgb,smoothstep(.25,.85,e)); uv=vec2(u,v); arrived=e;
@@ -657,6 +679,7 @@ class Rose:
         self.p_dust = C.program(vertex_shader=DUST_VERT, fragment_shader=DUST_FRAG)
         self.p_rays = stage.screen(RAYS_FRAG)
         self.build_ground(stage)
+        self.arcades = stage.mesh(self.p_solid, structure())
         self.build_garden(stage)
         self.build_ribbon(stage)
         self.build_flyers(stage)
@@ -1002,7 +1025,7 @@ class Rose:
         C.disable(gl.DEPTH_TEST)
         self.p_sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
-        self.ground.render(); self.solid.render(); self.beds.render()
+        self.ground.render(); self.solid.render(); self.beds.render(); self.arcades.render()
         self.gift.draw(t,lv,mirror,max(v["moonGain"],v["sunGain"]))
         self.leaves.render(instances=self.n_leaves)
         self.garden_petals.render(instances=self.n_petals)
