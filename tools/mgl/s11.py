@@ -1933,6 +1933,7 @@ class ExpressionCue:
         self.enter = spec["enter"]
         self.clear = spec["clear"]
         passage = spec.get("passage")
+        self.word_motion = 0.0 if passage else 1.0
         self.end = self.clear + self.exit_span + (0.0 if passage else self.exit_gap)
         spacing = spec.get("spacing", 0.0)
         self.gesture = float(spec["gesture"] == "joined")
@@ -2027,7 +2028,7 @@ class ExpressionCue:
             self.letters.put(
                 piece,
                 x + sx,
-                y + sy + 13 * (1 - settle) - 8 * leave,
+                y + sy + self.word_motion * (13 * (1 - settle) - 8 * leave),
                 colour=colour,
                 alpha=settle * (1 - leave),
                 shadow=0.66,
