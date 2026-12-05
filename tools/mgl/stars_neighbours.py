@@ -48,9 +48,11 @@ void main() {
     vec3 pearl=mix(gold,vec3(1.,.96,.79),.72);
     // Matte blue-black within the silhouette makes the outline continuous in a
     // wide shot. The narrow, warmer specular line follows the actual surface.
-    vec3 body=mix(vec3(.007,.011,.034),threadColour*.052,.32+.68*key);
+    float pores = sin(cloth.x*42.+h*54.)+.45*sin(cloth.z*47.+h*33.);
+    if (edge < .12 && spun + silk < .08 && pores < -.24) discard;
+    vec3 body=mix(vec3(.004,.006,.022),threadColour*.043,.28+.64*key);
     body+=threadColour*(.052*key+.14*spun+.08*silk)*(.42+.58*broad)*lit;
-    body+=gold*broad*(.68+1.43*rimKey)*lit + pearl*edge*2.9*lit;
+    body+=gold*broad*(.48+1.10*rimKey)*lit + pearl*edge*(1.08+.80*max(pores,0.))*lit;
     float knot=pow(max(sin(time*.72+dot(cloth,vec3(12.,19.,16.))),0.),6.)*spun*silk;
     body+=pearl*(2.4*knot+.32*exp(-abs(h-arrival)*54.));
     colour = vec4(clamp(body, 0., 10.), max(.05, dot(place-eye, fw)));

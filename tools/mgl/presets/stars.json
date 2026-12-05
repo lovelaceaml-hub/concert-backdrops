@@ -6,7 +6,7 @@
    2160
   ],
   "fps": 60,
-  "seconds": 203.0,
+  "seconds": 203,
   "subframes": 2,
   "shutter": 0.5,
   "samples": 4
@@ -43,16 +43,16 @@
   "moon_colour": [
    0.55,
    0.68,
-   1.0
+   1
   ],
   "halo": 0.5,
-  "far": 1.0,
+  "far": 1,
   "dust_colour": [
-   1.0,
+   1,
    0.75,
    0.4
   ],
-  "dust": 1.0
+  "dust": 1
  },
  "shapes": {
   "centre": [
@@ -64,20 +64,20 @@
   "ahead_of": -300,
   "heart_height": 31,
   "emblem_height": 21,
-  "band": 1.0,
-  "heart_at": 152.0,
-  "heart_takes": 6.0,
+  "band": 1,
+  "heart_at": 152,
+  "heart_takes": 6,
   "heart_spread": 2.4,
   "emblem_at": 167.3,
   "emblem_takes": 5.6,
   "emblem_spread": 1.6,
   "star_size": 0.95,
   "emblem_star": 0.5,
-  "face": 0.0,
-  "mark_at": 174.0,
+  "face": 0,
+  "mark_at": 174,
   "mark_takes": 2.4,
   "mark_glow": 0.5,
-  "card_at": 178.0,
+  "card_at": 178,
   "card_takes": 6.6,
   "card": [
    960,
@@ -89,9 +89,9 @@
   {
    "shape": "woman",
    "foot": [
-    12.0,
+    12,
     6.6,
-    -13.0
+    -13
    ],
    "size": 7.2,
    "facing": -47,
@@ -119,7 +119,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -129,7 +129,7 @@
    "foot": [
     -8.8,
     6.8,
-    -23.0
+    -23
    ],
    "size": 10.4,
    "facing": 55,
@@ -159,7 +159,7 @@
     ],
     [
      27.1,
-     34.0,
+     34,
      "hand_on_heart",
      {
       "side": "R"
@@ -167,7 +167,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.31,
     0.22
    ]
@@ -196,7 +196,7 @@
      }
     ],
     [
-     25.4,
+     26.57,
      31.2,
      "wave",
      {
@@ -205,14 +205,14 @@
      }
     ],
     [
-     31.0,
+     31,
      34.7,
      "nod",
      {}
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -222,7 +222,7 @@
    "foot": [
     9.5,
     7.8,
-    -96.0
+    -96
    ],
    "size": 8.6,
    "facing": -42,
@@ -246,12 +246,12 @@
      "raise_hand",
      {
       "side": "R",
-      "ease": 2.0
+      "ease": 2
      }
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.31,
     0.22
    ]
@@ -267,8 +267,8 @@
    "facing": 42,
    "seed": 39,
    "visible": [
-    52.0,
-    78.0
+    52,
+    78
    ],
    "actions": [
     [
@@ -292,7 +292,7 @@
    "colour": [
     0.43,
     0.65,
-    1.0
+    1
    ]
   },
   {
@@ -326,7 +326,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -334,9 +334,9 @@
   {
    "shape": "woman",
    "foot": [
-    -7.0,
+    -7,
     7.8,
-    -202.0
+    -202
    ],
    "size": 7.5,
    "facing": 28,
@@ -362,7 +362,7 @@
    "colour": [
     0.43,
     0.65,
-    1.0
+    1
    ]
   },
   {
@@ -370,7 +370,7 @@
    "foot": [
     7.8,
     8.1,
-    -241.0
+    -241
    ],
    "size": 7.2,
    "facing": -43,
@@ -396,7 +396,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -404,9 +404,9 @@
   {
    "shape": "woman",
    "foot": [
-    -8.0,
+    -8,
     8.6,
-    -266.0
+    -266
    ],
    "size": 7.3,
    "facing": 56,
@@ -438,7 +438,7 @@
    "colour": [
     0.66,
     0.43,
-    1.0
+    1
    ]
   },
   {
@@ -472,7 +472,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -482,7 +482,7 @@
    "foot": [
     17.9,
     8.1,
-    -326.0
+    -326
    ],
    "size": 7.1,
    "facing": -45,
@@ -508,21 +508,21 @@
    "colour": [
     0.66,
     0.43,
-    1.0
+    1
    ]
   },
   {
    "shape": "woman",
    "foot": [
-    -11.0,
+    -11,
     8.8,
-    -349.0
+    -349
    ],
-   "size": 6.0,
+   "size": 6,
    "facing": 152,
    "seed": 83,
    "visible": [
-    148.0,
+    148,
     176.2
    ],
    "actions": [
@@ -542,7 +542,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.31,
     0.22
    ]
@@ -552,14 +552,14 @@
    "foot": [
     12.4,
     8.2,
-    -350.0
+    -350
    ],
    "size": 6.3,
    "facing": -151,
    "seed": 89,
    "visible": [
     149.6,
-    177.0
+    177
    ],
    "actions": [
     [
@@ -578,7 +578,7 @@
     ]
    ],
    "colour": [
-    1.0,
+    1,
     0.7,
     0.37
    ]
@@ -589,8 +589,8 @@
    "name": "first",
    "at": [
     2.2,
-    10.0,
-    6.0
+    10,
+    6
    ],
    "size": 1.5,
    "paper": 0,
@@ -602,9 +602,9 @@
   {
    "name": "second",
    "at": [
-    -7.0,
+    -7,
     12.6,
-    -10.0
+    -10
    ],
    "size": 1.35,
    "paper": 1,
@@ -617,7 +617,7 @@
    "at": [
     6.5,
     13.2,
-    -40.0
+    -40
    ],
    "size": 1.3,
    "paper": 1,
@@ -628,9 +628,9 @@
   {
    "name": "g3",
    "at": [
-    -8.0,
-    15.0,
-    -72.0
+    -8,
+    15,
+    -72
    ],
    "size": 1.4,
    "paper": 0,
@@ -643,7 +643,7 @@
    "at": [
     1.9,
     14.4,
-    -87.0
+    -87
    ],
    "size": 2.2,
    "paper": 0,
@@ -654,9 +654,9 @@
   {
    "name": "comp",
    "at": [
-    4.0,
+    4,
     13.5,
-    -128.0
+    -128
    ],
    "size": 1.9,
    "paper": 9,
@@ -667,9 +667,9 @@
   {
    "name": "c2",
    "at": [
-    9.0,
-    16.0,
-    -168.0
+    9,
+    16,
+    -168
    ],
    "size": 1.3,
    "paper": 9,
@@ -680,9 +680,9 @@
   {
    "name": "enc",
    "at": [
-    -3.0,
+    -3,
     12.4,
-    -262.0
+    -262
    ],
    "size": 1.7,
    "paper": 7,
@@ -693,9 +693,9 @@
   {
    "name": "high",
    "at": [
-    -7.0,
-    30.0,
-    -300.0
+    -7,
+    30,
+    -300
    ],
    "size": 1.3,
    "paper": 7,
@@ -743,7 +743,7 @@
   },
   {
    "t": 46.75,
-   "takes": 2.0,
+   "takes": 2,
    "from": "g3",
    "to": "pass",
    "paper": 0,
@@ -779,7 +779,7 @@
   },
   {
    "t": 120.4,
-   "takes": 3.0,
+   "takes": 3,
    "from": "enc",
    "to": "high",
    "paper": 7,
@@ -788,7 +788,7 @@
     9,
     0
    ],
-   "life": 3.0
+   "life": 3
   },
   {
    "t": 131.52,
@@ -864,7 +864,7 @@
    "from": "g2",
    "speed": 8,
    "reach": 38,
-   "scatter": 1.0,
+   "scatter": 1,
    "flash": 0.6
   },
   {
@@ -897,7 +897,7 @@
    "speed": 30,
    "reach": 52,
    "scatter": 0.8,
-   "flash": 1.0
+   "flash": 1
   },
   {
    "t": 62.1,
@@ -913,7 +913,7 @@
    "speed": 22,
    "reach": 125,
    "scatter": 0.8,
-   "flash": 1.0
+   "flash": 1
   },
   {
    "t": 77.6,
@@ -932,7 +932,7 @@
    ],
    "speed": 10,
    "reach": 36,
-   "scatter": 1.0,
+   "scatter": 1,
    "flash": 0.5
   },
   {
@@ -945,7 +945,7 @@
    "speed": 70,
    "curve": 0.82,
    "scatter": 1.6,
-   "flash": 0.0
+   "flash": 0
   },
   {
    "t": 101.71,
@@ -1026,7 +1026,7 @@
    "at": "g3",
    "paper": 0,
    "speed": 10,
-   "life": 3.0
+   "life": 3
   },
   {
    "t": 43.63,
@@ -1037,7 +1037,7 @@
    ],
    "paper": 0,
    "speed": 12,
-   "life": 3.0
+   "life": 3
   },
   {
    "t": 52.95,
@@ -1055,7 +1055,7 @@
    "at": "comp",
    "paper": 9,
    "speed": 11,
-   "life": 3.0,
+   "life": 3,
    "share": 0.5,
    "gain": 0.7
   },
@@ -1112,7 +1112,7 @@
    ],
    "paper": 0,
    "speed": 24,
-   "life": 4.0
+   "life": 4
   },
   {
    "t": 181.43,
@@ -1123,7 +1123,7 @@
    ],
    "paper": 0,
    "speed": 16,
-   "life": 4.0,
+   "life": 4,
    "gain": 0.6
   }
  ],
@@ -1161,7 +1161,7 @@
    1
   ],
   [
-   62.0,
+   62,
    0.5
   ],
   [
@@ -1221,7 +1221,7 @@
   {
    "id": "concert",
    "at": [
-    760,
+    960,
     262
    ],
    "grow": 0.02,
@@ -1281,7 +1281,7 @@
   {
    "id": "title",
    "at": [
-    760,
+    960,
     330
    ],
    "grains": 14000,
@@ -1315,388 +1315,529 @@
      "rule": 460,
      "colour": "gold",
      "space": 26,
-     "thick": 2.0
+     "thick": 2
     }
    ]
   },
   {
-   "id": "greet",
+   "id": "greeting",
    "inscription": true,
    "at": [
-    975,
-    765
+    957,
+    678
    ],
-   "glint": "greeting",
+   "depth": 36,
    "enter": {
     "style": "write",
-    "t": 20.8,
-    "takes": 1.3
+    "t": 20.9,
+    "takes": 1.12,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 26.5,
-    "takes": 0.65
+    "t": 26.31,
+    "takes": 0.3,
+    "far": 12
    },
    "lines": [
     {
      "text": "GREETING",
      "font": "sans-medium",
-     "size": 58,
-     "track": 0.22,
+     "size": 48,
+     "track": 0.2,
      "colour": "greeting"
     },
     {
-     "text": "The first phrase to peace.",
-     "font": "serif-bold",
-     "size": 58,
+     "text": "How are you?",
+     "font": "serif-bold-italic",
+     "size": 122,
      "colour": "cream",
-     "space": 5
+     "space": 12
     }
-   ]
+   ],
+   "glint": "greeting"
   },
   {
-   "id": "greet1",
+   "id": "greetingMeaning",
    "inscription": true,
    "at": [
-    936,
-    765
+    876,
+    728
    ],
+   "depth": 42,
    "enter": {
-    "style": "write",
-    "t": 27.2,
-    "takes": 2.2,
-    "pen": 0.65
+    "style": "rise",
+    "t": 28.15,
+    "takes": 0.48,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 35.1,
-    "takes": 0.85
+    "t": 33.4,
+    "takes": 0.3,
+    "far": 12
    },
-   "glint": "greeting",
    "lines": [
     {
-     "text": "“How are you?”",
-     "font": "serif-italic",
-     "size": 136,
+     "text": "The first phrase to peace.",
+     "font": "serif",
+     "size": 75,
      "colour": "cream"
     }
    ]
   },
   {
-   "id": "greetStory",
+   "id": "greetingNeighbor",
    "inscription": true,
    "at": [
-    960,
-    710
+    978,
+    718
    ],
+   "depth": 44,
    "enter": {
     "style": "rise",
-    "t": 36.1,
-    "takes": 1.5,
-    "far": 18
+    "t": 34.04,
+    "takes": 0.48,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 48.6,
-    "takes": 1.0,
-    "far": 15
+    "t": 39.3,
+    "takes": 0.3,
+    "far": 12
    },
    "lines": [
     {
-     "text": "The neighbor you meet in the elevator, the friend you pass in the hallway,",
-     "font": "sans",
-     "size": 42
+     "text": "The neighbor you meet in the elevator,",
+     "font": "serif",
+     "size": 68,
+     "colour": "cream"
     },
     {
-     "text": "the grateful people who take care of and protect the neighborhood…",
-     "font": "sans",
-     "size": 42
-    },
-    {
-     "text": "Greet those you see every day or pass by casually with a heartfelt hello.",
+     "text": "the friend you pass in the hallway,",
      "font": "serif-bold-italic",
-     "size": 52,
-     "space": 12
+     "size": 68,
+     "colour": "cream"
     }
    ]
   },
   {
-   "id": "comp",
+   "id": "greetingNeighborhood",
    "inscription": true,
    "at": [
-    970,
-    760
+    1050,
+    699
    ],
+   "depth": 48,
    "enter": {
     "style": "rise",
-    "t": 54.4,
-    "takes": 1.25,
-    "far": 17
+    "t": 39.87,
+    "takes": 0.48,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 61.0,
-    "takes": 0.9
+    "t": 45.13,
+    "takes": 0.3,
+    "far": 12
    },
-   "glint": "compliment",
+   "lines": [
+    {
+     "text": "the grateful people who take care",
+     "font": "serif",
+     "size": 68,
+     "colour": "cream"
+    },
+    {
+     "text": "of and protect the neighborhood…",
+     "font": "serif-bold-italic",
+     "size": 68,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "greetingHello",
+   "inscription": true,
+   "at": [
+    887,
+    752
+   ],
+   "depth": 44,
+   "enter": {
+    "style": "rise",
+    "t": 45.68,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 51.16,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Greet those you see every day",
+     "font": "serif",
+     "size": 67,
+     "colour": "cream"
+    },
+    {
+     "text": "or pass by casually with a hearfelt hello.",
+     "font": "serif-bold-italic",
+     "size": 67,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "compliment",
+   "inscription": true,
+   "at": [
+    914,
+    673
+   ],
+   "depth": 38,
+   "enter": {
+    "style": "write",
+    "t": 54.28,
+    "takes": 1.12,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 62.07,
+    "takes": 0.3,
+    "far": 12
+   },
    "lines": [
     {
      "text": "COMPLIMENT",
      "font": "sans-medium",
-     "size": 57,
-     "track": 0.22,
+     "size": 48,
+     "track": 0.2,
      "colour": "compliment"
     },
     {
-     "text": "Warm compliments bring happiness to both sides.",
-     "font": "serif-bold",
-     "size": 58,
-     "colour": "cream",
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "comp1",
-   "inscription": true,
-   "at": [
-    610,
-    692
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 62.9,
-    "takes": 1.6,
-    "far": 26
-   },
-   "exit": {
-    "style": "up",
-    "t": 75.6,
-    "takes": 1.15
-   },
-   "lines": [
-    {
-     "text": "“You’re amazing.",
-     "font": "serif-italic",
-     "size": 102,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "comp2",
-   "inscription": true,
-   "at": [
-    670,
-    809
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 69.5,
-    "takes": 1.35,
-    "far": 34
-   },
-   "exit": {
-    "style": "up",
-    "t": 75.9,
-    "takes": 1.15
-   },
-   "lines": [
-    {
-     "text": "You’re doing great!”",
+     "text": "You’re amazing.",
      "font": "serif-bold-italic",
-     "size": 120,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "compStory",
-   "inscription": true,
-   "at": [
-    960,
-    737
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 77.9,
-    "takes": 1.5,
-    "far": 20
-   },
-   "exit": {
-    "style": "up",
-    "t": 88.8,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "Affirm others’ efforts and growth with heartfelt praise.",
-     "font": "sans",
-     "size": 46
+     "size": 95,
+     "colour": "cream",
+     "space": 12
     },
     {
-     "text": "Sometimes one kind word is enough to warm two hearts at once.",
+     "text": "You’re doing great!",
      "font": "serif-bold-italic",
-     "size": 58,
-     "space": 10
+     "size": 95,
+     "colour": "cream"
+    }
+   ],
+   "glint": "compliment"
+  },
+  {
+   "id": "complimentMeaning",
+   "inscription": true,
+   "at": [
+    1010,
+    734
+   ],
+   "depth": 44,
+   "enter": {
+    "style": "rise",
+    "t": 64.69,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 70.23,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Warm compliments bring",
+     "font": "serif",
+     "size": 72,
+     "colour": "cream"
+    },
+    {
+     "text": "happiness to both sides",
+     "font": "serif-bold-italic",
+     "size": 72,
+     "colour": "cream"
     }
    ]
   },
   {
-   "id": "enc",
+   "id": "complimentEffort",
    "inscription": true,
    "at": [
-    960,
-    735
+    852,
+    713
    ],
-   "grains": 5900,
+   "depth": 43,
    "enter": {
-    "style": "gather",
-    "t": 113.0,
-    "takes": 1.6,
-    "swirl": 35,
-    "spread": 0.3
+    "style": "rise",
+    "t": 72.06,
+    "takes": 0.48,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 119.3,
-    "takes": 1
+    "t": 77.51,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Affirm others’ efforts and growth",
+     "font": "serif",
+     "size": 68,
+     "colour": "cream"
+    },
+    {
+     "text": "with heartfelt praise.",
+     "font": "serif-bold-italic",
+     "size": 68,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "complimentHearts",
+   "inscription": true,
+   "at": [
+    966,
+    728
+   ],
+   "depth": 46,
+   "enter": {
+    "style": "rise",
+    "t": 79.43,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 85.58,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Sometimes one kind word is enough",
+     "font": "serif",
+     "size": 73,
+     "colour": "cream"
+    },
+    {
+     "text": "to warm two hearts at once.",
+     "font": "serif-bold-italic",
+     "size": 73,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "encouragement",
+   "inscription": true,
+   "at": [
+    940,
+    674
+   ],
+   "depth": 38,
+   "enter": {
+    "style": "write",
+    "t": 113,
+    "takes": 1.12,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 120.76,
+    "takes": 0.3,
+    "far": 12
    },
    "lines": [
     {
      "text": "ENCOURAGEMENT",
      "font": "sans-medium",
-     "size": 57,
-     "track": 0.22,
+     "size": 48,
+     "track": 0.2,
      "colour": "encouragement"
     },
     {
-     "text": "Offer sincere support and encouragement.",
-     "font": "serif-bold",
-     "size": 57,
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "enc1",
-   "inscription": true,
-   "at": [
-    1000,
-    766
-   ],
-   "grains": 9000,
-   "enter": {
-    "style": "gather",
-    "t": 120.6,
-    "takes": 1.8,
-    "swirl": 50,
-    "spread": 0.45
-   },
-   "exit": {
-    "style": "leave",
-    "t": 127.2,
-    "takes": 1.5
-   },
-   "lines": [
-    {
-     "text": "“I’ll pray (or root) for you.",
-     "font": "serif-italic",
-     "size": 98,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "encStory1",
-   "inscription": true,
-   "at": [
-    960,
-    780
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 128.0,
-    "takes": 1.0,
-    "far": 16
-   },
-   "exit": {
-    "style": "up",
-    "t": 135.0,
-    "takes": 0.85
-   },
-   "lines": [
-    {
-     "text": "Knowing that there are people who support and cheer me on",
-     "font": "sans",
-     "size": 47
+     "text": "I'll pray (or root) for you.",
+     "font": "serif-bold-italic",
+     "size": 87,
+     "colour": "cream",
+     "space": 12
     },
     {
-     "text": "gives me strength in any situation.",
+     "text": "Everything will go well.",
      "font": "serif-bold-italic",
-     "size": 58,
-     "space": 5
-    }
-   ]
-  },
-  {
-   "id": "enc2",
-   "inscription": true,
-   "at": [
-    960,
-    748
-   ],
-   "grains": 14000,
-   "enter": {
-    "style": "gather",
-    "t": 135.8,
-    "takes": 2.1,
-    "swirl": 90
-   },
-   "exit": {
-    "style": "leave",
-    "t": 143.2,
-    "takes": 1.5
-   },
-   "lines": [
-    {
-     "text": "Everything will go well.”",
-     "font": "serif-bold-italic",
-     "size": 130,
+     "size": 87,
      "colour": "cream"
     }
-   ]
+   ],
+   "glint": "encouragement"
   },
   {
-   "id": "encStory2",
+   "id": "encouragementMeaning",
    "inscription": true,
    "at": [
-    960,
-    747
+    1005,
+    736
    ],
+   "depth": 44,
    "enter": {
     "style": "rise",
-    "t": 144.6,
-    "takes": 1.15,
-    "far": 17
+    "t": 123.31,
+    "takes": 0.48,
+    "far": 13
    },
    "exit": {
     "style": "up",
-    "t": 151.6,
-    "takes": 1.0,
+    "t": 128.66,
+    "takes": 0.3,
     "far": 12
    },
    "lines": [
     {
-     "text": "Please send your heartfelt support and encouragement",
-     "font": "sans",
-     "size": 47
+     "text": "Offer sincere support and encouragement",
+     "font": "serif",
+     "size": 70,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "encouragementSupport",
+   "inscription": true,
+   "at": [
+    915,
+    718
+   ],
+   "depth": 46,
+   "enter": {
+    "style": "rise",
+    "t": 129.27,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 135.28,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Knowing that there are people",
+     "font": "serif",
+     "size": 70,
+     "colour": "cream"
     },
     {
-     "text": "to those who are going through a difficult situation.",
+     "text": "who support and cheer me on",
      "font": "serif-bold-italic",
-     "size": 58,
-     "space": 5
+     "size": 70,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "encouragementStrength",
+   "inscription": true,
+   "at": [
+    1040,
+    710
+   ],
+   "depth": 52,
+   "enter": {
+    "style": "rise",
+    "t": 136.02,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 141.85,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "gives me strength in any situation.",
+     "font": "serif",
+     "size": 73,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "encouragementSend",
+   "inscription": true,
+   "at": [
+    891,
+    729
+   ],
+   "depth": 44,
+   "enter": {
+    "style": "rise",
+    "t": 142.52,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 148.31,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "Please send your heartfelt support",
+     "font": "serif",
+     "size": 68,
+     "colour": "cream"
+    },
+    {
+     "text": "and encouragement to those who",
+     "font": "serif-bold-italic",
+     "size": 68,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "encouragementDifficult",
+   "inscription": true,
+   "at": [
+    986,
+    714
+   ],
+   "depth": 49,
+   "enter": {
+    "style": "rise",
+    "t": 148.98,
+    "takes": 0.48,
+    "far": 13
+   },
+   "exit": {
+    "style": "up",
+    "t": 154.99,
+    "takes": 0.3,
+    "far": 12
+   },
+   "lines": [
+    {
+     "text": "are going through a difficult situation.",
+     "font": "serif",
+     "size": 72,
+     "colour": "cream"
     }
    ]
   },
@@ -1707,8 +1848,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 49.4,
@@ -1716,8 +1857,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 55.0,
-    "takes": 1.0
+    "t": 55,
+    "takes": 1
    },
    "lines": [
     {
@@ -1733,7 +1874,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 49.699999999999996,
@@ -1741,8 +1882,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 55.0,
-    "takes": 1.0
+    "t": 55,
+    "takes": 1
    },
    "lines": [
     {
@@ -1767,8 +1908,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 90.2,
@@ -1777,7 +1918,7 @@
    "exit": {
     "style": "wipe",
     "t": 96.4,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1793,7 +1934,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 90.5,
@@ -1802,7 +1943,7 @@
    "exit": {
     "style": "wipe",
     "t": 96.4,
-    "takes": 1.0
+    "takes": 1
    },
    "lines": [
     {
@@ -1827,8 +1968,8 @@
     890
    ],
    "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
+   "shadow": 0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 164.8,
@@ -1836,8 +1977,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 171.0,
-    "takes": 1.0
+    "t": 171,
+    "takes": 1
    },
    "lines": [
     {
@@ -1853,7 +1994,7 @@
     908
    ],
    "align": "left",
-   "grow": 0.0,
+   "grow": 0,
    "enter": {
     "style": "write",
     "t": 165.10000000000002,
@@ -1861,8 +2002,8 @@
    },
    "exit": {
     "style": "wipe",
-    "t": 171.0,
-    "takes": 1.0
+    "t": 171,
+    "takes": 1
    },
    "lines": [
     {
@@ -1886,7 +2027,7 @@
     960,
     612
    ],
-   "shadow": 0.0,
+   "shadow": 0,
    "grow": 0.01,
    "enter": {
     "style": "rise",
@@ -1950,18 +2091,18 @@
    1
   ],
   "peak": [
-   1.0,
+   1,
    0.95,
    0.86
   ]
  },
  "look": [
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.10599550720394413,
    "night": 0.30210031082465905,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00091,
@@ -1979,22 +2120,22 @@
     0.03323
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.25,
    "t": 0
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.10599550720394413,
    "night": 0.30210031082465905,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00091,
@@ -2012,22 +2153,22 @@
     0.03323
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.25,
-   "t": 7.0
+   "t": 7
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.33536541695775784,
    "night": 0.6411250457630056,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00192,
@@ -2045,22 +2186,22 @@
     0.07052
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.62,
    "t": 8.2
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.33536541695775784,
    "night": 0.6411250457630056,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00192,
@@ -2078,22 +2219,22 @@
     0.07052
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.62,
    "t": 13.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2111,22 +2252,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 17.1
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.21406602201778135,
    "night": 0.4708052048663969,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00141,
@@ -2144,22 +2285,22 @@
     0.05179
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.45,
    "t": 21
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.1833218291848503,
    "night": 0.42507730228109397,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00128,
@@ -2177,22 +2318,22 @@
     0.04676
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.4,
    "t": 25.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.48979211223963176,
    "night": 0.8431530364370246,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00253,
@@ -2210,22 +2351,22 @@
     0.09275
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8,
    "t": 27.4
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2243,22 +2384,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 36
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2276,22 +2417,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 44
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2309,22 +2450,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 53
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.21406602201778135,
    "night": 0.4708052048663969,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00141,
@@ -2342,22 +2483,22 @@
     0.05179
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.45,
    "t": 56.3
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.21406602201778135,
    "night": 0.4708052048663969,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00141,
@@ -2375,22 +2516,22 @@
     0.05179
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.45,
    "t": 60.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.5371123859564265,
    "night": 0.902781207868026,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00271,
@@ -2408,22 +2549,22 @@
     0.09931
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.85,
    "t": 62.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2441,22 +2582,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 70.3
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.48979211223963176,
    "night": 0.8431530364370246,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00253,
@@ -2474,22 +2615,22 @@
     0.09275
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8,
    "t": 78
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.21406602201778135,
    "night": 0.4708052048663969,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00141,
@@ -2507,22 +2648,22 @@
     0.05179
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.45,
    "t": 85.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.3198097991717376,
    "night": 0.6199865965024693,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00186,
@@ -2540,22 +2681,22 @@
     0.0682
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.6,
    "t": 89.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2573,22 +2714,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 98.7
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.6900000000000001,
    "night": 1.09,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00327,
@@ -2606,22 +2747,22 @@
     0.1199
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 108
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.08566809012859672,
    "night": 0.2666562232020586,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.0008,
@@ -2639,22 +2780,22 @@
     0.02933
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.2,
    "t": 114.8
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.0500695910963217,
    "night": 0.1967987050685439,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00059,
@@ -2672,22 +2813,22 @@
     0.02165
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.08,
    "t": 117.5
   },
   {
-   "sun_height": -9.0,
-   "sun": 0.0,
+   "sun_height": -9,
+   "sun": 0,
    "moon": 0.0500695910963217,
    "night": 0.1967987050685439,
-   "dawn": 0.0,
+   "dawn": 0,
    "haze": 0.0032,
    "sky_top": [
     0.00059,
@@ -2705,19 +2846,19 @@
     0.02165
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.08,
    "t": 118
   },
   {
    "sun_height": -7.877134274010012,
-   "sun": 0.0,
+   "sun": 0,
    "moon": 0.08385768638747623,
    "night": 0.248174947222432,
    "dawn": 0.08234348657259914,
@@ -2738,19 +2879,19 @@
     0.03188
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.08,
    "t": 123.4
   },
   {
    "sun_height": -6.798368684569869,
-   "sun": 0.0,
+   "sun": 0,
    "moon": 0.32329691903829083,
    "night": 0.6063378149138265,
    "dawn": 0.1614529631315429,
@@ -2771,19 +2912,19 @@
     0.08995
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.6,
    "t": 126.6
   },
   {
-   "sun_height": -6.0,
-   "sun": 0.0,
+   "sun_height": -6,
+   "sun": 0,
    "moon": 0.3990846361380329,
    "night": 0.6929600016298199,
    "dawn": 0.22,
@@ -2804,19 +2945,19 @@
     0.11413
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.7308594065916005,
    "t": 131
   },
   {
    "sun_height": -4.811604975373572,
-   "sun": 0.0,
+   "sun": 0,
    "moon": 0.5232773569662031,
    "night": 0.7935110911962654,
    "dawn": 0.3705300364526809,
@@ -2837,19 +2978,19 @@
     0.16467
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
-   "level": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
+   "level": 1,
    "t": 138.1
   },
   {
    "sun_height": -3.002939143501127,
-   "sun": 0.0,
+   "sun": 0,
    "moon": 0.30310643650472624,
    "night": 0.4845577478248301,
    "dawn": 0.5996277084898572,
@@ -2870,19 +3011,19 @@
     0.14528
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.5,
    "t": 147.2
   },
   {
-   "sun_height": -3.0,
-   "sun": 0.0,
+   "sun_height": -3,
+   "sun": 0,
    "moon": 0.3038248630690974,
    "night": 0.48525790244651246,
    "dawn": 0.6,
@@ -2903,13 +3044,13 @@
     0.14558
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
-   "rays": 0.0,
-   "stars": 1.0,
-   "actors": 1.0,
+   "rays": 0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.5033691406250003,
    "t": 147.5
   },
@@ -2936,13 +3077,13 @@
     0.1742
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.01352690138698369,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.6871527777777783,
    "t": 150
   },
@@ -2969,13 +3110,13 @@
     0.21119
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.03888888888888888,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8,
    "t": 152
   },
@@ -3002,13 +3143,13 @@
     0.24753
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.07083523853071177,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8068547423497302,
    "t": 154
   },
@@ -3035,13 +3176,13 @@
     0.31091
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.1249809480262155,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8351934420868603,
    "t": 157.5
   },
@@ -3068,22 +3209,22 @@
     0.33955
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.14961274196006705,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.85,
    "t": 160.6
   },
   {
    "sun_height": 5.6,
-   "sun": 1.0,
+   "sun": 1,
    "moon": 0.15,
    "night": 0.12,
-   "dawn": 1.0,
+   "dawn": 1,
    "haze": 0.0036,
    "sky_top": [
     0.07,
@@ -3101,22 +3242,22 @@
     0.34
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.15,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8492082679175135,
    "t": 161
   },
   {
    "sun_height": 5.6,
-   "sun": 1.0,
+   "sun": 1,
    "moon": 0.15,
    "night": 0.12,
-   "dawn": 1.0,
+   "dawn": 1,
    "haze": 0.0036,
    "sky_top": [
     0.07,
@@ -3134,22 +3275,22 @@
     0.34
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.15,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.8053234832358918,
    "t": 164
   },
   {
    "sun_height": 5.6,
-   "sun": 1.0,
+   "sun": 1,
    "moon": 0.15,
    "night": 0.12,
-   "dawn": 1.0,
+   "dawn": 1,
    "haze": 0.0036,
    "sky_top": [
     0.07,
@@ -3167,13 +3308,13 @@
     0.34
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.62,
     0.3
    ],
    "rays": 0.15,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.7261863941515848,
    "t": 167.5
   },
@@ -3200,13 +3341,13 @@
     0.36901
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.6515552216378663,
     0.34996243425995494
    ],
    "rays": 0.1394815927873779,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.7,
    "t": 170
   },
@@ -3233,13 +3374,13 @@
     0.41464
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.70763335837716,
     0.43875281743050343
    ],
    "rays": 0.12078888054094665,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.6791999999999999,
    "t": 172
   },
@@ -3266,13 +3407,13 @@
     0.45667
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.7878737791134485,
     0.5658001502629602
    ],
    "rays": 0.09404207362885049,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.61495,
    "t": 174.5
   },
@@ -3299,15 +3440,15 @@
     0.46028
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.8025694966190834,
     0.5890683696468821
    ],
    "rays": 0.0891435011269722,
-   "stars": 1.0,
-   "actors": 1.0,
+   "stars": 1,
+   "actors": 1,
    "level": 0.6,
-   "t": 175.0
+   "t": 175
   },
   {
    "sun_height": 5.9924051089406465,
@@ -3332,21 +3473,21 @@
     0.45635
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.8554430653643876,
     0.6727848534936138
    ],
    "rays": 0.0715189782118708,
-   "stars": 1.0,
-   "actors": 0.0,
+   "stars": 1,
+   "actors": 0,
    "level": 0.5290304000000001,
    "t": 177.6
   },
   {
-   "sun_height": 6.0,
+   "sun_height": 6,
    "sun": 0.79,
-   "moon": 0.0,
-   "night": 0.0,
+   "moon": 0,
+   "night": 0,
    "dawn": 0.42,
    "haze": 0.0045,
    "sky_top": [
@@ -3365,21 +3506,21 @@
     0.45118
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.86,
     0.68
    ],
    "rays": 0.07,
-   "stars": 1.0,
-   "actors": 0.0,
+   "stars": 1,
+   "actors": 0,
    "level": 0.51215,
    "t": 178.5
   },
   {
-   "sun_height": 6.0,
+   "sun_height": 6,
    "sun": 0.79,
-   "moon": 0.0,
-   "night": 0.0,
+   "moon": 0,
+   "night": 0,
    "dawn": 0.42,
    "haze": 0.0045,
    "sky_top": [
@@ -3398,21 +3539,21 @@
     0.44689
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.86,
     0.68
    ],
    "rays": 0.07,
-   "stars": 1.0,
-   "actors": 0.0,
+   "stars": 1,
+   "actors": 0,
    "level": 0.5,
    "t": 180
   },
   {
-   "sun_height": 6.0,
+   "sun_height": 6,
    "sun": 0.79,
-   "moon": 0.0,
-   "night": 0.0,
+   "moon": 0,
+   "night": 0,
    "dawn": 0.42,
    "haze": 0.0045,
    "sky_top": [
@@ -3431,20 +3572,20 @@
     0.41326
    ],
    "sun_colour": [
-    1.0,
+    1,
     0.86,
     0.68
    ],
    "rays": 0.07,
-   "stars": 1.0,
-   "actors": 0.0,
+   "stars": 1,
+   "actors": 0,
    "level": 0.4,
    "t": 203
   }
  ],
  "camera": [
   {
-   "t": 0.0,
+   "t": 0,
    "pos": [
     -3.2,
     9.1,
@@ -3459,7 +3600,7 @@
    "focus": 19,
    "blur": 0.7,
    "roll": 0,
-   "exposure": 1.0
+   "exposure": 1
   },
   {
    "t": 7.1,
@@ -3477,7 +3618,7 @@
    "focus": 17,
    "blur": 0.7,
    "roll": 0,
-   "exposure": 1.0
+   "exposure": 1
   },
   {
    "t": 13.5,
@@ -3502,10 +3643,10 @@
    "pos": [
     -0.6,
     10.5,
-    16.0
+    16
    ],
    "look": [
-    -4.0,
+    -4,
     11.6,
     -6
    ],
@@ -3518,13 +3659,13 @@
   {
    "t": 17.1,
    "pos": [
-    0.0,
+    0,
     13.5,
-    21.0
+    21
    ],
    "look": [
-    -3.0,
-    11.0,
+    -3,
+    11,
     -30
    ],
    "fov": 44,
@@ -3570,11 +3711,11 @@
    "exposure": 0.95
   },
   {
-   "t": 30.0,
+   "t": 30,
    "pos": [
     4.1,
     12.95,
-    9.0
+    9
    ],
    "look": [
     -0.8,
@@ -3588,14 +3729,14 @@
    "exposure": 0.92
   },
   {
-   "t": 36.0,
+   "t": 36,
    "pos": [
-    5.0,
+    5,
     12.2,
-    -14.0
+    -14
    ],
    "look": [
-    0.0,
+    0,
     12.5,
     -60
    ],
@@ -3608,12 +3749,12 @@
   {
    "t": 43.6,
    "pos": [
-    3.0,
-    13.0,
-    -38.0
+    3,
+    13,
+    -38
    ],
    "look": [
-    0.0,
+    0,
     13.5,
     -100
    ],
@@ -3624,11 +3765,11 @@
    "exposure": 0.88
   },
   {
-   "t": 50.0,
+   "t": 50,
    "pos": [
-    -2.0,
+    -2,
     14.2,
-    -76.0
+    -76
    ],
    "look": [
     0.5,
@@ -3644,13 +3785,13 @@
   {
    "t": 52.95,
    "pos": [
-    -2.0,
-    19.0,
-    -97.0
+    -2,
+    19,
+    -97
    ],
    "look": [
-    0.0,
-    12.0,
+    0,
+    12,
     -170
    ],
    "fov": 48,
@@ -3664,11 +3805,11 @@
    "pos": [
     -1.5,
     18.6,
-    -104.0
+    -104
    ],
    "look": [
-    2.0,
-    13.0,
+    2,
+    13,
     -140
    ],
    "fov": 46,
@@ -3682,10 +3823,10 @@
    "pos": [
     -2.2,
     17.6,
-    -107.0
+    -107
    ],
    "look": [
-    3.0,
+    3,
     13.2,
     -132
    ],
@@ -3696,14 +3837,14 @@
    "exposure": 0.95
   },
   {
-   "t": 66.0,
+   "t": 66,
    "pos": [
     -5.5,
     14.6,
-    -121.0
+    -121
    ],
    "look": [
-    4.0,
+    4,
     13.3,
     -129.8
    ],
@@ -3718,7 +3859,7 @@
    "pos": [
     -4.5,
     13.7,
-    -130.0
+    -130
    ],
    "look": [
     4.3,
@@ -3732,15 +3873,15 @@
    "exposure": 0.86
   },
   {
-   "t": 74.0,
+   "t": 74,
    "pos": [
-    -3.0,
+    -3,
     14.6,
-    -140.0
+    -140
    ],
    "look": [
-    12.0,
-    13.0,
+    12,
+    13,
     -152
    ],
    "fov": 38,
@@ -3752,12 +3893,12 @@
   {
    "t": 77.6,
    "pos": [
-    0.0,
-    15.0,
-    -152.0
+    0,
+    15,
+    -152
    ],
    "look": [
-    4.0,
+    4,
     12.5,
     -215
    ],
@@ -3768,15 +3909,15 @@
    "exposure": 0.9
   },
   {
-   "t": 82.0,
+   "t": 82,
    "pos": [
-    1.0,
-    15.0,
-    -166.0
+    1,
+    15,
+    -166
    ],
    "look": [
-    2.0,
-    12.0,
+    2,
+    12,
     -230
    ],
    "fov": 40,
@@ -3790,7 +3931,7 @@
    "pos": [
     1.5,
     14.7,
-    -172.0
+    -172
    ],
    "look": [
     1.5,
@@ -3808,10 +3949,10 @@
    "pos": [
     1.5,
     14.8,
-    -175.0
+    -175
    ],
    "look": [
-    1.0,
+    1,
     12.4,
     -245
    ],
@@ -3824,13 +3965,13 @@
   {
    "t": 92.2,
    "pos": [
-    1.0,
+    1,
     15.5,
-    -181.0
+    -181
    ],
    "look": [
-    0.0,
-    13.0,
+    0,
+    13,
     -250
    ],
    "fov": 41,
@@ -3842,13 +3983,13 @@
   {
    "t": 98.7,
    "pos": [
-    0.0,
-    19.0,
-    -196.0
+    0,
+    19,
+    -196
    ],
    "look": [
-    0.0,
-    10.0,
+    0,
+    10,
     -290
    ],
    "fov": 46,
@@ -3860,13 +4001,13 @@
   {
    "t": 101.71,
    "pos": [
-    0.0,
-    30.0,
-    -214.0
+    0,
+    30,
+    -214
    ],
    "look": [
-    0.0,
-    6.0,
+    0,
+    6,
     -310
    ],
    "fov": 50,
@@ -3876,15 +4017,15 @@
    "exposure": 0.8
   },
   {
-   "t": 105.0,
+   "t": 105,
    "pos": [
-    -2.0,
-    34.0,
-    -230.0
+    -2,
+    34,
+    -230
    ],
    "look": [
-    0.0,
-    5.0,
+    0,
+    5,
     -325
    ],
    "fov": 50,
@@ -3894,15 +4035,15 @@
    "exposure": 0.8
   },
   {
-   "t": 108.0,
+   "t": 108,
    "pos": [
-    -1.0,
-    33.0,
-    -240.0
+    -1,
+    33,
+    -240
    ],
    "look": [
-    0.0,
-    5.0,
+    0,
+    5,
     -330
    ],
    "fov": 50,
@@ -3915,12 +4056,12 @@
    "t": 111.3,
    "pos": [
     0.5,
-    25.0,
+    25,
     -243.5
    ],
    "look": [
     -1.5,
-    9.0,
+    9,
     -290
    ],
    "fov": 44,
@@ -3937,7 +4078,7 @@
     -245.8
    ],
    "look": [
-    -3.0,
+    -3,
     12.3,
     -262
    ],
@@ -3955,7 +4096,7 @@
     -246.8
    ],
    "look": [
-    -3.0,
+    -3,
     12.4,
     -262
    ],
@@ -3973,26 +4114,26 @@
     -248.5
    ],
    "look": [
-    -3.0,
+    -3,
     12.6,
     -262
    ],
    "fov": 35,
    "focus": 15.5,
-   "blur": 1.0,
+   "blur": 1,
    "roll": 0,
    "exposure": 0.9
   },
   {
    "t": 131.5,
    "pos": [
-    3.0,
-    14.0,
-    -262.0
+    3,
+    14,
+    -262
    ],
    "look": [
-    0.0,
-    14.0,
+    0,
+    14,
     -330
    ],
    "fov": 40,
@@ -4004,13 +4145,13 @@
   {
    "t": 138.13,
    "pos": [
-    2.0,
-    20.0,
-    -282.0
+    2,
+    20,
+    -282
    ],
    "look": [
-    0.0,
-    13.0,
+    0,
+    13,
     -380
    ],
    "fov": 46,
@@ -4023,12 +4164,12 @@
    "t": 147.2,
    "pos": [
     0.5,
-    18.0,
-    -288.0
+    18,
+    -288
    ],
    "look": [
-    0.0,
-    16.0,
+    0,
+    16,
     -374
    ],
    "fov": 42,
@@ -4038,15 +4179,15 @@
    "exposure": 0.9
   },
   {
-   "t": 152.0,
+   "t": 152,
    "pos": [
-    -5.0,
+    -5,
     14.5,
-    -293.0
+    -293
    ],
    "look": [
-    0.0,
-    19.0,
+    0,
+    19,
     -374
    ],
    "fov": 42,
@@ -4063,8 +4204,8 @@
     -302.5
    ],
    "look": [
-    0.0,
-    21.0,
+    0,
+    21,
     -374
    ],
    "fov": 41,
@@ -4076,13 +4217,13 @@
   {
    "t": 160.64,
    "pos": [
-    0.0,
-    16.0,
-    -312.0
+    0,
+    16,
+    -312
    ],
    "look": [
-    0.0,
-    22.0,
+    0,
+    22,
     -374
    ],
    "fov": 40,
@@ -4092,15 +4233,15 @@
    "exposure": 0.6
   },
   {
-   "t": 164.0,
+   "t": 164,
    "pos": [
     1.5,
     16.6,
-    -316.0
+    -316
    ],
    "look": [
-    0.0,
-    22.0,
+    0,
+    22,
     -374
    ],
    "fov": 40,
@@ -4112,13 +4253,13 @@
   {
    "t": 167.5,
    "pos": [
-    1.0,
+    1,
     16.8,
-    -319.0
+    -319
    ],
    "look": [
-    0.0,
-    22.0,
+    0,
+    22,
     -374
    ],
    "fov": 40,
@@ -4128,14 +4269,14 @@
    "exposure": 0.62
   },
   {
-   "t": 178.0,
+   "t": 178,
    "pos": [
-    0.0,
+    0,
     16.8,
-    -322.0
+    -322
    ],
    "look": [
-    0.0,
+    0,
     21.5,
     -374
    ],
@@ -4146,15 +4287,15 @@
    "exposure": 0.74
   },
   {
-   "t": 186.0,
+   "t": 186,
    "pos": [
-    0.0,
+    0,
     17.2,
-    -324.0
+    -324
    ],
    "look": [
-    0.0,
-    17.0,
+    0,
+    17,
     -374
    ],
    "fov": 41,
@@ -4164,14 +4305,14 @@
    "exposure": 0.74
   },
   {
-   "t": 203.0,
+   "t": 203,
    "pos": [
-    0.0,
+    0,
     17.5,
     -327.5
    ],
    "look": [
-    0.0,
+    0,
     16.6,
     -374
    ],

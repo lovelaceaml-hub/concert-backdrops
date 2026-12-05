@@ -89,19 +89,22 @@ class CloudWriting:
         self.mist = stage.screen(MIST)
 
     def draw(self,scene,stage,t,blocks):
+        block = next((item for item in blocks if item.enter['t'] <= t < item.exit['t'] + item.exit['takes']), None)
+        if block is None:
+            return
         ctx=stage.ctx
         self.fbo.use()
         self.fbo.clear(0,0,0,0)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-        for block in blocks:
-            block.draw(t,scene.blocks)
+        block.draw(t,scene.blocks)
         ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
         stage.sum_fbo.use()
         # Light projected into near mist tracks the camera by its earlier pose. Depth
         # produces real parallax as it rounds a close paper star, with no jitter.
         lens=scene.lens(t,stage.W/stage.H,(0,0))
-        beam=scene.lens(max(0,t-.11),lens.aspect,(0,0))
-        depth=15.
+        ref_time = (block.enter['t'] + block.enter['takes'] + block.exit['t']) * .5
+        beam = scene.lens(ref_time, lens.aspect, (0,0))
+        depth = block.spec.get('depth', 44.)
         station=beam.pos+depth*beam.f
         # Assign each inscription to the star that carries its campaign colour.
         if t < 53:
