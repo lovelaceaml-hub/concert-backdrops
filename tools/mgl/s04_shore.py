@@ -2,6 +2,7 @@
 import math
 from functools import lru_cache
 
+import moderngl as gl
 import numpy as np
 import kit
 
@@ -17,8 +18,8 @@ void main(){
 """
 FRAG = """#version 330
 in vec3 wp, wn; in vec2 uv; flat in int material; out vec4 o;
-uniform vec3 realEye, silk, flame, MOON, SUN, sunCol;
-uniform float moonGain,dawn,light,t;
+uniform vec3 realEye,silk;
+uniform float light,depthPass;
 float filament(float s,float width){
  float aa=clamp(fwidth(s),.002,.5);
  return (1.-smoothstep(width,width+aa,min(fract(s),1.-fract(s))))*(1.-smoothstep(.20,.48,aa));
@@ -31,27 +32,78 @@ void main(){
  float gloss=pow(max(dot(N,normalize(V+key)),0.),24.);
  float fil=filament(uv.y*9.+.39*sin(uv.x*5.+uv.y*6.28),.034);
  float cross=filament(uv.x*2.2+.40*sin(uv.y*7.+uv.x*2.8),.026);
- float point=filament(uv.x*8.+.28*sin(uv.y*6.),.036)*filament(uv.y*13.,.032);
- float shimmer=.64+.36*sin(uv.x*83.+uv.y*58.+t*1.4);
- vec3 colour;
- if(material==0){ // slub silk, embroidered along the cut of the garment
-   float embroidery=.34+.66*smoothstep(.45,.96,uv.x);
-   colour=silk*(.18+.76*wrapped)+flame*(.57*rim+.24*fil+.12*cross+point*shimmer*1.2)*embroidery;
-   colour+=vec3(.25,.38,.49)*pow(1.-abs(dot(N,V)),5.)+.19*flame*gloss;
- }else if(material==1){ // neck, ears, face and hands share a translucent warm rim
-   colour=mix(silk,flame,.35)*(.28+.78*wrapped)+flame*(.43*rim+.16*gloss+.08*fil);
- }else if(material==2){ // swept hair strands
-   colour=silk*.16+flame*(.028+.36*rim+.14*fil+.18*gloss);
- }else if(material==3){ // detail of eyes, hem, cuff or clasp
-   colour=flame*(.48+.43*wrapped+.65*gloss);
- }else{ // the slate ledge, wet along the waterline
-   float seam=.5+.5*sin(wp.x*5.3+wp.z*9.2+sin(wp.x*13.)*.34);
-   colour=vec3(.023,.05,.068)*(.38+wrapped)+vec3(.055,.082,.1)*seam+gloss*vec3(.2,.25,.29);
- }
- colour*=material==4?1.:light;
- o=vec4(colour,length(wp-realEye));
+ // A transparent ground lets the night show through the body. Narrow
+ // lines at the grazing angle connect the physical surface pearls.
+ float face=float(material==1), trim=float(material==3);
+ float edge=pow(rim,1.8);
+ float accent=trim*(.24+.48*gloss);
+ float contour=.25*pow(edge,2.)+.018*face*wrapped+.005*fil+.004*cross+accent;
+ vec3 champagne=mix(vec3(.99,.75,.45),vec3(1.45,1.30,1.09),edge);
+ vec3 colour=silk*(.025+.045*wrapped)+champagne*light*contour;
+ float opacity=.26+.32*edge+.08*face+.15*trim;
+ o=vec4(colour,mix(opacity,length(wp-realEye),depthPass));
 }
 """
+SPARK_VERT = """#version 330
+in vec3 pos,nrm; in vec2 st; in float mat,seed;
+uniform mat4 vp,bones[20]; uniform vec3 realEye; uniform float t,mirror,pxScale,light;
+out vec3 radiance; out float flare;
+void main(){
+ int code=int(mat+.5), joint=code/10,kind=code%10;
+ mat4 m=bones[joint];
+ vec3 w=(m*vec4(pos,1.)).xyz,N=normalize(mat3(m)*nrm),V=normalize(realEye-w);
+ float edge=pow(clamp(1.-abs(dot(N,V)),0.,1.),8.);
+ float face=float(kind==1 && joint==2),hand=float(joint==5 || joint==8);
+ float hem=float(joint==1 && kind==0)*(1.-smoothstep(.012,.058,st.x));
+ float tailoring=float(kind==3);
+ float graphite=float(joint==2 && kind==2)*.14;
+ float pin=fract(seed*16473.57),phase=fract(seed*3478.81);
+ float lace=.5+.5*cos(st.y*92.5+sin(st.x*11.)*2.);
+ float rose=hem*(.04+.26*pow(lace,3.))+.038*hand+.38*tailoring+.014*face+.035*graphite;
+ float power=.0008+1.40*edge+rose+.105*smoothstep(.989,1.,pin);
+ float pulse=.76+.24*sin(t*(.69+.25*phase)+6.283*phase);
+ flare=smoothstep(.965,.999,pin)*smoothstep(.1,.77,power)*pulse;
+ float radius=(.0021+.0034*pin+.012*flare)*(1.+.16*hand);
+ vec4 clip=vp*vec4(w.x,w.y*mirror,w.z,1.);
+ float size=radius*2.*pxScale/max(.12,clip.w);
+ gl_PointSize=clamp(size,1.05,18.);
+ float coverage=min(1.,size*size);
+ radiance=mix(vec3(1.13,.79,.42),vec3(1.68,1.52,1.28),.25+.75*pin)
+          *light*power*coverage*(.56+1.2*pin)*pulse;
+ gl_Position=clip;
+}
+"""
+SPARK_FRAG = """#version 330
+in vec3 radiance; in float flare; out vec4 o;
+void main(){
+ vec2 p=abs(gl_PointCoord-.5)*2.;
+ float r=length(p);
+ if(r>=1.) discard;
+ float bead=exp(-5.8*r*r);
+ float rays=exp(-15.*min(p.x,p.y))*pow(max(1.-max(p.x,p.y),0.),2.);
+ o=vec4(radiance*(bead+flare*.75*rays),0.);
+}
+"""
+
+def seed_pearls(stage,program,vertices,indices,elder):
+    """Attach individual beads to the actual cloth, profile, fingers and hems."""
+    rng=np.random.default_rng(8827+elder)
+    faces=vertices[indices.reshape(-1,3)]
+    p=faces[:,:,:3]
+    area=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
+    codes=faces[:,0,8].astype(int)
+    # The lips and fingers are tiny relative to the robe. Give their surface
+    # more samples so the two hands remain legible during the close approach.
+    weights=area*(1.+1.5*(codes%10==1)+2.6*(codes%10==3))
+    triangles=faces[rng.choice(len(faces),15600,p=weights/weights.sum())]
+    u=np.sqrt(rng.uniform(size=(len(triangles),1)))
+    v=rng.uniform(size=u.shape)
+    weights=np.stack((1.-u,u*(1.-v),u*v),axis=1)
+    samples=(triangles*weights).sum(axis=1)
+    samples[:,8]=triangles[:,0,8]
+    packed=np.column_stack((samples,rng.uniform(size=len(samples)))).astype("f4")
+    return stage.ctx.vertex_array(program,[(stage.ctx.buffer(packed.tobytes()),
+                                           "3f 3f 2f 1f 1f","pos","nrm","st","mat","seed")])
 
 def translation(x=0., y=0., z=0.):
     m = np.eye(4)
@@ -81,7 +133,7 @@ def segment(a,b):
 
 class Sculpture:
     """Local surface of each joint, all joints drawn in one indexed mesh."""
-    def __init__(self, stage, prog, elder):
+    def __init__(self, stage, prog, pearl_prog, elder):
         pieces=[]
         def loft(bone,mat,profile, centre=(0.,0.,0.),detail=32):
             a=np.linspace(0,2*np.pi,detail+1)
@@ -119,6 +171,25 @@ class Sculpture:
             track=kit.curve([[sign*.065,.544,-.015],[sign*.092,.51,.092],
                              [sign*.082,.427,.140],[sign*.052,.33,.15],[.008,.22,.131]],24)
             pieces.append(kit.tube(track,.0072,7,mat=13))
+        for ang in (0.20,.91,1.62,2.43,3.73,5.30):
+            # Broken chains of embroidery follow long folds over the knee and
+            # gather into two scalloped borders around the hem.
+            angle=ang+(.12 if elder else -.15)
+            for lo,hi in ((0.,.37),(.48,.74)):
+                points=[]
+                for u in np.linspace(lo,hi,26):
+                    offset=angle+.15*math.sin(4.8*u+angle)
+                    r=.30-.11*u
+                    points.append([r*math.cos(offset),-.619+.98*u,
+                                   (.217-.074*u)*math.sin(offset)-.046*(1.-u)])
+                pieces.append(kit.tube(np.array(points),.0026,5,mat=13))
+        for layer in (0,1):
+            points=[]
+            for a in np.linspace(0,2*np.pi,135):
+                rr=.312+.015*np.cos(a*(9 if elder else 11)+(.85 if elder else .06))
+                h=-.631+.048*layer+.016*(1.-layer)*np.cos(a*2)+.009*layer*np.sin(a*11)
+                points.append([rr*np.cos(a),h,(.227+.75*(rr-.312))*np.sin(a)-.05])
+            pieces.append(kit.tube(np.array(points),.0039 if layer==0 else .0026,5,mat=13))
         if elder:
             cape=[]
             for v in np.linspace(0,1,27):
@@ -135,6 +206,12 @@ class Sculpture:
         for sign in (-1,1):
             ovoid(2,1,(sign*.111,.132,-.002),.022,.036,.017)
             ovoid(2,2,(sign*.048,.153,.103),.024,.006,.009,16)
+        for side in (-1,1):
+            brow=kit.curve([[side*.018,.166,.119],[side*.042,.172,.117],
+                            [side*.074,.166,.101]],12)
+            pieces.append(kit.tube(brow,.0020,6,mat=23))
+        mouth=kit.curve([[-.029,.074,.11],[-.010,.075,.121],[.005,.075,.122],[.029,.074,.11]],14)
+        pieces.append(kit.tube(mouth,.0020,6,mat=23))
         loft(2,2,[(.185,.117,.118,-.01),(.224,.114,.118,-.013),(.263,.086,.091,-.018),(.279,.039,.056,-.021)])
         ovoid(2,2,(0,.125,-.075),.107,.114,.067)
         if elder:
@@ -158,7 +235,9 @@ class Sculpture:
         count=0
         for v,tris in pieces:
             vs.append(v);ts.append(tris+count);count+=len(v)
-        self.mesh=stage.mesh(prog,(np.concatenate(vs),np.concatenate(ts)))
+        vertices,indices=np.concatenate(vs),np.concatenate(ts)
+        self.mesh=stage.mesh(prog,(vertices,indices))
+        self.pearls=seed_pearls(stage,pearl_prog,vertices,indices,elder)
 
 @lru_cache(maxsize=8)
 def pose(t,elder):
@@ -232,12 +311,43 @@ def pose(t,elder):
 
 class Shore:
     def __init__(self,stage):
+        self.ctx=stage.ctx
         self.prog=stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
-        self.people=[Sculpture(stage,self.prog,elder) for elder in (False,True)]
+        self.spark=stage.ctx.program(vertex_shader=SPARK_VERT,fragment_shader=SPARK_FRAG)
+        self.people=[Sculpture(stage,self.prog,self.spark,elder) for elder in (False,True)]
+
     def draw(self,t,values,lens_values):
-        for i,person in enumerate(self.people):
-            light=.65+.42*kit.smooth(34.,48.,t)+.18*kit.smooth(66.,81.,t)
-            kit.put(self.prog,**values,**lens_values,bones=pose(t,bool(i)),light=float(light),
-                    silk=(.040,.139,.163) if i else (.235,.106,.078),
-                    flame=(.64,.86,.99) if i else (1.,.64,.30))
-            person.mesh.render()
+        c=self.ctx
+        # Both characters occupy less than a few pixels once the camera moves
+        # to the opposite end of the lake. Keep the shell at that distance.
+        distance=np.linalg.norm(np.array(lens_values['realEye'])-[-16.2,.85,-59.2])
+        light=.77+.48*kit.smooth(34.,48.,t)+.18*kit.smooth(66.,81.,t)
+        def shell(depth_pass):
+            for i,person in enumerate(self.people):
+                kit.put(self.prog,**values,**lens_values,bones=pose(t,bool(i)),light=float(light),depthPass=float(depth_pass),
+                        silk=(.05,.094,.13) if i else (.12,.075,.052))
+                person.mesh.render()
+        target=c.fbo
+        # The first pass keeps surfaces on opposite sides of a hand or sleeve
+        # from doubling the light. The dark field remains visible in the RGB.
+        target.color_mask=(False,False,False,True)
+        target.use()
+        shell(True)
+        target.color_mask=(True,True,True,True)
+        target.depth_mask=False
+        target.use()
+        c.depth_func='<='
+        c.enable(gl.BLEND)
+        c.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+        shell(False)
+        if distance<40.:
+            c.enable(gl.PROGRAM_POINT_SIZE)
+            c.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+            for i,person in enumerate(self.people):
+                kit.put(self.spark,**values,**lens_values,bones=pose(t,bool(i)),light=float(light),
+                        pxScale=target.height/(2.*lens_values['tanfov']))
+                person.pearls.render(gl.POINTS)
+        target.depth_mask=True
+        target.use()
+        c.depth_func='<'
+        c.disable(gl.BLEND)

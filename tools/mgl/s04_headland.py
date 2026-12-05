@@ -64,10 +64,16 @@ void main() {
     float skyBand=.13+.87*clamp(N.y*.78+.4,0.,1.);
     if(material<1.5) {
         vec3 R=reflect(-E,N);
-        vec3 env=reflectedSky(R,.22+.28*h);
+        float fine=texture(cloudTex,w.xz*1.1+w.y*.68).r;
+        float cracks=texture(cloudTex,w.xz*.74+w.y*2.).g;
+        vec2 slope=vec2(dFdx(fine),dFdy(fine));
+        vec3 rockNormal=normalize(N+vec3(slope.x,0.,slope.y)*2.);
+        R=reflect(-E,rockNormal);
+        vec3 env=reflectedSky(R,.38+.36*h);
+        c*=.87+.22*fine+.10*cracks;
         vec3 tint=mix(vec3(.22,.42,.69),vec3(.96,.79,.58),dawn);
-        c+=tint*env*(.05+.35*rim)*(.12+.88*skyBand);
-        c+=vec3(.50,.68,.95)*moonGain*pow(max(dot(N,normalize(E+MOON)),0.),56.)*.35;
+        c+=tint*env*(.038+.21*rim)*(.19+.70*skyBand);
+        c+=vec3(.50,.68,.95)*moonGain*pow(max(dot(N,normalize(E+MOON)),0.),63.)*.16;
     } else if(material<3.5) c+=rim*(.022+.032*dawn)*vec3(.26,.49,.49);
     // The nearest headland is dark against the silver foothills, each farther
     // belt loses detail into a thin blue veil, with amber light at sunrise.
