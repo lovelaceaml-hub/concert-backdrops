@@ -119,7 +119,7 @@ def make_preset(end, anchors):
     title["exit"]["t"] = first + .8
     card["enter"].update(t=round(resolve + 3.7, 2), takes=2.18)
     words = [concert, title]
-    for i, start in enumerate((quiet - 6.3, answer + 8, hush - 5.2, retreat + 1.7), 1):
+    for i, start in enumerate((answer - 2.0, answer + 8, hush - 5.2, retreat + 1.7), 1):
         for j, suffix in enumerate("ab"):
             block = deepcopy(word[f"corner1{suffix}"])
             block.update(id=f"corner{i}{suffix}")
@@ -130,14 +130,19 @@ def make_preset(end, anchors):
     words.append(card)
 
     # Name first, then the complete phrase and its meaning share the same reading hold.
-    def expression(name, centre, title, phrase, release, sizes, yaw, sweep=False):
+    def expression(name, centre, title, phrase, release, sizes, yaw, paragraphs, sweep=False):
         return dict(id=name, centre=centre, title=round(title, 2), phrase=round(phrase, 2),
-                    release=round(release, 2), sizes=sizes, yaw=yaw, sweep=sweep)
+                    release=round(release, 2), sizes=sizes, yaw=yaw, sweep=sweep,
+                    paragraphs=[[round(t, 2) for t in span] for span in paragraphs])
 
     expressions = [
-        expression("gratitude", [500, 513], 20.6, 24.0, 34.4, [88, 82, 82], .105, sweep=True),
-        expression("compliment", [1385, 480], climb - 9.7, climb - 5.3, climb + 5.2, [92, 89], -.09),
-        expression("encouragement", [530, 402], violet - 2.2, violet + 2.4, violet_peak + 2.0, [82, 81], .11),
+        expression("gratitude", [500, 513], 20.6, 24.0, 32.65, [88, 82, 82], .105,
+                   [(33.85, 41.10), (41.78, 51.2)], sweep=True),
+        expression("compliment", [1385, 480], climb - 9.7, climb - 5.3, climb + 3.2, [92, 89], -.09,
+                   [(climb + 4.35, blue_peak + 2.1)]),
+        expression("encouragement", [530, 402], violet - 2.2, violet - 1.05, violet_peak - 4.95,
+                   [82, 81], .11, [(violet_peak - 3.86, violet_peak + 1.62),
+                                   (violet_peak + 2.24, violet_peak + 7.82)]),
     ]
     # World coordinates are (right, up, downhill). The last basin opens into the two heart terraces.
     cascade = [
@@ -157,6 +162,7 @@ def make_preset(end, anchors):
         output=dict(size=[1920, 1080], fps=60, seconds=end + hold, hold=hold, subframes=2,
                     samples=2, shutter=.55),
         camera=cam, inserts=inserts, look=look, words=words, expressions=expressions, cascade=cascade,
+        closing_line=dict(at=1016, start=round(end - 1.36, 2)),
         air=dict(thread_in=[first - 1.7, first + .8], thread_out=[swell - 1.0, swell + 8],
                  arch_in=[blue_peak - 6, blue_peak - .8], arch_out=[blue_peak + 4, bridge],
                  descent_in=[climax - 9, climax - .8], descent_out=[climax + 2.4, resolve + 2.5]),
