@@ -14,6 +14,9 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     outputs:
       request: ${{ steps.request.outputs.path }}
       source: ${{ steps.request.outputs.source }}
@@ -31,6 +34,18 @@ jobs:
           scene=$(jq -er '.scene|select(test("^s1[01]$"))' "${paths[0]}")
           echo "source=$ref" >> "$GITHUB_OUTPUT"
           echo "scene=$scene" >> "$GITHUB_OUTPUT"
+      - name: Retire the replaced run if this request supersedes one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST: ${{ steps.request.outputs.path }}
+        run: |
+          previous=$(jq -r '.replaces_run // empty' "$REQUEST")
+          if [[ -n "$previous" ]]; then
+            [[ "$previous" =~ ^[0-9]+$ && "$previous" != "$GITHUB_RUN_ID" ]]
+            endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$previous"
+            state=$(gh api "$endpoint" --jq .status)
+            [[ "$state" == completed ]] || gh api --method POST "$endpoint/cancel"
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.request.outputs.source }}
