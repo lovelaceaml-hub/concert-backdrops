@@ -1462,7 +1462,7 @@ class Scene:
 
 if __name__ == "__main__":
     from flight_path import directed
-    from s05_flight_score import ROUTES, PALETTE, HOLDS, PAGES
+    from s05_flight_score import ROUTES, PALETTE, HOLDS, PAGES, TRAVELING
 
     class MeadowFlight(directed(Scene, ROUTES, PALETTE, 5, HOLDS)):
         def draw(self, stage, lens, t, mirror):
@@ -1471,11 +1471,14 @@ if __name__ == "__main__":
 
         def lens(self, t, aspect, jitter):
             lens = super().lens(t, aspect, jitter)
-            for start,end,*_ in PAGES:
+            for index,(start,end,_,_,meaning,_,_) in enumerate(PAGES):
                 if start-.28 < t < end+.28:
                     opening = kit.smooth(start-.28,start+.35,t)
                     closing = 1-kit.smooth(end-.25,end+.28,t)
-                    lens.blur += (.13-lens.blur)*opening*closing
+                    pull = opening*closing
+                    leaf_depth = 1.12 if index in TRAVELING else (2.7 if meaning else 2.)
+                    lens.focus += (leaf_depth-lens.focus)*pull
+                    lens.blur += (.28-lens.blur)*pull
                     break
             return lens
 
