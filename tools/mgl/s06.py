@@ -18,7 +18,9 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from measured_sky import SKY_PROBE, load_probe
 from s06_harvest import Harvesters
+from s06_terraces import BANKS, STEPS, Terraces
 from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
@@ -227,15 +229,20 @@ def hero_grain():
 
 # ------------------------------------------------------------------ shaders
 
-TERRAIN = """
+TERRAIN = STEPS + """
 // Long folded shoulders of the valley. Keep the original macro set level near the seed.
 float fieldHeight(vec2 p){
  float r=length(p);
  float swale=sin(p.x*.043+p.y*.026+.8*sin(p.y*.071))*.48+sin(p.y*.051-p.x*.012)*.31;
  float foothill=(.52+.24*sin(p.x*.023+p.y*.017)+.24*cos(p.y*.032-p.x*.009));
- return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8;
+ return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8+bankHeight(p);
 }
 // A gust has a rolling crown, a broader trough and a break where the next gust catches it.
+float cropCoverage(vec2 p){
+ float u=bankPlace(p)+.36;
+ float d=min(min(abs(u-15.8),abs(u-27.5)),min(abs(u-47.),abs(u-76.)));
+ return smoothstep(.66,1.28,d);
+}
 float windCrown(vec2 p,float clock){
  float along=dot(p,vec2(.91,.42)), across=dot(p,vec2(-.42,.91));
  return .5+.5*sin(along*.73-clock*1.55+1.65*sin(across*.24+clock*.19)+.44*sin(along*.17-across*.57));
@@ -266,7 +273,7 @@ vec2 windAt(vec2 p,float seed){
 }
 """
 
-SKYLIB = kit.NOISE + """
+SKYLIB = SKY_PROBE + kit.NOISE + """
 uniform vec3 eye, SUN, sunCol, skyTop, skyLow, mistCol;
 uniform float sunGain, night, dawn, haze, mist, sunUp, amb;
 vec3 hazeCol(vec3 ray){
@@ -293,6 +300,7 @@ void main(){
  float h=max(r.y,0.); float toSun=max(dot(r,SUN),0.);
  vec3 fs=normalize(vec3(SUN.x,0.,SUN.z)); float az=max(dot(normalize(vec3(r.x,0.,r.z)+1e-5),fs),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.45));
+ c+=measuredSky(r,SUN,0.)*(.003+.105*dawn)*mix(vec3(.30,.43,.82),vec3(1.,.82,.72),dawn);
  if(night>.003){
   for(int k=0;k<3;k++){
    float sc=k==0?80.:(k==1?160.:300.); vec3 p=r*sc; vec3 id=floor(p);
@@ -482,6 +490,7 @@ void main(){
  float ao=mix(1.,mix(.22,1.,smoothstep(.0,.95,hrel)),canopy);
  float nearSoil=warm/(1.+dot(wp.xz,wp.xz)*.5)*exp(-wp.y*1.6);
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  vec3 amb=mix(skyLow*.22+warmCol*nearSoil*1.6,skyAmb,.5+.5*n.y)*ao+warmCol*nearSoil*(.5+.5*max(-n.y,0.));
  float sunVis=mix(1.,smoothstep(.30,.92,hrel),canopy)*(1.+sheenGain*sheen);
  float ns=dot(n,SUN);
@@ -524,7 +533,7 @@ void main(){
  float r=length(wp.xz);
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
  float crown=windCrown(wp.xz,t);
- wp.y+=fieldHeight(wp.xz)+grown*canopy*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
+ wp.y+=fieldHeight(wp.xz)+grown*canopy*cropCoverage(wp.xz)*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
  gl_Position=vp*vec4(wp,1.);
 }
 """
@@ -552,9 +561,10 @@ void main(){
  alb+=vec3(.05,.045,.04)*smoothstep(.93,.99,texture(heightTex,q*9.1+.7).g)*near;            // small pale stones
  // the field far away, where single stalks can no longer be told apart
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
- float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist);
+ float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist)*cropCoverage(p);
  float under=grown*smoothstep(.8,3.,r)*canopy;
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
+ skyAmb+=measuredSky(n,SUN,5.5)*amb*(.014+.11*dawn);
  float ns=max(dot(n,SUN),0.);
  vec3 c=alb*(skyAmb*(.35+.65*n.y)*(1.-.55*under)+sunCol*sunGain*ns*(1.-.85*under));
  float bed=.5+.5*sin(p.y*4.9+2.*noise2(p*.13));
@@ -733,6 +743,7 @@ class Grains:
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; f = self.f = cfg["field"]
+        self.sky_probe,self.source_key=load_probe(C,"s06")
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         clods = np.abs(2 * kit.fractal_noise((512, 512), 1.9, 5) - 1) ** 0.55      # rounded clods with cracks between them
         clods = np.clip(clods * 0.75 + 0.25 * kit.fractal_noise((512, 512), 2.6, 8), 0, 1)
@@ -754,6 +765,7 @@ class Grains:
         self.lift_sum = np.cumsum([self.look("lift", t) * 0.1 for t in self.lift_t])
         self.build_field(stage)
         self.build_ground(stage)
+        self.terraces = Terraces(stage)
         self.grain = stage.mesh(self.p_obj, hero_grain())
         self.harvesters = Harvesters(C)
         srng = np.random.default_rng(9); ns = 2600
@@ -779,6 +791,10 @@ class Grains:
         P = np.concatenate(rows); P = P[np.hypot(P[:, 0], P[:, 1]) > f.get("clear", 0.11)]
         # sown in rows, a little unevenly
         row = f.get("row", 0.16); P[:, 1] = np.round(P[:, 1] / row) * row + rng.normal(0, row * 0.16, len(P))
+        # Leave the watercourses clear of stems so the stones have a visible waterline.
+        along = -P[:,1] + 3.8*np.sin(P[:,0]*.083) + .94*np.sin(P[:,0]*.27+.6)
+        bank = np.min(np.abs(along[:,None] + .36 - np.array([d for d,_ in BANKS])),axis=1)
+        P = P[bank > .85]
         # the field thins toward its edge, and the air along the camera's low passes is kept clear
         rr = np.hypot(P[:, 0], P[:, 1]); edge = np.clip((rr - f.get("thin_from", 38.0)) / (f["rings"][-1][1] - f.get("thin_from", 38.0)), 0, 1)
         P = P[rng.random(len(P)) > 0.85 * edge * edge * (3 - 2 * edge)]
@@ -827,8 +843,9 @@ class Grains:
         V, T = kit.sheet(P, 0)
         # Concentric square rings join the macro soil without gaps. Offset their vertices in
         # the shader so the wheat canopy has a travelling silhouette in the crane shot.
-        radii = np.geomspace(PATCH, 4000., 165)
-        side = np.linspace(-1., 1., 80, endpoint=False)
+        # Keep the narrow terrace lip and watercourse on the same slope at grazing angles.
+        radii = np.unique(np.r_[np.geomspace(PATCH, 4000., 165), np.arange(10.,94.,.23)])
+        side = np.linspace(-1., 1., 126, endpoint=False)
         edge = np.concatenate([np.stack([side, -np.ones_like(side)], 1),
                                np.stack([np.ones_like(side), side], 1),
                                np.stack([-side, np.ones_like(side)], 1),
@@ -929,9 +946,12 @@ class Grains:
         lane, lane_now, *_ = self.lane_now(t)
         start, *_, finish = self.cfg["harvest_times"]
         harvest = kit.smooth(start, start+1.6, t) * (1.-kit.smooth(finish-1.6, finish, t))
-        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
-                "night": L("night", t), "dawn": L("dawn", t), "amb": L("amb", t), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
+        morning=kit.smooth(0.,119.,t)
+        upper=np.maximum(L("sky_top",t),np.array([.058,.116,.244])*(1.+.44*morning))
+        horizon=np.maximum(L("sky_low",t),[.215+.21*morning,.151+.12*morning,.208+.04*morning])
+        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": max(.12+.34*morning,L("sun", t)), "sunUp": max(.25+.36*morning,kit.smooth(-1.2, 1.8, L("sun_height", t))),
+                "night": min(.36,L("night", t)), "dawn": max(.38+.28*morning,L("dawn",t)), "amb": max(.74,L("amb",t)), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(upper), "skyLow": tuple(horizon),
                 "windBase": L("wind", t), "windGust": L("gust", t), "windDir": (math.sin(wd), -math.cos(wd)), "listen": L("listen", t),
                 "lane": lane, "laneNow": lane_now, "grow": (g["t"], g["speed"], g["curve"], g["takes"]),
                 "level": L("level", t), "pulse": self.pulse(t), "heroK": L("hero", t), "heroGlow": L("hero_glow", t), "H": H,
@@ -965,9 +985,19 @@ class Grains:
         return R, B, BC, LP, LC
 
     def lens(self, t, aspect, jitter):
-        tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.02, far=6000.0, jitter=jitter)
+        return self.harvest_lens(self.track, t, aspect, jitter)
+
+    @staticmethod
+    def harvest_lens(tr, t, aspect, jitter=(0,0)):
+        # Move from the sprout up to the hand that takes the weight. Ease back once both stand.
+        lift=kit.smooth(45.0,48.8,t)*(1.-kit.smooth(52.3,55.4,t))
+        transfer=kit.smooth(47.0,51.7,t)
+        eye=np.array([.86-.72*transfer,1.05+.34*transfer,.01-.28*transfer])
+        target=np.array([.10,1.04+.12*transfer,-2.41])
+        blend=lambda start,end: start+(end-start)*lift
+        return kit.Lens(blend(np.asarray(tr("pos",t)),eye),blend(np.asarray(tr("look",t)),target),
+                        blend(tr("fov",t),39.),blend(tr("focus",t),np.linalg.norm(eye-target)),blend(tr("blur",t),.87),
+                        aspect,roll=tr("roll",t)*(1.-lift),near=.02,far=6000.,jitter=jitter)
 
     def choose(self, lens, t):
         """Which plants are in the picture, and how finely each is drawn: the nearest in full, the rest in fewer pieces."""
@@ -1000,6 +1030,7 @@ class Grains:
             if name in prog: prog[name].write(data.tobytes())
 
     def draw(self, stage, lens, t, mirror):
+        self.sky_probe.use(11)
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens); arr = self.arrays(t); L = self.look
         self.height.use(3)
         C.disable(gl.DEPTH_TEST)
@@ -1008,6 +1039,7 @@ class Grains:
         stage.scratch.use(0)
         kit.put(self.p_back[0], src=0); self.p_back[1].render(vertices=3)
         self.common(self.p_ground, v, lv, arr); self.ground.render()
+        self.terraces.draw(v, lens)
         # the wheat
         self.common(self.p_plant, v, lv, arr)
         self.drawn = []
@@ -1120,6 +1152,8 @@ class Grains:
             if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
                 if b.id in self.letter_planes:
                     L.field(lens, *self.letter_planes[b.id])
+                    L.p_piece["outlined"].value=float(b.spec.get("outlined",False))
+                    L.settle = b.spec.get("settle", False) and t < b.enter["t"] + b.enter["takes"]
                 b.draw(t, self.blocks)
                 L.screen()
 
@@ -1127,4 +1161,7 @@ class Grains:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    kit.render("s06", Grains)
+    from p3d import brand
+    from s06_composite import render
+
+    render(Grains, brand.logo_rgba)

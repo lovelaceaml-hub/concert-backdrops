@@ -1,0 +1,102 @@
+name: Song 6 native UHD60 with complete campaign text
+on:
+  push:
+    branches: [codex/uhd-s06-complete-campaign]
+    paths: [.github/workflows/s06-complete-campaign-master.yml]
+permissions: {contents: read}
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+  OPENBLAS_NUM_THREADS: '1'
+  LP_NUM_THREADS: '4'
+  PYTHONHASHSEED: '0'
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, actions: write}
+    outputs:
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
+      - name: Retire the older render that omitted the full on-screen examples
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          url="repos/$REPO/actions/runs/47520546418"
+          run=$(gh api "$url")
+          [[ "$(jq -r .display_title <<< "$run")" == 'Render Song 6 native UHD60 at 2cdf98133060' ]]
+          if [[ "$(jq -r .status <<< "$run")" != completed ]]; then
+            gh api -X POST "$url/cancel" || true
+          fi
+      - id: select
+        run: |
+          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/request.json)
+          echo "source=$ref" >> "$GITHUB_OUTPUT"
+  plan:
+    needs: config
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: plan
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/cloud.py plan
+  picture:
+    needs: [config, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    strategy:
+      max-parallel: 24
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render and verify native UHD section
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
+        run: python tools/mgl/uhd/cloud.py render "$PART"
+  deliver:
+    needs: [config, plan, picture]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b'}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.config.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: python tools/mgl/uhd/cloud.py finish
