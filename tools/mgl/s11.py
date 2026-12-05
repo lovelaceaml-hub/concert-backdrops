@@ -98,7 +98,8 @@ in vec2 uv;
 in float depth;
 flat in int material;
 out vec4 pixel;
-uniform vec3 eye, sunrise, sanctuary, beacon;
+uniform vec3 eye, sunrise, sanctuary, beacon, firstFoot, secondFoot;
+uniform float companions;
 uniform float level, dawn, t, arrival, pulse, pastel;
 """
     + kit.NOISE
@@ -153,6 +154,19 @@ void main() {
         colour=pearl*(.19*blue+2.3*warm*vec3(1.,.76,.54)+vec3(.072,.116,.18)*(.25+.64*level));
     } else if(material==11) {
         colour=vec3(.40,.19,.067)*(.21+level*.68)+glint*vec3(1.1,.74,.32);
+    }
+    if(companions>0. && material<3 && norm.y>.45) {
+        vec2 feet[2]=vec2[2](firstFoot.xz,secondFoot.xz);
+        vec3 dyes[2]=vec3[2](vec3(.12,.046,.013),vec3(.016,.051,.112));
+        for(int i=0;i<2;i++) {
+            vec2 d=p.xz-feet[i];
+            float contact=exp(-dot(d*vec2(2.8,4.9),d*vec2(2.8,4.9)));
+            vec2 projected=(d-vec2(.24,.42))*vec2(2.9,1.24);
+            float penumbra=exp(-dot(projected,projected));
+            float pool=exp(-dot(d,d)*1.55);
+            colour*=1.-companions*(.25*contact+.28*penumbra);
+            colour+=companions*pool*(1.-contact)*dyes[i];
+        }
     }
     float haze = 1.-exp(-depth*(.004+.004*dawn));
     colour = mix(colour, vec3(.029,.050,.087)*(.22+.60*level), haze);
@@ -1316,6 +1330,7 @@ class Scene:
         )
         if mirror < 0 and reflection <= 0.0:
             return
+        people, welcome = self.companions.cast(t)
         leader, guide = self.leader(t)
         key = (self.zion["centre_x"], 6.1, self.zion["church_z"] + 4.0)
         base.update(sanctuary=key, beacon=leader, leader=leader)
@@ -1359,11 +1374,13 @@ class Scene:
             kit.put(self.sphere_p, **planet, atmosphere=0)
             self.sphere.render()
         if pastel < 0.999:
-            kit.put(self.stone_p, **base)
+            kit.put(self.stone_p, **base, companions=welcome,
+                    firstFoot=people[0][0] if people else (0, 0, 0),
+                    secondFoot=people[1][0] if people else (0, 0, 0))
             self.terraces.render()
             if choir > 0.01:
                 self.brass.render()
-        self.companions.draw(base, t)
+        self.companions.draw(base, t, people, welcome)
         if mirror > 0:
             if reflection > 0.0:
                 stage.mirror_tex.use(1)

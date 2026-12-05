@@ -220,9 +220,10 @@ class Companions:
         self.program = stage.ctx.program(vertex_shader=VERTEX, fragment_shader=FRAGMENT)
         self.mesh = stage.mesh(self.program, traveller())
 
-    def draw(self, base, t):
+    @staticmethod
+    def cast(t):
         if not 105.0 < t < 152.0:
-            return
+            return [], 0.
         move = kit.smooth
         meet = move(116.8, 125.5, t)
         beside = move(126.0, 142.0, t)
@@ -262,6 +263,9 @@ class Companions:
                 (0.025, 0.068, 0.128),
             ),
         ]
+        return people, on
+
+    def draw(self, base, t, people, on):
         for i, (anchor, yaw, glance, step, offer, lean, size, yarn, coat) in enumerate(
             people
         ):
