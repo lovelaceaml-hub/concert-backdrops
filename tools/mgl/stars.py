@@ -61,13 +61,17 @@ def star():
 # ------------------------------------------------------------------ shaders
 
 WORLD = kit.NOISE + """
-uniform sampler3D noiseTex; uniform sampler2D heightTex, lampTex;
+uniform sampler3D noiseTex; uniform sampler2D heightTex, lampTex, bankTex;
 uniform float t, thick, sunGain, moonGain, lampGain, night, dawn, haze;
-uniform vec3 SUN, sunCol, MOON, moonCol, skyTop, skyLow, shadeCol; uniform vec4 lampRect;
+uniform vec3 SUN, sunCol, MOON, moonCol, skyTop, skyLow, shadeCol, skyEye; uniform vec4 lampRect;
 
 vec4 soft3(vec3 q){q=q*96.+.5; vec3 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return textureLod(noiseTex,(i+f-.5)/96.,0.);}
 // height of the cloud tops: rolling billows and a few towers
-float deck(vec2 xz){vec4 h=textureLod(heightTex,xz/460.,0.); return -9.+7.*h.r*h.r+13.*pow(h.g,4.);}
+float deck(vec2 xz){vec4 h=textureLod(heightTex,xz/460.,0.); float base=-9.+7.*h.r*h.r+13.*pow(h.g,4.);
+ vec2 uv=(xz+vec2(124.,465.))/vec2(248.,540.);
+ vec2 bank=textureLod(bankTex,uv,0.).rg;
+ float inside=smoothstep(0.,.025,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+ return mix(base,bank.r,inside*bank.g);}
 // how much cloud is at a point (0 none). mode 0: quick, for shadows; 2: with the small billows
 float cloud(vec3 p,int mode){
  float below=deck(p.xz)-p.y;
@@ -90,6 +94,33 @@ float reach(vec3 p,vec3 L){
  return exp(-s*thick*.9);
 }
 vec3 lampAt(vec2 xz){return textureLod(lampTex,(xz-lampRect.xy)*lampRect.zw,0.).rgb;}
+// Three distant banks cross the line of sight at different ranges. A camera
+// crane reveals their separate crests, and turns expose different faces.
+vec3 distantShelves(vec3 base,vec3 r){
+ vec2 bearing=normalize(r.xz+vec2(.00001));
+ float slope=r.y/max(length(r.xz),.015);
+ vec3 c=base;
+ for(int i=0;i<3;i++){
+  float index=float(i), travel=1050.-310.*index;
+  vec2 sampleAt=skyEye.xz+bearing*travel;
+  vec3 n=textureLod(heightTex,sampleAt/(520.-index*60.)+index*.23,0.).rgb;
+  float crag=textureLod(heightTex,sampleAt/95.+.63,0.).g;
+  float height=19.+8.*index + (12.+6.*index)*n.x+24.*n.y*n.y+6.*crag;
+  float crest=(height-skyEye.y)/travel;
+  float delta=slope-crest;
+  float edgeWidth=.011+.008*(2.-index);
+  float nearFace=1.-smoothstep(-edgeWidth,edgeWidth*.55,delta);
+  float scattering=exp(-abs(delta)*43.);
+  float oblique=.32+.68*pow(max(dot(r,normalize(vec3(-.35,.10,-1.))),0.),5.);
+  vec3 baseHue=mix(vec3(.022,.035,.092),vec3(.124,.071,.13),dawn);
+  vec3 lightHue=mix(vec3(.16,.15,.28),vec3(.91,.38,.19),dawn);
+  float fill=.32+.68*min(moonGain*1.8+sunGain,1.);
+  vec3 bank=baseHue*(.70+.24*n.y) + lightHue*scattering*oblique*fill*(.82-index*.18);
+  c=mix(c,bank,nearFace*(.83-index*.12));
+  c+=mix(vec3(.09,.12,.23),vec3(.45,.19,.072),dawn)*exp(-abs(delta)*160.)*oblique*oblique*fill*.43;
+ }
+ return c;
+}
 // the sky: never plain black. A band of deep-coloured cloud, stars in three sizes, and at the end the dawn
 vec3 sky(vec3 r){
  float h=max(r.y,0.); float toSun=max(dot(r,SUN),0.);
@@ -115,12 +146,20 @@ vec3 sky(vec3 r){
  if(dawn>.003){
   c=mix(c,sunCol*vec3(1.05,.62,.36),exp(-h*7.)*(.25+.75*pow(toSun,3.))*.85*dawn);
   c+=dawn*sunCol*vec3(1.,.72,.42)*(pow(toSun,18.)*.55+pow(toSun,160.)*1.6);
-  c+=dawn*sunCol*smoothstep(.99985,.99996,toSun)*14.;
+  c+=dawn*sunCol*smoothstep(.99980,.99995,toSun)*9.;
   if(r.y>.015){vec2 q=r.xz/r.y*.9; float f=fbm2(q*vec2(.55,1.7)+vec2(t*.01,3.));
    float streak=smoothstep(.5,.85,f)*smoothstep(.015,.12,r.y);
    c=mix(c,mix(vec3(.95,.55,.50),sunCol*vec3(1.25,.85,.55),pow(toSun,2.))*.9,streak*.6*dawn);}
  }
- return c;
+ // Sweeping cirrus above the shelf is further than the folded stars. Its
+ // narrow warm underside is crossed by a much broader violet sky fill.
+ float skyAngle=atan(r.x,-r.z);
+ float cirrus=.18+.060*sin(skyAngle*1.6+.7)+.023*sin(skyAngle*6.2);
+ float filament=exp(-abs(r.y-cirrus)*38.);
+ vec2 w=vec2(skyAngle*2.6,r.y*21.)+skyEye.xz*.00022+vec2(t*.001,0.);
+ float veils=smoothstep(.27,.79,textureLod(heightTex,w*.22,0.).r);
+ c+=(night*.32+dawn*.55)*vec3(.088,.075,.16)*filament*veils;
+ return distantShelves(c,r);
 }
 vec3 hazeCol(vec3 ray){return mix(skyLow,sunCol*vec3(1.05,.62,.36),dawn*(.25+.5*pow(max(dot(ray,SUN),0.),3.)));}
 // light inside the cloud at a point, seen along `ray`
@@ -130,7 +169,10 @@ vec3 cloudGlow(vec3 p,vec3 ray){
  vec3 c=mix(shadeCol*.25,mix(shadeCol,skyTop*1.5+vec3(.01),.5),up*open)*(.45+.55*open);
  float cm=dot(ray,MOON);
  if(moonGain>.002) c+=moonCol*moonGain*reach(p,MOON)*(mix(hg(cm,.5),hg(cm,-.2),.35)*4.+.3);
- c+=lampAt(p.xz)*lampGain*open*mix(.35,1.,up);                     // warm light from the lit stars above
+ // Lamp spill is warmer on the crest nearest the sources and turns violet
+ // in the crevices. Directional moonlight reveals the shape of a white cloud.
+ c+=mix(vec3(.012,.008,.035),vec3(.025,.018,.065),open)*up*night;
+ c+=lampAt(p.xz)*lampGain*open*mix(.29,1.22,up);                     // warm light from the lit stars above
  if(sunGain>.002){
   float cs=dot(ray,SUN); float phase=mix(hg(cs,.55),hg(cs,-.2),.35)*4.+.25;
   c+=sunCol*sunGain*reach(p,SUN)*phase;
@@ -267,7 +309,7 @@ void main(){
   float pin=smoothstep(.006,.003,abs(edge-.058));                              // a fine gold line inside the edge
   holes*=1.-foilband;
   // paper: fibres, a faint cloudiness, the folds
-  float fibre=noise3(lp*vec3(190.,190.,60.))*.55+noise3(lp*430.)*.45;
+  float fibre=noise3(vec3(s*165.,w*970.,seed*7.))*.56+noise3(lp*335.)*.44;
   float cloudy=noise3(lp*9.+seed*9.);
   float ridge=smoothstep(.016,.0,w), valley=smoothstep(.016,0.,abs(abs(da)-.6283)*r);
   vec3 alb=base*(.84+.18*fibre)*(.92+.12*cloudy)*(1.-.22*max(ridge,valley));
@@ -286,7 +328,16 @@ void main(){
   c=outside+inside;
   c=mix(c,flame+outside*.1,holes);
   // gold foil along the cut edge and round the little star
-  float foil=max(foilband,pin*.85);
+  // A narrow chased-leaf vine and its seed apertures are cut beside each
+  // ridge. Screen derivatives resolve the tooling into a tone at a distance.
+  float veinWidth=.0018;
+  float aa=max(fwidth(w),.00075);
+  float stem=.065+.031*sin(10.5*s+seed*1.5)+.012*sin(26.*s);
+  float etched=(1.-smoothstep(veinWidth,veinWidth+aa,abs(w-stem)))*smoothstep(.18,.32,s)*(1.-smoothstep(.68,.81,s));
+  float leafAxis=sin(46.*s+seed*3.);
+  float leaf=exp(-pow((w-stem-.021*leafAxis)/(.0045+aa),2.))*smoothstep(.1,.85,abs(leafAxis))*smoothstep(.22,.34,s)*(1.-smoothstep(.62,.78,s));
+  c+=glow*g*(.47*etched+.29*leaf);
+  float foil=max(foilband,max(pin*.85,etched*.70));
   vec3 h=normalize(v+MOON); vec3 hs=normalize(v+SUN);
   float tooth=noise3(lp*vec3(900.,900.,300.));
   vec3 gold=vec3(1.,.74,.32)*(.75+.5*tooth);
@@ -466,6 +517,25 @@ class Stars:
         self.h2 = np.stack([kit.fractal_noise((512, 512), 2.6, 5), kit.fractal_noise((512, 512), 2.2, 6)], axis=-1)
         self.height = C.texture((512, 512), 2, self.h2.astype("f2").tobytes(), dtype="f2")
         self.height.filter = (gl.LINEAR, gl.LINEAR)
+        # A second set of ridges winds beneath the community. Their crests
+        # meet the paper and the actors' feet in the ray-marched volume.
+        xx,zz=np.meshgrid(np.linspace(-124.,124.,320),np.linspace(-465.,75.,680))
+        veil_y=np.full_like(xx,-8.)
+        weight=np.zeros_like(xx)
+        for guest in cfg.get("neighbours",[]):
+            gx,gy,gz=guest["foot"]; size=guest["size"]
+            u=(xx-gx)/size
+            v=(zz-gz)/size
+            slant=.36*np.sin(gz*.083)
+            radius=(u+v*slant)**2*.46+v*v*.72
+            influence=np.exp(-radius*.72)
+            billow=(.42*np.sin(3.*u+v)+.26*np.sin(4.1*v-1.8*u)) * np.minimum(radius,1.)
+            veil_y=np.maximum(veil_y,(gy-1.85)+billow-1.48*radius)
+            weight=np.maximum(weight,influence)
+        bank_data=np.stack([veil_y,np.minimum(1.,1.65*weight)],axis=-1).astype("f2")
+        self.bank=C.texture((xx.shape[1],xx.shape[0]),2,bank_data.tobytes(),dtype="f2")
+        self.bank.filter=(gl.LINEAR,gl.LINEAR)
+        self.bank.repeat_x=self.bank.repeat_y=False
         self.p_sky = stage.screen(SKY_FRAG); self.p_back = stage.screen(BACK_FRAG)
         self.p_star = C.program(vertex_shader=STAR_VERT, fragment_shader=STAR_FRAG)
         self.p_halo = C.program(vertex_shader=HALO_VERT, fragment_shader=HALO_FRAG)
@@ -488,8 +558,8 @@ class Stars:
         dust = np.concatenate([rng.uniform(-12, 12, (nd, 3)), rng.uniform(0, 1000, (nd, 1))], axis=1)
         self.dust = C.vertex_array(self.p_dust, [(C.buffer(dust.astype("f4").tobytes()), "4f", "seed")], skip_errors=True)
         self.n_dust = nd
-        papers = [np.array([0.93, 0.86, 0.72])] + [0.55 * rgb(h) + 0.45 * np.array([0.9, 0.84, 0.74]) for h in NINE]
-        glows = [np.array([1.0, 0.62, 0.25])] + [0.55 * rgb(h) / max(rgb(h).max(), 1e-3) + np.array([0.45, 0.30, 0.14]) for h in NINE]
+        papers = [np.array([0.93, 0.86, 0.72])] + [0.39 * rgb(h) + 0.61 * np.array([0.88, 0.77, 0.63]) for h in NINE]
+        glows = [np.array([1.0, 0.62, 0.25])] + [0.43 * rgb(h) / max(rgb(h).max(), 1e-3) + np.array([0.54, 0.34, 0.19]) for h in NINE]
         glows[9] = np.array([0.30, 0.46, 1.0])        # Compliment's navy glows a lighter blue
         for p in (self.p_star, self.p_halo, self.p_far):
             if "tints" in p: p["tints"].write(np.array(papers, "f4").tobytes())
@@ -516,6 +586,12 @@ class Stars:
         x = rng.uniform(-f["half_width"], f["half_width"], n); z = rng.uniform(f["z_far"], f["z_near"], n)
         y = self.deck(x, z) + f["low"] + (f["high"] - f["low"]) * rng.random(n) ** 1.35
         size = f["sizes"][0] + (f["sizes"][1] - f["sizes"][0]) * rng.random(n) ** 2.2
+        # Loosely gather the field into two sweeping wings of paper. Leave
+        # uneven openings for the actors' silhouettes and a long sightline.
+        side=np.where(x<0.,-1.,1.)
+        wing=side*(12.+5.8*np.sin(z*.025+side*.74))
+        x=.88*x+wing*(1.-np.minimum(np.abs(x)/f["half_width"],1.))**2
+        y+=2.8*np.sin(z*.026+x*.025)
         P = np.stack([x, y, z], axis=1)
         # keep the air along the camera's path clear
         ts = np.arange(0, self.cfg["output"]["seconds"] + 0.01, 0.25)
@@ -672,7 +748,7 @@ class Stars:
                 "night": L("night", t), "dawn": L("dawn", t), "haze": L("haze", t),
                 "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "MOON": tuple(kit.unit(k["moon_toward"])), "moonCol": tuple(k["moon_colour"]),
                 "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "shadeCol": tuple(L("shade", t)),
-                "noiseTex": 2, "heightTex": 3, "lampTex": 4, "level": L("level", t), "pulse": self.pulse(t),
+                "noiseTex": 2, "heightTex": 3, "lampTex": 4, "bankTex": 5, "level": L("level", t), "pulse": self.pulse(t),
                 "lampRect": (self.lamp_origin[0], self.lamp_origin[1], 1 / (self.lamp_shape[0] * 2.0), 1 / (self.lamp_shape[1] * 2.0)),
                 "heartT": self.cfg["shapes"]["heart_at"], "heartDur": self.cfg["shapes"]["heart_takes"],
                 "emblemT": self.cfg["shapes"]["emblem_at"], "emblemDur": self.cfg["shapes"]["emblem_takes"],
@@ -695,9 +771,9 @@ class Stars:
         q = round(t * 30)                                   # the lamp map is drawn at this 30th of a second, wherever a part starts
         if self.lamp_t != q:
             self.lamp_map(q / 30.0, self.values(q / 30.0)["level"]); self.lamp_t = q
-        self.noise.use(2); self.height.use(3); self.lamp.use(4)
+        self.noise.use(2); self.height.use(3); self.lamp.use(4); self.bank.use(5)
         C.disable(gl.DEPTH_TEST)
-        stage.run(self.p_sky, stage.scratch_fbo, reading=self.reading(t), seedf=float(int(t * 6000) % 97), **v, **lv)
+        stage.run(self.p_sky, stage.scratch_fbo, skyEye=tuple(lens.pos), reading=self.reading(t), seedf=float(int(t * 6000) % 97), **v, **lv)
         stage.ms.use()
         C.enable(gl.DEPTH_TEST)
         stage.scratch.use(0)

@@ -11,29 +11,34 @@ uniform mat4 vp;
 uniform vec3 station, rightAxis, upAxis, normalAxis;
 uniform vec2 extent;
 out vec2 uv;
-out float fold;
+out float fold; out vec3 surfacePoint;
 void main(){
     uv=coord*.5+.5;
-    fold=.18*coord.x*coord.x+.12*coord.y;
+    fold=.38*coord.x*coord.x+.17*coord.y+.11*sin(coord.x*3.1+coord.y*.54);
     vec3 pos=station+rightAxis*coord.x*extent.x+upAxis*coord.y*extent.y
              +normalAxis*fold;
+    surfacePoint=pos;
     gl_Position=vp*vec4(pos,1.);
 }
 """
 
 FRAGMENT = """#version 330
-in vec2 uv; in float fold;
-uniform sampler2D ink; uniform vec2 stepUV; uniform float tilt;
+in vec2 uv; in float fold; in vec3 surfacePoint;
+uniform sampler2D ink; uniform vec2 stepUV; uniform vec3 source,sourceColour;
 out vec4 colour;
 void main(){
     vec4 face=texture(ink,uv);
-    // Light catches the top of the relief. The entire middle stroke stays cream.
-    float above=texture(ink,uv+stepUV*vec2(-1.,1.)).a;
-    float below=texture(ink,uv+stepUV*vec2(1.,-1.)).a;
-    float lip=clamp(face.a-above,0.,1.);
-    float side=clamp(face.a-below,0.,1.);
-    vec3 c=face.rgb*(1.-.12*side) + vec3(.48,.33,.19)*lip*(1.+tilt*.2);
-    colour=vec4(c*(1.-.09*fold),face.a);
+    // The lantern lighting the expression is fixed in the set. As the lens
+    // arcs around the fold the gilt turns onto a different side of each glyph.
+    vec3 L=normalize(source-surfacePoint);
+    vec3 dx=dFdx(surfacePoint), dy=dFdy(surfacePoint);
+    vec2 grazing=vec2(dot(L,normalize(dx)),dot(L,normalize(dy)));
+    vec2 bevel=grazing*stepUV*2.2;
+    float litEdge=clamp(face.a-texture(ink,uv+bevel).a,0.,1.);
+    float shadow=clamp(face.a-texture(ink,uv-bevel).a,0.,1.);
+    float gild=litEdge*(.52+.48*length(grazing));
+    vec3 c=face.rgb*(1.-.18*shadow)+mix(sourceColour,vec3(1.,.82,.54),.57)*gild*.76;
+    colour=vec4(c*(1.-.065*fold),face.a);
 }
 """
 
@@ -54,11 +59,13 @@ in vec2 uv; uniform float readLight, time; out vec4 colour;
 void main(){
     // The shadowed side of a cloud bank fills the near, lower field. Its
     // irregular top catches a little blue from the sky as the camera advances.
-    float ridge=.39+.022*sin(uv.x*8.+time*.08)+.013*sin(uv.x*17.-time*.05);
+    float ridge=.40+.045*sin(uv.x*4.5+time*.032)+.018*sin(uv.x*14.-time*.044);
+    ridge+=.012*sin(uv.x*39.+time*.032)*sin(uv.x*8.+time*.011);
     float depth=1.-smoothstep(ridge-.17,ridge+.15,uv.y);
     float cover=readLight*depth*.85;
     float scatter=.5+.5*sin(uv.x*4.+uv.y*8.-time*.057);
-    vec3 c=mix(vec3(.005,.009,.027),vec3(.023,.030,.067),scatter);
+    vec3 c=mix(vec3(.006,.012,.026),vec3(.025,.031,.069),scatter);
+    c+=vec3(.011,.008,.022)*exp(-abs(uv.y-ridge)*17.)*(.45+.55*scatter);
     colour=vec4(c*cover,cover);
 }
 """
@@ -96,9 +103,16 @@ class CloudWriting:
         beam=scene.lens(max(0,t-.11),lens.aspect,(0,0))
         depth=15.
         station=beam.pos+depth*beam.f
+        # Assign each inscription to the star that carries its campaign colour.
+        if t < 53:
+            name,shade="second",(1.,.17,.19)
+        elif t < 110:
+            name,shade="comp",(.21,.39,1.)
+        else:
+            name,shade="enc",(.67,.37,1.)
         self.ink.use(0)
         kit.put(self.prog,ink=0,vp=lens.vp,station=tuple(station),rightAxis=tuple(beam.r),
                 upAxis=tuple(beam.u),normalAxis=tuple(beam.f),
                 extent=(depth*beam.tan*beam.aspect,depth*beam.tan),
-                stepUV=(1./stage.W,1./stage.H),tilt=beam.r[1])
+                stepUV=(1./stage.W,1./stage.H),source=tuple(scene.place(name)),sourceColour=shade)
         self.sheet.render(gl.TRIANGLES)
