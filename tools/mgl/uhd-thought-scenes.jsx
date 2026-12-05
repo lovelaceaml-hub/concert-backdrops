@@ -58,7 +58,8 @@ function ThoughtFilm({plate, plateOffset = 0}) {
   useEffect(() => { if (loaded) continueRender(handle); }, [loaded, continueRender, handle]);
   const t = (frame + plateOffset) / fps;
   const beating = cues.find(({beat}) => t >= beat[0] && t < beat[1] + .44);
-  const closing = song.words.find((block) => block.id === 'card').enter.t + 3.4;
+  const closing = Math.min(song.words.find((block) => block.id === 'card').enter.t + 3.4,
+    song.output.seconds - 15.9);
   return <AbsoluteFill style={{backgroundColor: '#090d21'}}>
     <OffthreadVideo muted src={staticFile(plate)} style={{width: '100%', height: '100%'}}/>
     {loaded && <svg style={{position:'absolute', width:'100%', height:'100%'}} viewBox="0 0 1920 1080">
