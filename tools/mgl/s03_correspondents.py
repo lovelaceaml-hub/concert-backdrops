@@ -109,7 +109,7 @@ void main(){
         if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
         if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
     }
-    if(limb==0){
+    if(limb==0 && slot!=32){
         // An opaque, flat-front garment replaces every earlier body part on this joint.
         // The continuous cloth face owns the depth, including in the reflected draw.
         float hem=ridge(uv.y*6.4)*(1.-smoothstep(.02,.17,uv.y));
