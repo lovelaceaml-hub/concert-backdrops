@@ -1,0 +1,67 @@
+{
+  "phrases": {
+    "gratitude": [
+      "Thank you.",
+      "It's all thanks to you.",
+      "You've worked hard."
+    ],
+    "compliment": [
+      "You’re amazing.",
+      "You’re doing great!"
+    ],
+    "encouragement": [
+      "I'll pray (or root) for you.",
+      "Everything will go well."
+    ]
+  },
+  "meanings": {
+    "gratitude": [
+      "Express gratitude even for small",
+      "efforts and acts of kindness."
+    ],
+    "compliment": [
+      "Warm compliments bring",
+      "happiness to both sides"
+    ],
+    "encouragement": [
+      "Offer sincere support",
+      "and encouragement"
+    ]
+  },
+  "explanations": {
+    "gratitude": [
+      [
+        "Express your gratitude for the hands",
+        "that prepared a warm meal for you",
+        "and the kindness that drove you",
+        "safely to your destination."
+      ],
+      [
+        "As warm hearts come and go,",
+        "happiness blooms in your familiar",
+        "daily life."
+      ]
+    ],
+    "compliment": [
+      [
+        "Affirm others’ efforts and growth",
+        "with heartfelt praise. Sometimes one",
+        "kind word is enough to warm",
+        "two hearts at once."
+      ]
+    ],
+    "encouragement": [
+      [
+        "Knowing that there are people who",
+        "support and cheer me on gives me",
+        "strength in any situation."
+      ],
+      [
+        "Please send your heartfelt support",
+        "and encouragement to those who",
+        "are going through a difficult situation."
+      ]
+    ]
+  },
+  "closing_line": "Today, achieve peace through the ‘Words of Mother's Love.'"
+}
