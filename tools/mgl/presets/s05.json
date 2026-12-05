@@ -81,6 +81,11 @@
    137.6
   ]
  ],
+ "title_clearance": [
+  1.93,
+  19.6,
+  23.6
+ ],
  "camera": [
   {
    "t": 0,
@@ -1094,10 +1099,10 @@
   {
    "id": "concert",
    "at": [
-    607,
+    960,
     214
    ],
-   "grow": 0.02,
+   "grow": 0.0,
    "enter": {
     "style": "write",
     "t": 0.5,
@@ -1149,12 +1154,13 @@
      "colour": "cream",
      "space": 20
     }
-   ]
+   ],
+   "shadow": 0.68
   },
   {
    "id": "title",
    "at": [
-    607,
+    960,
     368
    ],
    "grains": 14000,
@@ -1183,7 +1189,9 @@
      "space": 26,
      "thick": 2.0
     }
-   ]
+   ],
+   "grow": 0.0,
+   "shadow": 0.72
   },
   {
    "id": "greeting",
@@ -1641,7 +1649,7 @@
     612
    ],
    "shadow": 0.0,
-   "grow": 0.01,
+   "grow": 0.0,
    "enter": {
     "style": "rise",
     "t": 149.5,

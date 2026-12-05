@@ -45,9 +45,9 @@ def main(out):
     stars = json.loads((HERE.parent / "presets/stars.json").read_text())
     shared = {spec["id"]: spec for spec in stars["words"]}
     opening = shared["concert"]
-    opening["at"] = [607, 214]
+    opening.update(at=[960, 214], grow=0., shadow=.68)
     title = shared["title"]
-    title["at"] = [607, 368]
+    title.update(at=[960, 368], grow=0., shadow=.72)
     title["lines"] = [dict(text="God Bless You!", font="serif-bold", size=129, colour="cream"),
                       title["lines"][-1]]
     words = [opening, title]
@@ -69,6 +69,7 @@ def main(out):
                 block["lines"][0]["text"] = "God Bless You!"
             words.append(block)
     card = shared["card"]
+    card["grow"] = 0.
     card["enter"]["t"], card["enter"]["takes"] = 149.5, 2.8
     words.append(card)
 
@@ -157,6 +158,7 @@ def main(out):
                            card_at=148.05, card_takes=4.35, card=[960, 386, 278]),
                accents=[[0, 32.1, 36.3], [2, 51.4, 55.5], [6, 93.0, 97.1],
                         [9, 119.4, 123.5], [11, 132.9, 137.6]],
+               title_clearance=[1.93,19.6,23.6],
                camera=path, cuts=cuts, look=lighting, words=words, heroes=heroes)
     out.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n")
 

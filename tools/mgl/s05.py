@@ -275,6 +275,24 @@ void main(){
 """
 
 
+TITLE_AIR = """#version 330
+in vec2 uv;
+out vec4 o;
+uniform float opening, closing, warmth;
+void main(){
+    vec2 p = vec2(uv.x-.5,.5-uv.y);
+    // Edge-free cloud shade for the ivory letters, then a lighter veil for the ink card.
+    vec2 shade = vec2(p.x/.29,(p.y+.01+p.x*.09)/.40);
+    vec2 veil = vec2(p.x/.32,(p.y-.04+p.x*.11)/.45);
+    float dusk = opening*.27*exp(-dot(shade,shade)*1.72);
+    float dawn = closing*.22*exp(-dot(veil,veil)*1.38);
+    vec3 cool = mix(vec3(.023,.051,.084),vec3(.053,.061,.078),warmth);
+    vec3 mist = vec3(.67,.63,.61);
+    o = vec4(cool*dusk+mist*dawn,dusk+dawn);
+}
+"""
+
+
 MEADOW_VERTEX = """#version 330
 in vec3 pos,nrm;
 in vec2 st;
@@ -599,6 +617,7 @@ class Scene:
         self.sky = stage.screen(SKY)
         self.backdrop = stage.screen(BACKDROP)
         self.shafts = stage.screen(SHAFTS)
+        self.title_air = stage.screen(TITLE_AIR)
         ctx = stage.ctx
         # Low and high cloud structure is sampled by the volume and its shadow.
         cloud = kit.fractal_noise((64,64,64),2.0,631)
@@ -727,6 +746,39 @@ class Scene:
         capacity = count + n + len(self.heroes) + len(self.dew)
         self.bubbles = Instanced(ctx, self.film, sphere(15, 28), capacity, "4f 4f 2f", ("bubble", "tint", "seed"))
 
+    @staticmethod
+    def ink_bounds(piece):
+        """Measure the artwork, ignoring transparent padding around glyphs and logos."""
+        mask = piece["cover"]
+        y, x = np.nonzero(mask >= .30)
+        dx, dy = piece["w"]/mask.shape[1], piece["h"]/mask.shape[0]
+        return np.array([x.min()*dx, y.min()*dy, (x.max()+1)*dx, (y.max()+1)*dy])
+
+    def centre_bookend(self, block, emblem_top=None):
+        middle_x = self.letters.aspect*540.
+        ink = [self.ink_bounds(item[0]) for item in block.items]
+        for line in range(block.lines):
+            row = [i for i,item in enumerate(block.items) if item[4] == line]
+            left = min(block.items[i][1]+ink[i][0] for i in row)
+            right = max(block.items[i][1]+ink[i][2] for i in row)
+            shift = middle_x - (left+right)*.5
+            for i in row:
+                item = block.items[i]
+                item[1] += shift
+                item[6] += shift
+        top = min(item[2]+bounds[1] for item,bounds in zip(block.items,ink))
+        bottom = max(item[2]+bounds[3] for item,bounds in zip(block.items,ink))
+        if emblem_top is not None:
+            top = min(top,emblem_top)
+        shift = 540. - (top+bottom)*.5
+        for item in block.items:
+            item[2] += shift
+        left = min(item[1] for item in block.items)
+        right = max(item[1]+item[0]["w"] for item in block.items)
+        block.box = (left,top+shift,right,bottom+shift)
+        block.pivot = (middle_x,540.)
+        return shift
+
     def setup_words(self, stage):
         self.letters = typography = lettering.Lettering(stage)
         colours = {"cream": (1., .93, .80), "white": (1., .98, .94),
@@ -742,6 +794,13 @@ class Scene:
                 block.spec["_glint"] = colours[spec["glint"]]
             self.blocks[spec["id"]] = block
         self.emblem = typography.picture(logo, 1.)
+        mark = self.ink_bounds(self.emblem)
+        self.mark_offset = (mark[0]+mark[2])*.5 - self.emblem["w"]*.5
+        for name in ("concert","title"):
+            self.centre_bookend(self.blocks[name])
+        _, y, height = self.cfg["shapes"]["card"]
+        top = y + (mark[1]-.5)*height
+        self.closing_mark_y = y + self.centre_bookend(self.blocks["card"],emblem_top=top)
         self.accents = [typography.word(word, "serif-italic", 60)[0] for word in
                         ("Merci", "Danke", "Gracias", "Grazie", "Obrigado")]
 
@@ -790,6 +849,8 @@ class Scene:
         phase = self.hero_phase
         centre = spec[:,2:5].copy()
         centre[:,0] += .49*np.sin(age*.27+phase) + .033*age
+        clearance, release, settled = self.cfg["title_clearance"]
+        centre[0,0] += clearance*(1-kit.smooth(release,settled,t))
         centre[:,1] += .263*age + .05*np.sin(age*1.12+phase)
         centre[:,2] -= .145*age
         fade = kit.smooth(0,2.5,age)*(1-kit.smooth(0,3.3,t-end+3.3))
@@ -993,6 +1054,18 @@ class Scene:
             stage.run(self.shafts,stage.scratch_fbo,**values,terrainDepth=0)
             stage.add_scratch()
 
+        opening = self.blocks["concert"].enter
+        title_exit = self.blocks["title"].exit
+        closing = self.blocks["card"].enter
+        bookend = kit.smooth(opening["t"],opening["t"]+opening["takes"],t)
+        bookend *= 1-kit.smooth(title_exit["t"],title_exit["t"]+title_exit["takes"],t)
+        card = kit.smooth(closing["t"],closing["t"]+closing["takes"],t)
+        if bookend > .001 or card > .001:
+            ctx = stage.ctx
+            ctx.enable(gl.BLEND)
+            ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+            stage.run(self.title_air,stage.hdr_fbo,opening=bookend,closing=card,warmth=values["warm"])
+            ctx.disable(gl.BLEND)
 
     @staticmethod
     def screen_position(lens, centre):
@@ -1011,8 +1084,9 @@ class Scene:
             x,y,scale,_ = self.screen_position(lens,sh["centre"])
             h = scale*sh["height"]
             k = kit.smooth(sh["card_at"],sh["card_at"]+sh["card_takes"],t)
-            cx,cy,ch = sh["card"]
-            x,y,h = (1-k)*x+k*cx, (1-k)*y+k*cy, (1-k)*h+k*ch
+            _, _, ch = sh["card"]
+            cx = L.aspect*540. - self.mark_offset*ch
+            x,y,h = (1-k)*x+k*cx, (1-k)*y+k*self.closing_mark_y, (1-k)*h+k*ch
             w = h*self.emblem["w"]
             L.put(self.emblem,x-w/2,y-h/2,alpha=float(fade),w=w,h=h)
         for spec, piece in zip(self.cfg["accents"],self.accents):
