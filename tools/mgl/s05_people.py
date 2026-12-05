@@ -4,6 +4,7 @@ from io import BytesIO
 import math
 from pathlib import Path
 
+import moderngl as gl
 import numpy as np
 from PIL import Image
 
@@ -35,12 +36,28 @@ void main(){
 MATERIAL = """#version 330
 in vec3 p,n,restP;
 in vec2 st;
-uniform sampler2D baseMap, normalMap;
+uniform sampler2D baseMap, normalMap, behindCast;
+uniform vec2 viewport;
+uniform bool hasPlate;
 uniform vec3 eye,sun,forward;
 uniform vec4 surface;
 uniform float warmth, light, mist, waterline, time, persona;
 uniform bool reflected, bump, shadowOnly;
 out vec4 outColour;
+float hashCell(vec2 cell) {
+    vec3 v=fract(cell.xyx*vec3(.1031,.1113,.0973));
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z);
+}
+float surfaceStars(vec2 chart,float seed){
+    vec2 tile=floor(chart);
+    float phase=hashCell(tile+seed);
+    vec2 delta=fract(chart)-(.18+.64*vec2(phase,hashCell(tile.yx+seed+37.)));
+    float aa=clamp(length(fwidth(chart)),.02,.43);
+    float radius=.042+.085*phase;
+    return (1.-smoothstep(max(0.,radius-aa*.45),radius+aa*.65,length(delta)))*
+           min(1.,radius/(.36*aa+.01))*smoothstep(.44,.82,phase);
+}
 void main(){
     vec4 albedo=texture(baseMap,st);
     if(surface.x>.5 && albedo.a<.46) discard;
@@ -59,52 +76,80 @@ void main(){
     }
     vec3 V=normalize(eye-p);
     vec3 H=(sun+V)*inversesqrt(max(dot(sun+V,sun+V),.000001));
-    float diffuse=max(dot(N,sun),0.);
-    float sky=.33+.51*max(N.y,0.);
-    float bounce=max(-N.y,0.);
-    float rim=pow(max(1.-abs(dot(N,V)),0.),2.6)*max(dot(N,sun),0.);
-    float shine=pow(max(dot(N,H),0.),mix(84.,13.,surface.w));
-    vec3 base=pow(max(albedo.rgb,vec3(.001)),vec3(2.2));
-    vec3 lightKey=mix(vec3(1.04,.91,.76),vec3(1.48,1.12,.71),warmth);
-    vec3 day=base*(vec3(.60,.76,1.12)*sky + lightKey*(.64+light*.61)*diffuse
-                    +vec3(.27,.37,.13)*bounce);
-    day+=vec3(1.27,.88,.60)*rim*(.07+.25*surface.y);
-    day+=vec3(1.14,.94,.77)*shine*(.05+.06*surface.y+.25*surface.z);
-    // Gilding lies in bind space. The textile therefore folds with each joint.
-    // The angular threads turn over shoulders, palms and cheeks; silhouette light is separate.
     float phi=atan(restP.y+.012,restP.x+.014);
     float z=restP.z;
-    float weave=phi*2.0+z*3.6+3.1*restP.y+sin(z*5.8+phi)*.68;
-    float scroll=weave+.23*sin(weave*1.6+z*1.8);
-    float braid=scroll*4.35;
-    float narrow=abs(fract(braid+.5)-.5);
-    float aa=clamp(fwidth(braid)*.60,.013,.19);
-    float line=1.-smoothstep(.017,.017+aa,narrow);
-    float second=abs(fract(braid+.404)-.5);
-    float shadowThread=1.-smoothstep(.008,.008+aa,second);
-    float skin=surface.y, eyes=surface.z;
-    float fres=pow(1.-clamp(abs(dot(N,V)),0.,1.),2.15);
-    float filigree=.20+.8*smoothstep(.10,.95,.5+.5*cos(weave*1.62+z*2.7));
-    float face=smoothstep(1.40,1.53,z);
-    float mask=(1.-eyes)*mix(.69,.18,skin)*mix(1.,.14,face)*filigree;
-    float topLight=dot(N,normalize(vec3(-.59,.55,.60)))*.5+.5;
-    vec3 metal=mix(vec3(1.40,.41,.075),vec3(1.60,.90,.41),topLight);
-    vec3 lacquer=mix(vec3(.102,.022,.044),vec3(.020,.082,.105),persona);
-    float luma=dot(base,vec3(.2126,.7152,.0722));
-    vec3 velvet=lacquer*(.60+2.75*sqrt(luma))*(.48+.64*topLight)+day*.22;
-    day=mix(velvet,day,clamp(skin+eyes+surface.x*.72,0.,1.));
-    vec3 faceKey=normalize(vec3(-.68,.53,.51));
-    day+=base*vec3(.62,.40,.27)*max(dot(N,faceKey),0.)*skin;
-    day+=vec3(.085,.031,.012)*pow(max(dot(N,H),0.),28.)*skin;
-    float lantern=exp(-pow((z-1.13)*4.1,2.))*.36;
-    float shimmer=.55+.45*pow(.5+.5*cos(scroll*1.82-z*6.+time*.83),5.);
-    day+=metal*((line+.31*shadowThread)*mask*(.23+.36*shimmer)+fres*(.11+.40*topLight)+lantern*line*mask);
-    float gem=pow(max(0.,cos(braid*6.28318)),42.)*
-              pow(max(0.,cos(z*86.+phi*3.1)),18.)*(1.-smoothstep(.15,.45,fwidth(braid)));
-    day+=vec3(1.72,1.16,.62)*gem*mask*shimmer;
+    float facing=clamp(abs(dot(N,V)),0.,1.);
+    float rim=pow(1.-facing,2.65);
+    float key=.5+.5*dot(N,normalize(vec3(-.62,.64,.47)));
+    vec2 celestial=vec2(phi/6.283185+.5,z);
+    float dust=surfaceStars(celestial*vec2(135.,102.),9.);
+    float jewels=surfaceStars(celestial*vec2(46.,42.),21.);
+    float filament=phi*.89+z*2.27+.48*sin(phi*.96+z*5.4)+restP.y*.80;
+    float thread=filament*4.15;
+    float aa=clamp(fwidth(thread),.012,.27);
+    float fine=1.-smoothstep(.008,.015+aa*.76,abs(fract(thread+.5)-.5));
+    float gate=smoothstep(-.32,.68,sin(filament*2.75-z*4.13)+.37*sin(z*18.+phi));
+    float sewn=fine*gate*(.16+.84*pow(1.-facing,.8));
+    float hair=surface.x, skin=surface.y;
+    float head=smoothstep(1.39,1.60,z);
+    float eyes=surface.z;
+    float hand=skin*smoothstep(.25,.43,abs(restP.x));
+    vec3 blue=mix(vec3(.009,.019,.061),vec3(.016,.033,.086),persona);
+    vec3 background=hasPlate ? texture(behindCast,gl_FragCoord.xy/viewport).rgb : vec3(.035,.048,.107);
+    // The valley remains visible through the glass-dark interiors.
+    vec3 day=blue*(.67+.38*key)+min(background,vec3(2.))*mix(.12,.046,rim)*vec3(.60,.70,.96);
+    float faceTrace=(1.-facing)*skin*(.025+.16*head)+eyes*.08+hair*.021;
+    vec3 gold=mix(vec3(1.24,.49,.21),vec3(1.6,1.14,.69),key);
+    vec3 rose=mix(vec3(1.12,.32,.44),vec3(1.48,.48,.36),persona);
+    float ripple=.74+.26*sin(filament*4.1+z*7.-time*.69);
+    float ivory=rim*(.82+1.6*key)+sewn*(.26+.62*jewels)+faceTrace;
+    day+=mix(rose,gold,.35+.59*key)*ivory*ripple;
+    day+=gold*pow(rim,2.35)*(.40+2.1*dust);
+    float stardust=dust*(.11+.52*rim+.17*head)+jewels*(.14+.82*rim+.28*hand);
+    day+=vec3(1.85,1.47,.95)*stardust*(.65+.35*ripple);
+    day+=vec3(.36,.43,.68)*dust*pow(1.-facing,.65);
     float d=length(p-eye);
     day=mix(day,vec3(.27,.36,.49),clamp(d*.0035*mist,0.,.20));
     outColour=vec4(clamp(day,0.,24.),max(dot(p-eye,forward),.05));
+}
+"""
+
+
+STAR_VERTEX = """#version 330
+in vec3 position, normal;
+in vec4 joints,weights;
+in float seed;
+uniform mat4 bones[53],model,vp;
+uniform vec3 eye;
+uniform float time,screenH,tanFov;
+out float brightness;
+out float tint;
+void main(){
+    ivec4 j=ivec4(joints);
+    mat4 skin=weights.x*bones[j.x]+weights.y*bones[j.y]+weights.z*bones[j.z]+weights.w*bones[j.w];
+    vec3 p=(model*skin*vec4(position,1.)).xyz;
+    vec3 V=normalize(eye-p);
+    vec3 N=normalize(mat3(model)*mat3(skin)*normal);
+    float rim=pow(1.-clamp(abs(dot(N,V)),0.,1.),1.7);
+    float face=smoothstep(1.42,1.65,position.z);
+    float palm=smoothstep(.27,.41,abs(position.x))*smoothstep(.62,1.,position.z);
+    float pulse=.55+.45*pow(.5+.5*cos(seed*211.+time*(.68+.64*seed)),4.);
+    brightness=(.075+rim*1.2+face*.13+palm*.4)*pulse;
+    tint=seed;
+    float size=.006+.018*rim+.012*palm+.015*pow(seed,13.);
+    gl_Position=vp*vec4(p+V*.002,1.);
+    gl_PointSize=clamp(screenH*size/(2.*tanFov*length(eye-p)),1.3,screenH*.026);
+}
+"""
+STAR_FRAGMENT = """#version 330
+in float brightness,tint;
+out vec4 colour;
+void main(){
+    vec2 q=gl_PointCoord*2.-1.;
+    float d=dot(q,q);
+    float spike=exp(-abs(q.x)*27.-abs(q.y)*3.2)+exp(-abs(q.y)*27.-abs(q.x)*3.2);
+    float a=brightness*(exp(-d*26.)*2.45+exp(-d*4.3)*.21+.23*spike)*(1.-smoothstep(.67,1.,d));
+    colour=vec4(mix(vec3(1.65,.56,.36),vec3(1.78,1.47,1.12),tint)*a,0.);
 }
 """
 
@@ -149,8 +194,10 @@ def as_gl(m):
 
 
 class Actor:
-    def __init__(self, ctx, program, name):
+    def __init__(self, ctx, program, stars, name):
         self.parts = []
+        clouds=[]
+        rng=np.random.default_rng(752 if name=="flora" else 753)
         folder = Path(__file__).with_name("s05_assets")
         with np.load(folder / f"{name}.npz") as src:
             self.bones = {key:i for i,key in enumerate(src["names"])}
@@ -168,6 +215,23 @@ class Actor:
                 base = self.texture(ctx,src[f"tex_{i}"])
                 normal = self.texture(ctx,src[f"normal_{i}"]) if len(src[f"normal_{i}"]) else None
                 self.parts.append((vao,base,normal,tuple(src[f"surface_{i}"])))
+                surface=src[f"surface_{i}"]
+                if surface[2]>.5:
+                    continue
+                vertex=src[f"vertices_{i}"]
+                tri=src[f"elements_{i}"].reshape(-1,3)
+                corners=vertex[tri,:3]
+                area=np.linalg.norm(np.cross(corners[:,1]-corners[:,0],corners[:,2]-corners[:,0]),axis=1)
+                weights=np.bincount(tri.ravel(),weights=np.repeat(area,3),minlength=len(vertex))
+                weights*=1.+1.8*(vertex[:,2]>1.49)+2.2*(np.abs(vertex[:,0])>.28)
+                count=min(np.count_nonzero(weights),850 if surface[1]>.5 else 440)
+                if count:
+                    indices=rng.choice(len(vertex),count,replace=False,p=weights/weights.sum())
+                    clouds.append(np.column_stack((vertex[indices,:6],vertex[indices,8:16],rng.random(count))))
+        points=np.ascontiguousarray(np.concatenate(clouds),"f4")
+        self.stars=ctx.vertex_array(stars,[(ctx.buffer(points.tobytes()),"3f 3f 4f 4f 1f",
+                                          "position","normal","joints","weights","seed")])
+
 
     @staticmethod
     def texture(ctx, data):
@@ -279,7 +343,8 @@ class MeadowPeople:
         self.ground = ground
         self.scenes = scenes
         self.program = ctx.program(vertex_shader=VERTEX,fragment_shader=MATERIAL)
-        self.actors = [Actor(ctx,self.program,name) for name in ("flora","rowan")]
+        self.star_program=ctx.program(vertex_shader=STAR_VERTEX,fragment_shader=STAR_FRAGMENT)
+        self.actors = [Actor(ctx,self.program,self.star_program,name) for name in ("flora","rowan")]
         self.pose_cache = None
 
     def at(self, t):
@@ -315,7 +380,8 @@ class MeadowPeople:
         kit.put(render,vp=values["vp"] if shadow is None else shadow,shadowOnly=shadow is not None,
                 reflected=reflection,waterline=values["waterline"],eye=values["eye"],
                 sun=values["sun"],forward=values["fw"],warmth=values["warm"],
-                light=values["level"],mist=values["mist"],baseMap=8,normalMap=9)
+                light=values["level"],mist=values["mist"],baseMap=8,normalMap=9,behindCast=10,
+                viewport=values.get("viewport",(1.,1.)),hasPlate=shadow is None and not reflection)
         for identity,(actor,model,bones,_,_) in enumerate(cast):
             kit.put(render,model=model,bones=bones,time=values["time"],persona=float(identity))
             for mesh,base,normal,surface in actor.parts:
@@ -324,3 +390,16 @@ class MeadowPeople:
                     normal.use(9)
                 kit.put(render,surface=surface,bump=normal is not None)
                 mesh.render()
+
+    def draw_stars(self, stage, cast, lens, time):
+        ctx=stage.ctx
+        ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+        stage.ms.depth_mask=False
+        kit.put(self.star_program,vp=lens.vp,eye=tuple(lens.pos),time=time,
+                screenH=float(stage.H),tanFov=lens.tan)
+        for actor,model,bones,_,_ in cast:
+            kit.put(self.star_program,model=model,bones=bones)
+            actor.stars.render(gl.POINTS)
+        stage.ms.depth_mask=True
+        ctx.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)

@@ -243,6 +243,9 @@ jobs:
           (cd out/film && sha256sum -- *.mp4 | tee SHA256SUMS.txt)
           if [ "$WIDTH" = 3840 ]; then
             python tools/drive_sync.py put out/film/contact.jpg --path "$PARTS_PATH"
+            ffmpeg -nostdin -v error -y -ss 84 -i "out/film/$NAME - with music.mp4" -t 6 \
+              -map 0:v -map 0:a -c copy -movflags +faststart out/Consideration-UHD60.mp4
+            python tools/drive_sync.py put out/Consideration-UHD60.mp4 --path "$PARTS_PATH"
           fi
           for f in out/film/*.mp4; do
             for attempt in 1 2 3 4; do

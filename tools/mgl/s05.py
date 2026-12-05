@@ -665,7 +665,8 @@ void main(){
     vec3 p=particle.xyz;
     float d=max(dot(fw,p-eye),.1);
     gl_Position=vp*vec4(p,1.);
-    gain=abs(particle.w)*smoothstep(2.5,6.5,d);
+    bool heartNode=particle.w>3.;
+    gain=heartNode ? particle.w-3. : abs(particle.w)*smoothstep(2.5,6.5,d);
     rose=step(particle.w,-.001);
     gl_PointSize=clamp(screenH/(2.*tanfov*d)*.028*(1.+gain*.85),1.15,screenH*.02);
 }
@@ -1096,6 +1097,13 @@ class Scene:
                     trail=.10+.90*np.exp(-((s-head)/.15)**2)
                     gains=trail*wave*light*(1.25 if strand==0 else .65)
                     field=np.concatenate((field,np.column_stack((fil,gains))))
+                if scene["kind"]=="offer":
+                    # The single brilliant node leaves the first palm as the daisy
+                    # changes hands, then settles into the receiver's fingers.
+                    passAt=kit.smooth(*self.cfg["gift"]["pass"],t)
+                    node=sender*(1-passAt)+receiver*passAt
+                    node+=np.array((0.,.040+.10*math.sin(math.pi*passAt),.035))
+                    field=np.vstack((field,[*node,3.+4.0*light]))
         warm = self.look("warm",t)
         kit.put(self.mote_prog, **kit.lens_values(lens), screenH=float(stage.H),
                 dustColour=(level*(.80+.80*warm),level*(.87+.28*warm),level*(1.0-.43*warm)))
@@ -1348,7 +1356,12 @@ class Scene:
         self.flower_hi.draw(flowers[detailed])
         self.blades.draw(self.plants_in_view(self.grasses,lens,82)[0])
 
-        self.people.draw(cast, values)
+        if cast:
+            ctx.copy_framebuffer(stage.hdr_fbo,stage.ms)
+            stage.ms.use()
+            stage.hdr.use(10)
+            self.people.draw(cast, values)
+            self.people.draw_stars(stage,cast,lens,t)
         gift = self.cfg["gift"]
         if cast and gift["show"][0] <= t < gift["show"][1]:
             first, second = cast[0][4], cast[1][4]
