@@ -1,0 +1,67 @@
+name: Song 11 round-two preflight
+on:
+  push:
+    branches: [codex/mgl-s11-round2-proofs]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: "4"
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: quiet, seconds: "12", frames: "720:750" }
+          - { name: fine-detail, seconds: "23", frames: "1380:1410" }
+    env:
+      PROBE: ${{ matrix.name }}
+      SECOND: ${{ matrix.seconds }}
+      FRAMES: ${{ matrix.frames }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Time a warmed 1080p60 frame on four Mesa threads
+        run: |
+          mkdir -p qa
+          python - <<'PY' > "qa/$PROBE-timing.txt"
+          import json, os, sys, time
+          from pathlib import Path
+          sys.path.insert(0, "tools/mgl")
+          import kit
+          import s11
+          cfg = json.loads(Path("tools/mgl/presets/s11.json").read_text())
+          stage = kit.Stage(cfg)
+          scene = s11.Scene(stage, cfg)
+          track = kit.Track(cfg["camera"])
+          t = float(os.environ["SECOND"])
+          stage.frame(scene, track, t, round(t * 60))
+          start = time.monotonic()
+          for i in range(6):
+              stage.frame(scene, track, t+i/60, round(t*60)+i)
+          print(f"{stage.renderer}: {(time.monotonic()-start)/6:.3f} s/frame at 1920x1080, two subframes")
+          PY
+          cat "qa/$PROBE-timing.txt"
+      - name: Check the finished 30-frame composite
+        run: |
+          python tools/mgl/s11-remotion/render.py clip.mp4 --frames "$FRAMES" --browser-executable "$(command -v google-chrome)" | tee "qa/$PROBE-render.txt"
+          python tools/mgl/flashscan.py clip.mp4 | tee "qa/$PROBE-flash.txt"
+          ffmpeg -v error -ss 0.25 -i clip.mp4 -frames:v 1 -vf scale=960:540 "qa/$PROBE.jpg"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-round2-${{ matrix.name }}
+          path: qa/
