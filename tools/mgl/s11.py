@@ -375,7 +375,7 @@ void main(){
         q.xz *= -1.;
         n.xz *= -1.;
     }
-    if(role>2.5){
+    if(role>2.5 && role<3.5){
         float u=fract(figure.y+travel*(.051+figure.z*.013));
         float fade=smoothstep(.15,.28,u)*(1.-smoothstep(.82,.98,u));
         float activity=smoothstep(.07,.55,walkers);
