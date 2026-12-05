@@ -110,6 +110,9 @@ def finish(song):
     audio = b["streams"][1]
     assert audio["codec_name"] == "aac" and abs(float(audio["duration"]) - (length - 15)) < .65
     run("ffmpeg", "-nostdin", "-xerror", "-v", "error", "-i", music, "-map", "0", "-f", "null", "-")
+    closing = OUT / "closing-hold.jpg"
+    run("ffmpeg", "-nostdin", "-v", "error", "-ss", length - 14.8, "-i", master,
+        "-vf", "fps=1/4,scale=704:-2,tile=3x1", "-frames:v", 1, "-q:v", 2, closing)
     evidence = OUT / "check.json"
     report = json.loads(evidence.read_text())
     report["picture_hash"] = picture_hash(master)
@@ -119,6 +122,7 @@ def finish(song):
     evidence.write_text(json.dumps(report, indent=2) + "\n")
     publish(evidence, source_folder(song))
     publish(OUT / "contact.jpg", source_folder(song))
+    publish(closing, source_folder(song))
 
 
 if __name__ == "__main__":
