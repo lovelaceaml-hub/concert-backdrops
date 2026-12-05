@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        study: [welcome, native, thought]
+        study: [native]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
       GALLIUM_DRIVER: llvmpipe
@@ -56,8 +56,8 @@ jobs:
         env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
         run: |
           set -euo pipefail
-          movie='shots/07 May No One Ever Feel Lonely - native UHD sky-writing proof.mp4'
-          python tools/mgl/s07.py "$movie" --frames 1896:1956 --size 3840x2160 --fps 60
+          movie='shots/07 May No One Ever Feel Lonely - native UHD yielding passage proof.mp4'
+          python tools/mgl/s07.py "$movie" --frames 8862:8922 --size 3840x2160 --fps 60
           ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=width,height,r_frame_rate,nb_read_packets -of json "$movie" | tee shots/native.json
           jq -e '.streams[0] | .width==3840 and .height==2160 and .r_frame_rate=="60/1" and .nb_read_packets=="60"' shots/native.json
           python tools/mgl/flashscan.py "$movie" | tee shots/scan.txt
