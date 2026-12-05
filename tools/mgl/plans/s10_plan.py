@@ -157,10 +157,10 @@ cam = [
  # the orchestra lights section by section: sweep down to it
  K(12.07, [-4.0, 10.5, 52.0], [0, 24, -110], 43, 120, 0.3, 1.0),
  K(19.44, [-9.0, 5.0, 30.0], [0, 10, -40], 41, 34, 0.5, 0.95, -1.5),
- K(22.95, [-8.2, 3.2, 22.5], [-1.5, 4.5, -10], 40, 24, 0.7, 0.95),
+ K(22.95, [-5.84, 2.12, 8.52], [-2.80, 1.25, 2.68], 36, 7.6, 0.8, 0.95),
  # silence: close on the strings and their lamps, nearly still
- K(24.7, [-7.6, 2.6, 20.4], [-2.2, 2.6, 0], 38, 19, 1.1, 1.0),
- K(27.6, [-7.0, 2.4, 19.6], [-2.2, 2.4, 0], 38, 18, 1.2, 1.0),
+ K(24.7, [-4.61, 1.73, 5.96], [-2.70, 1.17, 2.74], 32, 4.35, 1.0, 1.0),
+ K(27.6, [-4.37, 1.74, 5.93], [-2.61, 1.16, 2.74], 32, 4.16, 1.0, 1.0),
  # the choir lights row by row: travel across the front, rising
  K(32.56, [3.5, 3.4, 20.0], [0.5, 4.2, -8], 40, 27, 0.8, 0.95, 1.5),
  K(36.8, [5.5, 6.2, 22.5], [0, 9.0, -30], 42, 40, 0.5, 1.1),
@@ -170,17 +170,19 @@ cam = [
  K(44.8, [-1.0, 29.0, -30.0], [-4, 54, -200], 46, 160, 0.25, 1.15, 2),
  K(47.2, [-13.0, 35.0, -92.0], [-52, 66, -196], 44, 110, 0.3, 0.85),
  # silence, then the choir enters softly: low over the night sea off a lit coast, nearly still
- K(48.7, [-20.5, 38.4, -117.0], [-78, 77, -212], 42, 95, 0.35, 0.58),
- K(52.7, [-21.4, 38.8, -118.6], [-80, 78, -213], 42, 92, 0.35, 0.55),
- K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.58),
+ K(48.7, [-20.5, 38.4, -117.0], [-78, 77, -212], 42, 95, 0.35, 0.43),
+ K(52.7, [-21.4, 38.8, -118.6], [-80, 78, -213], 42, 92, 0.35, 0.40),
+ K(56.7, [-22.4, 39.2, -120.2], [-82, 79, -214], 42, 90, 0.35, 0.43),
  # the light crosses the seas: a long glide over the coasts as they light
- K(60.82, [-30.0, 42.0, -124.0], [-90, 84, -230], 42, 100, 0.35, 0.95, -2),
+ K(60.82, [-22.9, 39.5, -121.2], [-82, 79, -214], 42, 90, 0.35, 0.80),
+ K(66.7, [-23.8, 40.0, -122.0], [-83, 79, -215], 42, 90, 0.35, 0.85),
  # once round the world: the Earth turns under the lens, which follows the light from coast to coast (see `over`)
- over(69.4, 14, -40, 134, 55, 44, 110, 0.3, 0.92, 2),          # out over the Pacific
+ over(71.6, 14, -40, 134, 55, 44, 110, 0.3, 0.92, 2),          # out over the Pacific
  over(74.14, 13, -52, 140, 64, 45, 120, 0.3, 0.92),            # Hawaii
- over(82.51, 25, -56, 150, 72, 45, 130, 0.3, 0.92, -2),        # Japan
- over(89.4, 13, -50, 162, 78, 46, 140, 0.3, 0.9),              # India
- over(95.39, 21, -38, 176, 84, 46, 150, 0.3, 0.9, 1),          # Egypt
+ # A wider view keeps Japan and the receiving coast on the right as the words turn up on the left.
+ K(80.0, [-48, 74, -34], [-115, 70, -250], 46, 165, .3, .92),
+ K(89.4, [-47, 74.5, -33], [-114, 71, -250], 46, 165, .3, .92),
+ K(98.6, [-45.5, 75, -32], [-113, 72, -250], 46, 165, .3, .92),
  over(101.93, 39, -28, 188, 93, 46, 150, 0.3, 0.9),            # Europe
  over(104.9, 40, -25, 192, 97, 46, 160, 0.3, 0.92),
  # the second climax: rise away from the Earth and fly back to find the choir ablaze
@@ -195,11 +197,9 @@ cam = [
  K(129.84, [3.0, 7.5, 25.0], [0, 14, -50], 42, 50, 0.45, 0.88, 2),
  K(133.68, [-6.0, 11.0, 32.0], [0, 22, -90], 44, 90, 0.35, 0.88),
  K(137.95, [-12.0, 10.0, 36.0], [0, 26, -110], 44, 120, 0.3, 0.9),
- K(144.03, [-17.0, 9.0, 38.0], [2, 30, -130], 45, 200, 0.28, 0.88, -2),
- K(147.49, [-18.0, 9.5, 42.0], [4, 34, -150], 46, 240, 0.25, 0.88),
- # before dawn: slow
- K(151.26, [-14.5, 8.0, 43.0], [3, 32, -150], 45, 240, 0.25, 0.92),
- K(157.27, [-8.0, 6.8, 44.0], [1, 31, -140], 44, 240, 0.25, 0.92),
+ K(140.0, [-16, 9, 39], [-43, 32, -145], 46, 145, .25, .88),
+ K(148.5, [-16.8, 9.6, 40.5], [-43, 32.5, -145], 46, 145, .25, .88),
+ K(158.0, [-17.2, 10, 42.0], [-43, 33, -145], 46, 145, .25, .92),
  # sunrise over the rim
  K(161.0, [-4.0, 6.2, 44.0], [0, 31, -130], 44, 240, 0.25, 0.9),
  K(165.47, CAM_RISE, [0, 31, -120], 44, 240, 0.25, 0.72),
@@ -215,6 +215,21 @@ cam = [
  K(213.0, [0.0, 356.0, 106.0], [0, 52, -230.4], 52, 480, 0.1, 0.76),
  K(LENGTH, [0.0, 362.0, 107.0], [0, 60, -230.4], 52, 480, 0.1, 0.76),
 ]
+
+# Give the reading passages negative space beside the players and the globe.
+# Offsets are fractions of the half-frame width in the original camera plane.
+framing = [(0, 0), (19.44, 0), (24.7, .40), (32.56, .48), (36.8, .53),
+           (39.06, .48), (42.46, .42), (44.8, -.48), (48.7, 0),
+           (66.7, 0), (71.6, -.54), (74.14, -.52), (80, 0), (98.6, 0),
+           (101.93, -.55), (104.9, -.58), (112.08, -.56), (118.2, -.64),
+           (124.6, -.60), (133.68, -.50), (137.95, -.3), (140, 0), (158, 0),
+           (161, -.46), (165.47, -.50), (175, -.50), (185.32, -.52), (193.06, -.32), (200, 0), (LENGTH, 0)]
+for key in cam:
+    sight = [b-a for a,b in zip(key["pos"], key["look"])]
+    right = unit(cross(sight, [0, 1, 0]))
+    half_width = math.sqrt(sum(x*x for x in sight)) * math.tan(math.radians(key["fov"]/2)) * 16/9
+    offset = half_width * at(framing, key["t"])
+    key["look"] = [round(a + offset*b, 4) for a,b in zip(key["look"], right)]
 
 # ---------------- the words
 W = "The Words of Mother’s Love That Bring Peace"
@@ -232,25 +247,98 @@ words = [
  dict(id="title", at=[960, 300], grains=14000, enter=dict(style="gather", t=6.99, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=19.6, takes=2.6),
       lines=[dict(text="Our Mother", font="serif-bold", size=160, colour="cream"), dict(text="Saves the World", font="serif-bold-italic", size=160, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- *corner(1, 52.4, 58.6), *corner(2, 109.9, 112.7), *corner(3, 150.2, 156.6),
+ *corner(1, 58.2, 66.0), *corner(2, 109.0, 117.0), *corner(3, 173.4, 182.0),
+ dict(id="peace", at=[960, 932], grow=0, shadow=0,
+      enter=dict(style="rise", t=196.2, takes=1.1, far=12), exit=dict(style="up", t=204.5, takes=.8, far=12),
+      lines=[dict(text="Today, achieve peace through the", font="sans-medium", size=36, colour="cream"),
+             dict(text="‘Words of Mother's Love.’", font="serif-bold-italic", size=49, colour="cream")]),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.8, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="gold", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
+
+# Each page is an editorial reading unit. The explanations and examples are
+# the full campaign copy; the two obvious spelling errors are corrected.
+def passage(name, city, at, depth, phrase, meaning, examples, arrival="rise", track_rate=4):
+    return dict(name=name, city=city, at=at, depth=depth, pages=[phrase, meaning, *examples],
+                arrival=arrival, track_rate=track_rate)
+
+inscriptions = [
+ passage("Greeting", "dakar", [1508, 258], 13,
+         "How are you?", "The first phrase to peace.", [
+             "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+             "the grateful people who take care of and protect the neighborhood…",
+             "Greet those you see every day or pass by casually with a heartfelt hello."]),
+ passage("Gratitude", "newyork", [475, 326], 23,
+         "Thank you. It's all thanks to you. You've worked hard.",
+         "Express gratitude even for small efforts and acts of kindness.", [
+             "Express your gratitude for the hands that prepared a warm meal for you",
+             "and the kindness that drove you safely to your destination. As warm hearts come and go, happiness blooms in your familiar daily life."]),
+ passage("Apology", "rio", [450, 350], 24,
+         "I'm sorry. It must have been hard on you.",
+         "A phrase that melts the heart by understanding the other's feelings first.", [
+             "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person's perspective?",
+             "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."], track_rate=30),
+ passage("Inclusiveness", "india", [445, 430], 130,
+         "It's okay. I understand.", "A phrase of forgiveness that embraces faults.", [
+             "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."], "write"),
+ passage("Concession", "london", [448, 345], 30,
+         "Please, after you.", "When feeling impatient, take a breath and yield to others.", [
+             "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations.",
+             "A moment of patience brings peace to your day."], track_rate=60),
+ passage("Respect", "tokyo", [448, 285], 14,
+         "I'd love to hear more about your thoughts.", "When opinions differ, listen carefully to others.", [
+             "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen.",
+             "Respect and consideration for others are the keys to effective communication."]),
+ passage("Encouragement", "vancouver", [452, 365], 36,
+         "I'll pray (or root) for you. Everything will go well.", "Offer sincere support and encouragement", [
+             "Knowing that there are people who support and cheer me on gives me strength in any situation.",
+             "Please send your heartfelt support and encouragement to those who are going through a difficult situation."]),
+ passage("Consideration", "bogota", [450, 370], 38,
+         "Can I give you a hand with anything?", "Consideration begins with paying attention to those around you", [
+             "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload,",
+             "or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."], "settle"),
+ passage("Compliment", "accra", [452, 385], 55,
+         "You’re amazing. You’re doing great!", "Warm compliments bring happiness to both sides", [
+             "Affirm others’ efforts and growth with heartfelt praise.",
+             "Sometimes one kind word is enough to warm two hearts at once."]),
+]
+# Each city has a fixed musical window. The line clears for the character's
+# response before the city's light writes the meaning on a second arc.
+windows = [22.10,22.30,22.65,10.50,17.20,18.95,19.50,20.90,15.75]
+clock = 22.4
+for colour, (cue, window) in enumerate(zip(inscriptions, windows), 1):
+    phrase, meaning, *examples = cue.pop("pages")
+    quotes = [phrase]
+    if cue["name"] in {"Gratitude","Apology","Encouragement","Compliment"}:
+        quotes = [part + ("." if not part.endswith(("!","?",".")) else "")
+                  for part in phrase.replace("! ","!|").replace(". ",".|").split("|")]
+    lines = [*quotes,meaning]
+    interval = min(7.,window/len(lines))
+    durations = [interval] * len(lines)
+    durations[-1] += window - sum(durations)
+    cue.update(start=round(clock,3),colour=colour,lines=lines,
+               durations=[round(d,4) for d in durations], examples=examples)
+    if cue["name"] == "Greeting":
+        # Hear the musicians play in close-up before the camera finds room in the sky.
+        cue.update(durations=[13.8,8.3], first_rest=7.6)
+    cue["at"][0]=int(960+.89*(cue["at"][0]-960))
+    clock += window
 
 cfg = dict(
  about="Our Mother Saves the World (Song 10), 227 seconds: 212 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
+ output=dict(size=[3840, 2160], fps=60, seconds=LENGTH, subframes=2, shutter=0.5, samples=4),
  music=dict(seconds=MUSIC, beat=0.4995, recording="1NbsvsPQO_wMWEl9OzJNFH6ZQAs_qg6WG"),
  earth=EARTH,
- stage=dict(centre=[0.0, 0.0, 7.0], deck=17.5, orch_rows=[3.4, 5.2, 7.0, 8.8], orch_half=68, orch_gap=1.3, choir_rows=[11.2, 12.6, 14.0, 15.4],
-            choir_heights=[0.5, 1.0, 1.5, 2.0], choir_half=60, choir_gap=0.92, density=1.0, grain=1.35, seed=3),
+ stage=dict(centre=[0.0, 0.0, 7.0], deck=17.5, fluting=dict(count=48, twist=0.34, radius=0.055), orch_rows=[3.4, 5.2, 7.0, 8.8], orch_half=68, orch_gap=1.62, choir_rows=[11.2, 12.6, 14.0, 15.4],
+            choir_heights=[0.5, 1.0, 1.5, 2.0], choir_half=60, choir_gap=1.28, density=1.0, grain=1.35, seed=3),
  sky=dict(day_top=[0.26, 0.50, 0.90], day_mid=[0.80, 0.80, 0.92], day_low=[1.0, 0.66, 0.56], day_up=[0.0, 0.9, -0.43], moon_colour=[0.50, 0.64, 1.0], moon_toward=[-0.3, 0.35, 0.9], cities=1.1,
           earth_colour=[0.16, 0.26, 0.60], ambient=[0.012, 0.018, 0.045], pool=1.0, cloud_drift=0.0008, dust_colour=[1.0, 0.75, 0.4], dust=0.9,
           dust_count=7000, ribbon_grains=9000),
  shapes=dict(seen_from=SEEN, globe_fit=1.03, points=56000, count=60000, grain=2.6, heart_at=186.2, heart_takes=4.6, heart_spread=3.2,
              mark_at=204.7, mark_takes=2.4, mark_glow=0.5, mark_fit=1.12, card_at=206.4, card_takes=5.0, card=[960, 392, 320]),
+ inscriptions=inscriptions, inscription_timing=dict(enter=.70, exit=.20),
  sections=sections, landings=landings, ribbons=ribbons, hits=hits, words=words,
  grade=dict(glow=0.07, glow_from=1.2, glow_spread=0.85, vignette=0.24, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
