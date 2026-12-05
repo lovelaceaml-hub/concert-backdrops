@@ -65,6 +65,11 @@ So: near, subject, far and sky layers; warm motivated light against a cooler wor
 4. Texture sizes are (width, height); array shapes are (height, width). Mixing them scrambles the picture.
 5. Cost: a full-size frame (1920x1080, the preset's sub-frames) should take no more than about 2.5 seconds on 4 cores. Measure two or three full-size stills (`--still T --size 1920x1080`) and say what you measured.
 6. Before you hand back, render the whole film small to prove no moment crashes: `--fps 10 --size 320x180 --subframes 1` to `work/moderngl/sNN/whole-small.mp4`, then make a contact sheet from it and look at it.
+7. Flicker that only shows at full size (three full renders failed the scan for it on December 5; each draft had passed). Test before you hand back: render 30 frames at full size where the picture is quietest and where fine bright detail is out of focus (`--frames A:B`, no other flags), and run `flashscan.py` on the clip. Three causes, three cures:
+   - A painted sky with a hard line (hills against a bright sky) under a small lens blur: the line jumps a few pixels on some frames. Give the sky the lens's own focus distance as its distance, so it stays sharp (see `skyDist` in `s07.py`).
+   - Fine bright detail out of focus (a field of ears, many small lights): the blur's pattern turns every frame and the detail boils. Set `blur_spin = 2.32` on the scene class to hold the pattern still (see `s06.py`).
+   - Hard-edged textures (cloud and coast edges on a globe): the kit's half-pixel jitter makes them shimmer. Make the lens with `jitter=(0, 0)` (see `lens` in `s10.py`).
+8. Anything drawn only some of the time (a mirror pass, a cached map) must never be read on a frame where it was not drawn: a part that starts there has nothing to read. Fade its share to nothing before the cut-off and read nothing after it (see `reflGain` in `s10.py`).
 
 ## Where your work goes
 
