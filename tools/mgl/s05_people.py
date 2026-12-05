@@ -184,7 +184,7 @@ class Actor:
                 bone = self.bones[f"{digit}_{section:02d}_{side}"]
                 local[bone,:3,:3] @= axis_rotation((0.,0.,1.), side_sign*curl*(.63 if section==1 else 1.))
 
-    def pose(self, t, gesture, response, supporting, step):
+    def pose(self, t, gesture, response, supporting, step, gaze):
         local = self.rest.copy()
         # A small torso turn precedes the hand; a staggered nod resolves the response.
         motion = gesture if not supporting else response
@@ -196,7 +196,10 @@ class Actor:
         for key,amount in (("neck_01",.07),("head",.15)):
             bone = self.bones[key]
             local[bone,:3,:3] @= axis_rotation((1.,0.,0.), amount*nod)
-            local[bone,:3,:3] @= axis_rotation((0.,1.,0.), (-.10 if supporting else .10)*motion)
+            world = self.absolute(local)
+            parent = world[self.parents[bone],:3,:3]
+            turn = gaze * (.30 if key == "neck_01" else .70)
+            local[bone,:3,:3] = parent.T @ axis_rotation((0.,0.,1.),turn) @ world[bone,:3,:3]
         forward = .012*math.sin(1.14*t)
         if supporting:
             acknowledgement = np.array([.13,-.28,.12]) if step == "greeting" else np.array([.07,-.32,-.17])
@@ -239,10 +242,14 @@ class MeadowPeople:
         for i,(actor,mark) in enumerate(zip(self.actors,scene["marks"])):
             x,z,from_yaw,to_yaw = mark
             angle = math.radians(from_yaw+(to_yaw-from_yaw)*attention)
+            other_x,other_z = scene["marks"][1-i][:2]
+            facing = math.atan2(other_x-x,other_z-z)
+            delta = facing-angle
+            gaze = float(np.clip(math.atan2(math.sin(delta),math.cos(delta)),-.88,.88)) * attention
             solid = np.eye(4)
             solid[:3,:3] = axis_rotation((1.,0.,0.),-math.pi/2) @ axis_rotation((0.,0.,1.),angle)
             solid[:3,3] = (x,float(self.ground(x,z))-.016,z)
-            bones, grip = actor.pose(t,first,reply,i==1,scene["kind"])
+            bones, grip = actor.pose(t,first,reply,i==1,scene["kind"],gaze)
             grip = solid[:3,:3]@grip + solid[:3,3]
             cast.append((actor,as_gl(solid),as_gl(bones),np.array((x,solid[1,3]+.93,z)),grip))
         self.pose_cache = t,tuple(cast)

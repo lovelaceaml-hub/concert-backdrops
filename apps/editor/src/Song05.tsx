@@ -358,8 +358,20 @@ function readCue(
         0,
         y + part.size * 0.2,
       );
-      face.addColorStop(0, isName ? "#fff1d1" : "#fff3dd");
-      face.addColorStop(1, isName ? (cue.colour === 8 ? "#9bbaff" : hue) : warm > 0.65 ? "#e9cfad" : "#ead8c2");
+      face.addColorStop(
+        0,
+        isName && phase < 1 ? "#fff6d6" : isName ? "#fff1d1" : "#fff3dd",
+      );
+      face.addColorStop(
+        1,
+        isName
+          ? cue.colour === 8
+            ? "#9bbaff"
+            : hue
+          : warm > 0.65
+            ? "#e9cfad"
+            : "#ead8c2",
+      );
       if (phase === 1 || dissolve) {
         c.save();
         c.globalAlpha = ease(phase) * (1 - exiting);
@@ -423,15 +435,19 @@ function readCue(
         if (progress <= 0) continue;
         c.save();
         c.globalAlpha = ease(progress);
-        expressionInk(
-          c,
-          word,
-          px,
-          y + (prose ? 9 : 20) * (1 - ease(progress)),
-          face,
-          hue,
-          isName,
-        );
+        const restingY = y + (prose ? 9 : 20) * (1 - ease(progress));
+        expressionInk(c, word, px, restingY, face, hue, isName);
+        if (isName) {
+          const edge =
+            left - 32 + (c.measureText(line).width + 64) * ease(phase);
+          const reflection = c.createLinearGradient(edge - 60, 0, edge + 48, 0);
+          reflection.addColorStop(0, "transparent");
+          reflection.addColorStop(0.56, "#fff1bf");
+          reflection.addColorStop(1, "transparent");
+          c.globalAlpha *= 0.8 * Math.sin(Math.PI * phase);
+          c.fillStyle = reflection;
+          c.fillText(word, px, restingY);
+        }
         c.restore();
       }
     }

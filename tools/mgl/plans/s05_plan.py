@@ -169,11 +169,11 @@ def main(out):
     cuts = [sum(len(shot) for shot in shots[:i]) for i in range(len(shots))]
     lighting = [
         look(0, .83, .45, .005, .74, gates=.60), look(11, .84, .46, .009, .65, gates=.63),
-        look(21, .54, .24, .07, .75), look(33, .68, .42, .22, .65),
+        look(21, .62, .44, .07, .49), look(33, .68, .53, .22, .51),
         look(40, .70, .49, .29, .53), look(FIRST - 3.8, 1.12, .77, .62, .44, prism=.24),
         look(FIRST + 1.4, 1.26, .89, .55, .54, prism=.57, gates=.96),
-        look(54, .43, .46, .17, .71), look(QUIET - 3.9, .41, .46, .055, .48, gates=.22),
-        look(QUIET + 4.0, .42, .48, .05, .49, gates=.23), look(REPLY, .79, .61, .40, .48, prism=.18),
+        look(54, .43, .46, .17, .71), look(QUIET - 3.9, .47, .54, .055, .39, gates=.29),
+        look(QUIET + 4.0, .48, .54, .05, .41, gates=.31), look(REPLY, .79, .61, .40, .48, prism=.18),
         look(74, .67, .54, .3, .59), look(82, .53, .33, .14, .73),
         look(LOW, .48, .52, .08, .46), look(95, .49, .54, .10, .51),
         look(BUILD, .65, .52, .31, .62, prism=.15), look(110, .92, .67, .56, .49, prism=.25),
@@ -202,10 +202,10 @@ def main(out):
     ]
     # Look first, lift the palm, wait for the reply. The second exchange answers an offer.
     people = [
-        dict(kind="greeting", at=[13.92,33.92], marks=[[.56,-4.3,24,64],[1.84,-4.65,-24,-63]],
+        dict(kind="greeting", at=[13.92,33.92], marks=[[.56,-4.3,24,84],[1.84,-4.65,-24,-68]],
              attention=[20.25,23.10,29.4,33.1],
              gesture=[21.34,22.94,24.06,25.84], response=[24.04,25.72,27.56,30.10]),
-        dict(kind="offer", at=[73.92,101.44], marks=[[4.54,-31.65,27,61],[5.70,-32.12,-29,-60]],
+        dict(kind="offer", at=[73.92,101.44], marks=[[4.54,-31.65,27,86],[5.70,-32.12,-29,-67]],
              attention=[81.80,85.18,93.3,98.50],
              gesture=[84.18,85.88,88.04,91.14], response=[86.12,87.82,90.30,92.72]),
     ]
