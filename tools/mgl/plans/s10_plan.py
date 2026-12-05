@@ -286,7 +286,7 @@ inscriptions = [
  passage("Concession", "london", [448, 345], 30,
          "Please, after you.", "When feeling impatient, take a breath and yield to others.", [
              "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations.",
-             "A moment of patience brings peace to your day."]),
+             "A moment of patience brings peace to your day."], track_rate=60),
  passage("Respect", "tokyo", [448, 285], 14,
          "I'd love to hear more about your thoughts.", "When opinions differ, listen carefully to others.", [
              "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen.",
