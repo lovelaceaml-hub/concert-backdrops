@@ -47,9 +47,9 @@ def make_preset(end, anchors):
     hold = 15
     # Keep a clear flight corridor. Closest views pass beside the bowls, above their rims.
     cam = [
-        camera(0, (4.95, 1.00, 10.82), (.80, .37, 5.34), 6.1, 44, .92),
-        camera(7.1, (4.60, 1.18, 10.30), (.72, .40, 5.12), 5.9, 44, .90),
-        camera(first, (4.25, 2.12, 9.77), (.69, .53, 5.13), 5.3, 44, .65),
+        camera(0, (4.95, 1.00, 10.82), (-.32, 1.22, 5.34), 6.1, 44, .92),
+        camera(7.1, (4.60, 1.18, 10.30), (-.19, 1.20, 5.12), 5.9, 44, .90),
+        camera(first, (4.25, 2.12, 9.77), (-.41, 1.39, 5.13), 5.3, 44, .65),
         camera(entrance, (3.78, 2.98, 8.34), (1.38, -.52, 1.65), 6.9, 43, .42),
         camera(swell, (2.06, 4.15, 6.45), (.24, -1.51, -1.8), 7.6, 44, .41),
         camera(swell + 4.0, (-1.2, 4.96, 4.70), (-.24, -1.12, -4.23), 10.6, 46, .36),
@@ -112,8 +112,8 @@ def make_preset(end, anchors):
     reference = json.loads((HERE / "presets" / "stars.json").read_text())
     word = {block["id"]: block for block in reference["words"]}
     concert, title, card = (deepcopy(word[k]) for k in ("concert", "title", "card"))
-    concert["at"][0] = 630
-    title["at"][0] = 630
+    concert["at"][0] = 960
+    title["at"][0] = 960
     title["lines"][0].update(text="Out of Heaven,", size=138)
     title["lines"][1].update(text="Favor From God", size=148)
     title["exit"]["t"] = first + .8

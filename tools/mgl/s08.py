@@ -870,6 +870,42 @@ void main(){
 """
 
 
+def centre_title(block, centre, vertical=None):
+    """Align the visible ink of each title line, including italic overhang."""
+    bounds = []
+    for line in range(block.lines):
+        items = [item for item in block.items if item[4] == line]
+        alpha_edges = []
+        for piece, x, y, *_ in items:
+            yy, xx = np.nonzero(piece["cover"] > .18)
+            if not len(xx):
+                continue
+            scale = piece["w"] / piece["cover"].shape[1]
+            alpha_edges.append((x + xx.min() * scale, x + (xx.max() + 1) * scale,
+                                y + yy.min() * scale, y + (yy.max() + 1) * scale))
+        if not alpha_edges:
+            continue
+        left = min(edge[0] for edge in alpha_edges)
+        right = max(edge[1] for edge in alpha_edges)
+        dx = centre - (left + right) * .5
+        for item in items:
+            item[1] += dx
+            item[6] += dx
+        bounds.extend(alpha_edges)
+    if vertical is not None and bounds:
+        top = min(edge[2] for edge in bounds)
+        bottom = max(edge[3] for edge in bounds)
+        dy = vertical - (top + bottom) * .5
+        for item in block.items:
+            item[2] += dy
+    x0 = min(item[1] for item in block.items)
+    x1 = max(item[1] + item[0]["w"] for item in block.items)
+    y0 = min(item[2] for item in block.items)
+    y1 = max(item[2] + item[0]["h"] for item in block.items)
+    block.box = (x0, y0, x1, y1)
+    block.pivot = (centre, vertical if vertical is not None else (y0 + y1) * .5)
+
+
 class Scene:
     blur_spin = 1.37
 
@@ -1050,6 +1086,8 @@ class Scene:
                                   lines=lines, _glint=palette[name]))
         self.blocks = {s["id"]: lettering.Block(L, s, palette, {"emblem": logo}) for s in specs}
         for b in self.blocks.values():
+            if b.id in ("concert", "title", "card"):
+                centre_title(b, 540 * L.aspect, 540 if b.id != "card" else None)
             if "glint" in b.spec:
                 b.spec["_glint"] = palette[b.spec["glint"]]
 
