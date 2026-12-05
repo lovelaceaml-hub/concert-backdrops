@@ -316,7 +316,7 @@ void main() {
         vec3 stained=mix(vec3(.018,.13,.36),vec3(.052,.35,.62),.43+.43*sin(uv.y*14.));
         colour=stained*(.34+1.19*level)*(.21+.81*lead);
     }
-    if(material==6 || material==10) colour+=rim*vec3(.03,.12,.37)*(.35+.82*level);
+    if(material==6 || material==10) colour+=rim*vec3(.028,.088,.276)*(.35+.82*level);
     if(material==7) {
         float sparks=pow(noise3(p*73.+vec3(0,t*.24,0)),6.);
         colour+=vec3(.105,.26,.69)*(.080+rim*.39)*(.5+level)
@@ -1302,6 +1302,34 @@ def upright_form(profile, depth, material, pleats=0.0, face=False):
     return kit._grid(points, uv, material, wrap=True)
 
 
+def shoe(x):
+    """A rounded, low-polish formal shoe with a separate rolled sole."""
+    profile = np.array(
+        [
+            [-0.116, 0.012, 0.037],
+            [-0.089, 0.064, 0.076],
+            [-0.033, 0.069, 0.083],
+            [0.033, 0.074, 0.067],
+            [0.082, 0.080, 0.054],
+            [0.149, 0.070, 0.045],
+            [0.189, 0.042, 0.029],
+            [0.200, 0.008, 0.016],
+        ]
+    )
+    theta = np.linspace(0.0, 2.0 * np.pi, 33)
+    z, width, height = profile.T
+    bottom = np.clip(np.sin(theta), -0.35, 1.0)
+    xyz = np.stack(
+        np.broadcast_arrays(
+            x + width[:, None] * np.cos(theta)[None, :],
+            0.040 + height[:, None] * bottom[None, :],
+            z[:, None],
+        ),
+        -1,
+    )
+    return kit.sheet(xyz, 10, facing=None)
+
+
 def costume(role):
     b = kit.box
     conductor = role == "conductor"
@@ -1354,9 +1382,7 @@ def costume(role):
                 12,
                 10,
             )
-            pieces.extend(
-                (leg, b((side * 0.111, 0.055, 0.041), (0.14, 0.105, 0.25), 10))
-            )
+            pieces.extend((leg, shoe(side * 0.111)))
         shoulder = np.array([side * 0.177, 1.205, 0.0])
         if conductor:
             elbow = np.array([side * 0.444, 1.065, 0.112])
