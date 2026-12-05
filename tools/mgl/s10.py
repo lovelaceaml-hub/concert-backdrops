@@ -298,7 +298,7 @@ vec3 cloudShelf(vec3 ray, vec3 horizon){
  // Four cloud decks are intersected in world space. The nearest ridges
  // slide relative to the far horizon as the camera glides down the aisle.
  if(ray.y>-.014 || eye.y>125.) return horizon;
- float inScene=1.-smoothstep(55.,125.,eye.y);
+ float inScene=1.-smoothstep(43.,140.,length(eye-vec3(0.,0.,7.)));
  for(int i=3;i>=0;i--){
   float layer=float(i), h=-7.-layer*5.4;
   float dist=(h-eye.y)/ray.y;
@@ -312,8 +312,8 @@ vec3 cloudShelf(vec3 ray, vec3 horizon){
   float distanceFade=1.-smoothstep(165.,420.,dist);
   float opacity=smoothstep(.39,.66,mass)*distanceFade*inScene;
   float facing=texture(mistTex,q+vec3(.018,0.,-.013)).r-broad;
-  vec3 vapour=mix(vec3(.046,.036,.105),vec3(.30,.205,.45),smoothstep(.43,.72,mass));
-  vapour+=vec3(.66,.49,.71)*smoothstep(-.02,.14,facing)*smoothstep(.44,.59,mass);
+  vec3 vapour=mix(vec3(.017,.025,.064),vec3(.18,.14,.33),smoothstep(.43,.72,mass));
+  vapour+=vec3(.39,.32,.53)*smoothstep(-.02,.14,facing)*smoothstep(.44,.59,mass);
   horizon=mix(horizon,vapour,opacity*(.48+.07*layer));
  }
  return horizon;
@@ -836,6 +836,16 @@ class Inscriptions:
         ctx = stage.ctx
         self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
         self.quad = ctx.vertex_array(self.shader, [])
+        self.veil = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader="""#version 330
+            in vec2 uv; uniform float opacity, daylightInk; out vec4 color;
+            void main(){
+                vec2 p=abs(2.*uv-1.);
+                float density=1.-smoothstep(.40,1.,pow(pow(p.x,3.)+pow(p.y,3.),1./3.));
+                float a=density*opacity;
+                vec3 pigment=mix(vec3(.007,.011,.034),vec3(.70,.75,.82),daylightInk);
+                color=vec4(pigment*a,a);
+            }""")
+        self.veil_quad = ctx.vertex_array(self.veil, [])
         self.thread = ctx.program(vertex_shader=CITY_THREAD_VERT, fragment_shader=CITY_THREAD_FRAG)
         self.thread_strip = ctx.vertex_array(self.thread, [])
         self.token = ctx.program(vertex_shader=TOKEN_VERT, fragment_shader=TOKEN_FRAG)
@@ -918,6 +928,13 @@ class Inscriptions:
             life = lettering.ease(age/self.timing["enter"]) * lettering.ease((stops[-1]-age)/self.timing["exit"])
             hue = tuple(rgb(NINE[cue["colour"]-1]))
             source = earth_centre + 1.012*radius*(rotation@landings[cue["city"]])
+            # The celestial inscription draws a local penumbra in the air behind
+            # its words. The light thread and the medallion are drawn in front.
+            ink = float(cue["name"] == "Compliment" and index >= 1)
+            strength = .78 if cue["name"] == "Greeting" else .44
+            kit.put(self.veil, **basis, vp=lens.vp, mirror=mirror, rect=(-575.,-230.,1120.,650.),
+                    rise=0., opacity=life*strength, daylightInk=ink)
+            self.veil_quad.render(vertices=6)
             kit.put(self.thread, **basis, vp=lens.vp, mirror=mirror, source=tuple(source), hue=hue,
                     progress=lettering.ease(age/1.4), opacity=life)
             self.thread_strip.render(gl.TRIANGLE_STRIP, vertices=146)
@@ -928,7 +945,6 @@ class Inscriptions:
             self.medal.render(gl.TRIANGLE_STRIP)
             # The token and its name survive each page change. Only the reading
             # moves, and the ink turns navy when the last sky reaches daylight.
-            ink = float(cue["name"] == "Compliment" and index >= 1)
             kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
             for texture, rect in heading:
                 texture.use(0)
