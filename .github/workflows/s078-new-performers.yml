@@ -1,0 +1,52 @@
+name: Verify current performers from private Song 7 and Song 8 footage
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s078-new-performers.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Decode latest hand and shoulder motion to private review sheets
+        run: |
+          python - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          from tools import drive_sync
+          api=drive_sync.service()
+          root=Path('/tmp/review-new')
+          root.mkdir()
+          selections=[
+             ('1an1GF02XnNgVYklWzCzGY2b0l-nmj2kU','S07-New-Welcome-Motion-Sheet',1),
+             ('1hqQQaWc0qq_-gsBX49gX3tmxfMo54qDN','S07-New-Reading-Motion-Sheet',1),
+             ('126jr9zQMngFBDp3Ax94WDcZmrsc22mPl','S08-Living-Light-Shoulder-Motion-Sheet',4),
+          ]
+          for item,label,rate in selections:
+              clip=drive_sync.get_id(api,item,root/(label+'.mp4'))
+              details=json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames',
+                  '-select_streams','v:0','-show_streams','-of','json',clip]))['streams'][0]
+              subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-i',clip,'-an','-f','null','-'],check=True)
+              still=root/(label+'.jpg')
+              subprocess.run(['ffmpeg','-nostdin','-v','error','-i',clip,'-vf',f'fps={rate},scale=768:-2,tile=2x4',
+                  '-frames:v','1','-q:v','3',still],check=True)
+              id=drive_sync.put(api,still,'Working/Current-Performer-Review')
+              done=api.files().get(fileId=id,fields='id,permissions(type),sha256Checksum').execute()
+              assert done['sha256Checksum']==hashlib.sha256(still.read_bytes()).hexdigest()
+              assert all(p['type']!='anyone' for p in done['permissions'])
+              print('PRIVATE_REVIEW_SHEET',id,label,details['width'],details['height'],details['avg_frame_rate'],details['nb_read_frames'])
+          PY
