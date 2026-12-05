@@ -38,7 +38,7 @@ in vec2 cloth;
 in float Z;
 uniform vec3 eye, key, bounce, dye, accent, skin;
 uniform vec4 feet;
-uniform float appear, cue;
+uniform float appear, cue, coatHem;
 uniform int surface;
 out vec4 frag;
 
@@ -58,7 +58,7 @@ vec3 unit(vec3 x) {
     return x*inversesqrt(max(dot(x,x),1e-9));
 }
 void main() {
-    if (appear < hash(floor(Q*270.))) discard;
+    if ((surface==3 && local.y>coatHem) || appear < hash(floor(Q*270.))) discard;
     vec3 n=unit(N), v=unit(eye-W), h=unit(key+v);
     float direct=max(0.,dot(n,key)), indirect=max(0.,dot(n,bounce));
     float rim=pow(max(0.,1.-dot(n,v)),2.7);
@@ -205,8 +205,8 @@ def person_mesh(ctx, program, rig):
 
 class Tailoring:
     def __init__(self, ctx, program, rig, long):
-        pattern = skirt(rig, top=.639 if long else .621, hem=.31 if long else .59,
-                        flare=1.85 if long else 1.37, cols=72, rows=27, margin=.027,
+        pattern = skirt(rig, top=.57 if long else .556, hem=.31 if long else .59,
+                        flare=1.54 if long else 1.16, cols=72, rows=27, margin=.014,
                         open_front=not long)
         self.root = rig.idx["root"]
         self.legs = rig.idx["upperleg01.L"], rig.idx["upperleg01.R"]
@@ -442,7 +442,10 @@ class Performances:
             skin = (.39,.206,.126) if k == 0 else (.28,.134,.079)
             kit.put(self.program, surface=1,dye=dye,skin=skin)
             mesh.vao.render()
-            kit.put(self.program,surface=3,dye=tuple(v*.79 for v in dye))
+            body_root=frame["M"][self.tunics[k].root]
+            hem_center=np.mean(self.tunics[k].rest[0],axis=0)
+            hem=float((body_root[:,:3]@hem_center+body_root[:,3])[1])+.014
+            kit.put(self.program,surface=3,coatHem=hem,dye=tuple(v*.79 for v in dye))
             self.tailoring[k].draw(frame["M"])
             kit.put(self.program,surface=6,dye=(.22,.43,.52) if k==0 else (.42,.31,.36))
             self.tunics[k].draw(frame["M"])
