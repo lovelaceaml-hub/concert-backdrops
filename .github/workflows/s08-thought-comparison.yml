@@ -1,0 +1,94 @@
+name: Song 8 complete Gratitude thought sequence
+on:
+  push:
+    branches: [codex/uhd-s08]
+    paths: [.github/workflows/s08-thought-comparison.yml]
+permissions:
+  contents: read
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: '3'
+  OPENBLAS_NUM_THREADS: '1'
+  S08_BROWSER: /usr/bin/google-chrome
+  S08_RENDER_THREADS: '2'
+jobs:
+  scenes:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/mgl/remotion/package-lock.json
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/remotion --no-audit --no-fund
+      - name: Render the complete expression at reference timing in parts
+        env:
+          PART: ${{ matrix.part }}
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          FIRST=$((468 + 192 * PART))
+          END=$((FIRST + 192))
+          FILE="/tmp/s08-gratitude-${PART}.mp4"
+          python tools/mgl/s08.py /tmp/plate.mp4 --frames "$FIRST:$END" --fps 24 --size 640x360 --subframes 1
+          node tools/mgl/remotion/render.mjs /tmp/plate.mp4 "$FILE" - - "$FIRST"
+          test "$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$FILE")" = 192
+          python tools/drive_sync.py put "$FILE" --path "Working/S08-Thinking-in-Time-${GITHUB_RUN_ID}"
+  comparison:
+    needs: scenes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Compare the actual former with-music decode against the new entire sequence
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          mkdir /tmp/compare-thought
+          for PART in 0 1 2 3 4 5; do
+            python tools/drive_sync.py get "s08-gratitude-$PART.mp4" --path "Working/S08-Thinking-in-Time-${GITHUB_RUN_ID}" --to /tmp/compare-thought
+            echo "file 's08-gratitude-$PART.mp4'" >> /tmp/compare-thought/parts.txt
+          done
+          python tools/drive_sync.py get-id 1z8aIPXrNGzi0B5sjUCktXwzIDi2hk2mj --as /tmp/compare-thought/prior.mp4
+          CLIP=/tmp/compare-thought/S08-Full-Gratitude-Thoughts-Comparison.mp4
+          ffmpeg -nostdin -v error -ss 19.5 -i /tmp/compare-thought/prior.mp4 -f concat -safe 0 -i /tmp/compare-thought/parts.txt -filter_complex "[0:v]fps=24,scale=640:360,setpts=PTS-STARTPTS[left];[left][1:v]hstack=shortest=1[v]" -map "[v]" -map 0:a:0 -t 48 -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$CLIP"
+          ffmpeg -nostdin -v error -xerror -i "$CLIP" -f null -
+          test "$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$CLIP")" = 1152
+          ffmpeg -nostdin -v error -i "$CLIP" -vf "select='eq(n,70)+eq(n,185)+eq(n,335)+eq(n,490)+eq(n,575)+eq(n,740)+eq(n,900)+eq(n,1045)',scale=640:180,tile=2x4" -frames:v 1 -q:v 3 /tmp/compare-thought/S08-Full-Gratitude-Thoughts-Ordered-Frames.jpg
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from tools import drive_sync
+          api = drive_sync.service()
+          for name in ('S08-Full-Gratitude-Thoughts-Comparison.mp4','S08-Full-Gratitude-Thoughts-Ordered-Frames.jpg'):
+              local=Path('/tmp/compare-thought')/name
+              item=drive_sync.put(api,local,'Working/S08-Thinking-in-Time')
+              remote=api.files().get(fileId=item,fields='id,sha256Checksum,size,permissions(type)').execute()
+              assert remote['sha256Checksum']==hashlib.sha256(local.read_bytes()).hexdigest()
+              assert all(p['type']!='anyone' for p in remote['permissions'])
+              print('VERIFIED_PRIVATE_FULL_COMPARISON',item,name)
+          PY

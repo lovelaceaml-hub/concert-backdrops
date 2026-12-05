@@ -16,7 +16,10 @@ import drive_sync as drive
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "out/s08"
 WORKING = "Song 08 - ModernGL working files"
-TITLE = "08 Out of Heaven, Favor From God - Cinematic UHD60"
+REQUEST = json.loads((ROOT / "tools/mgl/s08_uhd_request.json").read_text())
+TITLE = "08 Out of Heaven, Favor From God - " + {
+    "cinematic": "Cinematic UHD60", "living-light": "UHD60 - Living Light"
+}[REQUEST.get("edition","living-light")]
 PARTS = 60
 SIZE = "3840x2160"
 MUSIC = "11x03zfwMq51wk7T8Z6sL25QGlrunU1Xn"
@@ -136,7 +139,7 @@ if __name__=="__main__":
     OUT.mkdir(parents=True,exist_ok=True)
     cmd=sys.argv[1]
     if cmd=="plan":
-        mode=json.loads((ROOT/"tools/mgl/s08_uhd_request.json").read_text())["quality"]
+        mode=REQUEST["quality"]
         count={"proof":3,"film":PARTS}[mode]
         drive.folder(drive.service(),part_folder(),create=True)
         with open(os.environ["GITHUB_OUTPUT"],"a") as output:

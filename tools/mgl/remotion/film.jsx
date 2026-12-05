@@ -71,7 +71,7 @@ function Card({block, t}) {
   if (t < enter.t || t >= exit.t + exit.takes) return null;
   const isCorner = block.id.startsWith('corner');
   const centered = block.id === 'concert' || block.id === 'title';
-  const x = block.at[0];
+  const x = centered ? 960 : block.at[0];
   const settled = ease((t - enter.t) / enter.takes);
   const vanish = ease((t - exit.t) / exit.takes);
   let y = block.at[1];

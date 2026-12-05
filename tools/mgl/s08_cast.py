@@ -86,17 +86,18 @@ void main(){
         chasing=(1.-smoothstep(.012,.013+max(.02,fwidth(braid)),line))*pow(grazing,1.1);
     }
     vec3 lit=base*(vec3(.026,.027,.083)+warm*diffuse*.10+warm*l*.19)
-             +gold*(edge*turn*1.61+(.23+1.41*grazing)*fleck*textile+.31*chasing)
+             +gold*(edge*turn*.83+(.23+1.41*grazing)*fleck*textile+.31*chasing)
              +vec3(.30,.24,.53)*rim*.07+warm*spec*s*.34;
-    if(m==1||m==8) lit+=gold*(.018+.091*diffuse+.17*grazing);
+    if(m==1||m==8) lit+=gold*(.009+.042*diffuse+.07*grazing);
     // The garden behind each body is resolved from the same camera, on this exact
     // frame, before the cast is drawn. The interior transmits its columns and
     // moving water; a dense contour and the vessel itself continue to catch light.
     if(boneNumber!=14){
         vec3 setLight=texelFetch(behind,ivec2(gl_FragCoord.xy),0).rgb;
-        float fabric=(m==0 || m==4 || m==7) ? .86 : .47;
-        float coverage=clamp(1.-fabric*(1.-.82*edge),.05,1.);
-        lit=lit*(.90+.1*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.53,.67,.80),spotlight)*(1.-coverage*max(.35,spotlight));
+        float fabric=m==8 ? .30 : .93;
+        float shoulder=float(boneNumber==0 || boneNumber==2 || boneNumber==5);
+        float coverage=clamp(1.-fabric*(1.-(.28+.12*shoulder)*edge)+.06*fleck,.04,.86);
+        lit=lit*(.78+.22*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.83,.82,.92),spotlight)*(1.-coverage*spotlight);
     }else{
         lit*=spotlight;
     }
@@ -385,7 +386,7 @@ class Couple:
 
 SPARK_VERT = """#version 330
 in vec3 pos, nrm; in vec4 grain;
-uniform mat4 vp,bones[15]; uniform vec3 eye;
+uniform mat4 vp,bones[15]; uniform vec3 eye,grainTint;
 uniform float t,height,reflecting,plane,spotlight;
 out vec3 light;
 void main(){
@@ -396,14 +397,19 @@ void main(){
     vec3 v=normalize(eye-p);
     float rim=pow(1.-abs(dot(n,v)),1.52);
     float variation=.64+.36*sin(grain.z*31.+t*.63);
-    float strength=(.13+rim*1.58)*(.55+grain.y)*spotlight;
-    light=mix(vec3(1.,.46,.12),vec3(1.8,1.36,.86),grain.w)*strength*variation;
+    int bone=int(grain.x);
+    float head=float(bone==1), hand=float(bone==4 || bone==7);
+    float shoulder=float(bone==0 || bone==2 || bone==5);
+    float front=smoothstep(-.15,.65,dot(n,v));
+    float windows=smoothstep(.13,.67,grain.z+.12*sin(pos.y*65.+pos.x*40.));
+    float strength=(.18+.42*rim+.22*head+.48*hand+.34*shoulder*front)*windows*(.55+grain.y)*spotlight;
+    light=mix(grainTint,vec3(1.72,1.52,1.43),grain.w)*strength*variation;
     if(reflecting>.5){
         if(p.y<plane+.025)light=vec3(0.);
         p.y=2.*plane-p.y;
     }
     gl_Position=vp*vec4(p,1.);
-    float diameter=(.0012+.0044*grain.y*grain.y)*(1.+.46*rim);
+    float diameter=(.0016+.0052*grain.y*grain.y)*(1.+.25*rim+.13*hand);
     float footprint=height*diameter/max(.2,gl_Position.w);
     gl_PointSize=clamp(footprint,1.,9.*height/1080.);
     light*=clamp(footprint*footprint,.055,1.);
@@ -428,7 +434,9 @@ def surface_grains(ctx, program, mesh, seed):
     triangles = vertices[faces.reshape(-1,3)]
     p = triangles[:,:,:3]
     areas = np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
-    choice = triangles[rng.choice(len(areas),13800,p=areas/areas.sum())]
+    joints = np.floor(triangles[:,0,8]/16.)
+    weights = areas * (1.0 + .80*(joints==HEAD) + 1.20*np.isin(joints,[HAND_L,HAND_R]))
+    choice = triangles[rng.choice(len(areas),17100,p=weights/weights.sum())]
     u, v = rng.random((2,len(choice)))
     u = np.sqrt(u)
     weights = np.column_stack([1-u,u*(1-v),u*v])
@@ -472,6 +480,7 @@ class Cast:
             key = pair.origin + pair.axes@xyz(-1.65,3.12,2.1)
             for j, palette in enumerate(self.costumes[i]):
                 uniforms = dict(zip(("cloth","skin","trim","hair"),map(tint,palette)))
+                uniforms["grainTint"] = (1.63,.66,.61) if j == 0 else (.94,.63,1.46)
                 uniforms["spotlight"] = .047 + .953 * float(kit.smooth(pair.cue-6.75,pair.cue-5.60,t)) * (1.-float(kit.smooth(pair.cue+12.5,pair.cue+15.6,t)))
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
@@ -495,7 +504,7 @@ class Cast:
         target.depth_mask=False
         for (_,motes),bones,palette,_,_,_ in frames:
             kit.put(self.spark,**view,bones=bones,t=t,height=target.height,
-                    spotlight=palette["spotlight"],reflecting=reflecting,plane=plane)
+                    spotlight=palette["spotlight"],grainTint=palette["grainTint"],reflecting=reflecting,plane=plane)
             motes.render(gl.POINTS)
         target.depth_mask=True
         ctx.disable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
