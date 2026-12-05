@@ -953,7 +953,10 @@ class Inscriptions:
             # and silhouette while still pointing back to the same city.
             if index:
                 placement=placement.copy()
-                placement[0] += placement[1]*48 + placement[2]*(21 if index%2 else -21) + placement[3]*38
+                along,up=(48,21 if index%2 else -21)
+                if cue["name"]=="Encouragement":
+                    along,up=-64,74
+                placement[0] += placement[1]*along + placement[2]*up + placement[3]*38
                 basis=dict(zip(("centre","rightStep","upStep","backStep"),map(tuple,placement)))
             local-=rest
             visible=min(duration-rest,8.)
