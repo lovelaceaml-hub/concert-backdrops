@@ -15,9 +15,9 @@ in vec3 pos,nrm; in vec2 st; in float mat;
 uniform mat4 vp, bones[15];
 uniform float reflecting,plane;
 out vec3 p,n,bound; out vec2 uv; out float d;
-flat out int m;
+flat out int m,boneNumber;
 void main(){
-    mat4 bone=bones[int(mat/16.)];
+    boneNumber=int(mat/16.); mat4 bone=bones[boneNumber];
     m=int(mod(mat,16.));
     p=(bone*vec4(pos,1.)).xyz;
     n=normalize(mat3(bone)*nrm);
@@ -30,10 +30,11 @@ void main(){
 """
 
 FRAG = """#version 330
-in vec3 p,n,bound; in vec2 uv; in float d; flat in int m;
+in vec3 p,n,bound; in vec2 uv; in float d; flat in int m,boneNumber;
 out vec4 pixel;
 uniform vec3 eye, cloth, skin, trim, hair, key;
 uniform vec4 practical;
+uniform sampler2D behind;
 uniform float reflecting,plane,level,spotlight;
 void main(){
     if(reflecting>.5 && p.y<plane+.025) discard;
@@ -88,7 +89,17 @@ void main(){
              +gold*(edge*turn*1.61+(.23+1.41*grazing)*fleck*textile+.31*chasing)
              +vec3(.30,.24,.53)*rim*.07+warm*spec*s*.34;
     if(m==1||m==8) lit+=gold*(.018+.091*diffuse+.17*grazing);
-    lit*=spotlight;
+    // The garden behind each body is resolved from the same camera, on this exact
+    // frame, before the cast is drawn. The interior transmits its columns and
+    // moving water; a dense contour and the vessel itself continue to catch light.
+    if(boneNumber!=14){
+        vec3 setLight=texelFetch(behind,ivec2(gl_FragCoord.xy),0).rgb;
+        float fabric=(m==0 || m==4 || m==7) ? .86 : .47;
+        float coverage=clamp(1.-fabric*(1.-.82*edge),.05,1.);
+        lit=lit*(.90+.1*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.53,.67,.80),spotlight)*(1.-coverage*max(.35,spotlight));
+    }else{
+        lit*=spotlight;
+    }
     lit=mix(lit,vec3(.014,.014,.055),1.-exp(-.016*d));
     if(any(isnan(lit))||any(isinf(lit))) discard;
     pixel=vec4(clamp(lit,0.,24.),d);
@@ -372,11 +383,77 @@ class Couple:
         return np.transpose(np.array(bases,'f4'),(0,2,1)).tobytes()
 
 
+SPARK_VERT = """#version 330
+in vec3 pos, nrm; in vec4 grain;
+uniform mat4 vp,bones[15]; uniform vec3 eye;
+uniform float t,height,reflecting,plane,spotlight;
+out vec3 light;
+void main(){
+    mat4 pose=bones[int(grain.x)];
+    vec3 n=normalize(mat3(pose)*nrm);
+    float offset=.002+.022*pow(grain.z,3.)*(.65+.35*sin(t*.57+grain.y*43.));
+    vec3 p=(pose*vec4(pos,1.)).xyz+n*offset;
+    vec3 v=normalize(eye-p);
+    float rim=pow(1.-abs(dot(n,v)),1.52);
+    float variation=.64+.36*sin(grain.z*31.+t*.63);
+    float strength=(.13+rim*1.58)*(.55+grain.y)*spotlight;
+    light=mix(vec3(1.,.46,.12),vec3(1.8,1.36,.86),grain.w)*strength*variation;
+    if(reflecting>.5){
+        if(p.y<plane+.025)light=vec3(0.);
+        p.y=2.*plane-p.y;
+    }
+    gl_Position=vp*vec4(p,1.);
+    float diameter=(.0012+.0044*grain.y*grain.y)*(1.+.46*rim);
+    float footprint=height*diameter/max(.2,gl_Position.w);
+    gl_PointSize=clamp(footprint,1.,9.*height/1080.);
+    light*=clamp(footprint*footprint,.055,1.);
+}
+"""
+SPARK_FRAG = """#version 330
+in vec3 light; out vec4 pixel;
+void main(){
+    vec2 q=gl_PointCoord*2.-1.;
+    float r=dot(q,q);
+    if(r>1.)discard;
+    float facet=1.-smoothstep(.22,1.,abs(q.x)+abs(q.y)*.82);
+    pixel=vec4(light*(.62*facet+.38*exp(-3.3*r)),0.);
+}
+"""
+
+
+def surface_grains(ctx, program, mesh, seed):
+    """Sample the actual costumes, fingers and facial planes in their local bone space."""
+    vertices, faces = mesh
+    rng = np.random.default_rng(seed)
+    triangles = vertices[faces.reshape(-1,3)]
+    p = triangles[:,:,:3]
+    areas = np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
+    choice = triangles[rng.choice(len(areas),13800,p=areas/areas.sum())]
+    u, v = rng.random((2,len(choice)))
+    u = np.sqrt(u)
+    weights = np.column_stack([1-u,u*(1-v),u*v])
+    samples = np.einsum("ij,ijk->ik",weights,choice[:,:,:6])
+    bones = np.floor(choice[:,0,8]/16.)
+    data = np.column_stack([samples,bones,rng.random((len(choice),3))]).astype("f4")
+    buf = ctx.buffer(data.tobytes())
+    return ctx.vertex_array(program,[(buf,"3f 3f 4f","pos","nrm","grain")])
+
+
 class Cast:
     def __init__(self, stage, scenes):
         self.couples = [Couple(s["action"], s["centre"], s["yaw"], s["cue"]) for s in scenes]
         self.program = stage.ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
-        self.figures = [stage.mesh(self.program,costumesh(i)) for i in range(3)]
+        self.ctx=stage.ctx
+        self.spark=stage.ctx.program(vertex_shader=SPARK_VERT,fragment_shader=SPARK_FRAG)
+        self.figures=[]
+        for style in range(3):
+            form=costumesh(style)
+            self.figures.append((stage.mesh(self.program,form),surface_grains(stage.ctx,self.spark,form,880+style)))
+        self.backdrops={stage.ms.size:(stage.hdr,stage.hdr_fbo),
+                        stage.mirror.size:(stage.half,stage.half_fbo)}
+        small=(max(stage.W//3,40),max(stage.H//3,24))
+        reduced=stage.ctx.texture(small,4,dtype="f2")
+        self.backdrops[small]=(reduced,stage.ctx.framebuffer([reduced]))
         self.prop = stage.mesh(self.program,vessel())
         self.costumes = [
             [("853b42","b6754f","d8ac75","24191b"),("52607b","da9a76","cfb393","27191b")],
@@ -399,10 +476,26 @@ class Cast:
                 out.append((self.figures[(i+j)%3],pair.actor(t,j),uniforms,(*prop,strength),tuple(key),i==j==0))
         return out
 
-    def render(self, frames, view, level, reflecting=0., plane=0.):
-        for mesh, bones, palette, practical, key, carry in frames:
+    def render(self, frames, target, view, level, t, reflecting=0., plane=0.):
+        if not frames:
+            return
+        ctx=self.ctx
+        texture, copy=self.backdrops[target.size]
+        ctx.copy_framebuffer(copy,target)
+        target.use()
+        texture.use(7)
+        for (mesh,_), bones, palette, practical, key, carry in frames:
             kit.put(self.program,**view,**palette,bones=bones,practical=practical,key=key,
-                    level=level,reflecting=reflecting,plane=plane)
+                    behind=7,level=level,reflecting=reflecting,plane=plane)
             mesh.render()
             if carry:
                 self.prop.render()
+        ctx.enable(gl.BLEND|gl.PROGRAM_POINT_SIZE)
+        ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+        target.depth_mask=False
+        for (_,motes),bones,palette,_,_,_ in frames:
+            kit.put(self.spark,**view,bones=bones,t=t,height=target.height,
+                    spotlight=palette["spotlight"],reflecting=reflecting,plane=plane)
+            motes.render(gl.POINTS)
+        target.depth_mask=True
+        ctx.disable(gl.BLEND|gl.PROGRAM_POINT_SIZE)

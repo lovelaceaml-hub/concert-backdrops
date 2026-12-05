@@ -1465,7 +1465,7 @@ class Scene:
             self.stone.render()
             kit.put(self.flora, **uniforms)
             self.flowers.render(instances=self.flower_count)
-            self.cast.render(performers, dict(view,eye=reflected_eye), level, 1., plane)
+            self.cast.render(performers, fbo, dict(view,eye=reflected_eye), level, t, 1., plane)
             self.draw_streams(C, fbo, dict(flow, reflecting=1., plane=plane, eye=reflected_eye))
             if heart:
                 reflection = dict(view, eye=reflected_eye)
@@ -1487,7 +1487,7 @@ class Scene:
         self.water.render()
         kit.put(self.flora, **scene)
         self.flowers.render(instances=self.flower_count)
-        self.cast.render(performers, view, level)
+        self.cast.render(performers, stage.ms, view, level, t)
         self.draw_streams(C, stage.ms, dict(flow, reflecting=0., plane=0.))
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)

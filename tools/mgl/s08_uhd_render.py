@@ -60,7 +60,7 @@ def part_folder():
 
 def proof(index):
     if index==2:
-        sample = OUT / f"{TITLE} - native shoulder proof.mp4"
+        sample = OUT / f"{TITLE} - native starlight proof.mp4"
         render(8550,8598,sample)
         publish(sample,WORKING)
         return
@@ -86,7 +86,7 @@ def finish_proofs():
         drive.get(api,f"comparison{i}.mp4",part_folder(),OUT)
     listing=OUT/"edits.txt"
     listing.write_text("file 'comparison0.mp4'\nfile 'comparison1.mp4'\n")
-    comp=OUT/f"{TITLE} - final motion comparison.mp4"
+    comp=OUT/f"{TITLE} - starlight motion comparison.mp4"
     run("ffmpeg","-nostdin","-v","error","-f","concat","-safe","0","-i",listing,
         "-c","copy","-movflags","+faststart",comp)
     assert int(parts.probe(comp)["nb_read_packets"])==sum(x[3] for x in PROOFS)
