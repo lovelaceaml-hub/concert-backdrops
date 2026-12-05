@@ -828,8 +828,20 @@ class Lake:
                        * (1.-kit.smooth(c["end"]-1.8, c["end"]+2.6, t))
                        for c in self.cfg["inscriptions"]), default=0.)
         look = look + [0, np.linalg.norm(look-pos)*.056*reading, 0]
-        return kit.Lens(pos, look, tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.15, far=4000.0, jitter=(0., 0.))
+        # At the first greeting, drift round to the stern to see the hands above the gunwale.
+        # Travel back to the score camera before the lettering settles over the lake.
+        encounter=kit.smooth(13.8,18.3,t)*(1.-kit.smooth(24.7,28.0,t))
+        first=self.hero_at(self.names["first"],t)
+        facing=first[2]
+        person=np.array([first[0]-.90*np.sin(facing),1.23,first[1]-.90*np.cos(facing)])
+        turn=-1.73+.59*kit.smooth(16.,25.,t)
+        distance=3.45+.48*kit.smooth(21.4,25.,t)
+        close_eye=person+np.array([distance*np.sin(turn),.34+.23*kit.smooth(18.,24.,t),distance*np.cos(turn)])
+        blend=lambda start,end: start+(end-start)*encounter
+        pos=blend(pos,close_eye); look=blend(look,person)
+        return kit.Lens(pos,look,blend(tr("fov",t),37.),blend(tr("focus",t),np.linalg.norm(close_eye-person)),
+                        blend(tr("blur",t),.52),aspect,roll=tr("roll",t)*(1.-encounter),
+                        near=.15,far=4000.,jitter=(0.,0.))
 
     def project(self, lens, xz):
         c = np.array([xz[0], 0.0, xz[1]]) - lens.pos; z = c @ lens.f
