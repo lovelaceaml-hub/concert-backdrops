@@ -2337,7 +2337,7 @@
   {
    "id": "concert",
    "at": [
-    1240,
+    960,
     250
    ],
    "grow": 0.02,
@@ -2397,7 +2397,7 @@
   {
    "id": "title",
    "at": [
-    1240,
+    960,
     330
    ],
    "grains": 14000,
@@ -2506,12 +2506,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 201.2,
+    "t": 235.8,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 209.0,
+    "t": 242.6,
     "takes": 1.0
    },
    "lines": [
@@ -2531,12 +2531,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 201.5,
+    "t": 236.10000000000002,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 209.0,
+    "t": 242.6,
     "takes": 1.0
    },
    "lines": [
@@ -2566,12 +2566,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 266.2,
+    "t": 320.0,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 274.4,
+    "t": 326.8,
     "takes": 1.0
    },
    "lines": [
@@ -2591,12 +2591,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 266.5,
+    "t": 320.3,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 274.4,
+    "t": 326.8,
     "takes": 1.0
    },
    "lines": [
@@ -2669,6 +2669,29 @@
      "space": 20
     }
    ]
+  },
+  {
+   "id": "campaign",
+   "at": [
+    960,
+    992
+   ],
+   "enter": {
+    "t": 351.4,
+    "takes": 1.5
+   },
+   "exit": {
+    "t": 900,
+    "takes": 1
+   },
+   "lines": [
+    {
+     "text": "Today, achieve peace through the ‘Words of Mother's Love.'",
+     "font": "serif",
+     "size": 34,
+     "colour": "cream"
+    }
+   ]
   }
  ],
  "correspondence": [
@@ -2676,95 +2699,119 @@
    "name": "Gratitude",
    "colour": "#FFAF4C",
    "side": 1,
-   "pages": [
+   "name_at": [
+    35.8,
+    42.8
+   ],
+   "quote": [
     [
-     62.0,
-     71.6,
-     [
-      "Thank you. It's all thanks to you. You've worked hard.",
-      "Express gratitude even for small efforts and acts of kindness."
-     ]
-    ],
-    [
-     78.9,
-     95.4,
-     "Express your gratitude for the hands that prepared a warm meal for you and the kindness that drove you safely to your destination."
-    ],
-    [
-     98.0,
-     113.6,
-     "As warm hearts come and go, happiness blooms in your familiar daily life."
+     44.12,
+     51.04,
+     "Thank you. It's all thanks to you. You've worked hard."
     ]
+   ],
+   "gesture": [
+    51.15,
+    61.6,
+    "letter"
+   ],
+   "meaning": [
+    62.1,
+    71.6,
+    "Express gratitude even for small efforts and acts of kindness."
+   ],
+   "vignette": [
+    92.8,
+    100.0,
+    "meal"
    ]
   },
   {
    "name": "Apology",
    "colour": "#FFCD01",
-   "side": 1,
-   "pages": [
+   "side": -1,
+   "name_at": [
+    112.3,
+    119.0
+   ],
+   "quote": [
     [
-     117.8,
-     134.8,
-     [
-      "I'm sorry. It must have been hard on you.",
-      "A phrase that melts the heart by understanding the other's feelings first."
-     ]
+     120.0,
+     127.1,
+     "I'm sorry."
     ],
     [
-     135.2,
-     147.4,
-     "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person's perspective?"
-    ],
-    [
-     148.0,
-     158.0,
-     "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."
+     128.0,
+     136.0,
+     "It must have been hard on you."
     ]
+   ],
+   "gesture": [
+    137.0,
+    145.8,
+    "reach"
+   ],
+   "meaning": [
+    147.0,
+    158.0,
+    "A phrase that melts the heart by understanding the other's feelings first."
    ]
   },
   {
    "name": "Inclusiveness",
    "colour": "#28BB4A",
    "side": -1,
-   "pages": [
+   "name_at": [
+    170.4,
+    177.1
+   ],
+   "quote": [
     [
      178.6,
-     198.6,
-     [
-      "It's okay. I understand.",
-      "A phrase of forgivness that embraces faults."
-     ]
+     186.2,
+     "It's okay."
     ],
     [
-     210.8,
-     234.6,
-     "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
+     187.0,
+     194.3,
+     "I understand."
     ]
+   ],
+   "gesture": [
+    195.5,
+    207.8,
+    "steady"
+   ],
+   "meaning": [
+    212.0,
+    226.0,
+    "A phrase of forgivness that embraces faults."
    ]
   },
   {
    "name": "Consideration",
    "colour": "#FF56AA",
    "side": 1,
-   "pages": [
+   "name_at": [
+    270.5,
+    277.5
+   ],
+   "quote": [
     [
-     280.6,
-     296.0,
-     [
-      "Can I give you a hand with anything?",
-      "Consideration begins with paying attention to those around you"
-     ]
-    ],
-    [
-     296.6,
-     308.0,
-     "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time."
-    ],
-    [
-     308.6,
-     318.0,
-     "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+     280.4,
+     290.6,
+     "Can I give you a hand with anything?"
     ]
+   ],
+   "gesture": [
+    292.0,
+    303.5,
+    "carry"
+   ],
+   "meaning": [
+    305.0,
+    317.0,
+    "Consideration begins with paying attention to those around you"
    ]
   }
  ],

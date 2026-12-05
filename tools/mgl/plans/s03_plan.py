@@ -6,6 +6,7 @@ Times come from the recording's measured loudness and the music-sync downbeats (
 Numbers only: no lyric text.
 """
 import bisect, json, sys
+from pathlib import Path
 import numpy as np
 
 LENGTH = 370.0          # 355 of music and the 15 second hold
@@ -151,35 +152,21 @@ words = [
  dict(id="title", at=[1240, 330], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=19.4, takes=2.4),
       lines=[dict(text="I Reminisce", font="serif-bold", size=150, colour="cream"), dict(text="About Your Love", font="serif-bold-italic", size=150, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- *corner(1, 27.6, 34.6), *corner(2, 201.2, 209.0), *corner(3, 266.2, 274.4),
+ *corner(1, 27.6, 34.6), *corner(2, 235.8, 242.6), *corner(3, 320.0, 326.8),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=348.2, takes=2.6, far=30), exit=dict(style="up", t=900, takes=1),
       lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
              dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
              dict(rule=320, colour="cream", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
 
-# Salutations are followed by the complete explanation, printed on the
-# next folded leaf. A new leaf has 1.1 s to unfurl and .8 s to withdraw.
-correspondence = [
- dict(name="Gratitude",colour="#FFAF4C",side=1,pages=[
-   (62.0,71.6,["Thank you. It’s all thanks to you. You’ve worked hard.",
-       "Express gratitude even for small efforts and acts of kindness."]),
-   (78.9,95.4,"Express your gratitude for the hands that prepared a warm meal for you and the kindness that drove you safely to your destination."),
-   (98.0,113.6,"As warm hearts come and go, happiness blooms in your familiar daily life.")]),
- dict(name="Apology",colour="#FFCD01",side=1,pages=[
-   (117.8,134.8,["I’m sorry. It must have been hard on you.",
-       "A phrase that melts the heart by understanding the other’s feelings first."]),
-   (135.2,147.4,"Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person’s perspective?"),
-   (148.0,158.0,"Apologize for your mistakes and extend your hand first. Peace comes with a humble heart.")]),
- dict(name="Inclusiveness",colour="#28BB4A",side=-1,pages=[
-   (178.6,198.6,["It’s okay. I understand.","A phrase of forgiveness that embraces faults."]),
-   (210.8,234.6,"Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.")]),
- dict(name="Consideration",colour="#FF56AA",side=1,pages=[
-   (280.6,296.0,["Can I give you a hand with anything?",
-       "Consideration begins with paying attention to those around you."]),
-   (296.6,308.0,"Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time."),
-   (308.6,318.0,"Sometimes the smallest act of kindness becomes someone’s greatest encouragement.")]),
-]
+# Each beat has one reading task. The everyday example is played between the
+# quote and its meaning, using the same pair of correspondents at the table.
+correspondence = json.loads((Path(__file__).resolve().parents[1] / "s03_uhd_reading.json").read_text())
+words.append(dict(id="campaign", at=[960,992], enter=dict(t=351.4,takes=1.5), exit=dict(t=900,takes=1),
+                  lines=[dict(text="Today, achieve peace through the ‘Words of Mother's Love.'",font="serif",size=34,colour="cream")]))
+for word in words:
+    if word["id"] in ("concert", "title", "card"):
+        word["at"][0] = 960
 hits = [[15.6, .6], [72.78, .5], [102.78, .7], [117.78, .8], [123.78, .7], [129.76, .7], [138.78, .9], [156.84, 1], [165.78, 1.1], [249.8, 1.1],
         [267.8, .9], [273.8, 1], [279.8, 1], [288.8, 1], [300.8, 1], [306.84, .9], [309.78, .9], [318.78, 1], [321.62, 1.2]]
 

@@ -1,9 +1,30 @@
 import React, {useEffect, useState} from 'react';
-import {
-  AbsoluteFill, Composition, Img, continueRender, delayRender,
-  registerRoot, staticFile, useCurrentFrame, useVideoConfig,
-} from 'remotion';
+import {AbsoluteFill, Composition, Img, continueRender, delayRender, registerRoot, staticFile} from 'remotion';
 
+const faces = {
+  name: ['jost-latin-500-normal.ttf','normal',500,'#ff0000'],
+  quote: ['cormorant-garamond-latin-600-italic.ttf','italic',600,'#00ff00'],
+  meaning: ['cormorant-garamond-latin-500-normal.ttf','normal',500,'#0000ff'],
+};
+
+function Folio({kind, lines, size, leading, top, height}) {
+  const [handle]=useState(()=>delayRender('Load the folio typeface'));
+  const [file,style,weight,colour]=faces[kind];
+  useEffect(()=>{
+    document.fonts.load(`${style} ${weight} 80px Folio`).then(()=>continueRender(handle));
+  },[handle,style,weight]);
+  return <AbsoluteFill style={{background:'#000',overflow:'hidden'}}>
+    <style>{`@font-face{font-family:Folio;src:url('${staticFile(`type/${file}`)}') format('truetype');font-style:${style};font-weight:${weight}}`}</style>
+    <svg width="2480" height={height*2} viewBox={`0 0 1240 ${height}`}>
+      {lines.map((line,i)=><text key={i} x="83" y={top+size*.78+i*leading} fill={colour}
+        fontFamily="Folio" fontSize={size} fontStyle={style} fontWeight={weight}>{line}</text>)}
+      <g transform={`translate(83 ${height-46})`} stroke="#b30000" strokeWidth="2" fill="none">
+        <path d="M0 0 H156 M163 0 Q187 -7 209 -7"/>
+        {[0,1,2,3].map(i=><path key={i} transform={`translate(${163+13*i},${-i*2})`} d="M0 0 Q5 -10 17 -7 Q11 0 0 0 M5 0 Q12 7 23 2"/>)}
+      </g>
+    </svg>
+  </AbsoluteFill>;
+}
 const fonts = {
   serif: ['cormorant-garamond-latin-500-normal.ttf', 'Cormorant', 500, 'normal'],
   'serif-italic': ['cormorant-garamond-latin-500-italic.ttf', 'Cormorant', 500, 'italic'],
@@ -34,26 +55,6 @@ function Typefaces() {
 }
 
 
-const colour = {name:'#ff0000',phrase:'#00ff00',body:'#0000ff'};
-function Folio({name,content,main}) {
-  const kind=content.kind??(main?'phrase':'example');
-  const copy=content.copy??content;
-  const phrase=kind==='phrase';
-  const size=phrase?91:kind==='meaning'?68:74;
-  return <AbsoluteFill style={{overflow:'hidden'}}>
-    <Typefaces/>
-    <div style={{position:'absolute',inset:0,width:1240,height:590,transformOrigin:'top left',transform:'scale(2)'}}>
-      {phrase && <><div style={{position:'absolute',top:48,left:86,...fontStyle('sans-medium',59),
-        letterSpacing:5,lineHeight:1.18,color:colour.name}}>{name.toUpperCase()}</div>
-      <div style={{position:'absolute',top:143,left:86,width:200,height:3,background:colour.name}}/>
-      <div style={{position:'absolute',top:136,left:296,color:colour.name,fontSize:28,lineHeight:1}}>⌁</div></>}
-      <div style={{position:'absolute',top:phrase?178:151,left:86,right:86}}>
-        <div style={{...fontStyle(phrase?'serif-bold-italic':'serif',size),lineHeight:1.13,
-          color:phrase?colour.phrase:colour.body}}>{copy}</div>
-      </div>
-    </div>
-  </AbsoluteFill>;
-}
 function TitleInk({entry}) {
   const {at,lines} = entry;
   const align=entry.align??'center';
@@ -65,7 +66,7 @@ function TitleInk({entry}) {
         {lines.map((line,i) => {
           const color=palette[line.colour]??palette.cream;
           if (line.picture) return <Img key={i} src={staticFile('emblem.png')}
-            style={{display:'block',height:line.height,margin:'0 auto'}}/>;
+            style={{display:'block',height:line.height,margin:align==='center'?'0 auto':'0'}}/>;
           if (line.rule) return <div key={i} style={{height:line.thick??2,width:line.rule,
             marginTop:line.space??0,marginLeft:'auto',marginRight:'auto',
             background:'linear-gradient(90deg,transparent,'+color+',transparent)'}}/>;
@@ -79,7 +80,7 @@ function TitleInk({entry}) {
 }
 registerRoot(()=><>
   <Composition id="Song3Folio" component={Folio} width={2480} height={1180}
-    fps={60} durationInFrames={1} defaultProps={{name:'',content:'',main:false}}/>
+    fps={60} durationInFrames={1} defaultProps={{kind:'quote',lines:[],size:100,leading:115,top:40,height:432}}/>
   <Composition id="Song3Title" component={TitleInk} width={3840} height={2160}
     fps={60} durationInFrames={1} defaultProps={{entry:{at:[960,360],lines:[]}}}/>
 </>);

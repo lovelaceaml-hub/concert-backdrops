@@ -14,6 +14,7 @@ from the lamp (with soft shadows of the things and the birds near it), the sky t
 and at dawn the sun through the panes with the glazing bars' shadows.
 """
 import math
+import json
 import sys
 from pathlib import Path
 import numpy as np
@@ -23,6 +24,7 @@ import kit
 import lettering
 from s03_correspondents import Correspondents
 from s03_atelier import casement_detail, marquetry_window, lakeside
+from s03_folio_render import ASSETS as INK_ASSETS
 from s03_folio import Folio, PressedEmblem, endpaper
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -899,7 +901,12 @@ class Table:
                            (*(np.array(s["books"]) + [0.08, 0.03, 0.0]), 0.105), (*(self.stack_at + [0, 0.0, 0]), 0.085),
                            (*(self.heart_at + [0, 0.012, 0]), 0.05)]
         self.correspondents=Correspondents(stage,cfg["performance"])
-        self.folio=Folio(stage,cfg["correspondence"], cfg.get("remotion_folio"))
+        self.action_cues=[interval for cue in cfg["correspondence"]
+                          for interval in (cue["gesture"],cue.get("vignette"))
+                          if interval and interval[2]!="letter"]
+        self.reading_cues=[(a,b) for cue in cfg["correspondence"] for a,b,*_ in
+                           [cue["name_at"],*cue["quote"],cue["meaning"]]]
+        self.folio=Folio(stage,cfg["correspondence"],lambda t,aspect:self.lens(t,aspect,(0,0)))
         self.setup_words(stage)
         print(f"table: {self.n} letters that fold into birds, {len(self.threads)} threads of light", flush=True)
 
@@ -1045,11 +1052,14 @@ class Table:
         for i, (name, h) in enumerate(zip(NAMES, NINE)):
             c = rgb(light.get(i, h)); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)
         logo = brand.logo_rgba(height=int(520 * L.k))
-        self.blocks = {}
-        for spec in self.cfg.get("words", []):
-            b = lettering.Block(L, spec, cols, {"emblem": logo})
-            if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
-            self.blocks[spec["id"]] = b
+        self.titles=[]
+        origins=json.loads((INK_ASSETS/"titles.json").read_text())
+        for spec in self.cfg.get("words",[]):
+            key=spec["id"]
+            with Image.open(INK_ASSETS/f"title-{key}.png") as raw:
+                image=np.asarray(raw.convert('RGBA'))
+                tx=L.picture(image,raw.height/2)
+            self.titles.append((spec,tx,*origins[key]))
         self.emblem = L.picture(logo, 1.0)
         self.endpaper = L.picture(endpaper(),1080.)
         self.relief = PressedEmblem(stage,brand.logo_rgba(height=480,pad=0))
@@ -1076,8 +1086,26 @@ class Table:
 
     def lens(self, t, aspect, jitter):
         tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.03, far=500.0, jitter=(0,0))
+        sample=t
+        for a,b in self.reading_cues:
+            if a<t<b:
+                phase=(t-a)/(b-a)
+                sample+=.84*(b-a)/(2*math.pi)*math.sin(2*math.pi*phase)*math.sin(math.pi*phase)**2
+                break
+        pos,look=tr("pos",sample),tr("look",sample)
+        fov,focus,blur,roll=(tr(k,sample) for k in ("fov","focus","blur","roll"))
+        for a,b,action in self.action_cues:
+            if a<t<b:
+                u=(t-a)/(b-a);ease=kit.smooth(0,.19,u)*(1-kit.smooth(.82,1.,u))
+                azimuth,height={"meal":(-.14,.268),"reach":(.08,.213),"steady":(-.20,.261),"carry":(.23,.48)}[action]
+                angle=azimuth+.27*(u-.5)
+                view=np.array([-.10+.65*math.sin(angle),height,.17+.65*math.cos(angle)])
+                pos=pos+(view-pos)*ease
+                look=look+(np.array([-.10,.130,.17])-look)*ease
+                fov+=(32.-fov)*ease;focus+=(.66-focus)*ease
+                blur+=(.64-blur)*ease;roll*=1.-ease
+                break
+        return kit.Lens(pos,look,fov,focus,blur,aspect,roll=roll,near=.03,far=500.,jitter=(0,0))
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens)
@@ -1109,6 +1137,10 @@ class Table:
         kit.put(self.p_room,hideNormal=8,textileMap=9)
         self.room.render()
         self.correspondents.draw(lens,t,v["level"],self.LAMP)
+        for cue in self.action_cues:
+            if cue[0]<t<cue[1]:
+                self.correspondents.draw_action(lens,t,v["level"],self.LAMP,cue)
+                break
         for sg in (1.0, -1.0):
             kit.put(self.p_room, hinge=(sg, angle, 0.0)); self.leaf.render()
         kit.put(self.p_flame, vp=lens.vp, at=tuple(self.lamp_at + [0, 0.232, 0]), t=t, size=0.55 + 0.6 * v["level"], lampK=v["lampK"],
@@ -1174,13 +1206,16 @@ class Table:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
-        for b in self.blocks.values():
-            b.draw(t, self.blocks)
+        for spec,texture,x,y in self.titles:
+            start,end=spec["enter"],spec["exit"]
+            enter=kit.smooth(start["t"],start["t"]+start["takes"],t)
+            leave=kit.smooth(end["t"],end["t"]+end["takes"],t)
+            alpha=enter*(1-leave)
+            if alpha>.001:
+                L.put(texture,x,y+18*(1-enter)-11*leave,alpha=alpha)
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    from s03_folio_render import render
-
-    render(Table)
+    kit.render("s03", Table)

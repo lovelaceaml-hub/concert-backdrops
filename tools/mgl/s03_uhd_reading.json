@@ -1,142 +1,121 @@
-{
-  "Gratitude": [
-    [
-      45.9,
-      51.1,
-      "phrase",
-      "Thank you. It's all thanks to you. You've worked hard."
+[
+  {
+    "name": "Gratitude",
+    "colour": "#FFAF4C",
+    "side": 1,
+    "name_at": [
+      35.8,
+      42.8
     ],
-    [
+    "quote": [
+      [
+        44.12,
+        51.04,
+        "Thank you. It's all thanks to you. You've worked hard."
+      ]
+    ],
+    "gesture": [
+      51.15,
+      61.6,
+      "letter"
+    ],
+    "meaning": [
       62.1,
-      69.8,
-      "meaning",
+      71.6,
       "Express gratitude even for small efforts and acts of kindness."
     ],
-    [
-      78.9,
-      86.43,
-      "example",
-      "Express your gratitude for the hands that prepared a warm meal for you"
-    ],
-    [
-      86.68,
-      94.55,
-      "example",
-      "and the kindness that drove you safely to your destination."
-    ],
-    [
-      98,
-      104.66,
-      "example",
-      "As warm hearts come and go,"
-    ],
-    [
-      105.03,
-      112.75,
-      "example",
-      "happiness blooms in your familiar daily life."
+    "vignette": [
+      92.8,
+      100.0,
+      "meal"
     ]
-  ],
-  "Apology": [
-    [
-      117.8,
-      124.4,
-      "phrase",
-      "I'm sorry. It must have been hard on you."
+  },
+  {
+    "name": "Apology",
+    "colour": "#FFCD01",
+    "side": -1,
+    "name_at": [
+      112.3,
+      119.0
     ],
-    [
-      124.65,
-      133.92,
-      "meaning",
+    "quote": [
+      [
+        120.0,
+        127.1,
+        "I'm sorry."
+      ],
+      [
+        128.0,
+        136.0,
+        "It must have been hard on you."
+      ]
+    ],
+    "gesture": [
+      137.0,
+      145.8,
+      "reach"
+    ],
+    "meaning": [
+      147.0,
+      158.0,
       "A phrase that melts the heart by understanding the other's feelings first."
-    ],
-    [
-      135.24,
-      140.94,
-      "example",
-      "Do you need a peaceful relationship with someone?"
-    ],
-    [
-      141.2,
-      147.45,
-      "example",
-      "How about reflecting on your words and actions from the other person's perspective?"
-    ],
-    [
-      148,
-      153.2,
-      "example",
-      "Apologize for your mistakes and extend your hand first."
-    ],
-    [
-      153.44,
-      158.85,
-      "example",
-      "Peace comes with a humble heart."
     ]
-  ],
-  "Inclusiveness": [
-    [
-      178.6,
-      185.07,
-      "phrase",
-      "It's okay. I understand."
+  },
+  {
+    "name": "Inclusiveness",
+    "colour": "#28BB4A",
+    "side": -1,
+    "name_at": [
+      170.4,
+      177.1
     ],
-    [
-      185.33,
-      192.7,
-      "meaning",
+    "quote": [
+      [
+        178.6,
+        186.2,
+        "It's okay."
+      ],
+      [
+        187.0,
+        194.3,
+        "I understand."
+      ]
+    ],
+    "gesture": [
+      195.5,
+      207.8,
+      "steady"
+    ],
+    "meaning": [
+      212.0,
+      226.0,
       "A phrase of forgivness that embraces faults."
-    ],
-    [
-      210.8,
-      216.7,
-      "example",
-      "Anyone can make mistakes."
-    ],
-    [
-      219.82,
-      229.2,
-      "example",
-      "Kindly embrace those in awkward situations with generosity."
     ]
-  ],
-  "Consideration": [
-    [
-      280.6,
-      287.08,
-      "phrase",
-      "Can I give you a hand with anything?"
+  },
+  {
+    "name": "Consideration",
+    "colour": "#FF56AA",
+    "side": 1,
+    "name_at": [
+      270.5,
+      277.5
     ],
-    [
-      287.34,
-      294.65,
-      "meaning",
+    "quote": [
+      [
+        280.4,
+        290.6,
+        "Can I give you a hand with anything?"
+      ]
+    ],
+    "gesture": [
+      292.0,
+      303.5,
+      "carry"
+    ],
+    "meaning": [
+      305.0,
+      317.0,
       "Consideration begins with paying attention to those around you"
-    ],
-    [
-      294.95,
-      301.42,
-      "example",
-      "Offer a hand to an older adult carrying something heavy,"
-    ],
-    [
-      301.66,
-      307.1,
-      "example",
-      "a coworker struggling with a heavy workload,"
-    ],
-    [
-      307.36,
-      312.97,
-      "example",
-      "or a neighbor going through a difficult time."
-    ],
-    [
-      313.25,
-      320.1,
-      "example",
-      "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
     ]
-  ]
-}
+  }
+]

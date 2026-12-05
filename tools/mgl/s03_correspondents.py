@@ -12,7 +12,7 @@ uniform mat4 vp, bones[33]; uniform float letterFold,t;
 out vec3 p,N,localPos; out vec2 uv; out float depth; flat out int part;
 void main(){
     part=int(mat+.5); int slot=part%40; mat4 bone=bones[slot];
-    vec3 local=pos; if(slot==32){
+    vec3 local=pos; if(slot==32 && part<192){
         float arch=1.-pow(clamp(local.x/.237,-1.,1.),2.);
         local.z+=arch*(.017+.010*sin(t*.54))*(1.-.24*local.y/.13);
         local*=1.-letterFold;
@@ -102,6 +102,9 @@ void main(){
         float seam=abs(localPos.y-(.120-.63*(.225-abs(localPos.x))));
         paper*=.74+.26*smoothstep(.002,.008,seam);
         col=vec3(.99,.79,.48)*paper*(.64+.61*key);
+        if(surface==4) col=vec3(.11,.27,.26)*(.57+.85*key)+vec3(.92,.79,.55)*pow(max(dot(normal,H),0.),30.);
+        if(surface==5) col=vec3(.35,.081,.066)*(.56+.71*key)+vec3(.43,.22,.09)*rim;
+        if(surface==6) col=vec3(.74,.59,.38)*(.69+.47*key);
         if(surface==1) col=vec3(.65,.075,.075)*(.53+.82*key)+vec3(.73,.28,.22)*pow(max(dot(normal,H),0.),19.);
         if(surface==3) col=vec3(.41,.31,.15)*(.45+.78*key);
         if(surface==2) col=vec3(1.15,.73,.30)*(.68+.70*key)+vec3(1.,.86,.61)*pow(max(dot(normal,H),0.),27.);
@@ -245,21 +248,35 @@ def transform(start, end, facing):
 
 
 
-def pose(t, anchor, metre):
+def pose(t, anchor, metre, action=None, u=0.):
     """The offer, acceptance and delayed grateful nod share one continuous pose."""
     lift=kit.smooth(44.,50.,t)
     take=kit.smooth(51.5,56.5,t)
     nod=kit.smooth(55.5,57.4,t)*(1.-kit.smooth(58.3,61.8,t))
     set_down=kit.smooth(69.2,73.5,t)
     letter=np.array([-.52+.41*lift+.41*take,1.09+.18*lift-.12*take,.14])
+    gesture=kit.smooth(.12,.67,u)
+    acknowledgment=kit.smooth(.43,.67,u)*(1.-kit.smooth(.74,.97,u))
+    if action:
+        lift,take,nod=gesture,gesture,acknowledgment
+        if action=="meal": letter=np.array([-.13+.27*gesture,1.05+.10*gesture,.23])
+        elif action=="steady": letter=np.array([.13,.26+.76*gesture,.15])
+        else: letter=np.array([-.22+.27*gesture,1.05+.13*gesture,.22])
     matrices=[]
     for actor in range(2):
         sign=1.-2.*actor
         x=-.73 if actor==0 else .77
         lean=.12*(lift*(1.-take) if actor==0 else take*(1.-set_down))
         facing=kit.unit([sign*(.54+.25*take),.0,.86])
-        hip=np.array([x,.83,.0])
+        if action=="steady": x+=sign*.24*gesture
+        if action=="carry" and actor==1: x-=.22*gesture
+        bend=0.
+        if action=="steady": bend=(.35 if actor==0 else .20)*(1.-gesture)
+        if action=="reach" and actor==0: bend=.19*(1.-gesture)
+        if action=="carry" and actor==0: bend=.14*(1.-gesture)
+        hip=np.array([x,.83-bend*.34,.0])
         shoulder=hip+[sign*lean,.60+.008*math.sin(.8*t+actor)-.05*nod*actor,.0]
+        shoulder+=np.array([sign*bend*.58,-bend,.04*bend])
         root=shoulder+[sign*.045,.09,.0]
         head=root+[sign*(.025+.11*nod*actor),.29,-.018]
         nose=root+(head-root)*.46+facing*.105
@@ -274,6 +291,23 @@ def pose(t, anchor, metre):
                 rest=hip+[sign*.12,.32,.19]
                 support*=.74 if actor==0 else .90
             hand=rest+(contact-rest)*support
+            if action=="meal":
+                hand=letter+[-sign*.205,-.035,side*.095]
+                if actor==1:
+                    chest=shoulder+[-.06,-.12,.15]
+                    hand=rest+(hand-rest)*gesture if primary else chest+[0,.03*acknowledgment,0]
+            elif action=="reach":
+                if primary:
+                    heart=shoulder+[.03,-.13,.13] if actor==0 else rest
+                    hand=heart+(np.array([sign*-.032,1.13,.19])-heart)*gesture
+                else: hand=rest+[sign*.018,.05*acknowledgment,0]
+            elif action=="steady":
+                if actor==0: hand=letter+[-.13,-.01,side*.075]
+                elif primary: hand=rest+(np.array([-.29,1.31,.10])-rest)*gesture
+                else: hand=rest+(letter+[.13,.04,.04]-rest)*gesture
+            elif action=="carry":
+                grip=letter+[-sign*.27,-.045,side*.075]
+                hand=grip if actor==0 else rest+(grip-rest)*gesture
             elbow=(start+hand)*.5+[side*.047,-.14,.045]
             bones.extend([(start,elbow),(elbow,hand),(hand,hand+[sign*.065,-.012,.037])])
         for side in (-1,1):
@@ -284,6 +318,7 @@ def pose(t, anchor, metre):
         matrices.extend(transform(a,b,facing) for a,b in bones)
     frame=np.eye(4)
     angle=.20-.38*lift+.16*take
+    if action: angle=(.19*(1.-gesture) if action=="carry" else -.06+.08*gesture)
     frame[0,:3]=[math.cos(angle),math.sin(angle),0.]
     frame[1,:3]=[-math.sin(angle),math.cos(angle),0.]
     frame[3,:3]=letter
@@ -319,7 +354,31 @@ class Correspondents:
             x=petals*np.cos(a)+.0069*np.sin(path)*np.sin(a)
             y=-.023+petals*np.sin(a)-.0069*np.sin(path)*np.cos(a)
             details.append(kit.tube(np.column_stack([x,y,.030+.002*np.cos(path)]),.0021,6,112))
-        self.mesh=stage.mesh(self.program,kit.join([body_mesh(0),body_mesh(16),*details]))
+        self.actors=stage.mesh(self.program,kit.join([body_mesh(0),body_mesh(16)]))
+        self.envelope=stage.mesh(self.program,kit.join(details))
+        bowl=kit.lathe([[ (.03,-.087),(.102,-.084),(.135,-.066),(.197,-.012),(.215,.046),(.212,.055),(.199,.058),(.179,.004),(.140,-.035),(.05,-.045)]],48,192)
+        rim=kit.lathe([[(.213,.040),(.216,.044),(.216,.051),(.211,.055)]],48,112)
+        self.bowl=stage.mesh(self.program,kit.join([bowl,rim]))
+        stack=[]
+        for j,(w,angle) in enumerate(((.56,-6),(.52,3),(.49,-3))):
+            board=kit.join([kit.box((0,0,0),(w,.025,.28),232),
+                            kit.box((0,.041,0),(w-.025,.061,.26),272),
+                            kit.box((0,.08,0),(w,.021,.28),232)])
+            stack.append(kit.move(board,(0,j*.091-.074,0),angle))
+        self.books=stage.mesh(self.program,kit.join(stack))
+    def draw_action(self,lens,t,light,lamp,interval):
+        a,b,action=interval
+        u=(t-a)/(b-a)
+        emergence=kit.smooth(0,.13,u)*(1.-kit.smooth(.88,1.,u))
+        scale=.143*emergence
+        if scale<.0005: return
+        anchor=np.array([-.10,.009,.17]);matrix=pose(t,anchor,scale,action,u)
+        kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),lamp=tuple(lamp),bones=matrix.astype('f4'),
+                t=t,level=light,letterFold=0.,visibility=.85+.15*emergence)
+        self.actors.render()
+        obj={"meal":self.bowl,"steady":self.envelope,"carry":self.books}.get(action)
+        if obj is not None: obj.render()
+
     def draw(self, lens, t, light, lamp):
         first,last=self.settings['present']
         if t<=first or t>=last:
@@ -331,4 +390,9 @@ class Correspondents:
         kit.put(self.program,vp=lens.vp,eye=tuple(lens.pos),lamp=tuple(lamp),
                 bones=pose(t,np.asarray(self.settings['anchor']),scale).astype('f4'),
                 t=t,level=light,letterFold=kit.smooth(72.78,73.5,t),visibility=.65+.35*emergence)
-        self.mesh.render()
+        farewell=1.-kit.smooth(58.9,61.6,t)
+        if farewell>.001:
+            self.program["visibility"].value=(.65+.35*emergence)*farewell
+            self.actors.render()
+        self.program["visibility"].value=.65+.35*emergence
+        self.envelope.render()
