@@ -1,0 +1,74 @@
+name: Screen the final orbital reading and temple crane
+on:
+  push:
+    branches: [codex/flight-final-studies]
+    paths: [.github/workflows/final-study.yml]
+permissions: {contents: read}
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"n": "10", "scene": "s10", "source": "6284800da8c63c85daaec736b998388241ced9da", "previous": "1e77482054e88845e9f14c1d427fab142f4998d8", "at": 19.8, "frame": 4350}, {"n": "11", "scene": "s11", "source": "c8f42fdaf88db771ef141bb33263fb39d4203db2", "previous": "5ec614ad1d3be96a6090c783ec72df639706323c", "at": 240.4, "frame": 14770}]
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      SHOT: ${{ matrix.scene }}
+      NUM: ${{ matrix.n }}
+      AT: ${{ matrix.at }}
+      FRAME: ${{ matrix.frame }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ matrix.source }}', path: revised, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ matrix.previous }}', path: prior, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r revised/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Shoot both passes and a native temporal detail
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          for set in prior revised; do
+            (cd "$set" && python tools/mgl/"$SHOT".py "../results/$set.mp4" --size 768x432 --start "$AT" --seconds 8 --fps 24 --subframes 1)
+          done
+          ffmpeg -v error -i results/prior.mp4 -i results/revised.mp4 -filter_complex "[0:v]pad=768:470:0:38:color=0x111625,drawtext=text='PREVIOUS PICTURE':fontsize=18:fontcolor=white:x=19:y=9[p];[1:v]pad=768:470:0:38:color=0x111625,drawtext=text='REVISED CAMERA FLIGHT':fontsize=18:fontcolor=white:x=19:y=9[r];[p][r]hstack" -an -c:v libx264 -crf 16 -movflags +faststart "results/$NUM - final camera flight.mp4"
+          (cd revised && python tools/mgl/"$SHOT".py "../results/$NUM - final native camera detail.mp4" --size 3840x2160 --fps 60 --frames "$FRAME:$((FRAME+18))")
+          ffmpeg -v error -i "results/$NUM - final camera flight.mp4" -vf 'fps=1,scale=1000:-2,tile=2x4' -frames:v 1 results/contact.jpg
+          ffmpeg -v error -i "results/$NUM - final native camera detail.mp4" -frames:v 1 -q:v 3 results/detail.jpg
+          python revised/tools/mgl/flashscan.py "results/$NUM - final native camera detail.mp4" | tee results/scan.txt
+      - name: Save private motion studies and their receipts
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          PYTHONPATH=revised/tools python - <<'PYTHON'
+          import os,json,hashlib
+          from pathlib import Path
+          import drive_sync as drive
+          n=os.environ['NUM']
+          folder="Song "+n+" - ModernGL working files"
+          saved=[]
+          for path in sorted(Path('results').glob(n+'*.mp4')):
+              service=drive.service()
+              uid=drive.put(service,path,folder)
+              info=service.files().get(fileId=uid,fields='id,sha256Checksum,size').execute()
+              assert info['sha256Checksum']==hashlib.file_digest(path.open('rb'),'sha256').hexdigest()
+              saved.append(dict(name=path.name,**info))
+          Path('results/links.json').write_text(json.dumps(saved,indent=2))
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: study-${{ matrix.n }}
+          path: |
+            results/contact.jpg
+            results/detail.jpg
+            results/links.json
+            results/scan.txt
+          retention-days: 7
