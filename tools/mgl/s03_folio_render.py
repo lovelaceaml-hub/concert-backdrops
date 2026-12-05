@@ -22,6 +22,8 @@ def inscriptions(cue):
     for quote in cue["quote"]:
         yield "quote", *quote
     yield "meaning", *cue["meaning"]
+    for example in cue["examples"]:
+        yield "meaning", *example
 
 
 def ink_file(kind, text):
@@ -63,7 +65,7 @@ def bake():
         pages=[]
         for cue in story:
             for kind,start,end,text in inscriptions(cue):
-                if end-start-1.72<4: raise ValueError(f"Short reading hold at {start}")
+                if end-start-1.72<4-1e-8: raise ValueError(f"Short reading hold at {start}")
                 output=root/ink_file(kind,text).name
                 pages.append(dict(inputProps=layout(kind,text),output=str(output)))
         job=root/"render.json";job.write_text(json.dumps(dict(public=str(public),pages=pages,titles=titles)))

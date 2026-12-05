@@ -1,14 +1,12 @@
-# Song 3 correspondence
+# Song 3 UHD folio readings
 
-The camera comes around the table as the complete Gratitude quote is written on a bowed letter at 0:44.12. The leaf clears before a second person takes the flower-sealed envelope at 0:51. The meaning has its own page at 1:02.10. A later silent gesture shows the same two people sharing a meal. Apology, Inclusiveness and Consideration use the same sequence of an isolated name, spoken line, human response and concise meaning. The longer examples are enacted at the writing table.
+Remotion engraves the phrases and complete explanations onto moving 3D paper at the lamp. The plates have real thickness, lifted edges and cast light. The camera keeps the transparent performers visible. Approved copy is split into separate reading beats. Each complete beat holds at least 4 seconds. Opening and closing titles are centered, including the campaign line.
 
-The [reading score](s03_uhd_reading.json) gives every phrase and time. The shader curls the corners, catches lamplight on the gilt rule and reveals the letters across the upper sheet. A separate sheet underneath makes the paper thickness visible as it turns.
+| Expression | Phrase | Meaning | Everyday example beats | Wordless reaction |
+| --- | --- | --- | --- | --- |
+| Gratitude | 0:44.12–0:51.04 | 1:02.10–1:11.60 | 1:18.90–1:26.43, 1:26.68–1:32.55, 1:40.30–1:46.10, 1:46.40–1:52.45 | 0:51.15–1:01.60 and 1:32.80–1:40.00 |
+| Apology | 1:59.50–2:05.26 and 2:05.50–2:11.30 | 2:11.55–2:17.30 | 2:26.15–2:32.20, 2:32.50–2:40.70, 2:41.00–2:47.40, 2:47.70–2:53.60 | 2:17.35–2:25.80 |
+| Inclusiveness | 3:00.10–3:06.40 | 3:07.00–3:14.20 | 3:30.80–3:36.70 and 3:40.00–3:49.20 | 3:15.50–3:27.80 |
+| Consideration | 4:40.40–4:50.60 | 5:05.00–5:12.00 | 5:12.35–5:18.50, 5:19.00–5:25.20, 5:25.50–5:31.40, 5:31.80–5:39.20 | 4:52.00–5:03.50 |
 
-Remotion draws each line using the concert’s Cormorant and Jost typefaces. The resulting keyed ink textures are included in `s03-remotion/ink`, so every render worker projects the same glyphs onto the geometry. The score supplies the new preset and the Remotion inputs. After changing it, regenerate both from the repo root.
-
-```sh
-python tools/mgl/plans/s03_plan.py tools/mgl/presets/s03.json
-python tools/mgl/s03_folio_render.py
-```
-
-The baker uses the pinned npm dependencies and a local Chrome installation when `REMOTION_BROWSER_EXECUTABLE` is set. It checks all reading holds, verifies each inscription has rasterized and identifies its texture by a digest of the exact copy. The opening and final bookends are centered. [Atelier texture credits](assets/s03-atelier/LICENSE.md) · [Character credits](../../assets/p3d/README.md)
+Run `python tools/mgl/s03_folio_render.py` to regenerate the Remotion glyphs from the [exact timing source](s03_uhd_reading.json). The ordinary Song 3 renderer automatically generates any missing plate. [Room material attribution](assets/s03-atelier/LICENSE.md)

@@ -1218,4 +1218,11 @@ class Table:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
+    from s03_folio_render import bake, ink_file, inscriptions
+    _, cfg = kit.options("s03")
+    required = (ink_file(kind, text)
+                for cue in cfg["correspondence"]
+                for kind, _, _, text in inscriptions(cue))
+    if any(not path.is_file() for path in required):
+        bake()
     kit.render("s03", Table)

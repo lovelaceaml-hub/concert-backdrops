@@ -63,7 +63,10 @@ void main(){
     float lead=exp(-abs(front-uv.x)*60.)*(1.-smoothstep(.86,1.,reveal));
     colour+=dye*lead*max(glyph.g,glyph.r)*.56;
     if(backing>.5) colour=vec3(.30,.20,.115)*(.73+.21*fibre)+edgeFoil*.14;
-    pixel=vec4(colour*alpha,alpha);
+    float inkShape=write*max(glyph.r,max(glyph.g,glyph.b));
+    float material=mix(.34,.94,max(inkShape,.55*bevel));
+    if(backing>.5) material=.28;
+    pixel=vec4(colour*(alpha*material),alpha*material);
 }"""
 
 def texture_page(stage, kind, text):
@@ -99,7 +102,7 @@ class Folio:
             if not a<t<b: continue
             opening=kit.smooth(a,a+1.0,t); closing=kit.smooth(b-.72,b,t)
             depth=np.clip(lens.focus*.67,.25,.90);span=depth*lens.tan
-            width=span*({"name":1.58,"quote":2.25,"meaning":2.12}[kind])
+            width=span*({"name":1.44,"quote":1.92,"meaning":1.83}[kind])
             # The floating letter is tethered to the desk: retain the reference angle
             # and a bounded part of its true parallax as the camera moves past it.
             delta=anchor.pos-lens.pos
@@ -107,7 +110,7 @@ class Folio:
             across=kit.unit(.80*lens.r+.20*anchor.r-.045*side*lens.f)
             up=kit.unit(.85*lens.u+.15*anchor.u+.025*lens.f)
             centre=lens.pos+depth*lens.f+(.35*side*span+.60*drift[0])*lens.r
-            centre+=(.39*span+.60*drift[1]+span*.12*(opening-1))*lens.u
+            centre+=(.57*span+.60*drift[1]+span*.12*(opening-1))*lens.u
             tx.use(6)
             kit.put(self.program,vp=lens.vp,center=tuple(centre),across=tuple(across),up=tuple(up),
                     normal=tuple(-lens.f),width=width,ratio=ratio,time=t,ink=6,

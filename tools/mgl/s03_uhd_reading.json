@@ -26,8 +26,30 @@
     ],
     "vignette": [
       92.8,
-      100.0,
+      100,
       "meal"
+    ],
+    "examples": [
+      [
+        78.9,
+        86.43,
+        "Express your gratitude for the hands that prepared a warm meal for you"
+      ],
+      [
+        86.68,
+        92.55,
+        "and the kindness that drove you safely to your destination."
+      ],
+      [
+        100.3,
+        106.1,
+        "As warm hearts come and go,"
+      ],
+      [
+        106.4,
+        112.45,
+        "happiness blooms in your familiar daily life."
+      ]
     ]
   },
   {
@@ -35,30 +57,52 @@
     "colour": "#FFCD01",
     "side": -1,
     "name_at": [
-      112.3,
-      119.0
+      113.3,
+      119.2
     ],
     "quote": [
       [
-        120.0,
-        127.1,
+        119.5,
+        125.26,
         "I'm sorry."
       ],
       [
-        128.0,
-        136.0,
+        125.5,
+        131.3,
         "It must have been hard on you."
       ]
     ],
     "gesture": [
-      137.0,
+      137.35,
       145.8,
       "reach"
     ],
     "meaning": [
-      147.0,
-      158.0,
+      131.55,
+      137.3,
       "A phrase that melts the heart by understanding the other's feelings first."
+    ],
+    "examples": [
+      [
+        146.15,
+        152.2,
+        "Do you need a peaceful relationship with someone?"
+      ],
+      [
+        152.5,
+        160.7,
+        "How about reflecting on your words and actions from the other person's perspective?"
+      ],
+      [
+        161,
+        167.4,
+        "Apologize for your mistakes and extend your hand first."
+      ],
+      [
+        167.7,
+        173.6,
+        "Peace comes with a humble heart."
+      ]
     ]
   },
   {
@@ -66,19 +110,14 @@
     "colour": "#28BB4A",
     "side": -1,
     "name_at": [
-      170.4,
-      177.1
+      174,
+      179.8
     ],
     "quote": [
       [
-        178.6,
-        186.2,
-        "It's okay."
-      ],
-      [
-        187.0,
-        194.3,
-        "I understand."
+        180.1,
+        186.4,
+        "It's okay. I understand."
       ]
     ],
     "gesture": [
@@ -87,9 +126,21 @@
       "steady"
     ],
     "meaning": [
-      212.0,
-      226.0,
+      187,
+      194.2,
       "A phrase of forgivness that embraces faults."
+    ],
+    "examples": [
+      [
+        210.8,
+        216.7,
+        "Anyone can make mistakes."
+      ],
+      [
+        220,
+        229.2,
+        "Kindly embrace those in awkward situations with generosity."
+      ]
     ]
   },
   {
@@ -108,14 +159,36 @@
       ]
     ],
     "gesture": [
-      292.0,
+      292,
       303.5,
       "carry"
     ],
     "meaning": [
-      305.0,
-      317.0,
+      305,
+      312,
       "Consideration begins with paying attention to those around you"
+    ],
+    "examples": [
+      [
+        312.35,
+        318.5,
+        "Offer a hand to an older adult carrying something heavy,"
+      ],
+      [
+        319,
+        325.2,
+        "a coworker struggling with a heavy workload,"
+      ],
+      [
+        325.5,
+        331.4,
+        "or a neighbor going through a difficult time."
+      ],
+      [
+        331.8,
+        339.2,
+        "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+      ]
     ]
   }
 ]
