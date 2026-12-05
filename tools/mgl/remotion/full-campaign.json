@@ -1,0 +1,240 @@
+{
+  "phrases": {
+    "gratitude": [
+      "Thank you.",
+      "It's all thanks to you.",
+      "You've worked hard."
+    ],
+    "compliment": [
+      "You’re amazing.",
+      "You’re doing great!"
+    ],
+    "encouragement": [
+      "I'll pray (or root) for you.",
+      "Everything will go well."
+    ]
+  },
+  "meanings": {
+    "gratitude": [
+      "Express gratitude even for small",
+      "efforts and acts of kindness."
+    ],
+    "compliment": [
+      "Warm compliments bring",
+      "happiness to both sides"
+    ],
+    "encouragement": [
+      "Offer sincere support",
+      "and encouragement"
+    ]
+  },
+  "explanations": {
+    "gratitude": [
+      [
+        "Express your gratitude for the hands",
+        "that prepared a warm meal for you"
+      ],
+      [
+        "and the kindness that drove you",
+        "safely to your destination."
+      ],
+      [
+        "As warm hearts come and go,",
+        "happiness blooms in your familiar daily life."
+      ]
+    ],
+    "compliment": [
+      [
+        "Affirm others’ efforts and growth",
+        "with heartfelt praise."
+      ],
+      [
+        "Sometimes one kind word is enough",
+        "to warm two hearts at once."
+      ]
+    ],
+    "encouragement": [
+      [
+        "Knowing that there are people",
+        "who support and cheer me on"
+      ],
+      [
+        "gives me strength in any situation."
+      ],
+      [
+        "Please send your heartfelt support",
+        "and encouragement"
+      ],
+      [
+        "to those who are going through",
+        "a difficult situation."
+      ]
+    ]
+  },
+  "closing_line": "Today, achieve peace through the ‘Words of Mother's Love.'",
+  "motion": {
+    "wordStep": 0.16,
+    "wordRise": 0.62,
+    "phraseStep": 0.21,
+    "meaningStart": 1.14,
+    "meaningStep": 0.22,
+    "bodyStep": 0.13,
+    "bodyRise": 0.48,
+    "bodyLineStep": 0.13,
+    "phraseExit": 0.72,
+    "meaningDelay": 0.25,
+    "meaningExit": 0.83,
+    "bodyExit": 0.54,
+    "labelExit": 0.595
+  },
+  "edit": {
+    "gratitude": {
+      "label": [
+        20.04,
+        36.99
+      ],
+      "phrases": [
+        [
+          20.12,
+          25.32
+        ],
+        [
+          25.92,
+          31.48
+        ],
+        [
+          32.1,
+          37.24
+        ]
+      ],
+      "meaning": [
+        42.05,
+        47.55
+      ],
+      "body": [
+        [
+          48.14,
+          53.94
+        ],
+        [
+          54.57,
+          60.06
+        ],
+        [
+          60.68,
+          66.34
+        ]
+      ],
+      "gather": [
+        32.1,
+        33.38
+      ],
+      "bodyAnchors": [
+        [
+          494,
+          442
+        ],
+        [
+          514,
+          468
+        ],
+        [
+          510,
+          400
+        ]
+      ]
+    },
+    "compliment": {
+      "label": [
+        67.18,
+        74.02
+      ],
+      "phrases": [
+        [
+          68.32,
+          73.91
+        ]
+      ],
+      "meaning": [
+        79.12,
+        85.17
+      ],
+      "body": [
+        [
+          85.78,
+          91.4
+        ],
+        [
+          92.05,
+          97.88
+        ]
+      ],
+      "bodyAnchors": [
+        [
+          1385,
+          444
+        ],
+        [
+          1376,
+          407
+        ]
+      ]
+    },
+    "encouragement": {
+      "label": [
+        119.4,
+        132.62
+      ],
+      "phrases": [
+        [
+          120,
+          126.05
+        ]
+      ],
+      "meaning": [
+        126.62,
+        132.46
+      ],
+      "body": [
+        [
+          133.04,
+          138.75
+        ],
+        [
+          146.95,
+          152.41
+        ],
+        [
+          153.04,
+          158.58
+        ],
+        [
+          159.15,
+          164.63
+        ]
+      ],
+      "bodyAnchors": [
+        [
+          510,
+          434
+        ],
+        [
+          509,
+          407
+        ],
+        [
+          520,
+          454
+        ],
+        [
+          518,
+          462
+        ]
+      ]
+    }
+  },
+  "cornerTimes": {
+    "corner1": null,
+    "corner4": 166
+  }
+}

@@ -1,1 +1,17 @@
-{"quality":"film","edition":"cinematic","reviewed":"47516588574"}
+{
+  "quality": "film",
+  "edition": "full-copy-dawn",
+  "reuse_run": "47571439204",
+  "rerender_windows": [
+    [
+      19.8,
+      98.5
+    ],
+    [
+      119.35,
+      171.85
+    ]
+  ],
+  "motion_review": "47573862412",
+  "revision": "Preserve the corrected source outside revised cue windows and restore the approved complete Remotion timing from PR 241."
+}

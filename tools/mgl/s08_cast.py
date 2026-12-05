@@ -89,6 +89,11 @@ void main(){
              +gold*(edge*turn*.83+(.23+1.41*grazing)*fleck*textile+.31*chasing)
              +vec3(.30,.24,.53)*rim*.07+warm*spec*s*.34;
     if(m==1||m==8) lit+=gold*(.009+.042*diffuse+.07*grazing);
+    if(boneNumber==0 && m==0){
+        // Smooth matte coverage: no normal perturbation, surface flecks or hot specular dots.
+        lit=mix(vec3(.12,.069,.12),vec3(.25,.158,.111),.26+.53*diffuse)
+            +gold*(.12*edge+.055*diffuse)+cloth*.21;
+    }
     // The garden behind each body is resolved from the same camera, on this exact
     // frame, before the cast is drawn. The interior transmits its columns and
     // moving water; a dense contour and the vessel itself continue to catch light.
@@ -97,6 +102,7 @@ void main(){
         float fabric=m==8 ? .30 : .93;
         float shoulder=float(boneNumber==0 || boneNumber==2 || boneNumber==5);
         float coverage=clamp(1.-fabric*(1.-(.28+.12*shoulder)*edge)+.06*fleck,.04,.86);
+        if(boneNumber==0) coverage=1.;
         lit=lit*(.78+.22*coverage)*spotlight+setLight*mix(vec3(1.),vec3(.83,.82,.92),spotlight)*(1.-coverage*spotlight);
     }else{
         lit*=spotlight;
@@ -183,31 +189,15 @@ def portrait(style):
 
 
 def costumesh(style):
-    tunic = tailored([(.239,-.43),(.245,-.408),(.202,-.245),(.176,-.106),(.171,.029),
-                      (.17,.095),(.188,.22),(.203,.359),(.186,.442),(.104,.469),(.060,.478)],
-                     .67, CLOTH, .052, 58)
-    hem = tailored([(.240,-.436),(.249,-.423),(.248,-.407),(.241,-.399)], .678, TRIM, .053, 58)
-    waist = tailored([(.174,.010),(.180,.021),(.179,.073),(.175,.082)], .696, TRIM, .024)
-    collar = tailored([(.079,.414),(.078,.452),(.065,.489),(.044,.497)], .86, TRIM)
-    stitching = seam([(-.052,.463,.066),(-.036,.390,.127),(-.014,.275,.145),
-                      (.006,.169,.129),(.021,.097,.117)], .009)
-    fastener = oval((.006,.249,.136),(.022,.024,.010),BRASS)
-    garment = [tunic,hem,waist,collar,stitching,fastener]
-    if style != 0:
-        # A wrapped mantle drapes over one shoulder. The cut and seams break the symmetry.
-        a = np.linspace(0, math.tau, 48)
-        h = np.linspace(0, 1, 21)[:,None]
-        side = (-1 if style==1 else 1)*np.cos(a)
-        high = .415 + .052*np.cos(a+.42)
-        low = -.11 + .33*np.clip(side*.90 + .31,0,1)
-        y = high[None,:]*(1-h)+low[None,:]*h
-        r = .189+.014*np.sin(h*math.pi)+.008*np.cos(13*a[None,:]+h*4)
-        sh = np.stack([r*np.cos(a)[None,:],y,r*np.sin(a)[None,:]*.74],-1)
-        layer = kit.sheet(sh, CLOTH)
-        v,_ = layer
-        normal = v[:,[0,2]]
-        v[:,3:6] *= np.where(np.einsum("ij,ij->i",normal,v[:,[3,5]]) >= 0,1,-1)[:,None]
-        garment.extend([layer,seam(sh[-1],.0054),oval((.043,.348,.147),(.024,.025,.012),BRASS)])
+    # Each visible torso is a single loose robe shell. A constant-depth front
+    # drapes from shoulder to hem. Seams and bright hardware stay below the chest.
+    tunic = tailored([(.263,-.355),(.266,-.341),(.252,-.229),(.239,-.06),
+                      (.224,.14),(.218,.323),(.216,.409),(.170,.445),(.071,.474)],
+                     .85, CLOTH, 0., 96)
+    hem = tailored([(.261,-.359),(.268,-.350),(.267,-.335),(.261,-.326)],
+                    .85, TRIM, 0., 96)
+    collar = tailored([(.075,.460),(.075,.475),(.064,.491),(.049,.495)], .83, TRIM)
+    garment = [tunic, hem, collar]
     parts = [part(kit.join(garment), TORSO), portrait(style)]
     for upper, lower, hand, thigh, shin, foot, sign in (
         (ARM_L,FORE_L,HAND_L,LEG_L,SHIN_L,FOOT_L,-1), (ARM_R,FORE_R,HAND_R,LEG_R,SHIN_R,FOOT_R,1)
@@ -221,7 +211,7 @@ def costumesh(style):
                    oval((sign*.038,.046,.019),(.014,.035,.014),SKIN,14)]
         for k, length in enumerate((.021,.027,.026,.019)):
             fingers.append(oval((-.029+k*.018,.089+length*.44,.011),(.009,length,.010),SKIN,13))
-        trousers = tailored([(.078,-.060),(.096,.020),(.089,.155),(.064,.309),(.051,.396),(.039,.427)],
+        trousers = tailored([(.091,.145),(.089,.175),(.064,.309),(.051,.396),(.039,.427)],
                              .90,CLOTH,.016,23)
         bootleg = tailored([(.050,-.040),(.053,.030),(.048,.17),(.036,.316),(.036,.386)],
                             .91,BOOT,.01,22)
@@ -435,7 +425,9 @@ def surface_grains(ctx, program, mesh, seed):
     p = triangles[:,:,:3]
     areas = np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
     joints = np.floor(triangles[:,0,8]/16.)
-    weights = areas * (1.0 + .80*(joints==HEAD) + 1.20*np.isin(joints,[HAND_L,HAND_R]))
+    # Never place a particle on the torso. Both main and mirror passes use
+    # this same sampled mesh and the same opaque robe instead of an inner body.
+    weights = areas * (joints!=TORSO) * (1.0 + .80*(joints==HEAD) + 1.20*np.isin(joints,[HAND_L,HAND_R]))
     choice = triangles[rng.choice(len(areas),17100,p=weights/weights.sum())]
     u, v = rng.random((2,len(choice)))
     u = np.sqrt(u)
