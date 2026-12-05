@@ -1488,15 +1488,15 @@
     520,
     496
    ],
-   "start": 21.02,
-   "end": 28.66,
+   "start": 20.84,
+   "end": 31.8,
    "parts": [
     {
      "kind": "name",
-     "start": 21.02,
-     "arrive": 1.04,
-     "fade": 28.35,
-     "leave": 0.32,
+     "start": 20.84,
+     "arrive": 0.7,
+     "fade": 26.58,
+     "leave": 0.35,
      "lines": [
       "GREETING"
      ],
@@ -1508,10 +1508,10 @@
     },
     {
      "kind": "phrase",
-     "start": 21.58,
-     "arrive": 1.48,
-     "fade": 27.67,
-     "leave": 0.35,
+     "start": 20.96,
+     "arrive": 1.08,
+     "fade": 26.44,
+     "leave": 0.31,
      "lines": [
       "How are you?"
      ],
@@ -1523,18 +1523,18 @@
     },
     {
      "kind": "meaning",
-     "start": 22.25,
-     "arrive": 1.04,
-     "fade": 28.19,
-     "leave": 0.39,
+     "start": 26.3,
+     "arrive": 0.76,
+     "fade": 31.42,
+     "leave": 0.38,
      "lines": [
       "The first phrase to peace."
      ],
      "font": "sans-medium",
      "size": 59,
      "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "y": 108,
+     "style": "dissolve"
     }
    ]
   },
@@ -1546,15 +1546,15 @@
     508,
     480
    ],
-   "start": 45.3,
-   "end": 55.05,
+   "start": 47.04,
+   "end": 57.35,
    "parts": [
     {
      "kind": "name",
-     "start": 45.3,
-     "arrive": 1.04,
-     "fade": 54.74,
-     "leave": 0.32,
+     "start": 47.04,
+     "arrive": 0.85,
+     "fade": 56.98,
+     "leave": 0.36,
      "lines": [
       "ENCOURAGEMENT"
      ],
@@ -1566,9 +1566,9 @@
     },
     {
      "kind": "phrase",
-     "start": 45.86,
-     "arrive": 1.48,
-     "fade": 54.06,
+     "start": 47.12,
+     "arrive": 1.82,
+     "fade": 54.02,
      "leave": 0.35,
      "lines": [
       "I'll pray (or root) for you.",
@@ -1582,9 +1582,9 @@
     },
     {
      "kind": "meaning",
-     "start": 46.53,
-     "arrive": 1.04,
-     "fade": 54.58,
+     "start": 51.42,
+     "arrive": 1.12,
+     "fade": 56.96,
      "leave": 0.39,
      "lines": [
       "Offer sincere support",
@@ -1607,7 +1607,7 @@
     490
    ],
    "start": 83.92,
-   "end": 93.21,
+   "end": 93.22,
    "parts": [
     {
      "kind": "name",
@@ -1628,7 +1628,7 @@
      "kind": "phrase",
      "start": 84.48,
      "arrive": 1.48,
-     "fade": 92.22,
+     "fade": 90.48,
      "leave": 0.35,
      "lines": [
       "Can I give you a hand",
@@ -1642,9 +1642,9 @@
     },
     {
      "kind": "meaning",
-     "start": 85.15,
-     "arrive": 1.04,
-     "fade": 92.74,
+     "start": 87.1,
+     "arrive": 1.08,
+     "fade": 92.73,
      "leave": 0.39,
      "lines": [
       "Consideration begins with",
@@ -1654,8 +1654,8 @@
      "font": "sans-medium",
      "size": 59,
      "tracking": 0.0,
-     "y": 146,
-     "style": "rise"
+     "y": 176,
+     "style": "dissolve"
     }
    ]
   },
@@ -1668,14 +1668,14 @@
     481
    ],
    "start": 112.25,
-   "end": 123.56,
+   "end": 123.44,
    "parts": [
     {
      "kind": "name",
      "start": 112.25,
-     "arrive": 1.04,
-     "fade": 123.25,
-     "leave": 0.32,
+     "arrive": 0.86,
+     "fade": 123.1,
+     "leave": 0.34,
      "lines": [
       "COMPLIMENT"
      ],
@@ -1687,10 +1687,10 @@
     },
     {
      "kind": "phrase",
-     "start": 112.81,
-     "arrive": 1.48,
-     "fade": 122.57,
-     "leave": 0.35,
+     "start": 112.87,
+     "arrive": 1.75,
+     "fade": 120.52,
+     "leave": 0.43,
      "lines": [
       "You’re amazing.",
       "You’re doing great!"
@@ -1699,14 +1699,14 @@
      "size": 89,
      "tracking": 0.0,
      "y": -24,
-     "style": "rise"
+     "style": "gather"
     },
     {
      "kind": "meaning",
-     "start": 113.48,
-     "arrive": 1.04,
-     "fade": 123.09,
-     "leave": 0.39,
+     "start": 116.6,
+     "arrive": 1.24,
+     "fade": 122.95,
+     "leave": 0.48,
      "lines": [
       "Warm compliments bring",
       "happiness to both sides"
@@ -1726,52 +1726,23 @@
    "colour": 0,
    "at": [
     515,
-    466
+    454
    ],
-   "start": 28.72,
-   "end": 34.13,
+   "start": 31.86,
+   "end": 40.3,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 28.72,
+     "start": 31.86,
      "arrive": 0.62,
-     "fade": 33.88,
+     "fade": 40.05,
      "leave": 0.25,
      "lines": [
-      "The neighbor you meet",
-      "in the elevator, the friend",
-      "you pass in the hallway,"
-     ],
-     "font": "sans-medium",
-     "size": 53,
-     "tracking": 0.0,
-     "y": 0,
-     "style": "rise"
-    }
-   ]
-  },
-  {
-   "name": "Greeting",
-   "colour": 0,
-   "at": [
-    520,
-    448
-   ],
-   "start": 34.19,
-   "end": 39.26,
-   "closing": false,
-   "parts": [
-    {
-     "kind": "passage",
-     "start": 34.19,
-     "arrive": 0.62,
-     "fade": 39.01,
-     "leave": 0.25,
-     "lines": [
-      "the grateful people who",
-      "take care of and protect",
-      "the neighborhood…"
+      "The neighbor you meet in the elevator,",
+      "the friend you pass in the hallway,",
+      "the grateful people who take care",
+      "of and protect the neighborhood…"
      ],
      "font": "sans-medium",
      "size": 53,
@@ -1788,15 +1759,15 @@
     518,
     464
    ],
-   "start": 39.32,
-   "end": 45.24,
+   "start": 40.37,
+   "end": 47.0,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 39.32,
+     "start": 40.37,
      "arrive": 0.62,
-     "fade": 44.99,
+     "fade": 46.75,
      "leave": 0.25,
      "lines": [
       "Greet those you see every day",
@@ -1818,15 +1789,15 @@
     511,
     471
    ],
-   "start": 55.1,
-   "end": 63.0,
+   "start": 57.45,
+   "end": 65.01,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 55.1,
+     "start": 57.45,
      "arrive": 0.62,
-     "fade": 62.75,
+     "fade": 64.76,
      "leave": 0.25,
      "lines": [
       "Knowing that there are people",
@@ -1848,13 +1819,13 @@
     520,
     464
    ],
-   "start": 63.07,
+   "start": 65.08,
    "end": 72.1,
    "closing": false,
    "parts": [
     {
      "kind": "passage",
-     "start": 63.07,
+     "start": 65.08,
      "arrive": 0.62,
      "fade": 71.85,
      "leave": 0.25,
@@ -2063,7 +2034,7 @@
    0
   ],
   [
-   21.42,
+   25.2,
    37,
    8.2,
    0.7,

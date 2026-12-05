@@ -79,7 +79,8 @@ if (still !== null) {
   await renderMedia({
     ...common,
     outputLocation: output,
-    imageFormat: "png",
+    imageFormat: "jpeg",
+    jpegQuality: 95,
     muted: true,
     concurrency: Number(flag("--concurrency", "2")),
     onProgress: ({ progress }) => {

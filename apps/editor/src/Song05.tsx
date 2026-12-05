@@ -183,6 +183,7 @@ function grains(
   dust: Spark[],
   p: number,
   away = false,
+  spread = 200,
 ) {
   if (p <= 0 || p >= 1) return;
   c.save();
@@ -191,7 +192,7 @@ function grains(
     const phase = Math.abs(grain);
     const ang = i * 2.399963;
     const bloom = away ? ease(p) : 1 - ease(p);
-    const radius = 200 * bloom * (0.25 + phase);
+    const radius = spread * bloom * (0.25 + phase);
     c.globalAlpha =
       (away ? 1 - p : Math.sin(Math.PI * p)) * (0.18 + 0.58 * phase);
     c.fillStyle = i % 3 === 0 ? "#ffe3ac" : "#fff3d7";
@@ -279,11 +280,34 @@ function bookend(
   }
 }
 
+function expressionInk(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  face: CanvasGradient,
+  hue: string,
+  isName: boolean,
+) {
+  c.lineJoin = "round";
+  c.strokeStyle = "rgba(16,22,37,.70)";
+  c.lineWidth = isName ? 1.8 : 2.7;
+  c.strokeText(text, x, y + 1.7);
+  c.fillStyle = face;
+  c.fillText(text, x, y);
+  if (isName) {
+    c.strokeStyle = hue + "81";
+    c.lineWidth = 0.75;
+    c.strokeText(text, x, y + 0.4);
+  }
+}
+
 function readCue(
   c: CanvasRenderingContext2D,
   cue: Cue,
   t: number,
   warm: number,
+  dust: Map<string, Spark[]>,
 ) {
   const age = t - cue.start;
   const x0 =
@@ -300,81 +324,99 @@ function readCue(
     const exiting = fade(t, part.fade, part.leave);
     if (phase <= 0 || exiting >= 1) continue;
     const write = part.style === "write";
+    const gather = part.style === "gather";
+    const dissolve = part.style === "dissolve";
     const prose = part.kind === "passage";
+    const isName = part.kind === "name";
     applyFont(c, part.font, part.size, part.tracking);
     let i = 0;
     const count = part.lines.reduce((n, l) => n + l.split(" ").length, 0);
-    for (let k = 0; k < part.lines.length; k++) {
-      const line = part.lines[k];
-      const meaningClearance =
-        part.kind === "meaning" && part.lines.length > 2 ? 30 : 0;
+    for (const [k, line] of part.lines.entries()) {
       const yy =
-        y0 +
-        part.y +
-        meaningClearance +
-        (k - (part.lines.length - 1) / 2) * part.size * 1.16;
+        y0 + part.y + (k - (part.lines.length - 1) / 2) * part.size * 1.16;
       const [left, baseline] = optical(c, line, x0, yy);
-      const width = c.measureText(line).width;
-      const edge = left - 28 + (width + 56) * ease(phase);
-      let px = left;
+      const y = baseline - 8 * exiting;
+      const face = c.createLinearGradient(
+        0,
+        y - part.size * 0.7,
+        0,
+        y + part.size * 0.2,
+      );
+      face.addColorStop(0, isName ? "#fff9e7" : "#fff3dd");
+      face.addColorStop(1, warm > 0.65 ? "#e9cfad" : "#ead8c2");
+      if (phase === 1 || dissolve) {
+        c.save();
+        c.globalAlpha = ease(phase) * (1 - exiting);
+        expressionInk(c, line, left, y, face, hue, isName);
+        c.restore();
+        continue;
+      }
+      if (gather) {
+        const dustKey = `${cue.name}:${line}`;
+        if (!dust.has(dustKey)) {
+          dust.set(
+            dustKey,
+            dustPoints(c, {
+              text: line,
+              x: x0,
+              y: yy,
+              font: part.font,
+              size: part.size,
+              track: part.tracking,
+            }).filter((_, index) => index % 2 === 0),
+          );
+        }
+        grains(c, dust.get(dustKey) ?? [], phase, false, 94);
+        c.save();
+        c.globalAlpha = fade(phase, 0.45, 0.55) * (1 - exiting);
+        expressionInk(c, line, left, y, face, hue, isName);
+        c.restore();
+        continue;
+      }
+      if (write) {
+        const edge = left - 28 + (c.measureText(line).width + 56) * ease(phase);
+        c.save();
+        c.beginPath();
+        c.rect(
+          left - 24,
+          y - part.size - 25,
+          Math.max(0, edge - left + 24),
+          part.size * 1.5 + 35,
+        );
+        c.clip();
+        expressionInk(c, line, left, y, face, hue, isName);
+        const ribbon = c.createLinearGradient(edge - 55, 0, edge + 3, 0);
+        ribbon.addColorStop(0, "transparent");
+        ribbon.addColorStop(0.62, hue + "c0");
+        ribbon.addColorStop(1, "#fff2c9");
+        c.fillStyle = ribbon;
+        c.globalAlpha = 1 - fade(phase, 0.86, 0.14);
+        c.fillText(line, left, y);
+        c.restore();
+        continue;
+      }
+      let prefix = "";
       for (const word of line.split(" ")) {
+        const px = left + c.measureText(prefix).width;
+        prefix += word + " ";
         const lag = prose
           ? (0.47 * i) / Math.max(1, count - 1)
           : Math.min((i * 0.135) / part.arrive, 0.79);
+        const progress = clamp((phase - lag) / (1 - lag));
         i++;
-        const p = write ? 1 : clamp((phase - lag) / (1 - lag));
-        const alpha = ease(p) * (1 - exiting);
-        const y =
-          baseline +
-          (prose ? 9 * (1 - fade(p, 0, 0.69)) : 22 * (1 - ease(p))) -
-          8 * exiting;
-        if (alpha > 0) {
-          c.save();
-          c.globalAlpha = alpha;
-          if (write) {
-            c.beginPath();
-            c.rect(
-              left - 24,
-              y - part.size - 25,
-              Math.max(0, edge - left + 24),
-              part.size * 1.5 + 35,
-            );
-            c.clip();
-          }
-          const fill = c.createLinearGradient(
-            px,
-            y - part.size * 0.7,
-            px,
-            y + part.size * 0.2,
-          );
-          fill.addColorStop(0, part.kind === "name" ? "#fff9e7" : "#fff3dd");
-          fill.addColorStop(1, warm > 0.65 ? "#e9cfad" : "#ead8c2");
-          c.strokeStyle = "rgba(19,25,42,.62)";
-          c.lineWidth = part.kind === "name" ? 1.05 : 1.55;
-          c.lineJoin = "round";
-          c.shadowColor = "rgba(8,16,30,.76)";
-          c.shadowOffsetY = 3;
-          c.shadowBlur = 12;
-          c.strokeText(word, px, y);
-          c.shadowColor = "transparent";
-          c.fillStyle = fill;
-          c.fillText(word, px, y);
-          if (write && phase < 0.96) {
-            const ribbon = c.createLinearGradient(edge - 48, 0, edge + 3, 0);
-            ribbon.addColorStop(0, "transparent");
-            ribbon.addColorStop(0.62, hue + "a8");
-            ribbon.addColorStop(1, "#fff2c9");
-            c.fillStyle = ribbon;
-            c.fillText(word, px, y);
-          } else if (part.kind === "name") {
-            c.globalAlpha *= 0.65;
-            c.strokeStyle = hue;
-            c.lineWidth = 0.7;
-            c.strokeText(word, px, y + 0.4);
-          }
-          c.restore();
-        }
-        px += c.measureText(word + (i === count ? "" : " ")).width;
+        if (progress <= 0) continue;
+        c.save();
+        c.globalAlpha = ease(progress);
+        expressionInk(
+          c,
+          word,
+          px,
+          y + (prose ? 9 : 20) * (1 - ease(progress)),
+          face,
+          hue,
+          isName,
+        );
+        c.restore();
       }
     }
   }
@@ -386,6 +428,7 @@ const Song05: React.FC<Song05Props> = (props) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLImageElement | null>(null);
   const points = useRef<Spark[]>([]);
+  const phraseDust = useRef(new Map<string, Spark[]>());
   const { delayRender, continueRender } = useDelayRender();
   const handle = useRef<number | null>(null);
   if (Object.keys(props.type.layouts).length && handle.current === null)
@@ -447,7 +490,7 @@ const Song05: React.FC<Song05Props> = (props) => {
     const cue = [...props.type.expressions, ...props.type.passages].find(
       (q) => q.start <= t && t < q.end,
     );
-    if (cue) readCue(c, cue, t, warm);
+    if (cue) readCue(c, cue, t, warm, phraseDust.current);
   }
   useLayoutEffect(paint, [frame, width, height]);
   return (

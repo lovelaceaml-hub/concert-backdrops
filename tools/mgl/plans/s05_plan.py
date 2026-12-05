@@ -26,18 +26,21 @@ def look(t, level, warm, crowd, mist, pastel=0, prism=0, gates=None):
                 sun_az=.26-.15*prism, sun_el=.135+.075*warm)
 
 
-def expression(name, hue, hero, at, start, end, quote, meaning, write=False):
-    """Stage the name, campaign phrase and approved explanation as a readable group."""
+def expression(name, hue, hero, at, quote, meaning, name_time, phrase_time, meaning_time,
+               *, phrase_style="rise", meaning_style="rise", meaning_y=146):
+    """Give each layer its own entrance, settled read, and release."""
     levels = [
-        ("name", [name.upper()], "sans-medium", 41, .28, -150, 0., .31, .32, "rise"),
-        ("phrase", quote, "serif-bold-italic", 89, 0., -24, .56, .99, .35, "write" if write else "rise"),
-        ("meaning", meaning, "sans-medium", 59, 0., 146, 1.23, .47, .39, "rise"),
+        ("name", [name.upper()], "sans-medium", 41, .28, -150, name_time, "rise"),
+        ("phrase", quote, "serif-bold-italic", 89, 0., -24, phrase_time, phrase_style),
+        ("meaning", meaning, "sans-medium", 59, 0., meaning_y, meaning_time, meaning_style),
     ]
-    return dict(name=name, colour=hue, hero=hero, at=at, start=start, end=end, parts=[
-        dict(kind=kind, start=round(start+delay,2), arrive=1.48 if kind=="phrase" else 1.04, fade=round(end-lead,2),
-             leave=duration, lines=lines, font=font, size=size, tracking=track, y=y, style=style)
-        for kind,lines,font,size,track,y,delay,lead,duration,style in levels
-    ])
+    parts = [
+        dict(kind=kind, start=start, arrive=arrive, fade=fade, leave=leave,
+             lines=lines, font=font, size=size, tracking=track, y=y, style=style)
+        for kind, lines, font, size, track, y, (start, arrive, fade, leave), style in levels
+    ]
+    return dict(name=name, colour=hue, hero=hero, at=at, start=parts[0]["start"],
+                end=round(max(part["fade"]+part["leave"] for part in parts),2), parts=parts)
 
 
 def passage(name,colour,at,start,end,lines,closing=False):
@@ -60,28 +63,39 @@ def main(out):
                       title["lines"][-1]]
     words = [opening, title]
     expressions = [
-        expression("Greeting",0,0,[520,496],21.02,28.66,
-                   ["How are you?"],["The first phrase to peace."],write=True),
-        expression("Encouragement",6,2,[508,480],45.30,55.05,
-                   ["I'll pray (or root) for you.","Everything will go well."],
-                   ["Offer sincere support","and encouragement"]),
-        expression("Consideration",7,6,[524,490],83.92,93.21,
+        # Coral stroke on the greeting, then let the neighbouring bubble carry the reply.
+        expression("Greeting", 0, 0, [520,496], ["How are you?"], ["The first phrase to peace."],
+                   (20.84,.70,26.58,.35), (20.96,1.08,26.44,.31), (26.30,.76,31.42,.38),
+                   phrase_style="write", meaning_style="dissolve", meaning_y=108),
+        # Two rising lines across the musical lift. The meaning carries into the quiet.
+        expression("Encouragement", 6, 2, [508,480],
+                   ["I'll pray (or root) for you.", "Everything will go well."],
+                   ["Offer sincere support","and encouragement"],
+                   (47.04,.85,56.98,.36), (47.12,1.82,54.02,.35), (51.42,1.12,56.96,.39)),
+        # Leave room for the heart to reach the second bubble before its meaning appears.
+        expression("Consideration", 7, 6, [524,490],
                    ["Can I give you a hand","with anything?"],
-                   ["Consideration begins with","paying attention","to those around you"]),
-        expression("Compliment",8,9,[510,481],112.25,123.56,
+                   ["Consideration begins with","paying attention","to those around you"],
+                   (83.92,1.04,92.9,.32), (84.48,1.48,90.48,.35), (87.10,1.08,92.73,.39),
+                   meaning_style="dissolve", meaning_y=176),
+        # Soft, brief gathering light resolves to solid cream before the phrase is read.
+        expression("Compliment", 8, 9, [510,481],
                    ["You’re amazing.","You’re doing great!"],
-                   ["Warm compliments bring","happiness to both sides"]),
+                   ["Warm compliments bring","happiness to both sides"],
+                   (112.25,.86,123.10,.34), (112.87,1.75,120.52,.43), (116.60,1.24,122.95,.48),
+                   phrase_style="gather"),
     ]
     passages = [
-        passage("Greeting",0,[515,466],28.72,34.13,
-                ["The neighbor you meet","in the elevator, the friend","you pass in the hallway,"]),
-        passage("Greeting",0,[520,448],34.19,39.26,
-                ["the grateful people who","take care of and protect","the neighborhood…"]),
-        passage("Greeting",0,[518,464],39.32,45.24,
+        passage("Greeting",0,[515,454],31.86,40.30,
+                ["The neighbor you meet in the elevator,",
+                 "the friend you pass in the hallway,",
+                 "the grateful people who take care",
+                 "of and protect the neighborhood…"]),
+        passage("Greeting",0,[518,464],40.37,47.0,
                 ["Greet those you see every day","or pass by casually with","a hearfelt hello."]),
-        passage("Encouragement",6,[511,471],55.10,63.0,
+        passage("Encouragement",6,[511,471],57.45,65.01,
                 ["Knowing that there are people","who support and cheer me on","gives me strength in any situation."]),
-        passage("Encouragement",6,[520,464],63.07,72.1,
+        passage("Encouragement",6,[520,464],65.08,72.1,
                 ["Please send your heartfelt support","and encouragement to those who","are going through","a difficult situation."]),
         passage("Consideration",7,[522,459],93.28,100.73,
                 ["Offer a hand to an older adult","carrying something heavy,","a coworker struggling with","a heavy workload,"]),
@@ -172,7 +186,7 @@ def main(out):
     # Heads of answering bubbles, in world coordinates, placed on measured musical cues.
     heroes = [
         [14, 36.5, 5.0, 1.0, -10.65, 2.03, 0],
-        [21.42, 37, 8.2, .7, -16.2, 1.02, 0],
+        [25.2, 37, 8.2, .7, -16.2, 1.02, 0],
         [36.42, 57, 7.8, 2.7, -23.5, 2.65, 6],
         [43.92, 57.5, 10.8, 2.5, -25.2, 1.03, 6],
         [54, 67.6, 9.6, 5.6, -30.5, 1.31, 6],
