@@ -2,8 +2,8 @@
  "about": "May No One Ever Feel Lonely (Song 7), 262 seconds: 247 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 262.0,
@@ -1076,14 +1076,36 @@
    "lights": false
   },
   {
-   "t": 217.5,
+   "t": 217.36,
+   "at": [
+    -13,
+    -301
+   ],
+   "speed": 12,
+   "scatter": 0.5,
+   "flash": 1.6,
+   "lights": false
+  },
+  {
+   "t": 218.2,
+   "at": [
+    13,
+    -301
+   ],
+   "speed": 12,
+   "scatter": 0.5,
+   "flash": 1.4,
+   "lights": false
+  },
+  {
+   "t": 221.86,
    "at": [
     0,
-    -292
+    -275
    ],
-   "speed": 16,
+   "speed": 15,
    "scatter": 0.5,
-   "flash": 1.1,
+   "flash": 0.85,
    "lights": false
   },
   {

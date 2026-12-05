@@ -28,7 +28,7 @@ from s07_mist import Inscriptions
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
-PAPER, WOOD, GOLD, WAX, FLAME, RAFT = range(6)
+PAPER, WOOD, GOLD, WAX, FLAME, RAFT, SILK = range(7)
 HB, HT, Y0, Y1 = 0.40, 0.48, 0.16, 1.12        # the shade: half width at foot and top, foot and top heights
 FL0, FLY = 0.385, 0.50                         # where the flame starts, and its middle
 NAMES = ["Greeting", "Consideration", "Respect", "Concession"]
@@ -71,6 +71,46 @@ def lantern():
     fl = np.array([(0.0, 0.0), (0.036, 0.02), (0.052, 0.07), (0.042, 0.14), (0.020, 0.215), (0.0, 0.27)]) + np.array([0, FL0])
     parts.append(kit.lathe([fl], 6, FLAME))
     return kit.join(parts)
+
+def dress_lantern():
+    """Crown, arched bail, valance and knotted corner tassels carried by the seven principal lights."""
+    pieces = []
+    # A bamboo bail bound in gilt thread, with a real air gap above the wick.
+    theta = np.linspace(0, np.pi, 51)
+    bail = np.stack([.49*np.cos(theta), Y1+.036+.37*np.sin(theta), .075*np.sin(2*theta)], axis=-1)
+    pieces.append(kit.tube(bail, .018, 8, WOOD))
+    for side in (-1, 1):
+        bound = bail[:15] if side == 1 else bail[-15:]
+        pieces.append(kit.tube(bound+[0,.007,.004], .010, 7, GOLD))
+    rng = np.random.default_rng(31)
+    for quarter in range(4):
+        # The silk scallops have fluted depth and a fine, continuous rolled edge.
+        u = np.linspace(-1, 1, 48)
+        tuck = (.5+.5*np.cos(u*5*np.pi))**.70
+        layers = []
+        for height in np.linspace(0., 1., 5):
+            layers.append(np.stack([u*.492, Y1+.035-height*(.072+.081*tuck),
+                                    .485+.022*tuck*height+.012*np.sin(u*10*np.pi)*height], axis=-1))
+        silk = kit.sheet(layers, SILK, facing=(0,1,5))
+        hem = kit.tube(layers[-1], .0065, 5, GOLD)
+        pieces.extend(kit.move(mesh, turn=90*quarter) for mesh in (silk, hem))
+        # True filaments surround a spindle. Mass and oscillation taper toward the knot.
+        corner = np.array([.511, Y1+.045, .511])
+        cord = np.array([[0.,0.,0.],[.025,-.035,.025],[.041,-.090,.041],[.042,-.12,.042]])+corner
+        details = [kit.tube(cord,.009,7,GOLD)]
+        spindle = kit.lathe([np.array([(.008,-.07),(.030,-.049),(.035,-.022),(.018,0.)])],12,GOLD)
+        details.append(kit.move(spindle, offset=cord[-1]))
+        v = np.linspace(0.,1.,8)
+        for strand in range(16):
+            a = strand*2*np.pi/16
+            radius = .009+.026*np.sin(np.pi*v*.7)+.007*v
+            length = .164+rng.uniform(0.,.054)
+            hair = cord[-1] + np.stack([radius*np.cos(a)-.018*v*v, -.061-length*v,
+                                        radius*np.sin(a)+.023*v*v],axis=-1)
+            details.append(kit.tube(hair,.0055*(1.-.70*v),4,SILK))
+        pieces.extend(kit.move(mesh, turn=90*quarter) for mesh in details)
+    return kit.join(pieces)
+
 
 def reed():
     """One blade a metre tall (it is stretched to its own height), and the head a reed mace carries."""
@@ -134,10 +174,15 @@ vec3 sky(vec3 r){
  // Oblique bands of rock and forest cast cool shadows down the distant hillsides.
  float shoulder=ridge(az*16.+r.y*37.,4.);
  float ravine=smoothstep(.24,.77,shoulder+.10*sin(az*63.+r.y*42.));
- vec3 farHill=mix(hillCol,hazeCol,.58)+.027*ravine*glowCol*(.26+.74*glowAmt);
+ float slope=clamp((m1-r.y)/max(m1-m2,.016),0.,1.);
+ float spines=fbm2(vec2(az*30.+r.y*81.,r.y*55.));
+ float breakLight=smoothstep(.30,.74,spines+.18*ravine)*(.65+.35*max(dot(fl,glowDir.xz),0.));
+ vec3 farHill=mix(hillCol,hazeCol,.42+.21*slope)+glowCol*(.018+.099*glowAmt)*breakLight*(1.-.58*slope);
  c=mix(farHill,c,smoothstep(m1-e,m1+e,r.y));
  float foothill=ridge(az*32.+r.y*15.,22.);
- c=mix(mix(hillCol,hazeCol,.30+.31*foothill),c,smoothstep(m2-e,m2+e,r.y));
+ float clefts=fbm2(vec2(az*53.+r.y*101.,r.y*72.+3.9));
+ vec3 foothillColor=mix(hillCol,hazeCol,.13+.35*foothill+.16*clefts)+glowCol*.022*clefts*glowAmt;
+ c=mix(foothillColor,c,smoothstep(m2-e,m2+e,r.y));
  c=mix(mix(hillCol,hazeCol,.30),c,smoothstep(m3-e,m3+e,r.y));
  c=mix(c,hazeCol,exp(-abs(r.y)*70.)*.40);
  return c;
@@ -271,6 +316,11 @@ void main(){
   q.z+=cos(t*7.3+ia.w*31.)*.10*h;
   q.y=FL0+h*(1.+.10*sin(t*13.+ia.w*50.)+.06*sin(t*31.+ia.w*9.));
  }
+ if(mat>5.5){
+  float drop=max(1.13-q.y,0.);
+  float amplitude=drop*drop*step(.49,max(abs(q.x),abs(q.z)));
+  q.x+=amplitude*.30*sin(t*1.41+ib.z+drop*3.); q.z+=amplitude*.19*cos(t*1.17+ib.z);
+ }
  vec3 r=q; vec3 n=nrm;
  r.x-=r.y*.020*sin(t*.73+ib.z*5.); r.z-=r.y*.020*sin(t*.90+ib.z*3.);      // it rocks a little on the water
  float cy=cos(yaw), sy=sin(yaw);
@@ -324,6 +374,14 @@ void main(){
   vec3 hv=normalize(v+glowDir);
   vec3 gold=vec3(1.,.72,.30)*(.72+.5*tooth)*(amb*1.7+near*.9+glowCol*glowAmt*pow(max(dot(nv,hv),0.),24.)*1.5+glowc*g*(.10+.5*inner));
   c=mix(c,gold,leaf);
+ }else if(part>5.5){
+  float ribs=.5+.5*cos(uv.x*101.+uv.y*9.);
+  vec3 dye=mix(vec3(.48,.095,.029),vec3(.80,.23,.095),paper*.16);
+  float direct=abs(dot(nl,lf))/(1.+d2);
+  vec3 reflected=measuredSky(reflect(-v,nv),glowDir,4.5);
+  float sheen=pow(1.-abs(dot(v,nv)),2.5);
+  c=dye*(.14+amb*1.5+near*.9+glowc*g*(.25+direct*.9))*(.88+.19*ribs)
+     +vec3(1.,.65,.36)*(.05+sheen*.38)*(reflected*.16+glowc*g*.32);
  }else if(part<1.5||part>4.5){
   // cedar: the frame and lattice are dark against the paper, lit warm where they face the flame; the raft catches the shade's glow
   float grain=noise3(lp*vec3(9.,95.,9.)+seed*5.)*.6+noise3(lp*44.)*.4;
@@ -600,6 +658,9 @@ class Lake:
         self.build_field()
         inst = self.inst.astype("f4"); names = ("ia", "ib", "ic", "id", "ie", "ig", "ih"); fmt = "4f 4f 4f 4f 4f 4f 4f"
         self.lanterns = stage.mesh(self.p_lant, lantern(), (inst, fmt, *names))
+        hero_rows = inst[inst[:,23] >= 0.]
+        self.fittings = stage.mesh(self.p_lant, dress_lantern(), (hero_rows, fmt, *names))
+        self.fitting_count = len(hero_rows)
         ibuf = C.buffer(inst.tobytes())
         self.halos = C.vertex_array(self.p_halo, [(ibuf, fmt + "/i", *names)], skip_errors=True)
         self.splats = C.vertex_array(self.p_map, [(ibuf, fmt + "/i", *names)], skip_errors=True)
@@ -830,16 +891,20 @@ class Lake:
         look = look + [0, np.linalg.norm(look-pos)*.056*reading, 0]
         # At the first greeting, drift round to the stern to see the hands above the gunwale.
         # Travel back to the score camera before the lettering settles over the lake.
-        encounter=kit.smooth(13.8,18.3,t)*(1.-kit.smooth(24.7,28.0,t))
+        encounter=kit.smooth(13.8,18.3,t)*(1.-kit.smooth(26.3,29.7,t))
         first=self.hero_at(self.names["first"],t)
         facing=first[2]
         person=np.array([first[0]-.90*np.sin(facing),1.23,first[1]-.90*np.cos(facing)])
-        turn=-1.73+.59*kit.smooth(16.,25.,t)
-        distance=3.45+.48*kit.smooth(21.4,25.,t)
+        turn=-1.84-.72*kit.smooth(19.,26.4,t)
+        distance=3.28+1.10*kit.smooth(21.4,26.4,t)
         close_eye=person+np.array([distance*np.sin(turn),.34+.23*kit.smooth(18.,24.,t),distance*np.cos(turn)])
         blend=lambda start,end: start+(end-start)*encounter
-        pos=blend(pos,close_eye); look=blend(look,person)
-        return kit.Lens(pos,look,blend(tr("fov",t),37.),blend(tr("focus",t),np.linalg.norm(close_eye-person)),
+        arrival=self.hero_at(self.names["second"],t)
+        friend=np.array([arrival[0]-.90*np.sin(arrival[2]),1.06,arrival[1]-.90*np.cos(arrival[2])])
+        two_shot=.39*kit.smooth(22.9,26.0,t)
+        close_look=person+(friend-person)*two_shot
+        pos=blend(pos,close_eye); look=blend(look,close_look)
+        return kit.Lens(pos,look,blend(tr("fov",t),37.),blend(tr("focus",t),np.linalg.norm(close_eye-close_look)),
                         blend(tr("blur",t),.52),aspect,roll=tr("roll",t)*(1.-encounter),
                         near=.15,far=4000.,jitter=(0.,0.))
 
@@ -878,6 +943,8 @@ class Lake:
             self.water.render()
         kit.put(self.p_lant, **v, **lv)
         self.lanterns.render(instances=n)
+        if t < self.cfg["shapes"]["heart_at"]:
+            self.fittings.render(instances=self.fitting_count)
         for prog, vao, count in ((self.p_reed, self.reeds, self.n_reeds), (self.p_rock, self.rocks, 0)):
             if vao is not None:
                 kit.put(prog, **v, **lv)

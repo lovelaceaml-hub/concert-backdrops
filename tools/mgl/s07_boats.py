@@ -11,18 +11,19 @@ uniform mat4 vp, bones[13];
 uniform float mirror;
 out vec3 wp, wn, local;
 flat out int material;
+flat out int joint;
 void main() {
     int id = int(mat+.5);
     mat4 transform = bones[id/4];
     wp = (transform*vec4(pos,1.)).xyz;
     wn = normalize(transpose(inverse(mat3(transform)))*nrm);
-    material = id%4;
+    material = id%4; joint = id/4;
     local = pos;
     gl_Position = vp*vec4(wp.x,wp.y*mirror,wp.z,1.);
 }
 """
 FRAG = "#version 330\n"+kit.NOISE+"""
-in vec3 wp, wn, local; flat in int material;
+in vec3 wp, wn, local; flat in int material; flat in int joint;
 uniform vec3 eye, dye, lamp, hazeCol;
 uniform float t, haze, glow, mirror;
 out vec4 color;
@@ -61,21 +62,18 @@ void main(){
    c=vec3(.19,.092,.044)*(.38+grain*.38)*(key+.58*candle+spill*candle);
  }else{
    float angle=atan(local.z,local.x);
-   float phase=material==3?angle*8.-local.y*12.:angle*13.+local.y*7.5+1.2*sin(local.y*5.);
-   float thread=.5+.5*cos(phase);
-   float weave=pow(thread,9.)/(1.+abs(dFdx(phase))+abs(dFdy(phase)));
-   float st=sin(local.y*138.+angle*4.);
-   float sequin=pow(max(st,0.),16.)*pow(max(cos(phase),0.),20.)*(.68+.32*sin(t*2.+angle));
-   vec3 silk=mix(dye,vec3(1.,.78,.46),material==2?.69:.13);
-   c=silk*(.13+key*.24+rim*(1.30+.52*weave)+weave*.44+sequin*.9)
-      +vec3(1.,.60,.22)*spill*glow*.32;
+   float phase=angle*11.+local.y*10.+1.8*sin(5.*local.y+angle*.3);
+   float thread=pow(.5+.5*cos(phase),14.)/(1.+fwidth(phase));
    vec2 pearl=stellarField(local,n,t);
-   float edge=1.-smoothstep(.06,.38,abs(dot(n,v)));
-   float strand=weave*.20*smoothstep(.17,.91,pearl.y);
-   float strength=edge*(.40+1.65*pearl.x)+pearl.x*smoothstep(.4,.93,pearl.y)*(.50+.8*edge)+strand;
-   if(strength<.15) discard;
-   vec3 gold=mix(vec3(1.43,.75,.33),vec3(1.15,1.12,1.02),.27+.55*pearl.x);
-   c=gold*strength*(.81+.22*clamp(spill*glow,0.,1.)) + dye*.08*edge;
+   float edge=1.-smoothstep(.035,.40,abs(dot(n,v)));
+   float dash=.48+.52*smoothstep(-.75,.72,sin(local.y*115.+angle*5.));
+   float strand=thread*.43*dash*smoothstep(.14,.88,pearl.y);
+   float tracing=material==3&&joint!=2 ? .79*dash : 0.;
+   float strength=edge*(.50+1.3*pearl.x)*(.66+.34*dash)
+                 + pearl.x*smoothstep(.25,.92,pearl.y)*(.82+.75*edge)+strand+tracing;
+   if(strength<.16) discard;
+   vec3 gold=mix(vec3(1.44,.72,.28),vec3(1.22,1.18,1.07),.32+.53*pearl.x);
+   c=gold*strength*(.91+.28*clamp(spill*glow,0.,1.)) + dye*.13*edge;
  }
  c=mix(hazeCol,c,exp(-length(eye-wp)*haze));
  color=vec4(clamp(c,0.,12.),length(eye-wp));
@@ -91,7 +89,7 @@ def shaped(rings, bone, material, depth=1., move=(0,0,0)):
     return kit.sheet(p, 4*bone+material)
 
 
-def figure():
+def figure(tied_hair):
     m=[]
     # Hull has an upturned bow and stern, a gold-edged gunwale and a set of narrow floorboards.
     z=np.linspace(-1.85,.83,36)
@@ -117,17 +115,56 @@ def figure():
     m.append(shaped([(.164,.016,.114),(.18,.028,.115),(.20,.026,.113),(.239,.011,.096)],2,2,.98))
     m.append(shaped([(.204,.101,-.024),(.245,.119,-.018),(.292,.11,-.02),
                      (.332,.082,-.02),(.35,.026,-.015)],2,3,1.05))
+    if tied_hair:
+        m.append(shaped([(.114,.028,-.123),(.13,.053,-.137),(.162,.066,-.143),
+                         (.190,.062,-.140),(.212,.032,-.12)],2,3,.82))
+        for idx in range(7):
+            u=np.linspace(0.,1.,19)
+            a=-.8+idx*.27
+            path=np.stack([.108*np.sin(a+u*.52),
+                           .276+.053*np.sin(u*np.pi)-u*.111,
+                           -np.sqrt(np.maximum(.0124-(.108*np.sin(a+u*.52))**2,.001))-u*.03],axis=-1)
+            m.append(kit.tube(path,.0034,5,11))
+    # Two raised brows, a lower lip and the pinnae give the turned head a direction.
+    for side in (-1,1):
+        brow=np.array([[.023,.225,.106],[.046,.237,.100],[.072,.231,.082],[.081,.223,.071]])
+        brow[:,0]*=side
+        m.append(kit.tube(brow, [.002,.004,.003,.001],6,10))
+        lobe=np.array([[side*.107,.199,.013],[side*.122,.213,.005],
+                       [side*.126,.193,-.015],[side*.117,.161,-.012],[side*.109,.156,.0]])
+        m.append(kit.tube(lobe, [.003,.009,.009,.007,.002],7,10))
+    lip=np.array([[-.039,.139,.106],[-.012,.135,.115],[.010,.134,.116],[.034,.140,.108]])
+    m.append(kit.tube(lip,[.001,.003,.003,.001],6,10))
+    # Lapped collar and asymmetric fall of the robe. Curves follow rather than fill the garment.
+    collar=np.array([[-.11,.658,.052],[-.099,.616,.108],[-.055,.545,.14],
+                     [.045,.427,.101],[.116,.278,.084],[.138,.141,.069]])
+    m.append(kit.tube(collar,[.003,.009,.006,.005,.004,.002],7,7))
+    for i in range(6):
+        y=np.linspace(-.32,.09,25)
+        ang=.38+i*.94+.23*np.sin((y+.35)*4+i*.3)
+        radius=.183+.059*(.09-y)/.41
+        line=np.stack([radius*np.cos(ang),y,radius*.76*np.sin(ang)],axis=-1)
+        m.append(kit.tube(line,.004,5,7))
     for bone in (3,5):
         m.append(shaped([(0.,.075,0),(.18,.082,0),(.56,.060,0),(.91,.048,0),(1.,.047,0)],bone,1))
     for bone in (4,6):
         m.append(shaped([(0,.046,0),(.30,.051,0),(.74,.034,0),(.86,.033,0),(1.,.034,0)],bone,2,.85))
     for bone in (7,8):
-        m.append(shaped([(0,.030,0),(.25,.043,0),(.57,.042,0),(.89,.025,0),(1.,.009,0)],bone,2,.56))
+        m.append(shaped([(0,.028,0),(.20,.042,0),(.51,.039,0),(.59,.029,0)],bone,2,.52))
+        for j, length in enumerate((.33,.45,.48,.39)):
+            x=(j-1.5)*.018
+            path=np.array([[x,.48,0],[x*1.06,.56+length*.28,.005],
+                           [x*1.22,.56+length*.73,.012],[x*1.34,.56+length,.017]])
+            m.append(kit.tube(path,[.009,.009,.007,.003],6,4*bone+2))
+        side=1 if bone==7 else -1
+        thumb=np.array([[side*.030,.18,0],[side*.050,.27,.003],[side*.063,.42,.011],
+                        [side*.069,.49,.019]])
+        m.append(kit.tube(thumb,[.013,.012,.009,.003],7,4*bone+2))
     for bone in (9,10):
         m.append(shaped([(0,.095,0),(.38,.081,0),(.76,.068,0),(1,.063,0)],bone,1,.92))
     for bone in (11,12):
         m.append(shaped([(0,.064,0),(.26,.078,0),(.72,.045,0),(.9,.041,0),(1.,.05,0)],bone,1,.92))
-        m.append(shaped([(.85,.049,.018),(.94,.056,.044),(1.,.055,.047)],bone,3,1.8))
+        m.append(shaped([(.85,.049,.018),(.94,.056,.044),(1.,.055,.047)],bone,1,1.8))
     return kit.join(m)
 
 
@@ -155,7 +192,7 @@ def segment(a,b):
 class Companions:
     def __init__(self, stage, spec):
         self.program=stage.ctx.program(vertex_shader=VERT, fragment_shader=FRAG)
-        self.geometry=stage.mesh(self.program,figure())
+        self.geometry=[stage.mesh(self.program,figure(tied)) for tied in (True, False)]
         self.spec=spec
 
     def draw(self, lake, lens, t, mirror):
@@ -169,15 +206,16 @@ class Companions:
             sway=.019*math.sin(t*.67+i*.91)
             boat=rotation(yaw)
             deck=np.array([x,.019*math.sin(t*1.1+i),z])
-            bodyYaw=entry["yaw"]+entry["turn"]*greeting
+            bodyYaw=entry["yaw"]+(entry["turn"]+(.63 if entry["lamp"]=="first" else 0.))*greeting
             R=rotation(bodyYaw)
             reveal=visible*(1.-kit.smooth(entry["end"]-4.,entry["end"],t))
             base=deck+boat@np.array([0,.14,-.90])*reveal
             hips=np.array([.0,.79-.15*(1.-greeting),.012])
-            lean=.19*(1.-greeting)+sway
+            response=kit.smooth(entry["gesture"]-.8,entry["gesture"]+1.0,t)*(1.-kit.smooth(entry["gesture"]+1.,entry["gesture"]+3.9,t))
+            lean=.19*(1.-greeting)+sway+.13*response
             spine=rotation(0,lean)
             neck=hips+spine@np.array([0,.662,.0])
-            bones=[matrix(deck,boat*max(reveal,.001)),matrix(hips,spine),matrix(neck,rotation(.14*greeting,lean*.52))]
+            bones=[matrix(deck,boat*max(reveal,.001)),matrix(hips,spine),matrix(neck,rotation(.14*greeting+entry["turn"]*.25*response,lean*.52+.09*response))]
             arms, hands=[],[]
             for side in (-1,1):
                 shoulder=hips+spine@np.array([side*.17,.572,.017])
@@ -205,4 +243,4 @@ class Companions:
             v=lake.values(t)
             kit.put(p,vp=lens.vp,mirror=mirror,eye=tuple(lens.pos*np.array([1,mirror,1])),
                     lamp=(x,.53,z),t=t,dye=dye,glow=min(light,1.8),hazeCol=v["hazeCol"],haze=v["haze"])
-            self.geometry.render()
+            self.geometry[i % 2].render()

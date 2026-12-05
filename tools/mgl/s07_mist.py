@@ -9,6 +9,7 @@ from lettering import FONTS, TYPE
 
 WIDTH, HEIGHT = 1312, 448
 TEXT_LEFT, TEXT_WIDTH = 142, 1040
+TYPE_SCALE = 2
 
 VERT = """#version 330
 in vec2 xy;
@@ -66,11 +67,14 @@ void main() {
     float glint = exp(-pow((x-opening*1.55+.13)*15.,2.))*(1.-smoothstep(.78,1.,opening));
     vec3 foil = dye*.65 + vec3(.22,.12,.042);
     vec3 rgb = fog + foil*((.028+.17*light)*line + .009*threads);
-    vec3 letters = (dye*1.24+vec3(.12,.09,.06))*name
-                 + vec3(1.44,1.24,.95)*phrase + vec3(1.02,.98,.88)*body;
-    float underInk = max(texture(page,uv-vec2(.001,.004)).g*(1.-smoothstep(.0,.42,changing)),
-                         texture(example,uv-vec2(.001,.004)).b*smoothstep(.36,.88,changing));
-    float hazeAlpha = bank * fade * (.30+.15*y+.06*fringe);
+    vec3 letters = (dye*1.48+vec3(.34,.24,.19))*name
+                 + vec3(1.44,1.24,.95)*phrase + vec3(1.18,1.13,1.02)*body;
+    vec3 shadowMask = texture(page,uv-vec2(.0018,.004)).rgb;
+    float underInk = max(shadowMask.r, max(shadowMask.g*(1.-smoothstep(.0,.42,changing)),
+                         max(shadowMask.b*(1.-smoothstep(.16,.62,changing)),
+                         texture(example,uv-vec2(.0018,.004)).b*smoothstep(.36,.88,changing))));
+    float hazeAlpha = bank * fade * (.46+.16*y+.09*fringe);
+    hazeAlpha = max(hazeAlpha,underInk*fade*(.74-.26*ending));
     rgb = rgb*hazeAlpha*(1.-ink) + letters*fade + dye*ink*glint*.52;
     float alpha = hazeAlpha*(1.-ink) + ink*fade;
     if (mirror < 0.) { rgb *= .37; alpha *= .52; }
@@ -81,28 +85,28 @@ void main() {
 
 def make_page(text, paragraph=False):
     """Separate name, salutation and explanatory ink so their arrivals can overlap."""
-    channels = [Image.new("L", (WIDTH, HEIGHT)) for _ in range(3)]
+    channels = [Image.new("L", (WIDTH*TYPE_SCALE, HEIGHT*TYPE_SCALE)) for _ in range(3)]
 
     def typeset(channel, value, top, size, font_name, *, leading=1.10, tracking=0):
-        font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size)
+        font = ImageFont.truetype(str(TYPE / (FONTS[font_name] + ".ttf")), size*TYPE_SCALE)
         draw = ImageDraw.Draw(channels[channel])
         if tracking:
-            x = TEXT_LEFT
+            x = TEXT_LEFT*TYPE_SCALE
             for ch in value:
-                draw.text((x, top), ch, font=font, fill=255, anchor="lt")
-                x += font.getlength(ch) + tracking
+                draw.text((x, top*TYPE_SCALE), ch, font=font, fill=255, anchor="lt")
+                x += font.getlength(ch) + tracking*TYPE_SCALE
             return top + size
         lines, line = [], ""
         for word in value.split():
             trial = (line + " " + word).strip()
-            if line and font.getlength(trial) > TEXT_WIDTH:
+            if line and font.getlength(trial) > TEXT_WIDTH*TYPE_SCALE:
                 lines.append(line)
                 line = word
             else:
                 line = trial
         lines.append(line)
         for line in lines:
-            draw.text((TEXT_LEFT, top), line, font=font, fill=255, anchor="lt")
+            draw.text((TEXT_LEFT*TYPE_SCALE, top*TYPE_SCALE), line, font=font, fill=255, anchor="lt")
             top += round(leading * size)
         if top > HEIGHT - 24:
             raise ValueError(f"{text['name']} copy exceeds the mist surface.")

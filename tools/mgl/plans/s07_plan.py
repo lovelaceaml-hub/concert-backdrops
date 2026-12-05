@@ -85,7 +85,10 @@ waves = [
  dict(t=121.4, at=[0, -150], speed=22, scatter=0.8, flash=0.7),
  dict(t=182.94, at=[0, -292], speed=26, scatter=0.8, flash=0.7),
  dict(t=208.14, at=[0, -292], speed=18, scatter=0.5, flash=0.8, lights=False),
- dict(t=217.5, at=[0, -292], speed=16, scatter=0.5, flash=1.1, lights=False),
+ # The welcome is answered in the two lobes of the great heart at the recording's crest.
+ dict(t=217.36, at=[-13, -301], speed=12, scatter=0.5, flash=1.6, lights=False),
+ dict(t=218.20, at=[13, -301], speed=12, scatter=0.5, flash=1.4, lights=False),
+ dict(t=221.86, at=[0, -275], speed=15, scatter=0.5, flash=0.85, lights=False),
  dict(t=225.06, at=[0, -292], speed=16, scatter=0.5, flash=0.6, lights=False),
 ]
 comets = [dict(t=51.9, takes=1.1, **{"from": "giver"}, to="dark", paper=2, height=0.62, lift=0.55, life=1.8, spread=0.22)]
@@ -209,7 +212,7 @@ companions = [
 
 cfg = dict(
  about="May No One Ever Feel Lonely (Song 7), 262 seconds: 247 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=262.0, subframes=2, shutter=0.5, samples=4),
+ output=dict(size=[3840, 2160], fps=60, seconds=262.0, subframes=2, shutter=0.5, samples=4),
  field=dict(seed=7, count=1150, spread=48, half_width=150, z_near=14, z_far=-470, clear=4.2, low_camera=6.5, apart=2.6, sizes=[0.8, 1.25], cream_share=0.40,
             dark_share=0.34, first_arrival=58, last_arrival=172, sets_off_after=14, far_count=2600, far_half_width=520, far_z=-1300, far_from=40, far_until=150, dust=7000),
  lake=dict(glow_turn=14, cloud=0.85, near_light=0.55, pool=0.36, mirror=1.0, halo=0.45, far=1.0, dust=1.0, dust_colour=[1.0, 0.72, 0.36],
