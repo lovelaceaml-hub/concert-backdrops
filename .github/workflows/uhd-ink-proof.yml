@@ -2,7 +2,7 @@ name: Remotion lettering on native concert surfaces
 on:
   push:
     branches: [codex/uhd-remotion-ink]
-    paths: [.github/workflows/uhd-ink-proof.yml, tools/mgl/uhd/ink.py, tools/mgl/uhd/UhdInk.tsx, tools/mgl/uhd/render-ink.mjs]
+    paths: [.github/workflows/uhd-ink-proof.yml, tools/mgl/uhd/ink.py, apps/editor/src/UhdInk.tsx, apps/editor/render-uhd-ink.mjs]
 permissions:
   contents: read
 env:
@@ -58,7 +58,7 @@ jobs:
       - name: Render Remotion lettering onto the folded paper or silk
         run: |
           python tools/mgl/uhd/ink.py capture source "$SCENE" out/ink
-          node tools/mgl/uhd/render-ink.mjs out/ink
+          node apps/editor/render-uhd-ink.mjs out/ink
           python tools/mgl/uhd/ink.py run source "$SCENE" out/ink "out/Song $SONG - native UHD Remotion lettering.mp4" --frames "$FIRST:$LAST" --size 3840x2160 --fps 60
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,r_frame_rate -of json "out/Song $SONG - native UHD Remotion lettering.mp4"
           python source/tools/mgl/flashscan.py "out/Song $SONG - native UHD Remotion lettering.mp4"
