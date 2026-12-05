@@ -1,0 +1,58 @@
+name: Seven-second native shoreline study
+on:
+  push:
+    branches: [codex/uhd-s04-shore-excerpt]
+    paths: [.github/workflows/uhd-s04-excerpt.yml]
+permissions: {contents: read}
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Export the exact seven seconds of master footage and the matched control
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=tools:tools/mgl
+          python - <<'PY'
+          import subprocess as sp
+          from pathlib import Path
+          import drive_sync as drive, parts
+          out=Path("work/control")
+          out.mkdir(parents=True)
+          folder="Song 04 - ModernGL working files"
+          source=folder+"/UHD render parts/run-47515107617"
+          first,end=46*60,53*60
+          count=48
+          rows=[(i,*parts.frames("s04",i,count,60)) for i in range(count)]
+          takes=[(i,start,stop) for i,start,stop in rows if start<end and stop>first]
+          clips=[drive.get(drive.service(),f"part{i:03}.mp4",source,out) for i,_,_ in takes]
+          manifest=out/"source.txt"
+          manifest.write_text("".join(f"file '{p.resolve()}'\n" for p in clips))
+          native=out/"04 The offered hand - seven seconds - native UHD60.mp4"
+          compared=out/"04 Shore control and the offered hand - matched silent comparison.mp4"
+          def ff(*args):
+              sp.run(["ffmpeg","-v","error","-y",*map(str,args)],check=True)
+          offset=first-takes[0][1]
+          ff("-f","concat","-safe",0,"-i",manifest,"-vf",f"trim=start_frame={offset}:end_frame={offset+420},setpts=PTS-STARTPTS",
+             "-frames:v",420,"-an","-c:v","libx264","-crf",13,"-preset","fast","-pix_fmt","yuv420p","-movflags","+faststart",native)
+          control=drive.get(drive.service(),"04 Shore control from the editable second-round scene - silent.mp4",folder,out)
+          ff("-i",control,"-i",native,"-filter_complex","[0:v]scale=960:540,drawtext=text='Reproduced shoreline':x=26:y=h-48:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.65[a];[1:v]fps=15,scale=960:540,drawtext=text='UHD choreography':x=26:y=h-48:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.65[b];[a][b]hstack",
+             "-an","-c:v","libx264","-crf",15,"-movflags","+faststart",compared)
+          assert parts.probe(native)["width"]==3840 and parts.probe(native)["r_frame_rate"]=="60/1" and int(parts.probe(native)["nb_read_packets"])==420
+          for p in (native,compared):
+              import hashlib
+              fid=drive.put(drive.service(),p,folder)
+              got=drive.service().files().get(fileId=fid,fields="id,sha256Checksum").execute()
+              with p.open("rb") as stream: assert got["sha256Checksum"]==hashlib.file_digest(stream,"sha256").hexdigest()
+              print(p.name, fid)
+          PY
