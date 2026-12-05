@@ -7,6 +7,7 @@ than the frames around it. Fast, thin things (wings, sparks) give a steady low c
 
     python tools/mgl/flashscan.py work/moderngl/hall-1080p60.mp4
 """
+import json
 import subprocess, sys
 import numpy as np
 
@@ -39,9 +40,11 @@ def counts(path):
 def main():
     path = sys.argv[1]
     found = counts(path)
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", str(path)],
-                       capture_output=True, text=True).stdout.strip().split("/")
-    rate = float(r[0]) / float(r[1]) if len(r) == 2 and float(r[1]) else 60.0
+    probe = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                     "-show_entries", "stream=r_frame_rate", "-of", "json", str(path)],
+                                    text=True)
+    numerator, denominator = json.loads(probe)["streams"][0]["r_frame_rate"].split("/")
+    rate = float(numerator) / float(denominator) if float(denominator) else 60.
     n = np.array([c for c, _, _ in found])
     faults = []
     for i, (c, x, y) in enumerate(found):
