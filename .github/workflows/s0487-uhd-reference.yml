@@ -1,0 +1,45 @@
+name: Song 4, 7 and 8 UHD reference inspection
+on:
+  push:
+    branches: [codex/s0487-uhd-cloud-review]
+    paths: [.github/workflows/s0487-uhd-reference.yml]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"song":"s08","n":218,"id":"1z8aIPXrNGzi0B5sjUCktXwzIDi2hk2mj","t":"33.76","sha":"2ef60dc70208e09d5bf8833367a34d0474ce0571"},{"song":"s04","n":227,"id":"1oLAjH9Aaer2TAPPJRveEpHXPOYiePEXa","t":"63","sha":"8c4d6d67ce0ec173255d39f4d833af73492043b3"},{"song":"s07","n":226,"id":"1ZB5lV8hQHgssvRSpEB3Ytozd6yjMV5YV","t":"51","sha":"ffa50b7817b011a69c0bd35e0b51bad95162651e"}]
+    env:
+      SONG: ${{ matrix.song }}
+      START: ${{ matrix.t }}
+      BASELINE: ${{ matrix.id }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect the actual with-music master
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p /tmp/inspection
+          python tools/drive_sync.py get-id "$BASELINE" --as /tmp/inspection/baseline.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -of json /tmp/inspection/baseline.mp4
+          ffmpeg -nostdin -v error -ss "$START" -i /tmp/inspection/baseline.mp4 -t 8 -map 0:v:0 -map 0:a:0 -vf 'scale=640:360:flags=lanczos' -c:v libx264 -crf 20 -preset fast -c:a aac /tmp/inspection/moving-reference.mp4
+          ffmpeg -nostdin -v error -i /tmp/inspection/moving-reference.mp4 -vf 'fps=1,scale=160:90,tile=4x2' -frames:v 1 -q:v 5 /tmp/inspection/still-review.jpg
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          b=base64.b64encode(Path('/tmp/inspection/still-review.jpg').read_bytes()).decode()
+          for i in range(0,len(b),700): print('REVIEW_FRAME='+b[i:i+700])
+          PY
+          git ls-files '*currents.py' '*shore.py' '*crimson_v2.py' '*shaders.py'
