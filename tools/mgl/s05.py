@@ -1010,7 +1010,9 @@ class Scene:
             swing=np.clip((frame-b)/(c-b),0.,1.)-.5
             distance=3.20 if scene["kind"]=="offer" else 2.88
             close_eye=np.array((x-.58+swing*.67,y+1.32+swing*.085,z+distance))
-            close_look=np.array((x-.62+swing*.07,y+1.10,z))
+            # The two long Encouragement lines need more lateral clearance.
+            margin=.83 if scene["kind"]=="blessing" else .62
+            close_look=np.array((x-margin+swing*.07,y+1.10,z))
             eye=eye*(1-weight)+close_eye*weight
             aim=aim*(1-weight)+close_look*weight
             focus=focus*(1-weight)+distance*weight
