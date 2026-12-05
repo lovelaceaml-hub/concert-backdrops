@@ -28,7 +28,12 @@
   "lon0": -26.5,
   "spin": 0.3,
   "air": 1.05,
-  "glints": 60000
+  "glints": 60000,
+  "round": {
+   "t0": 58.0,
+   "t1": 117.0,
+   "ramp": 0.15
+  }
  },
  "stage": {
   "centre": [
@@ -224,73 +229,73 @@
    "curve": 1.0
   },
   {
-   "name": "london",
-   "lon": 0,
-   "lat": 51,
-   "t": 74.14,
-   "colour": 6,
-   "speed": 1.5,
-   "reach": 30,
-   "curve": 1.0
-  },
-  {
    "name": "honolulu",
    "lon": -158,
    "lat": 21,
-   "t": 82.51,
+   "t": 74.14,
    "colour": 7,
-   "speed": 2.0,
+   "speed": 2.6,
    "reach": 30,
-   "curve": 1.0
-  },
-  {
-   "name": "capetown",
-   "lon": 18,
-   "lat": -34,
-   "t": 89.4,
-   "colour": 9,
-   "speed": 1.6,
-   "reach": 40,
    "curve": 1.0
   },
   {
    "name": "tokyo",
    "lon": 140,
    "lat": 36,
-   "t": 95.39,
-   "colour": 0,
-   "speed": 2.4,
+   "t": 82.51,
+   "colour": 6,
+   "speed": 3.0,
    "reach": 50,
-   "curve": 1.0
-  },
-  {
-   "name": "sydney",
-   "lon": 151,
-   "lat": -34,
-   "t": 101.93,
-   "colour": 1,
-   "speed": 2.2,
-   "reach": 45,
    "curve": 1.0
   },
   {
    "name": "india",
    "lon": 78,
    "lat": 20,
-   "t": 108.4,
+   "t": 89.4,
    "colour": 4,
-   "speed": 2.4,
-   "reach": 40,
+   "speed": 3.0,
+   "reach": 45,
+   "curve": 1.0
+  },
+  {
+   "name": "sydney",
+   "lon": 151,
+   "lat": -34,
+   "t": 90.6,
+   "colour": 1,
+   "speed": 2.2,
+   "reach": 45,
    "curve": 1.0
   },
   {
    "name": "cairo",
    "lon": 31,
    "lat": 30,
-   "t": 112.08,
+   "t": 95.39,
    "colour": 2,
-   "speed": 2.2,
-   "reach": 30,
+   "speed": 2.6,
+   "reach": 35,
+   "curve": 1.0
+  },
+  {
+   "name": "london",
+   "lon": 0,
+   "lat": 51,
+   "t": 101.93,
+   "colour": 5,
+   "speed": 2.4,
+   "reach": 32,
+   "curve": 1.0
+  },
+  {
+   "name": "capetown",
+   "lon": 18,
+   "lat": -34,
+   "t": 102.6,
+   "colour": 9,
+   "speed": 1.6,
+   "reach": 40,
    "curve": 1.0
   },
   {
@@ -484,18 +489,8 @@
    "lift": 0.05
   },
   {
-   "t": 65.64,
-   "takes": 8.5,
-   "emit": 7.0,
-   "over": [
-    "newyork",
-    "london"
-   ],
-   "colour": 6
-  },
-  {
-   "t": 75.51,
-   "takes": 7.0,
+   "t": 66.74,
+   "takes": 7.4,
    "emit": 6.0,
    "over": [
     "mexico",
@@ -504,59 +499,77 @@
    "colour": 7
   },
   {
-   "t": 81.4,
-   "takes": 8.0,
-   "emit": 6.0,
-   "over": [
-    "rio",
-    "capetown"
-   ],
-   "colour": 9
-  },
-  {
-   "t": 87.89,
-   "takes": 7.5,
+   "t": 74.31,
+   "takes": 8.2,
    "emit": 6.0,
    "over": [
     "honolulu",
     "tokyo"
    ],
-   "colour": 0
+   "colour": 6
   },
   {
-   "t": 92.93,
-   "takes": 9.0,
-   "emit": 7.0,
+   "t": 82.6,
+   "takes": 6.8,
+   "emit": 5.5,
    "over": [
-    [
-     -77,
-     -12
-    ],
-    "sydney"
-   ],
-   "colour": 1,
-   "lift": 0.09
-  },
-  {
-   "t": 100.4,
-   "takes": 8.0,
-   "emit": 6.0,
-   "over": [
-    "capetown",
+    "tokyo",
     "india"
    ],
    "colour": 4
   },
   {
-   "t": 106.08,
-   "takes": 6.0,
+   "t": 82.8,
+   "takes": 7.8,
    "emit": 5.0,
    "over": [
-    "london",
+    "tokyo",
+    "sydney"
+   ],
+   "colour": 1
+  },
+  {
+   "t": 89.49,
+   "takes": 5.9,
+   "emit": 5.0,
+   "over": [
+    "india",
     "cairo"
    ],
    "colour": 2,
+   "lift": 0.06
+  },
+  {
+   "t": 95.53,
+   "takes": 6.4,
+   "emit": 5.0,
+   "over": [
+    "cairo",
+    "london"
+   ],
+   "colour": 5,
    "lift": 0.05
+  },
+  {
+   "t": 95.6,
+   "takes": 7.0,
+   "emit": 5.0,
+   "over": [
+    "cairo",
+    "capetown"
+   ],
+   "colour": 9
+  },
+  {
+   "t": 102.0,
+   "takes": 6.4,
+   "emit": 5.5,
+   "over": [
+    "london",
+    "newyork"
+   ],
+   "colour": 0,
+   "gain": 0.9
   },
   {
    "t": 129.9,
@@ -2068,10 +2081,97 @@
    "actors": 1.0,
    "figures": 1.0,
    "lamps": 1.0,
+   "level": 0.4268824101067611,
+   "earth": 1.0,
+   "voice": 0.5171307770812071,
+   "t": 89.4
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4470365824062703,
+   "earth": 0.7,
+   "voice": 0.5122891763388551,
+   "t": 92.0
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
    "level": 0.46957282357890373,
    "earth": 1.0,
    "voice": 0.5069789768991261,
    "t": 95.39
+  },
+  {
+   "night": 1.0,
+   "day": 0.0,
+   "sun": 0.7,
+   "sun_stage": 0.0,
+   "sun_dir": [
+    0.1163,
+    0.2747,
+    -0.9545
+   ],
+   "sun_colour": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "moon": 0.14,
+   "air": 0.55,
+   "shine": 0.5,
+   "rays": 0.0,
+   "globe": 0.0,
+   "earth_fade": 0.0,
+   "actors": 1.0,
+   "figures": 1.0,
+   "lamps": 1.0,
+   "level": 0.4855370961758157,
+   "earth": 0.7,
+   "voice": 0.5032854360422564,
+   "t": 98.5
   },
   {
    "night": 1.0,

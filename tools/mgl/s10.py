@@ -34,6 +34,11 @@ BODY, STOLE, THING, LAMP, VOICE = 0, 1, 2, 3, 4
 def turn_matrix(earth, t):
     """The Earth's own frame to the world at a time: spin about its axis, the axis tipped toward the stage."""
     lon = earth["lon0"] - earth["spin"] * t                      # the longitude that faces the stage
+    w = earth.get("round")                                       # once round the world, eased in and out, while the light crosses the seas
+    if w:
+        u = min(max((t - w["t0"]) / (w["t1"] - w["t0"]), 0.0), 1.0); a = w.get("ramp", 0.15)
+        g = u * u / (2 * a * (1 - a)) if u < a else (1 - (1 - u) ** 2 / (2 * a * (1 - a)) if u > 1 - a else (u - a / 2) / (1 - a))
+        lon -= 360.0 * g
     th = math.radians(-90.0 - lon); ti = math.radians(earth["tilt"]); ro = math.radians(earth["roll"])
     c, s = math.cos(th), math.sin(th)
     ry = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])

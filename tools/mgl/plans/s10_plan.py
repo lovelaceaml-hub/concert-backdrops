@@ -13,11 +13,14 @@ import bisect, json, math, sys
 
 LENGTH, MUSIC = 227.0, 211.6
 E, R = [0.0, 60.0, -262.0], 100.0
-EARTH = dict(centre=E, radius=R, tilt=35.0, roll=-8.0, lon0=-26.5, spin=0.3, air=1.05, glints=60000)
+ROUND = dict(t0=58.0, t1=117.0, ramp=0.15)                    # the Earth turns once round under the lens while the light crosses the seas
+EARTH = dict(centre=E, radius=R, tilt=35.0, roll=-8.0, lon0=-26.5, spin=0.3, air=1.05, glints=60000, round=ROUND)
 
 # ---------------- small maths (the same turning of the Earth as the scene's)
 def mat(t):
     lon = EARTH["lon0"] - EARTH["spin"] * t
+    u = min(max((t - ROUND["t0"]) / (ROUND["t1"] - ROUND["t0"]), 0.0), 1.0); a = ROUND["ramp"]
+    lon -= 360.0 * (u * u / (2 * a * (1 - a)) if u < a else (1 - (1 - u) ** 2 / (2 * a * (1 - a)) if u > 1 - a else (u - a / 2) / (1 - a)))
     th, ti, ro = math.radians(-90.0 - lon), math.radians(EARTH["tilt"]), math.radians(EARTH["roll"])
     c, s = math.cos(th), math.sin(th); ry = [[c, 0, s], [0, 1, 0], [-s, 0, c]]
     c, s = math.cos(ti), math.sin(ti); rx = [[1, 0, 0], [0, c, -s], [0, s, c]]
@@ -61,7 +64,7 @@ levels = [(0, .5), (7, .5), (8.6, .7), (12.07, .9), (19.44, 1.0), (22.95, 1.0), 
           (124.6, .2), (126.6, .6), (129.84, 1.2), (133.68, 1.0), (137.95, .55), (144.03, .95), (147.49, 1.0), (151.26, .38), (157.27, .38),
           (160.5, .7), (165.47, 1.25), (168.93, .8), (172, .9), (179.78, 1.1), (185.32, 1.1), (189.01, .8), (193.06, 1.2), (200, .8), (LENGTH, .7)]
 earths = [(0, 0.0), (43.5, 0.0), (44.6, 1.0), (47.5, 1.0), (49.5, .42), (56.7, .42), (60.82, 1.0), (65.36, 1.0), (69.4, .65), (74.14, 1.0),
-          (79.6, .65), (82.51, 1.0), (86.65, .65), (95.39, 1.0), (101.93, 1.1), (104.9, .6), (115.11, 1.3), (118.2, .7), (123.0, .45), (129.84, 1.2),
+          (79.6, .65), (82.51, 1.0), (86.65, .65), (89.4, 1.0), (92.0, .7), (95.39, 1.0), (98.5, .7), (101.93, 1.1), (104.9, .6), (115.11, 1.3), (118.2, .7), (123.0, .45), (129.84, 1.2),
           (137.95, .7), (147.49, 1.2), (154, .6), (165.47, 1.5), (168.93, 1.0), (185.32, 1.3), (193.06, 1.0), (200, .6), (LENGTH, .5)]
 voices = [(0, 0.0), (27.6, 0.0), (32.56, .6), (39.06, 1.0), (46, .6), (104.9, .5), (115.11, 1.0), (121, .15), (124.6, .15), (129.84, 1.0),
           (137.95, .5), (147.49, 1.0), (154, .3), (165.47, 1.0), (193.06, 1.0), (205, .5), (LENGTH, .4)]
@@ -88,9 +91,11 @@ def land(name, lon, lat, t, colour, speed=1.6, reach=16, curve=1.0):
 landings = [
  land("recife", -35, -8, 44.6, 0, 1.5, 13), land("dakar", -17, 15, 45.4, 1, 1.5, 15), land("newyork", -74, 41, 46.2, 2, 1.4, 13),
  land("lisbon", -9, 39, 47.0, 5, 1.2, 26), land("carib", -66, 18, 47.8, 4, 1.3, 11),
- land("rio", -43, -23, 60.82, 3, 1.4, 24), land("mexico", -99, 19, 65.36, 8, 1.3, 13), land("london", 0, 51, 74.14, 6, 1.5, 30),
- land("honolulu", -158, 21, 82.51, 7, 2.0, 30), land("capetown", 18, -34, 89.4, 9, 1.6, 40), land("tokyo", 140, 36, 95.39, 0, 2.4, 50),
- land("sydney", 151, -34, 101.93, 1, 2.2, 45), land("india", 78, 20, 108.4, 4, 2.4, 40), land("cairo", 31, 30, 112.08, 2, 2.2, 30),
+ land("rio", -43, -23, 60.82, 3, 1.4, 24), land("mexico", -99, 19, 65.36, 8, 1.3, 13),
+ # once round the world, westward with the turning Earth: each coast lights as it comes under the lens
+ land("honolulu", -158, 21, 74.14, 7, 2.6, 30), land("tokyo", 140, 36, 82.51, 6, 3.0, 50), land("india", 78, 20, 89.4, 4, 3.0, 45),
+ land("sydney", 151, -34, 90.6, 1, 2.2, 45), land("cairo", 31, 30, 95.39, 2, 2.6, 35), land("london", 0, 51, 101.93, 5, 2.4, 32),
+ land("capetown", 18, -34, 102.6, 9, 1.6, 40),
  # the second flight from the choir, at the swell
  land("vegas", -115, 36, 138.3, 0, 1.6, 17), land("chicago", -88, 42, 139.4, 5, 1.6, 12), land("bogota", -74, 4, 140.5, 8, 1.6, 16),
  land("lima", -77, -12, 144.03, 3, 1.5, 22), land("vancouver", -123, 50, 145.6, 7, 1.8, 26), land("accra", 0, 6, 147.49, 9, 1.8, 24),
@@ -109,10 +114,10 @@ ribbons = [
  flight(46.2, "choirLL", "newyork", 2, rise=(-16, 26, -10), via=(-55, 34)), flight(47.0, "choirRR", "lisbon", 5, rise=(16, 28, -10), via=(-25, 40)),
  flight(47.8, "orchL", "carib", 4, rise=(-14, 30, -6), via=(-55, 22), takes=7.6),
  arc(60.82, "dakar", "rio", 3, takes=8.6, emit=7.0), arc(60.82, "carib", "dakar", 0, takes=8.4, emit=6.0, lift=0.06, gain=0.8), arc(65.36, "carib", "mexico", 8, takes=6.0, emit=5.0, lift=0.05),
- arc(74.14, "newyork", "london", 6, takes=8.5, emit=7.0), arc(82.51, "mexico", "honolulu", 7, takes=7.0, emit=6.0),
- arc(89.4, "rio", "capetown", 9, takes=8.0, emit=6.0), arc(95.39, "honolulu", "tokyo", 0, takes=7.5, emit=6.0),
- arc(101.93, [-77, -12], "sydney", 1, takes=9.0, emit=7.0, lift=0.09), arc(108.4, "capetown", "india", 4, takes=8.0, emit=6.0),
- arc(112.08, "london", "cairo", 2, takes=6.0, emit=5.0, lift=0.05),
+ arc(74.14, "mexico", "honolulu", 7, takes=7.4, emit=6.0), arc(82.51, "honolulu", "tokyo", 6, takes=8.2, emit=6.0),
+ arc(89.4, "tokyo", "india", 4, takes=6.8, emit=5.5), arc(90.6, "tokyo", "sydney", 1, takes=7.8, emit=5.0),
+ arc(95.39, "india", "cairo", 2, takes=5.9, emit=5.0, lift=0.06), arc(101.93, "cairo", "london", 5, takes=6.4, emit=5.0, lift=0.05),
+ arc(102.6, "cairo", "capetown", 9, takes=7.0, emit=5.0), arc(108.4, "london", "newyork", 0, takes=6.4, emit=5.5, gain=0.9),
  flight(138.3, "choirC", "vegas", 0, takes=8.4, rise=(0, 30, -20), via=(-110, 15), spread=1.3), flight(139.4, "choirL", "chicago", 5, takes=8.4, rise=(-10, 26, -14), via=(-75, 30)),
  flight(140.5, "choirR", "bogota", 8, takes=8.4, rise=(12, 24, -14), via=(-60, 12)), flight(144.03, "choirRR", "lima", 3, takes=8.0, rise=(16, 22, -12), via=(-90, -25)),
  flight(145.6, "choirLL", "vancouver", 7, takes=8.0, rise=(-16, 28, -12), via=(-140, 40)), flight(147.49, "orchR", "accra", 9, takes=8.0, rise=(14, 30, -8), via=(-15, -5)),
