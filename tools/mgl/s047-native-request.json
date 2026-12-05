@@ -1,6 +1,7 @@
 {
-  "s04": "277b296513e671cb1a8ea84aa30b2b56e9b7f016",
-  "checked_motion_comparison": "https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47570618446",
+  "s07": "04e0d2ec16d2ca7e46e5641d8d586b20506ee2cf",
+  "checked_motion_comparison": "https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47570967509",
+  "targeted_review": "https://github.com/lovelaceaml-hub/concert-backdrops/actions/runs/47573075072",
   "edition": "Dawn Robes UHD60",
   "picture": "native 3840x2160 60 through ModernGL and Remotion",
   "copy": "approved campaign word beats and closing hold"
