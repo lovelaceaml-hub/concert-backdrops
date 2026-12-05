@@ -1,1 +1,11 @@
-{"quality":"inset","cut":"Native sunrise lettering with 207 pixels of right inset"}
+{
+  "quality": "assemble",
+  "selection": {
+    "base_run": "47518028936",
+    "patch_run": "47523604915",
+    "sections": [
+      44,
+      45
+    ]
+  }
+}
