@@ -177,15 +177,18 @@ class Inscriptions:
             dist = .80*cue["depth"]
             span = dist * reference.tan
             side = cue["side"]
+            # Keep the recipient and both hands clear of the two lower green ribbons.
+            handoff = cue["name"] == "Inclusiveness" and 55.0 < first < 63.0
+            shift = -.92 if handoff else .39*side
             offset = np.clip(contact @ reference.r / max(dist,1.), -.4, .4)
-            height = .56 if cue["mode"] == "phrase" else .62
+            height = .66 if handoff else (.56 if cue["mode"] == "phrase" else .62)
             center = (reference.pos + reference.f*dist
-                      + reference.r*span*(.39*side+.11*offset)
+                      + reference.r*span*(shift+.11*offset)
                       + reference.u*span*height)
             relative = center-lens.pos
             distance = np.clip(relative @ lens.f, .87*dist, 1.13*dist)
             span = distance*lens.tan
-            x = np.clip(relative @ lens.r, span*(.39*side-.12), span*(.39*side+.12))
+            x = np.clip(relative @ lens.r, span*(shift-.12), span*(shift+.12))
             y = np.clip(relative @ lens.u, span*(height-.045), span*(height+.045))
             center = lens.pos+lens.f*distance+lens.r*x+lens.u*y
             across = kit.unit(.80*lens.r+.20*reference.r)
@@ -193,7 +196,7 @@ class Inscriptions:
             normal = kit.unit(np.cross(vertical, across))
             page.use(6)
             kit.put(self.program, vp=lens.vp, center=tuple(center), across=tuple(across),
-                    vertical=tuple(vertical), normal=tuple(normal), scale=span*cue["scale"]*.87,
+                    vertical=tuple(vertical), normal=tuple(normal), scale=span*cue["scale"]*(.73 if handoff else .87),
                     mirror=mirror, time=t, turn=side, page=6, dye=dye,
                     colourSweep=float(cue["name"]=="Inclusiveness" and cue["mode"]=="phrase"),
                     opening=min(1., (t-first)/(2.55 if cue["mode"]=="phrase" else .85)),

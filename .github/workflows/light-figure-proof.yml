@@ -40,7 +40,7 @@ jobs:
             codex/uhd-s05) song=05; scene=s05; prior=1-mFExHLnYXlt4UEPEgCZ2f8j7zTpvc9l; from=22; samples=(3 21 27 49 85 115 141);;
           esac
           dest="Song $song - ModernGL working files/Glowing figure revision"
-          title="Song $song - glowing figures"
+          title="Song $song - glowing figures - tunic revision"
           render() {
             local rate=$1 w=$2 h=$3 first=$4 count=$5 output=$6
             local last=$((first+count))
