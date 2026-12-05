@@ -16,6 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 from p3d import brand
 
 
+WATERLINE = -.57
+SHADOW_SIZE = 1536
+
+
 # The slopes frame the meadow with several ridgelines and leave a gap for the rising sun.
 SUMMITS = [
     (-76, -118, 24, 39, 44), (72, -153, 33, 45, 53),
@@ -48,7 +52,7 @@ def ground(x, z):
     rounded = h + mass*kit.smooth(55, 112, -np.asarray(z))
     c,w = creek(z)
     wet = np.abs(x-c)/w
-    waterline = -.37+.0033*np.asarray(z)
+    waterline = WATERLINE
     flooded = (1-kit.smooth(1.0,2.45,wet))*(1-kit.smooth(151,195,-np.asarray(z)))
     return rounded*(1-flooded)+(waterline+.009*np.sin(x*.92+z*.64))*flooded
 
@@ -68,9 +72,10 @@ def terrain():
 def petal(a, detail):
     u, v = np.meshgrid(np.linspace(0, 1, 10 if detail else 3),
                        np.linspace(-1, 1, 7 if detail else 3), indexing="ij")
-    d = .092 + (.281 + .017*np.sin(a*9) + .018*np.cos(a*3))*u
-    profile = np.maximum(.009,np.sin(np.pi*(.047+.953*u)))**.67
-    w = (.046+.004*np.sin(a*7))*profile*v
+    length = .281 + .017*np.sin(a*9) + .018*np.cos(a*3)
+    d = .092 + length*u - .042*v*v*u**6
+    profile = np.sin(np.pi*(.052+.745*u))**.67
+    w = (.052+.005*np.sin(a*7))*profile*v
     y = (.829 - .018*u + .028*u**4 - .012*v*v*np.sin(np.pi*u)
          + .013*np.sin(a*5)*u + .0019*np.cos(v*14+u*2)*np.sin(np.pi*u))
     return kit.sheet(np.stack([np.cos(a)*d - np.sin(a)*w, y,
@@ -184,14 +189,18 @@ uniform float tanfov,aspect,skyDist;
 uniform sampler3D vapour;
 """ + AIR + """
 float mass(vec3 p){
-    vec3 q=p*vec3(.0073,.015,.008)+vec3(.085+time*.00055,0.,.27-time*.0006);
-    vec3 n=texture(vapour,q).rgb;
-    float edge=smoothstep(34.,48.,p.y)*(1.-smoothstep(78.,123.,p.y));
-    float wave=.12*sin(p.x*.034+p.z*.011)+.06*sin(p.z*.082-p.x*.026);
+    vec3 q=p*vec3(.0041,.009,.0049)+vec3(.085+time*.00039,0.,.27-time*.00047);
+    vec3 broad=texture(vapour,q*.70).rgb;
+    vec3 small=texture(vapour,q*2.6+vec3(.23,.07,.31)).rgb;
+    float bank = .128*sin(p.x*.022+p.z*.012+.31)+.073*cos(p.z*.021-p.x*.018);
     float cut = p.x-16.+sin(p.z*.015)*14.;
-    float vault = .29*exp(-sq(cut/27.))*gates*exp(-sq((p.z+270.)/305.));
-    float bank = .126*sin(p.x*.017+p.z*.011+.31)+.07*cos(p.z*.017-p.x*.02);
-    return max(0.,(n.r*.83+n.g*.17+wave+bank-vault-.49+n.b*.04)*edge*2.35);
+    float vault = .32*exp(-sq(cut/26.))*gates*exp(-sq((p.z+270.)/305.));
+    float shelf = 45.+59.*smoothstep(.44,.83,broad.r*.68+broad.g*.32+bank);
+    float edge=smoothstep(29.,45.,p.y)*(1.-smoothstep(shelf-19.,shelf,p.y));
+    float den=broad.r*.72+broad.g*.15+small.g*.13+bank-vault-.435;
+    float lace=small.b*.67+texture(vapour,q*6.3).r*.33;
+    den-=(1.-lace)*.107*(1.-smoothstep(.035,.32,den));
+    return max(0.,den*edge*3.0);
 }
 void main(){
     vec2 q=uv*2.-1.;
@@ -201,17 +210,17 @@ void main(){
         float a=max(0.,(35.-eye.y)/d.y);
         float b=min(880.,(121.-eye.y)/d.y);
         if(b>a){
-            float ds=(b-a)/15.;
+            float ds=(b-a)/18.;
             vec3 integrated=vec3(0.);
             float trans=1.;
             float sunward=max(dot(d,sun),0.);
-            for(int i=0;i<15;i++){
+            for(int i=0;i<18;i++){
                 vec3 p=eye+d*(a+(float(i)+.5)*ds);
                 float den=mass(p);
                 if(den>.004){
-                    float ahead=mass(p+sun*22.);
-                    float edge=clamp((den-ahead)*3.7+.14,0.,1.);
-                    float sunlit=exp(-ahead*5.5)*(.39+.61*edge);
+                    float ahead=mass(p+sun*23.)*.68+mass(p+sun*48.)*.32;
+                    float edge=clamp((den-ahead)*5.5+.12,0.,1.);
+                    float sunlit=exp(-ahead*7.1)*(.31+.69*edge);
                     float alpha=1.-exp(-den*.080*ds);
                     vec3 shadow=mix(vec3(.037,.072,.122),vec3(.169,.122,.165),warm*.63);
                     vec3 rim=mix(vec3(.36,.47,.61),vec3(1.32,.83,.49),warm);
@@ -270,8 +279,8 @@ in float mat;
 in vec4 root;
 in vec2 seed;
 uniform mat4 vp;
-uniform float time;
-uniform int terrainPass;
+uniform float time,waterline;
+uniform int terrainPass, reflected;
 out vec3 p,N;
 out vec2 uv;
 flat out float kind,variant;
@@ -283,12 +292,18 @@ void main(){
         mat2 spin=mat2(c,-s,s,c);
         p.xz=spin*p.xz;
         N.xz=spin*N.xz;
+        float tilt=(seed.y-.5)*.44;
+        p.x += p.y*sin(seed.x)*tilt;
+        p.z += p.y*cos(seed.x)*tilt;
+        N=normalize(N+vec3(N.y*sin(seed.x),0.,N.y*cos(seed.x))*tilt);
         float wind=sin(time*1.16+root.x*.48+root.z*.17)
                    +.32*sin(time*2.15+root.z*.88+seed.x);
         p.xz+=p.y*p.y*vec2(.072,.041)*wind;
         p=p*root.w+root.xyz;
     }
-    gl_Position=vp*vec4(p,1.);
+    vec3 projected=p;
+    if(reflected==1) projected.y=2.*waterline-p.y;
+    gl_Position=vp*vec4(projected,1.);
 }
 """
 
@@ -299,7 +314,27 @@ in vec2 uv;
 flat in float kind,variant;
 out vec4 o;
 uniform vec3 fw;
+uniform mat4 lightVP;
+uniform int reflected;
+uniform float waterline;
+uniform vec2 viewport;
+uniform sampler2DShadow shad;
+uniform sampler2D reflectionPlate;
 """ + AIR + """
+float sunlight(vec3 p,vec3 n){
+    vec4 light=lightVP*vec4(p+n*.016,1.);
+    vec3 q=.5+.5*light.xyz;
+    if(any(lessThan(q,vec3(.003)))||any(greaterThan(q,vec3(.997)))) return 1.;
+    vec2 b=vec2(.00087,.00106);
+    float sh=texture(shad,vec3(q.xy,q.z-.00046))*.32;
+    sh+=texture(shad,vec3(q.xy+vec2(b.x,b.y),q.z-.00046))*.17;
+    sh+=texture(shad,vec3(q.xy+vec2(-b.x,-b.y),q.z-.00046))*.17;
+    sh+=texture(shad,vec3(q.xy+vec2(-b.y,b.x),q.z-.00046))*.17;
+    sh+=texture(shad,vec3(q.xy+vec2(b.y,-b.x),q.z-.00046))*.17;
+    vec3 border=min(q,1.-q);
+    float inside=smoothstep(.006,.092,min(border.x,border.y));
+    return mix(1.,sh,inside);
+}
 float creekCentre(float z){
     return 3.5+6.7*sin(.036*z+.84)+3.4*sin(.079*z-.51)-.036*z;
 }
@@ -307,32 +342,38 @@ float creekWidth(float z){
     return 1.1+.56*sin(z*.053+1.8)+.38*sin(z*.113+1.7);
 }
 vec3 creekReflection(vec3 p, vec3 V, vec3 other, float share){
-    float wave=sin(p.z*7.8+p.x*2.7+time*2.1)*.039+sin(p.z*13.-p.x*8.+time*3.1)*.016;
-    float cross=cos(p.x*4.5-p.z*4.7-time*1.62)*.052+sin(p.x*14.+p.z*15.+time*3.6)*.012;
+    float wave=sin(p.z*6.8+p.x*2.7+time*2.1)*.027+sin(p.z*13.-p.x*8.+time*3.1)*.010;
+    float cross=cos(p.x*4.5-p.z*4.7-time*1.62)*.033+sin(p.x*14.+p.z*15.+time*3.6)*.009;
     vec3 n=normalize(vec3(cross,1.,wave));
     vec3 r=reflect(-V,n);
-    vec3 sky=skyColour(r);
-    float ridgeHeight=.045+.36*pow(smoothstep(.035,.50,abs(r.x)),.74)
-                    +.048*noise2(r.xz*38.);
-    float ridge=smoothstep(ridgeHeight-.013,ridgeHeight+.016,r.y);
-    vec3 mountain=mix(vec3(.032,.073,.084),vec3(.24,.23,.19),warm)*level;
-    vec3 reflectance=mix(mountain,sky,ridge)*.81;
-    float s=max(dot(r,sun),0.);
+    vec2 st=gl_FragCoord.xy/viewport;
+    float distance=length(p-eye);
+    vec2 bend=vec2(cross*1.28,wave)*mix(.23,.069,smoothstep(8.,120.,distance));
+    vec3 reflectance=texture(reflectionPlate,st+bend).rgb*.77;
+    reflectance+=texture(reflectionPlate,st+bend*1.34+vec2(.0009,-.0009)).rgb*.23;
+    float sunspot=max(dot(r,sun),0.);
     vec3 gold=mix(vec3(.51,.66,1.),vec3(1.8,.93,.38),warm);
-    reflectance+=gold*opening(p)*(.37*pow(s,53.)+1.7*pow(s,280.))*level;
-    float f=pow(1.-clamp(dot(V,n),0.,1.),3.8);
-    float riverbed=noise2(p.xz*13.)+.36*noise2(p.xz*32.8);
-    vec3 base=vec3(.019,.051,.046)*(.57+.56*riverbed)*level;
-    vec3 water=mix(base,reflectance,.37+.63*f)+meadowLight(p)*.095*f;
-    float edge=share*share*(3.-2.*share);
-    return mix(other,water,edge);
+    reflectance+=gold*opening(p)*(.25*pow(sunspot,45.)+1.40*pow(sunspot,240.))*level;
+    float fresnel=pow(1.-clamp(dot(V,n),0.,1.),3.8);
+    float bed=noise2(p.xz*13.)+.36*noise2(p.xz*32.8);
+    vec3 base=vec3(.017,.055,.049)*(.57+.56*bed)*level;
+    vec3 water=mix(base,reflectance,.31+.69*fresnel)+meadowLight(p)*.095*fresnel;
+    return mix(other,water,share*share*(3.-2.*share));
 }
 void main(){
+    if(reflected==1 && p.y<waterline+.013) discard;
     vec3 n=normalize(N);
     if(n.y<0. && kind>.5 && kind<1.5) n=-n;
     if(kind>.5 && kind<1.5){
         vec3 Ndetail=vec3(.038*sin(uv.y*85.+uv.x*14.),0.,.023*cos(uv.x*64.));
         n=normalize(n+Ndetail);
+    }
+    if(kind>4.5){
+        float high=smoothstep(0.,19.,p.y);
+        vec2 rocky=p.xz*.83+vec2(.31,.73)*p.y;
+        float centre=noise2(rocky);
+        vec2 slope=vec2(noise2(rocky+vec2(.069,0.)),noise2(rocky+vec2(0.,.069)))-centre;
+        n=normalize(n+vec3(slope.x,0.,slope.y)*(.39+high*1.8));
     }
     vec3 V=normalize(eye-p);
     vec3 halfway=V+sun;
@@ -354,14 +395,17 @@ void main(){
         sheen=vec3(.265,.119,.012)*pow(max(dot(n,halfway),0.),12.);
     } else if(kind>4.5){
         float patch=noise2(p.xz*.23), silt=noise2(p.xz*5.6);
-        float rock=noise2(vec2(p.x*.22+p.z*.13,p.y*.76+p.z*.11));
+        vec2 stoneUV=vec2(p.x*.22+p.z*.13,p.y*.76+p.z*.11);
+        float ore = noise2(stoneUV)*.55+noise2(stoneUV*2.7)*.31+noise2(stoneUV*9.0)*.14;
+        float strata = sin(stoneUV.y*.92+noise2(stoneUV*.47)*2.65);
+        float rock=.70*ore+.30*(strata*.5+.5);
         float height=smoothstep(7.,49.,p.y);
         float ledge=smoothstep(.16,.79,1.-n.y+height*.36);
         float grassMix=patch*.63+silt*.37;
         vec3 sod=mix(vec3(.021,.059,.024),vec3(.143,.225,.074),grassMix);
         vec3 cliff=mix(vec3(.066,.090,.105),vec3(.215,.176,.131),rock);
-        float limestone=smoothstep(.60,.88,noise2(p.xz*.11+p.y*.07))*ledge;
-        cliff += vec3(.145,.131,.128)*limestone;
+        float limestone=smoothstep(.51,.83,noise2(p.xz*.12+p.y*.085))*ledge;
+        cliff += vec3(.183,.153,.147)*limestone;
         albedo=mix(sod,cliff,ledge)*(.85+.28*fleck);
     } else {
         float fibre=pow(.5+.5*cos(uv.y*80.+uv.x*7.),11.);
@@ -374,11 +418,15 @@ void main(){
     vec3 key=mix(vec3(.44,.56,.81),vec3(1.28,.74,.31),warm);
     float ray=opening(p);
     float sunlit=(.20+.80*ray)*(.30+1.44*warm);
-    vec3 ambient=mix(vec3(.15,.24,.43),vec3(.28,.34,.43),warm*.73);
+    float shade=sunlight(p,n);
+    sunlit*=mix(.19,1.,shade);
+    float contact=.56+.44*smoothstep(0.,.33,uv.x);
+    if(kind>4.5) contact=.83+.17*noise2(p.xz*2.35);
+    vec3 ambient=mix(vec3(.15,.24,.43),vec3(.28,.34,.43),warm*.73)*contact;
     vec3 bounce=vec3(.12,.19,.092)*(.48+.72*max(-n.y,0.));
     vec3 direct=albedo*(ambient+bounce+key*diffuse*sunlit)+sheen*sunlit+spec*sunlit;
     direct=direct*level+albedo*meadowLight(p);
-    if(kind>4.5 && p.z > -190.){
+    if(reflected==0 && kind>4.5 && p.z > -190.){
         float shore=(noise2(p.xz*1.1)-.5)*.19+(noise2(p.xz*4.6)-.5)*.10;
         float bank=abs(p.x-creekCentre(p.z))/creekWidth(p.z)+shore;
         float fen=(1.-smoothstep(.87,1.21,bank))*smoothstep(-190.,-151.,p.z);
@@ -404,7 +452,7 @@ void main(){
     float wobble=(1.-max(dewdrop,0.))*.054;
     float w=sin(time*1.24+phase)*wobble;
     float stretch=1.+w*sin(pos.y*2.9+pos.x*1.8+time*.8+phase);
-    vec3 axis=vec3(1.-w*.7,1.+w,1.-w*.45);
+    vec3 axis=vec3(1.-w*.7,1.+w-.19*max(dewdrop,0.),1.-w*.45);
     centre=bubble.xyz; radius=bubble.w;
     p=centre+pos*bubble.w*axis*stretch;
     N=(nrm-wobble*vec3(cos(pos.x*4.+phase+time),0.,sin(pos.z*3.1+time+phase)))/axis;
@@ -553,8 +601,16 @@ class Scene:
         self.vapour = ctx.texture3d((64,64,64),3,voxels.tobytes(),dtype="f2")
         self.vapour.filter = (gl.LINEAR,gl.LINEAR)
         self.plants = ctx.program(vertex_shader=MEADOW_VERTEX, fragment_shader=MEADOW_FRAGMENT)
+        self.shadows = ctx.program(vertex_shader=MEADOW_VERTEX, fragment_shader="#version 330\nvoid main(){}")
+        self.shadow_tex = ctx.depth_texture((SHADOW_SIZE,SHADOW_SIZE))
+        self.shadow_tex.repeat_x = self.shadow_tex.repeat_y = False
+        self.shadow_tex.compare_func = "<="
+        self.shadow_tex.filter = (gl.LINEAR,gl.LINEAR)
+        self.shadow_fbo = ctx.framebuffer(depth_attachment=self.shadow_tex)
+        mesh = terrain()
+        self.land = stage.mesh(self.plants,mesh)
+        self.shadow_land = stage.mesh(self.shadows,mesh)
         self.film = ctx.program(vertex_shader=BUBBLE_VERTEX, fragment_shader=BUBBLE_FRAGMENT)
-        self.land = stage.mesh(self.plants, terrain())
         self.palette = np.array([rgb(c) for c in NINE], "f4") * .88 + .12
         self.setup_field(ctx)
         self.mote_prog = ctx.program(vertex_shader=MOTES_VERTEX,fragment_shader=MOTES_FRAGMENT)
@@ -578,7 +634,9 @@ class Scene:
             sizes = rng.uniform(*scale, count)
             channel, width = creek(z)
             bank = np.abs(x-channel)/width
-            keep = (bank>1.28) & ((y<4.5) | (rng.random(count)<.30))
+            drift = .43*np.sin(x*.34+z*.15)+.28*np.cos(z*.35-x*.16)+.18*np.sin(x*.80+z*.47)
+            cover = (.76+.25*drift) if scale[1]<1.6 else (.90+.10*drift)
+            keep = (bank>1.28) & ((y<4.5) | (rng.random(count)<.30)) & (rng.random(count)<cover)
             return np.column_stack([x, y, z, sizes, rng.uniform(0, math.tau, count),
                                     rng.random(count)])[keep]
 
@@ -603,8 +661,10 @@ class Scene:
         bad = ((close < 1.) & (tops > way[None, :, 1]-.60)).any(axis=1)
         self.flowers = np.concatenate((joined[~bad], near_blooms))
         self.grasses = scatter(cfg["grasses"], 61, (.55,1.86))
-        self.flower_hi = Instanced(ctx, self.plants, daisy(True), 220, "4f 2f", ("root", "seed"))
-        self.flower_lo = Instanced(ctx, self.plants, daisy(False), len(self.flowers), "4f 2f", ("root", "seed"))
+        detailed_mesh, distant_mesh = daisy(True), daisy(False)
+        self.flower_hi = Instanced(ctx, self.plants, detailed_mesh, 220, "4f 2f", ("root", "seed"))
+        self.flower_lo = Instanced(ctx, self.plants, distant_mesh, len(self.flowers), "4f 2f", ("root", "seed"))
+        self.shadow_flowers = Instanced(ctx,self.shadows,distant_mesh,len(self.flowers),"4f 2f",("root","seed"))
         self.blades = Instanced(ctx, self.plants, grass(), len(self.grasses), "4f 2f", ("root", "seed"))
         self.heroes = np.asarray(self.cfg["heroes"])
         self.hero_phase = rng.uniform(0, math.tau, len(self.heroes))
@@ -632,7 +692,10 @@ class Scene:
         close_dew[:,1] += close_dew[:,3]*rng.uniform(.814,.841,len(close_dew))
         beads = np.column_stack((close_dew[:, :3], rng.uniform(.010,.031,len(close_dew)),
                                 np.tile([.86,.94,.99,.95],(len(close_dew),1)),a,np.ones(len(close_dew))))
-        self.dew = np.concatenate((fine,beads))
+        macro = near_blooms[6,:3].copy()
+        macro += [.19,near_blooms[6,3]*.826+.038,.28]
+        source = [[*macro,.053,.84,.95,1.,1.0,2.1,1.]]
+        self.dew = np.concatenate((fine,beads,source))
 
         sh = self.cfg["shapes"]
         # Pair nearby meadow bubbles with nearby pieces of the two hearts and globe.
@@ -819,20 +882,75 @@ class Scene:
         mask = (depth>-1.7)&(depth<reach)&(np.abs(rel @ lens.r)<width+3.2)
         return plants[mask], depth[mask]
 
+    def shadow_view(self, lens, sun):
+        forward = -np.array(sun)
+        across = kit.unit(np.cross(forward,[0,1,0]))
+        up = np.cross(across,forward)
+        centre = lens.pos + lens.f*11
+        centre[1] = 1.8
+        half = 19.
+        step = 2*half/SHADOW_SIZE
+        for axis in (across,up):
+            coordinate = centre @ axis
+            centre += (round(coordinate/step)*step-coordinate)*axis
+        eye = centre-forward*62.
+        view = np.array([[*across,-across@eye],[*up,-up@eye],
+                         [*-forward,forward@eye],[0,0,0,1]],dtype=float)
+        projection = np.diag([1/half,1/half,-1/76,1.])
+        projection[2,3] = -1.
+        return (projection@view).T.astype("f4").tobytes()
+
+    def render_shadow(self, stage, lens, t, sun):
+        matrix = self.shadow_view(lens,sun)
+        delta = self.flowers[:,:3]-lens.pos
+        plants = self.flowers[(np.abs(delta[:,0])<25)&(delta[:,2]>-43)&(delta[:,2]<20)]
+        self.shadow_fbo.use()
+        self.shadow_fbo.clear(depth=1.)
+        stage.ctx.enable(gl.DEPTH_TEST)
+        kit.put(self.shadows,vp=matrix,time=t,terrainPass=1,reflected=0)
+        self.shadow_land.render()
+        kit.put(self.shadows,terrainPass=0)
+        self.shadow_flowers.draw(plants)
+        self.shadow_tex.use(7)
+        return matrix
+
+    def draw_sky(self, stage, target, values):
+        ctx = stage.ctx
+        ctx.disable(gl.DEPTH_TEST)
+        self.vapour.use(5)
+        stage.run(self.sky,stage.scratch_fbo,**values)
+        stage.scratch.use(0)
+        stage.run(self.backdrop,target,cloud=0)
+        ctx.enable(gl.DEPTH_TEST)
+
+    def draw_reflection(self, stage, values, flowers):
+        # Mirror the sky's viewing rays and the geometry across the same level.
+        reflected = values.copy()
+        for key in ("eye","fw","rt","up"):
+            x,y,z = reflected[key]
+            reflected[key] = x,-y+(2*WATERLINE if key=="eye" else 0.),z
+        stage.mirror.use()
+        stage.mirror.clear(0,0,0,1e4,depth=1.)
+        self.draw_sky(stage,stage.mirror,reflected)
+        stage.scratch.use(6)
+        kit.put(self.plants,**reflected,terrainPass=1,reflected=1)
+        self.land.render()
+        kit.put(self.plants,terrainPass=0)
+        self.flower_lo.draw(flowers)
+        stage.mirror_tex.use(6)
+
     def draw(self, stage, lens, t, mirror):
         ctx = stage.ctx
         values = self.values(t,lens)
-        ctx.disable(gl.DEPTH_TEST)
-        self.vapour.use(5)
-        stage.run(self.sky, stage.scratch_fbo, **values)
-        stage.scratch.use(0)
-        stage.run(self.backdrop, stage.ms, cloud=0)
-        ctx.enable(gl.DEPTH_TEST)
-        kit.put(self.plants, **values, terrainPass=1)
-        self.land.render()
-        kit.put(self.plants, terrainPass=0)
         flowers, depth = self.plants_in_view(self.flowers,lens,147)
-        # Choose stable world-space detail bands. Both meshes share the same silhouette.
+        light = self.render_shadow(stage,lens,t,values["sun"])
+        values.update(lightVP=light,shad=7,reflectionPlate=6,waterline=WATERLINE,
+                      viewport=(stage.W,stage.H))
+        self.draw_reflection(stage,values,flowers[depth<76])
+        self.draw_sky(stage,stage.ms,values)
+        kit.put(self.plants,**values,terrainPass=1,reflected=0)
+        self.land.render()
+        kit.put(self.plants,terrainPass=0)
         near = np.flatnonzero(depth < 15)
         near = near[np.argsort(depth[near])[:220]]
         detailed = np.zeros(len(flowers),dtype=bool)
@@ -847,7 +965,7 @@ class Scene:
             ctx.copy_framebuffer(stage.hdr_fbo,stage.ms)
             stage.ms.use()
             stage.hdr.use(4)
-            kit.put(self.film, **values, scenePlate=4, viewport=(stage.W,stage.H))
+            kit.put(self.film,**values,scenePlate=4)
             ctx.enable(gl.BLEND)
             ctx.blend_func = (gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
             stage.ms.depth_mask = False
