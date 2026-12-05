@@ -2706,8 +2706,18 @@
    "quote": [
     [
      44.12,
-     51.04,
-     "Thank you. It's all thanks to you. You've worked hard."
+     50.3,
+     "Thank you."
+    ],
+    [
+     61.7,
+     67.57,
+     "It's all thanks to you."
+    ],
+    [
+     67.85,
+     73.7,
+     "You've worked hard."
     ]
    ],
    "gesture": [
@@ -2716,8 +2726,8 @@
     "letter"
    ],
    "meaning": [
-    62.1,
-    71.6,
+    74,
+    80.1,
     "Express gratitude even for small efforts and acts of kindness."
    ],
    "vignette": [
@@ -2727,7 +2737,7 @@
    ],
    "examples": [
     [
-     78.9,
+     80.65,
      86.43,
      "Express your gratitude for the hands that prepared a warm meal for you"
     ],

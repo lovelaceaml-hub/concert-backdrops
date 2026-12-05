@@ -64,8 +64,11 @@ void main(){
     colour+=dye*lead*max(glyph.g,glyph.r)*.56;
     if(backing>.5) colour=vec3(.30,.20,.115)*(.73+.21*fibre)+edgeFoil*.14;
     float inkShape=write*max(glyph.r,max(glyph.g,glyph.b));
-    float material=mix(.34,.94,max(inkShape,.55*bevel));
-    if(backing>.5) material=.28;
+    // Sized paper scatters the lamp in its fibres. The feathered margins
+    // transmit a little of the room, while the ink bed blocks moving highlights.
+    float stock=smoothstep(.004,.035,d);
+    float material=mix(.58,.965,max(stock,inkShape));
+    if(backing>.5) material=.64;
     pixel=vec4(colour*(alpha*material),alpha*material);
 }"""
 
@@ -110,7 +113,11 @@ class Folio:
             across=kit.unit(.80*lens.r+.20*anchor.r-.045*side*lens.f)
             up=kit.unit(.85*lens.u+.15*anchor.u+.025*lens.f)
             centre=lens.pos+depth*lens.f+(.35*side*span+.60*drift[0])*lens.r
-            centre+=(.57*span+.60*drift[1]+span*.12*(opening-1))*lens.u
+            # The desk takes the early correspondence and late flock pages. This
+            # keeps both profiles and the centre of the assembling emblem visible.
+            on_desk=(a<81 or a>=304)
+            shelf=-.56 if on_desk else .57
+            centre+=(shelf*span+.40*drift[1]+span*.07*(opening-1))*lens.u
             tx.use(6)
             kit.put(self.program,vp=lens.vp,center=tuple(centre),across=tuple(across),up=tuple(up),
                     normal=tuple(-lens.f),width=width,ratio=ratio,time=t,ink=6,

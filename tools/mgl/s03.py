@@ -905,7 +905,7 @@ class Table:
                           for interval in (cue["gesture"],cue.get("vignette"))
                           if interval and interval[2]!="letter"]
         self.reading_cues=[(a,b) for cue in cfg["correspondence"] for a,b,*_ in
-                           [cue["name_at"],*cue["quote"],cue["meaning"]]]
+                           [cue["name_at"],*cue["quote"],cue["meaning"],*cue["examples"]]]
         self.folio=Folio(stage,cfg["correspondence"],lambda t,aspect:self.lens(t,aspect,(0,0)))
         self.setup_words(stage)
         print(f"table: {self.n} letters that fold into birds, {len(self.threads)} threads of light", flush=True)
