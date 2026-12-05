@@ -1,0 +1,72 @@
+name: Song 10 UHD Remotion motion proof
+on:
+  push:
+    branches: [codex/uhd-s10-remotion-type]
+    paths: [.github/workflows/s10-uhd-remotion-proof.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      DELIVERY: Song 10 - ModernGL working files/Remotion
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install the pinned render dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s10-remotion --no-audit --no-fund
+      - name: Compare the synchronized second-round master and the new native-rendered design
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof private
+          browser=$(command -v google-chrome)
+          python tools/drive_sync.py get-id 1U3o-Skkvri--qrFp5LJbd-4lPEkrvJuO --as proof/previous.mp4 >/dev/null
+          ffprobe -v error -show_entries stream=codec_type,width,height,nb_frames,avg_frame_rate,duration -of json proof/previous.mp4 > proof/baseline.json
+          for start in 52 102 178; do
+            python tools/mgl/s10-remotion/render.py "proof/after-$start.mp4" --frames "$((start*60)):$(((start+2)*60))" --scale .5 --fps 30 --browser-executable "$browser"
+            ffmpeg -v error -y -ss "$start" -i proof/previous.mp4 -i "proof/after-$start.mp4" -t 2 -filter_complex "[0:v]fps=30,scale=960:540[a];[a][1:v]hstack=2" -map 0:a:0 -c:a aac -b:a 192k -c:v libx264 -preset fast -crf 17 "proof/pair-$start.mp4"
+            echo "file 'pair-$start.mp4'" >> proof/concat.txt
+          done
+          ffmpeg -v error -f concat -safe 0 -i proof/concat.txt -c copy -movflags +faststart "private/S10 UHD Remotion comparison.mp4"
+          ffmpeg -v error -i "private/S10 UHD Remotion comparison.mp4" -vf 'fps=1,scale=780:-2,tile=1x6' -frames:v 1 "private/S10 UHD Remotion comparison.jpg"
+          python tools/mgl/s10-remotion/render.py "private/S10 Silent principal and answering violinist shot.mp4" --frames 3060:3540 --scale .5 --fps 30 --browser-executable "$browser"
+          python tools/mgl/flashscan.py "private/S10 Silent principal and answering violinist shot.mp4" > proof/silent-scan.txt
+          ffmpeg -v error -i "private/S10 Silent principal and answering violinist shot.mp4" -vf 'fps=1,scale=480:270,tile=4x2' -frames:v 1 "private/S10 principal and answering violinist motion frames.jpg"
+          for file in private/*; do python tools/drive_sync.py put "$file" --path "$DELIVERY" >/dev/null; done
+      - name: Verify the full-resolution type and paper-white strokes
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          browser=$(command -v google-chrome)
+          python tools/mgl/s10-remotion/render.py "private/S10 UHD60 Concession playback proof.mp4" --frames 6120:6156 --browser-executable "$browser"
+          python tools/mgl/flashscan.py "private/S10 UHD60 Concession playback proof.mp4" > proof/native-scan.txt
+          ffprobe -v error -show_entries stream=codec_type,width,height,nb_frames,avg_frame_rate,duration -of json "private/S10 UHD60 Concession playback proof.mp4" > proof/native.json
+          ffmpeg -v error -i "private/S10 UHD60 Concession playback proof.mp4" -vf 'scale=1440:-2' -q:v 3 -frames:v 1 "private/S10 UHD60 Concession frame.jpg"
+          for file in private/*Concession*; do python tools/drive_sync.py put "$file" --path "$DELIVERY" >/dev/null; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s10-uhd-remotion-checks
+          retention-days: 7
+          path: |
+            proof/baseline.json
+            proof/silent-scan.txt
+            proof/native-scan.txt
+            proof/native.json

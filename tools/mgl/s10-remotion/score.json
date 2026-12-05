@@ -1,0 +1,1034 @@
+{
+  "output": {
+    "seconds": 227
+  },
+  "words": [
+    {
+      "id": "concert",
+      "at": [
+        960,
+        250
+      ],
+      "grow": 0.02,
+      "enter": {
+        "style": "write",
+        "t": 0.5,
+        "takes": 2.2,
+        "step": 0.35
+      },
+      "exit": {
+        "style": "to",
+        "t": 6.99,
+        "takes": 0.8
+      },
+      "glint": "gold",
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 176
+        },
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 40,
+          "track": 0.36,
+          "colour": "gold",
+          "space": 30
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif",
+          "size": 74,
+          "colour": "cream",
+          "space": 22
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-italic",
+          "size": 74,
+          "colour": "cream"
+        },
+        {
+          "rule": 300,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans",
+          "size": 24,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "at": [
+        960,
+        300
+      ],
+      "grains": 14000,
+      "enter": {
+        "style": "gather",
+        "t": 6.99,
+        "takes": 3.3,
+        "from": "concert",
+        "swirl": 150
+      },
+      "exit": {
+        "style": "leave",
+        "t": 17.62,
+        "takes": 0.82
+      },
+      "lines": [
+        {
+          "text": "Our Mother",
+          "font": "serif-bold",
+          "size": 160,
+          "colour": "cream"
+        },
+        {
+          "text": "Saves the World",
+          "font": "serif-bold-italic",
+          "size": 160,
+          "colour": "cream",
+          "leading": 1.05
+        },
+        {
+          "rule": 460,
+          "colour": "gold",
+          "space": 26,
+          "thick": 2
+        }
+      ]
+    },
+    {
+      "id": "corner1a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 58.2,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 66,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner1b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 58.5,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 66,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner2a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 109,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 117,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner2b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 109.3,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 117,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner3a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 173.4,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 182,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner3b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 173.70000000000002,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 182,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "peace",
+      "at": [
+        960,
+        913
+      ],
+      "grow": 0,
+      "shadow": 0,
+      "enter": {
+        "t": 211.55,
+        "style": "rise",
+        "takes": 0.45,
+        "far": 8
+      },
+      "exit": {
+        "t": 400,
+        "style": "up",
+        "takes": 0.4
+      },
+      "lines": [
+        {
+          "text": "Today, achieve peace through the",
+          "font": "sans-medium",
+          "size": 36,
+          "colour": "cream"
+        },
+        {
+          "text": "‘Words of Mother's Love.'",
+          "font": "serif-bold-italic",
+          "size": 49,
+          "colour": "cream"
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "at": [
+        960,
+        612
+      ],
+      "shadow": 0,
+      "grow": 0.01,
+      "enter": {
+        "style": "rise",
+        "t": 208.8,
+        "takes": 2.6,
+        "far": 30
+      },
+      "exit": {
+        "style": "up",
+        "t": 400,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 42,
+          "track": 0.36,
+          "colour": "cream"
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif-bold",
+          "size": 78,
+          "colour": "cream",
+          "space": 20
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-bold-italic",
+          "size": 78,
+          "colour": "cream"
+        },
+        {
+          "rule": 320,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans-medium",
+          "size": 25,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    }
+  ],
+  "thoughts": [
+    {
+      "id": "greeting-0",
+      "start": 1116,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "How are you?",
+      "role": "phrase",
+      "label": "Greeting",
+      "colour": 1,
+      "at": [
+        1508,
+        278
+      ],
+      "depth": 13
+    },
+    {
+      "id": "greeting-1",
+      "start": 1518,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "The first phrase to peace.",
+      "role": "meaning",
+      "label": null,
+      "colour": 1,
+      "at": [
+        1508,
+        300
+      ],
+      "depth": 13
+    },
+    {
+      "id": "greeting-2",
+      "start": 1788,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+      "role": "example",
+      "label": null,
+      "colour": 1,
+      "at": [
+        1508,
+        262
+      ],
+      "depth": 13
+    },
+    {
+      "id": "greeting-3",
+      "start": 2058,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "the grateful people who take care of and protect the neighborhood…",
+      "role": "example",
+      "label": null,
+      "colour": 1,
+      "at": [
+        1508,
+        300
+      ],
+      "depth": 13
+    },
+    {
+      "id": "greeting-4",
+      "start": 2328,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Greet those you see every day or pass by casually with a hearfelt hello.",
+      "role": "example",
+      "label": null,
+      "colour": 1,
+      "at": [
+        1508,
+        262
+      ],
+      "depth": 13
+    },
+    {
+      "id": "gratitude-0",
+      "start": 2643,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Thank you. It's all thanks to you. You've worked hard.",
+      "role": "phrase",
+      "label": "Gratitude",
+      "colour": 2,
+      "at": [
+        530,
+        295
+      ],
+      "depth": 23
+    },
+    {
+      "id": "gratitude-1",
+      "start": 2913,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Express gratitude even for small efforts and acts of kindness.",
+      "role": "meaning",
+      "label": null,
+      "colour": 2,
+      "at": [
+        530,
+        368
+      ],
+      "depth": 23
+    },
+    {
+      "id": "gratitude-2",
+      "start": 3183,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Express your gratitude for the hands that prepared a warm meal for you",
+      "role": "example",
+      "label": null,
+      "colour": 2,
+      "at": [
+        530,
+        330
+      ],
+      "depth": 23
+    },
+    {
+      "id": "gratitude-3",
+      "start": 3453,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "and the kindness that drove you safely to your destination.",
+      "role": "example",
+      "label": null,
+      "colour": 2,
+      "at": [
+        530,
+        368
+      ],
+      "depth": 23
+    },
+    {
+      "id": "gratitude-4",
+      "start": 3723,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "As warm hearts come and go, happiness blooms in your familiar daily life.",
+      "role": "example",
+      "label": null,
+      "colour": 2,
+      "at": [
+        530,
+        330
+      ],
+      "depth": 23
+    },
+    {
+      "id": "apology-0",
+      "start": 4083,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "I'm sorry. It must have been hard on you.",
+      "role": "phrase",
+      "label": "Apology",
+      "colour": 3,
+      "at": [
+        530,
+        319
+      ],
+      "depth": 24
+    },
+    {
+      "id": "apology-1",
+      "start": 4353,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "A phrase that melts the heart by understanding the other's feelings first.",
+      "role": "meaning",
+      "label": null,
+      "colour": 3,
+      "at": [
+        530,
+        392
+      ],
+      "depth": 24
+    },
+    {
+      "id": "apology-2",
+      "start": 4623,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Do you need a peaceful relationship with someone?",
+      "role": "example",
+      "label": null,
+      "colour": 3,
+      "at": [
+        530,
+        354
+      ],
+      "depth": 24
+    },
+    {
+      "id": "apology-3",
+      "start": 4893,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "How about reflecting on your words and actions from the other person's perspective?",
+      "role": "example",
+      "label": null,
+      "colour": 3,
+      "at": [
+        530,
+        392
+      ],
+      "depth": 24
+    },
+    {
+      "id": "apology-4",
+      "start": 5163,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart.",
+      "role": "example",
+      "label": null,
+      "colour": 3,
+      "at": [
+        530,
+        354
+      ],
+      "depth": 24
+    },
+    {
+      "id": "inclusiveness-0",
+      "start": 5466,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "It's okay. I understand.",
+      "role": "phrase",
+      "label": "Inclusiveness",
+      "colour": 4,
+      "at": [
+        530,
+        399
+      ],
+      "depth": 130
+    },
+    {
+      "id": "inclusiveness-1",
+      "start": 5736,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "A phrase of forgivness that embraces faults.",
+      "role": "meaning",
+      "label": null,
+      "colour": 4,
+      "at": [
+        530,
+        472
+      ],
+      "depth": 130
+    },
+    {
+      "id": "inclusiveness-2",
+      "start": 6006,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.",
+      "role": "example",
+      "label": null,
+      "colour": 4,
+      "at": [
+        530,
+        434
+      ],
+      "depth": 130
+    },
+    {
+      "id": "concession-0",
+      "start": 6309,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Please, after you.",
+      "role": "phrase",
+      "label": "Concession",
+      "colour": 5,
+      "at": [
+        530,
+        314
+      ],
+      "depth": 30
+    },
+    {
+      "id": "concession-1",
+      "start": 6579,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "When feeling impatient, take a breath and yield to others.",
+      "role": "meaning",
+      "label": null,
+      "colour": 5,
+      "at": [
+        530,
+        387
+      ],
+      "depth": 30
+    },
+    {
+      "id": "concession-2",
+      "start": 6849,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations.",
+      "role": "example",
+      "label": null,
+      "colour": 5,
+      "at": [
+        530,
+        349
+      ],
+      "depth": 30
+    },
+    {
+      "id": "concession-3",
+      "start": 7119,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "A moment of patience brings peace to your day.",
+      "role": "example",
+      "label": null,
+      "colour": 5,
+      "at": [
+        530,
+        387
+      ],
+      "depth": 30
+    },
+    {
+      "id": "respect-0",
+      "start": 7488,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "I'd love to hear more about your thoughts.",
+      "role": "phrase",
+      "label": "Respect",
+      "colour": 6,
+      "at": [
+        530,
+        254
+      ],
+      "depth": 14
+    },
+    {
+      "id": "respect-1",
+      "start": 7758,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "When opinions differ, listen carefully to others.",
+      "role": "meaning",
+      "label": null,
+      "colour": 6,
+      "at": [
+        530,
+        327
+      ],
+      "depth": 14
+    },
+    {
+      "id": "respect-2",
+      "start": 8028,
+      "enter": 18,
+      "hold": 279,
+      "exit": 9,
+      "text": "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen.",
+      "role": "example",
+      "label": null,
+      "colour": 6,
+      "at": [
+        530,
+        289
+      ],
+      "depth": 14
+    },
+    {
+      "id": "respect-3",
+      "start": 8334,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Respect and consideration for others are the keys to effective communication.",
+      "role": "example",
+      "label": null,
+      "colour": 6,
+      "at": [
+        530,
+        327
+      ],
+      "depth": 14
+    },
+    {
+      "id": "encouragement-0",
+      "start": 8637,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "I'll pray (or root) for you. Everything will go well.",
+      "role": "phrase",
+      "label": "Encouragement",
+      "colour": 7,
+      "at": [
+        530,
+        334
+      ],
+      "depth": 36
+    },
+    {
+      "id": "encouragement-1",
+      "start": 8907,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Offer sincere support and encouragement",
+      "role": "meaning",
+      "label": null,
+      "colour": 7,
+      "at": [
+        530,
+        407
+      ],
+      "depth": 36
+    },
+    {
+      "id": "encouragement-2",
+      "start": 9177,
+      "enter": 18,
+      "hold": 252,
+      "exit": 9,
+      "text": "Knowing that there are people who support and cheer me on gives me strength in any situation.",
+      "role": "example",
+      "label": null,
+      "colour": 7,
+      "at": [
+        530,
+        369
+      ],
+      "depth": 36
+    },
+    {
+      "id": "encouragement-3",
+      "start": 9456,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Please send your heartfelt support and encouragement to those who are going through a difficult situation.",
+      "role": "example",
+      "label": null,
+      "colour": 7,
+      "at": [
+        530,
+        407
+      ],
+      "depth": 36
+    },
+    {
+      "id": "consideration-0",
+      "start": 9810,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Can I give you a hand with anything?",
+      "role": "phrase",
+      "label": "Consideration",
+      "colour": 8,
+      "at": [
+        530,
+        339
+      ],
+      "depth": 38
+    },
+    {
+      "id": "consideration-1",
+      "start": 10080,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Consideration begins with paying attention to those around you",
+      "role": "meaning",
+      "label": null,
+      "colour": 8,
+      "at": [
+        530,
+        412
+      ],
+      "depth": 38
+    },
+    {
+      "id": "consideration-2",
+      "start": 10350,
+      "enter": 18,
+      "hold": 252,
+      "exit": 9,
+      "text": "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload,",
+      "role": "example",
+      "label": null,
+      "colour": 8,
+      "at": [
+        530,
+        374
+      ],
+      "depth": 38
+    },
+    {
+      "id": "consideration-3",
+      "start": 10629,
+      "enter": 18,
+      "hold": 264,
+      "exit": 9,
+      "text": "or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement.",
+      "role": "example",
+      "label": null,
+      "colour": 8,
+      "at": [
+        530,
+        412
+      ],
+      "depth": 38
+    },
+    {
+      "id": "compliment-0",
+      "start": 10953,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "You’re amazing. You’re doing great!",
+      "role": "phrase",
+      "label": "Compliment",
+      "colour": 9,
+      "at": [
+        530,
+        354
+      ],
+      "depth": 55
+    },
+    {
+      "id": "compliment-1",
+      "start": 11223,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Warm compliments bring happiness to both sides",
+      "role": "meaning",
+      "label": null,
+      "colour": 9,
+      "at": [
+        530,
+        427
+      ],
+      "depth": 55
+    },
+    {
+      "id": "compliment-2",
+      "start": 11493,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Affirm others’ efforts and growth with heartfelt praise.",
+      "role": "example",
+      "label": null,
+      "colour": 9,
+      "at": [
+        530,
+        389
+      ],
+      "depth": 55
+    },
+    {
+      "id": "compliment-3",
+      "start": 11763,
+      "enter": 18,
+      "hold": 243,
+      "exit": 9,
+      "text": "Sometimes one kind word is enough to warm two hearts at once.",
+      "role": "example",
+      "label": null,
+      "colour": 9,
+      "at": [
+        530,
+        427
+      ],
+      "depth": 55
+    }
+  ],
+  "groups": [
+    {
+      "name": "Greeting",
+      "start": 1116,
+      "end": 2598
+    },
+    {
+      "name": "Gratitude",
+      "start": 2643,
+      "end": 3993
+    },
+    {
+      "name": "Apology",
+      "start": 4083,
+      "end": 5433
+    },
+    {
+      "name": "Inclusiveness",
+      "start": 5466,
+      "end": 6276
+    },
+    {
+      "name": "Concession",
+      "start": 6309,
+      "end": 7389
+    },
+    {
+      "name": "Respect",
+      "start": 7488,
+      "end": 8604
+    },
+    {
+      "name": "Encouragement",
+      "start": 8637,
+      "end": 9726
+    },
+    {
+      "name": "Consideration",
+      "start": 9810,
+      "end": 10920
+    },
+    {
+      "name": "Compliment",
+      "start": 10953,
+      "end": 12033
+    }
+  ]
+}

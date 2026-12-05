@@ -13,7 +13,9 @@ Earth becomes the emblem's globe and the sky turns to the pastel day.
 Everything is a plain function of the time. The Earth's maps are small baked files in
 data/s10 (Natural Earth, public domain; see SOURCES.txt there).
 """
+from os import environ
 import math
+import json
 import sys
 from pathlib import Path
 import numpy as np
@@ -122,9 +124,6 @@ def singer(rng, density, pose):
     """A singer in a long robe with wide sleeves and a stole, holding a folder (pose 0) or with folded hands."""
     b = Body(rng, density)
     b.head(1.57)
-    torso = _tube(rng, (0, 1.02, 0), (0, 1.43, 0), 0.185, 0.205, b.n(640), squash=0.62)
-    stole = (torso[:, 2] > 0) & (np.abs(np.abs(torso[:, 0]) - (0.03 + (torso[:, 1] - 1.02) * 0.34)) < 0.03)
-    b.add(torso[~stole]); b.add(torso[stole], size=0.02, kind=STOLE)
     robe = _tube(rng, (0, 0.03, 0), (0, 1.04, 0), 0.34, 0.19, b.n(1150), squash=0.84, folds=9, fold=0.07)
     hem = robe[:, 1] < 0.11
     b.add(robe[~hem]); b.add(robe[hem], size=0.02, kind=STOLE)
@@ -151,8 +150,6 @@ def conductor(rng, density):
     """Legs and a tail coat, both arms raised, a baton in the right hand. Groups 1 and 2 are the arms."""
     b = Body(rng, density)
     b.head(1.6)
-    b.add(_tube(rng, (0, 0.86, 0), (0, 1.46, 0), 0.185, 0.21, b.n(760), squash=0.6))
-    b.add(_tube(rng, (0, 0.50, -0.05), (0, 0.9, -0.02), 0.20, 0.19, b.n(260), squash=0.45))      # the coat's tails
     for sx in (1, -1):
         b.add(_tube(rng, (sx * 0.095, 0.04, 0), (sx * 0.10, 0.9, 0), 0.065, 0.09, b.n(380)))
         b.add(_ell(rng, (sx * 0.095, 0.035, 0.05), (0.05, 0.035, 0.11), b.n(60)))
@@ -166,7 +163,6 @@ def conductor(rng, density):
 def seated(b, rng, arms=True):
     """A player on a chair: head, coat, lap and legs."""
     b.head(1.21, 0.01)
-    b.add(_tube(rng, (0, 0.50, -0.03), (0, 1.07, 0), 0.17, 0.205, b.n(700), squash=0.62))
     for sx in (1, -1):
         b.add(_tube(rng, (sx * 0.10, 0.53, 0), (sx * 0.125, 0.50, 0.42), 0.09, 0.07, b.n(230)))
         b.add(_tube(rng, (sx * 0.125, 0.50, 0.42), (sx * 0.125, 0.05, 0.45), 0.062, 0.046, b.n(200)))
@@ -243,7 +239,7 @@ def harpist(rng, density):
 # ------------------------------------------------------------------ shaders
 
 SKY = kit.NOISE + """
-uniform float t, night, day, sunGain; uniform vec3 SUN, sunCol, dayTop, dayMid, dayLow, dayUp;
+uniform float t, night, day, sunGain, dawnFill; uniform vec3 SUN, sunCol, dayTop, dayMid, dayLow, dayUp;
 // The sunrise gives way to an indigo vault as the threads settle into the emblem.
 vec3 pastel(vec3 r){
  float h=clamp(dot(r,dayUp)*.5+.5,0.,1.);
@@ -283,6 +279,9 @@ vec3 space(vec3 r){
 vec3 sky(vec3 r){
  if(day>=1.) return pastel(r);
  vec3 c=space(r)*night;
+ float horizon=exp(-abs(dot(r,dayUp)-.027)*4.4);
+ vec3 twilight=mix(vec3(.079,.16,.30),vec3(.37,.23,.25),horizon);
+ c+=twilight*dawnFill+vec3(.44,.22,.095)*pow(max(dot(r,SUN),0.),4.)*dawnFill;
  float ts=max(dot(r,SUN),0.);
  c+=sunCol*sunGain*(pow(ts,24.)*.06+pow(ts,400.)*.9+smoothstep(.99988,.99997,ts)*26.);
  if(day<=0.) return c;
@@ -378,7 +377,7 @@ void main(){
  vec3 moonL=moonCol*moonGain*(.35+.65*max(dot(n,MOON),0.));
  float ocean=1.-lc.r;
  vec3 hh=normalize(v+SUN); float spec=pow(max(dot(n,hh),0.),70.)*ocean*1.5;
- vec3 surf=dayc*(sunL+moonL)+sunL*spec*(1.-cloud)+ocean*moonL*vec3(.3,.45,.9)*.3*pow(1.-nv,2.);
+ vec3 surf=dayc*(sunL+moonL+vec3(.18,.23,.29)*(1.-day)*(.6+.4*nv))+sunL*spec*(1.-cloud)+ocean*moonL*vec3(.3,.45,.9)*.3*pow(1.-nv,2.);
  // A displaced density sample darkens the leeward water under each cloud bank.
  vec3 lightDir=mix(MOON,SUN,dayAmt)*M;
  float upwind=texture(noiseTex,(q+.035*lightDir)*1.13+vec3(0.,cloudT*1.7,0.)).g;
@@ -580,7 +579,7 @@ void main(){
  }else gold=1.;
  vec3 gcol=vec3(1.,.72,.30)*(.8+.4*noise3(wp*38.));
  float sd=max(dot(n,SUN),0.), ed=max(dot(n,toE),0.);
- vec3 dif=sunCol*sunGain*sd*1.4+earthCol*earthShine*(ed*.8+.2)+skyAmb;
+ vec3 dif=sunCol*sunGain*sd*1.4+earthCol*earthShine*(ed*.8+.2)+skyAmb*1.65;
  vec3 hs=normalize(v+SUN), he=normalize(v+toE);
  vec3 c=base*(dif+warm*2.4)+(sunCol*sunGain*pow(max(dot(n,hs),0.),70.)*1.2+earthCol*earthShine*pow(max(dot(n,he),0.),18.)*.22);
  vec3 gc=gcol*(dif*1.3+warm*1.8+sunCol*sunGain*pow(max(dot(n,hs),0.),40.)*6.+earthCol*earthShine*pow(max(dot(n,he),0.),9.)*2.2+skyAmb*2.);
@@ -833,6 +832,7 @@ class Inscriptions:
         from p3d.brand import symbol_image
 
         self.timing = cfg["inscription_timing"]
+        self.remotion_type = environ.get("S10_REMOTION_TYPE") == "1"
         ctx = stage.ctx
         self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
         self.quad = ctx.vertex_array(self.shader, [])
@@ -859,7 +859,20 @@ class Inscriptions:
         self.medal = ctx.vertex_array(self.token, [(ctx.buffer(strips.astype("f4").tobytes()), "2f", "disk")])
 
         self.cues = []
+        schedule = {}
+        self.text_windows = []
+        if self.remotion_type:
+            score = json.loads((Path(__file__).parent / "s10-remotion" / "score.json").read_text())
+            schedule = {group["name"]: group for group in score["groups"]}
+            self.text_windows = [
+                (x["start"] / 60, (x["start"] + x["enter"] + x["hold"] + x["exit"]) / 60)
+                for x in score["thoughts"]
+            ]
         for cue in cfg["inscriptions"]:
+            if schedule:
+                group = schedule[cue["name"]]
+                total = (group["end"] - group["start"]) / 60
+                cue = dict(cue, start=group["start"] / 60, durations=[4.5, total - 4.5], track_rate=60)
             start = cue["start"]
             stops = np.cumsum(cue["durations"])
             step = 1 / cue.get("track_rate", 4)
@@ -873,6 +886,9 @@ class Inscriptions:
             icon = ctx.texture(face.size, 1, face.tobytes())
             icon.build_mipmaps()
             icon.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            if self.remotion_type:
+                self.cues.append((cue, path, stops, (), (), icon))
+                continue
             heading, _ = self.typeset(letters, cue["name"].upper(), "sans-medium", 38, -112, -224, .12)
             phrase, lower = self.typeset(letters, cue["pages"][0], "serif-bold-italic", 61, -32)
             meaning, _ = self.typeset(letters, cue["pages"][1], "sans-medium", 43, lower+15)
@@ -942,7 +958,10 @@ class Inscriptions:
             kit.put(self.token, **basis, vp=lens.vp, mirror=mirror, eye=tuple(lens.pos), hue=hue, mask=0,
                     tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
                     key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
-            self.medal.render(gl.TRIANGLE_STRIP)
+            if not self.remotion_type or not any(a <= t < b for a, b in self.text_windows):
+                self.medal.render(gl.TRIANGLE_STRIP)
+            if self.remotion_type:
+                continue
             # The token and its name survive each page change. Only the reading
             # moves, and the ink turns navy when the last sky reaches daylight.
             kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
@@ -1140,6 +1159,16 @@ class Scene:
             geometry = s10_principals.chorister(pose)
             mesh = stage.mesh(self.principal_program, geometry, (cast, "4f 4f 4f", "fa", "fb", "fc"))
             self.singer_meshes.append((mesh,len(cast)))
+        # Each other player also uses a single smooth garment, shared by both passes.
+        self.coat_meshes = []
+        for kind in ("cello", "trumpet", "harp", "conductor"):
+            cast = np.asarray(who[kind], "f4")
+            if not len(cast):
+                continue
+            geometry = (s10_principals.standing_conductor() if kind == "conductor"
+                        else s10_principals.seated_player(kind))
+            mesh = stage.mesh(self.principal_program, geometry, (cast, "4f 4f 4f", "fa", "fb", "fc"))
+            self.coat_meshes.append((mesh,len(cast)))
         self.figs = []; self.n_figures = 0; self.n_grains = 0
         for kind, (pts, mv) in kinds.items():
             inst = np.array(who[kind], "f4")
@@ -1208,7 +1237,7 @@ class Scene:
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         logo = brand.logo_rgba(height=int(520 * L.k))
         self.blocks = {}
-        for spec in self.cfg.get("words", []):
+        for spec in ([] if environ.get("S10_REMOTION_TYPE") == "1" else self.cfg.get("words", [])):
             b = lettering.Block(L, spec, cols, {"emblem": logo})
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b
@@ -1223,8 +1252,9 @@ class Scene:
         M = turn_matrix(e, t)
         sun = kit.unit(L("sun_dir", t)); lv = L("level", t)
         day = L("day", t)
+        dawn_fill = (.76 + .28 * kit.smooth(32., 165., t)) * (1. - day)
         lit = [lv * float(kit.smooth(0.0, 2.4, t - self.cfg["sections"][n])) for n in ("violins", "violins", "cellos", "brass", "choir0", "choir1", "choir2", "choir3")]
-        return {"t": t, "M": M, "night": L("night", t), "day": day, "sunGain": L("sun", t), "SUN": tuple(sun), "sunCol": tuple(L("sun_colour", t)),
+        return {"t": t, "M": M, "night": L("night", t), "day": day, "dawnFill": dawn_fill, "sunGain": L("sun", t), "SUN": tuple(sun), "sunCol": tuple(L("sun_colour", t)),
                 "dayTop": tuple(k["day_top"]), "dayMid": tuple(k["day_mid"]), "dayLow": tuple(k["day_low"]), "dayUp": tuple(kit.unit(k["day_up"])), "E": tuple(self.E), "R": self.R,
                 "moonGain": L("moon", t), "moonCol": tuple(k["moon_colour"]), "MOON": tuple(kit.unit(k["moon_toward"])),
                 "earthGlow": L("earth", t), "cityGain": k["cities"], "globe": L("globe", t), "earthFade": L("earth_fade", t),
@@ -1233,7 +1263,7 @@ class Scene:
                 "KEY": tuple(kit.unit(kit.unit(self.E - self.A) * (1 - day) + sun * day + np.array([0, 0.2, 0]))),
                 "keyCol": tuple(np.array(k["earth_colour"]) * (0.5 + L("moon", t)) + np.array(L("sun_colour", t)) * L("sun", t) * L("sun_stage", t) * 0.6),
                 "earthCol": tuple(k["earth_colour"]), "earthShine": L("shine", t), "A": tuple(self.A), "deckR": self.st["deck"],
-                "skyAmb": tuple(np.array(k["ambient"]) + np.array(k["day_low"]) * day * 0.55), "glowK": k.get("pool", 1.0),
+                "skyAmb": tuple(np.array(k["ambient"]) + np.array([.40,.49,.54]) * dawn_fill + np.array(k["day_low"]) * day * 0.55), "glowK": k.get("pool", 1.0),
                 "arcR": np.array(self.arc_r, "f4"), "arcLit": np.array(lit, "f4"), "actors": L("actors", t), "grain": self.st.get("grain", 1.3),
                 "heartT": self.cfg["shapes"]["heart_at"], "heartDur": self.cfg["shapes"]["heart_takes"], "heartSpread": self.cfg["shapes"]["heart_spread"]}
 
@@ -1287,7 +1317,7 @@ class Scene:
             if v["fade"] > .02:
                 kit.put(self.principal_program, **v, **lv)
                 self.principal_mesh.render(instances=self.violin_count)
-                for mesh, count in self.singer_meshes:
+                for mesh, count in self.singer_meshes + self.coat_meshes:
                     mesh.render(instances=count)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE); target.depth_mask = False
         air = self.earth.get("air", 1.05)
@@ -1378,7 +1408,7 @@ class Scene:
             b.draw(t, self.blocks)
 
     def grade(self, t):
-        return {"exposure": self.track("exposure", t)}
+        return {"exposure": self.track("exposure", t) * (1. + .24 * (1. - self.look("day", t)))}
 
 if __name__ == "__main__":
     kit.render("s10", Scene)
