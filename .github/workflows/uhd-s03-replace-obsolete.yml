@@ -1,0 +1,24 @@
+name: Retire superseded Song 3 cloud run
+on:
+  push:
+    branches: [codex/uhd-936-cloud-review]
+    paths: [.github/workflows/uhd-s03-replace-obsolete.yml]
+permissions:
+  actions: write
+jobs:
+  superseded:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REQUEST: ${{ github.repository }}
+    steps:
+      - name: Cancel the obsolete Song 3 run if it is still waiting or rendering
+        run: |
+          set -euo pipefail
+          url="repos/$REQUEST/actions/runs/47517660287"
+          data=$(gh api "$url")
+          [[ "$(jq -r .display_title <<< "$data")" == 'Render Song 3 native UHD60 at 72ab6dfd0539' ]]
+          if [[ "$(jq -r .status <<< "$data")" != completed ]]; then
+            gh api -X POST "$url/cancel"
+          fi
