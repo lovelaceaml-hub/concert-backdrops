@@ -1,4 +1,4 @@
-name: Song 6 timed harvest reading comparison
+name: Song 6 full campaign and wordless harvest
 on:
   push:
     branches: [codex/uhd-s06]
@@ -40,3 +40,12 @@ jobs:
           ffmpeg -nostdin -v error -i "$d/Song 6 complete Consideration - before and after.mp4" -vf 'fps=1/3,scale=720:-2,tile=2x7' -frames:v 1 -q:v 6 "$d/Song 6 complete Consideration - moving frames.jpg"
           python tools/drive_sync.py put "$d/Song 6 complete Consideration - before and after.mp4" --path "$folder"
           python tools/drive_sync.py put "$d/Song 6 complete Consideration - moving frames.jpg" --path "$folder"
+          for pair in 'title:720' 'phrase:1410' 'reaction:3000' 'example:3390'; do
+            name=${pair%%:*}; first=${pair#*:}
+            movie="$d/$name.mp4"
+            python tools/mgl/s06.py "$movie" --size 3840x2160 --fps 60 --frames "$first:$((first+6))"
+            python tools/mgl/flashscan.py "$movie"
+            frame="$d/Song 6 $name - Remotion UHD frame.jpg"
+            ffmpeg -nostdin -v error -i "$movie" -frames:v 1 -q:v 5 "$frame"
+            python tools/drive_sync.py put "$frame" --path "$folder"
+          done

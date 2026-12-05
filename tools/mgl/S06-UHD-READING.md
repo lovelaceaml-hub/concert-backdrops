@@ -1,11 +1,11 @@
 # Song 6 UHD readings
 
-The expression name, quotation and meaning each have their own cue on the field. The large italic saying clears before the smaller meaning arrives. The workers demonstrate the everyday example by bending under the same sheaf, lifting it together and exchanging a bow. The wording and camera tracks come from the [Song 6 plan](plans/s06_plan.py). The 4K compositor carries each anchor through that camera.
+The full campaign copy is carried by Remotion in the air above the wheat. Letter placement tracks a field anchor through the moving lens. The closing title stays centered and the film retains the fifteen-second musical hold.
 
-| Expression | Fully formed name | Fully formed quotation | Fully formed meaning |
-| --- | --- | --- | --- |
-| Consideration | 0:19.65–0:24.55 | 0:33.95–0:45.55 | 0:49.56–0:54.65 |
-| Concession | 0:56.87–1:01.35 | 1:04.15–1:10.50 | 1:13.10–1:19.25 |
-| Respect | 1:24.60–1:29.00 | 1:32.20–1:38.80 | 1:41.40–1:47.50 |
+| Expression | Phrase | Meaning | Everyday example beats | Clear performance window |
+| --- | --- | --- | --- | --- |
+| Consideration | 0:20.30–0:26.10 | 0:26.40–0:32.60 | 0:32.90–0:39.00, 0:39.30–0:45.85, 0:54.35–1:00.45 | 0:45.85–0:54.35 |
+| Concession | 1:00.85–1:06.55 | 1:11.65–1:17.45 | 1:17.75–1:24.00, 1:24.30–1:29.70, 1:30.00–1:35.60 | 1:06.55–1:11.65 |
+| Respect | 1:35.95–1:41.65 | 1:44.10–1:49.55 | 1:49.90–1:56.10, 1:56.40–2:01.80, 2:02.10–2:08.45 | 1:41.65–1:44.10 |
 
-At 0:46.30 the Consideration quotation has completely cleared. The second worker reaches beneath the sheaf in the quiet opening before the meaning starts at 0:48.50. The closing campaign sentence holds from 2:14.52 to 2:30. [Field light attribution](data/s06/lighting/SOURCES.md)
+Minimum fully formed hold is 4.11 seconds. See the [matched playback workflow](../../.github/workflows/s06-remotion-reading-check.yml) and [exact lighting attribution](data/s06/lighting/SOURCES.md).
