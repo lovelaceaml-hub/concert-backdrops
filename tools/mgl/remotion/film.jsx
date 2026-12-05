@@ -62,8 +62,12 @@ function Line({line, x, y, opacity = 1, elapsed = Infinity, spacing = 0, rise = 
     style={line.colour === 'ink' ? {} : {filter: 'drop-shadow(0 3px 4px #100d22bd)'}}>
     {metrics.words.map(({word, x: wordX}, i) => {
       const progress = ease((elapsed - spacing * i) / rise);
-      const sweepPosition = clamp(progress * 1.26 - .13);
-      const glint = sweep && progress < 1;
+      const wordWidth = metrics.words[i].right - metrics.words[i].left;
+      const totalRise = spacing * (metrics.words.length - 1) + rise;
+      const head = metrics.left + (metrics.right - metrics.left) * clamp(elapsed / totalRise);
+      const sweepPosition = clamp((head - metrics.words[i].left) / wordWidth);
+      const glint = sweep && elapsed < totalRise && head >= metrics.words[i].left - 10 &&
+        head <= metrics.words[i].right + 17;
       const gradient = `${id}-${i}`;
       return <React.Fragment key={gradient}>
         {accent && <defs><linearGradient id={gradient} x1="0%" y1="15%" x2={glint ? '100%' : '0%'} y2="100%">
@@ -122,42 +126,89 @@ function Card({block, t}) {
 }
 
 function layout(spec) {
-  const phrase = campaign.phrases[spec.id];
-  const meanings = campaign.meanings[spec.id];
-  const labelStop = spec.paragraphs.at(-1)[1] + .045;
+  const name = spec.id;
+  const edit = campaign.edit[name];
+  const phrase = campaign.phrases[name];
+  const split = edit.phrases.length > 1;
   const body = (text, y) => ({text, y, font: 'sans-medium', size: 47, colour: '#fff0d4'});
   return [
-    {...body(spec.id.toUpperCase(), -170), size: 42, track: .22, t: spec.title, stop: labelStop, fade: .55},
-    ...phrase.map((text, i) => ({
-      text, y: -73 + 76 * i, font: 'serif-bold-italic', size: spec.sizes[i], colour: '#fff3da',
-      t: spec.phrase + motion.phraseStep * i, stop: spec.release, fade: motion.phraseExit,
-      sweep: spec.sweep && i === 0,
+    {...body(name.toUpperCase(), -170), size: 42, track: .22, t: edit.label[0],
+      stop: edit.label[1], fade: .45},
+    ...phrase.map((text, i) => {
+      const [t, stop] = edit.phrases[split ? i : 0];
+      return {
+        text, y: split ? -28 : -73 + 76 * i, font: 'serif-bold-italic',
+        size: split ? [114, 96, 105][i] : spec.sizes[i], colour: '#fff3da',
+        t: t + (split ? 0 : motion.phraseStep * i), stop, fade: .50,
+        sweep: spec.sweep && i === 0,
+      };
+    }),
+    ...campaign.meanings[name].map((text, i) => ({
+      ...body(text, -50 + 59 * i), size: 54,
+      t: edit.meaning[0] + motion.bodyLineStep * i, stop: edit.meaning[1], fade: .50,
     })),
-    ...meanings.map((text, i) => ({
-      ...body(text, -73 + 76 * (phrase.length - 1) + 93 + 52 * i),
-      t: spec.phrase + motion.meaningStart + motion.meaningStep * i,
-      stop: spec.release + motion.meaningDelay, fade: motion.meaningExit,
-    })),
-    ...campaign.explanations[spec.id].flatMap((paragraph, i) => paragraph.map((text, j) => ({
-      ...body(text, -75 + j * 61), t: spec.paragraphs[i][0] + j * motion.bodyLineStep,
-      stop: spec.paragraphs[i][1], fade: motion.bodyExit, body: true,
+    ...campaign.explanations[name].flatMap((paragraph, i) => paragraph.map((text, j) => ({
+      ...body(text, -62 + j * 61), t: edit.body[i][0] + j * motion.bodyLineStep,
+      stop: edit.body[i][1], fade: motion.bodyExit, body: true,
     }))),
   ];
 }
 const expressions = song.expressions.map((spec) => ({spec, rows: layout(spec)}));
 
+const cards = song.words.flatMap((block) => {
+  const corner = block.id.slice(0, -1);
+  const cue = campaign.cornerTimes[corner];
+  if (cue === undefined) return [block];
+  if (cue === null) return [];
+  const offset = cue - song.words.find((b) => b.id === `${corner}a`).enter.t;
+  return [{...block, enter: {...block.enter, t: block.enter.t + offset},
+    exit: {...block.exit, t: block.exit.t + offset}}];
+});
+
+function GatherLight({t, range}) {
+  if (!range || t < range[0] || t >= range[1]) return null;
+  const u = (t - range[0]) / (range[1] - range[0]);
+  return <g fill="#ffc78c">
+    {Array.from({length: 28}, (_, i) => {
+      const spread = (Math.sin(i * 27.64 + 4.8) + 1) / 2;
+      const phase = ease((u - .17 * spread) / .81);
+      const x = (i - 13.5) * 19.2 + Math.cos(i * 6.52) * 52 * (1 - phase);
+      const y = 14 + Math.sin(i * 2.13) * (12 + 71 * (1 - phase)) + 43 * (1 - phase);
+      return <circle key={i} cx={x} cy={y} r={.8 + 2.1 * spread}
+        opacity={.46 * Math.sin(Math.PI * phase) * (.48 + spread * .52)}/>;
+    })}
+  </g>;
+}
+
 function Expression({spec, rows, t}) {
+  const active = rows.some((row) => t >= row.t && t < row.stop + row.fade);
+  if (!active) return null;
+  const statement = rows.filter((row) => row.size > 54);
+  const reading = rows.filter((row) => row.size <= 54 && row.track === undefined);
+  const shade = Math.max(...reading.map((row) =>
+    ease((t - row.t) / .60) * (1 - ease((t - row.stop) / row.fade))));
+  const excerpt = campaign.edit[spec.id];
   const age = t - spec.title;
   const x = spec.centre[0] + 15 * Math.sin(age * .39);
   const y = spec.centre[1] + 9 * Math.sin(age * .32);
   return <g transform={`translate(${x},${y}) skewY(${spec.yaw * 8})`}>
+    <defs>
+      <radialGradient id={`${spec.id}-shade`}>
+        <stop stopColor="#15142c" stopOpacity=".76"/>
+        <stop offset=".50" stopColor="#15142c" stopOpacity=".49"/>
+        <stop offset="1" stopColor="#15142c" stopOpacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cy={26} rx={520} ry={223} fill={`url(#${spec.id}-shade)`} opacity={shade * .54}/>
+    <GatherLight t={t} range={excerpt.gather}/>
     {rows.map((row, i) => {
       if (t < row.t || t >= row.stop + row.fade) return null;
       const leaving = ease((t - row.stop) / row.fade);
       return <Line key={i} id={`${spec.id}-${i}`} line={row} x={0} y={row.y}
         elapsed={t - row.t} opacity={1 - leaving} leaving={leaving} accent={rims[spec.id]}
         rise={row.body ? motion.bodyRise : motion.wordRise}
-        spacing={row.body ? motion.bodyStep : motion.wordStep} sweep={row.sweep}/>;
+        spacing={row.body ? motion.bodyStep : motion.wordStep}
+        distance={row.body ? 13 : (statement.includes(row) ? 25 : 17)} sweep={row.sweep}/>;
     })}
   </g>;
 }
@@ -186,7 +237,7 @@ function Song8({plate, review}) {
   return <AbsoluteFill style={{backgroundColor: '#090d20'}}>
     <OffthreadVideo muted src={staticFile(plate)} style={{width: '100%', height: '100%'}}/>
     {loaded && <svg style={{position: 'absolute', width: '100%', height: '100%'}} viewBox="0 0 1920 1080">
-      {song.words.map((block) => <Card key={block.id} block={block} t={t}/>)}
+      {cards.map((block) => <Card key={block.id} block={block} t={t}/>)}
       {expressions.map(({spec, rows}) => <Expression key={spec.id} spec={spec} rows={rows} t={t}/>)}
       {t >= song.closing_line.start && <Line line={{text: campaign.closing_line, size: 36, font: 'sans-medium',
         colour: 'ink'}} x={960} y={song.closing_line.at} elapsed={t - song.closing_line.start} rise={.7} distance={9}/>}
