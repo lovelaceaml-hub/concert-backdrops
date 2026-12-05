@@ -586,6 +586,7 @@ class Stars:
         """Choose the stars that gather into the heart and then the emblem, and give each its place in both."""
         sh = self.cfg["shapes"]; m = sh["count"]; c = np.array(sh["centre"], float); P = inst[:, 0:3]
         d = np.linalg.norm((P - c) * np.array([1, 1.4, 1]), axis=1); d[:len(self.cfg.get("heroes", []))] = 1e9
+        d[P[:, 2] > sh.get("ahead_of", 1e9)] = 1e9          # only stars ahead of the camera, so none flies past the lens
         who = np.argsort(d)[:m]
         # the heart: a band of stars along its outline, open in the middle for the sun
         th = np.linspace(0, 2 * np.pi, 4001)
