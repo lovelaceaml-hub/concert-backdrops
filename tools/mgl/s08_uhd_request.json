@@ -2,5 +2,9 @@
   "quality": "proof",
   "edition": "robe-daylight",
   "previous": "scene-anchored Cinematic UHD60",
-  "review": "handoff, shoulder touch, brightest and quietest moments and native crops"
+  "review": "repeat just the doorway at dawn and the heart reveal after reducing low-angle haze",
+  "proof_indices": [
+    2,
+    4
+  ]
 }
