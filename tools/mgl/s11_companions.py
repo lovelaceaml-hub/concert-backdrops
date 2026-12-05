@@ -67,8 +67,14 @@ void main() {
     depth=max(.05,dot(q-vec3(eye.x,eye.y*mirror,eye.z),fw));
     float facing=dot(normalize(n),normalize(eye-world));
     edgeLight=(1.-smoothstep(.16,.83,abs(facing)))*smoothstep(-.28,.08,facing);
+    // Shape the point clusters around the eyes, shoulders and offered palms.
+    float face=part==1 ? exp(-22.*abs(pos.y-1.70)) : 0.;
+    float shoulder=part==2 || part==3 ? exp(-18.*abs(pos.y-1.49)) : 0.;
+    float palm=part==2 || part==3 ? exp(-27.*abs(pos.y-.99)) : 0.;
+    float anatomy=max(face,max(.72*shoulder,.93*palm));
+    edgeLight=(edgeLight+.32*anatomy)*smoothstep(-.3,.16,facing);
     speck=grain.x;
-    gl_PointSize=clamp(px/max(depth,1.)*(.010+.025*pow(grain.x,7.)),1.25,18.);
+    gl_PointSize=clamp(px/max(depth,1.)*(.008+.019*pow(grain.x,7.)+.010*anatomy),1.25,16.);
     #ifdef JEWELS
     gl_Position.z-=.000035*gl_Position.w;
     #endif
@@ -89,14 +95,19 @@ void main(){
     float rim=pow(1.-incidence,4.);
     float hem=1.-smoothstep(.065,.32,incidence);
     float wave=.5+.5*cos(8.8*local.y+3.*local.x-t*.92);
-    vec3 honey=mix(thread,vec3(1.64,1.21,.73),.66);
-    vec3 c=undercoat*(.075+.20*key)+thread*(.052*rim+.015*key);
-    c+=honey*(.64*hem+.18*rim)*(.76+.24*key);
-    if(finish>.5 && finish<1.5) c=thread*(.055+.085*key+.077*rim);
-    if(finish>1.5) c=honey*(.18+.25*key+.14*wave);
-    // Microfacets are anchored to the cloth as the body turns.
-    float fibre=.5+.5*cos(138.*local.y+sin(44.*local.z)*.69);
-    c*=.95+.12*fibre;
+    vec3 pearl=mix(thread,vec3(1.22,1.12,1.30),.52);
+    vec3 linen=mix(vec3(.13,.18,.26),thread,.12);
+    vec3 gold=vec3(1.27,.80,.48);
+    vec3 c=linen*(.60+.53*key)
+          +gold*(.085*pow(key,3.)+.028)
+          +pearl*(.32*hem+.20*rim)*(.72+.28*key);
+    // Light travels along the collar and hem. The torso stays a plain surface.
+    float collar=smoothstep(1.498,1.514,local.y)*(1.-smoothstep(1.531,1.548,local.y));
+    float hemTrim=smoothstep(.69,.72,local.y)*(1.-smoothstep(.74,.77,local.y));
+    if(finish<.5) c+=mix(thread,gold,.56)*(.22*collar+.095*hemTrim);
+    if(finish>.5 && finish<1.5) c=mix(c,thread*.041,.42);
+    if(finish>1.5) c+=pearl*(.074+.13*key+.074*wave);
+
     pixel=vec4(clamp(c*(.67+.22*level),0.,24.),depth);
 }
 """
@@ -113,8 +124,8 @@ void main(){
     float core=exp(-8.*r);
     float star=exp(-abs(q.x*q.y)*46.)*exp(-r*4.)*smoothstep(.94,1.,speck);
     float slow=.80+.20*cos(1.11*t+speck*51.);
-    vec3 pearl=mix(thread,vec3(1.72,1.41,.94),.75);
-    pixel=vec4(pearl*(core+star)*slow*(.028+1.07*edgeLight)*(.55+.32*level),0.);
+    vec3 pearl=mix(thread,vec3(1.42,1.32,1.48),.34+.27*speck);
+    pixel=vec4(pearl*(core+star)*slow*(.043+1.24*edgeLight)*(.61+.32*level),0.);
 }
 """
 
@@ -135,10 +146,10 @@ def traveller(cloak):
     def piping(points,width,part,material=1):
         pieces.append(kit.tube(np.array(points),width,8,10*part+material))
 
-    coat=[(.70 if cloak else .91,.227,.14,-.026),(.98,.217,.135,0.),
-          (1.14,.173,.116,-.012),(1.30,.221,.136,.009),(1.46,.272,.139,.019),
-          (1.52,.238,.112,.009),(1.57,.104,.087,.01)]
-    pieces.append(shell(coat,0,folds=.064))
+    coat=[(.69 if cloak else .87,.277,.174,0.),(.98,.265,.168,0.),
+          (1.14,.258,.165,0.),(1.30,.259,.165,0.),(1.46,.270,.161,0.),
+          (1.52,.224,.135,0.),(1.57,.098,.084,0.)]
+    pieces.append(shell(coat,0))
     pieces.append(shell([(1.515,.084,.081,.018),(1.67,.079,.084,.015)],0))
     head=[(1.615,.055,.077,.030),(1.65,.098,.113,.032),
           (1.705,.132,.145,.023),(1.77,.141,.151,.007),
@@ -160,7 +171,6 @@ def traveller(cloak):
                              (1.82,.081,.086,0),(1.875,.040,.052,.004)],1,(0.,0.,-.150)))
     for sign in (-1,1):
         z=1 if sign<0 else 0
-        piping([(sign*.20,1.514,.066),(sign*.118,1.428,.119),(sign*.034,1.357,.13)],.006,0)
         piping([(sign*.115,1.796,.084),(sign*.088,1.812,.136),
                 (sign*.050,1.812,.149)],.005,1)
         arm=2 if z else 3
@@ -242,8 +252,8 @@ class Companions:
                 reach,
                 0.0,
                 1.16,
-                (1.25, .57, .17),
-                (0.115, 0.040, 0.016),
+                (1.38, .61, .39),
+                (0.105, 0.035, 0.085),
             ),
             (
                 (friend_x, y, z + 0.28),
@@ -253,14 +263,18 @@ class Companions:
                 0.34 * reach,
                 0.91 * (1.0 - meet),
                 1.05,
-                (.98,.67,.35),
-                (.026,.037,.091),
+                (.78,.59,1.31),
+                (.042,.028,.113),
             ),
         ]
         return people, on
 
     def draw(self, base, t, people, on, px):
+        if not people:
+            return
         values=[]
+        self.ctx.disable(gl.BLEND)
+        # The tunic is an opaque depth surface in direct and reflected views.
         for i, (anchor, yaw, glance, step, offer, lean, size, yarn, coat) in enumerate(
             people
         ):
@@ -280,8 +294,6 @@ class Companions:
             kit.put(self.program, **actor)
             self.meshes[i].render()
             values.append(actor)
-        if not values:
-            return
         self.ctx.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         self.ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
         target=self.ctx.fbo; target.depth_mask=False

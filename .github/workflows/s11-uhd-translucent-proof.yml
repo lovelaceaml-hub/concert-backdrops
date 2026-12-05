@@ -1,0 +1,52 @@
+name: Song 11 translucent figures and hand contact
+on:
+  push:
+    branches: [codex/uhd-s11-remotion-type]
+    paths: [.github/workflows/s11-uhd-translucent-proof.yml]
+permissions:
+  contents: read
+jobs:
+  follow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      DELIVERY: Song 11 - ModernGL working files/Remotion
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Verify a silent candle-lit hand exchange and inspect the actual frames
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p private checks
+          browser=$(command -v google-chrome)
+          python tools/mgl/s11-remotion/render.py "private/S11 clean handoff silent hand exchange.mp4" --frames 7140:7620 --scale .5 --fps 30 --browser-executable "$browser"
+          python tools/mgl/flashscan.py "private/S11 clean handoff silent hand exchange.mp4" > checks/motion.txt
+          ffmpeg -v error -i "private/S11 clean handoff silent hand exchange.mp4" -vf 'fps=2,scale=480:270,tile=4x4' -frames:v 1 "private/S11 reaction without lettering.jpg"
+          for f in private/*; do python tools/drive_sync.py put "$f" --path "$DELIVERY" >/dev/null; done
+          python tools/mgl/s11-remotion/render.py "private/S11 clean handoff UHD60 close.mp4" --frames 7470:7506 --browser-executable "$browser"
+          python tools/mgl/flashscan.py "private/S11 clean handoff UHD60 close.mp4" > checks/native.txt
+          ffprobe -v error -show_entries stream=codec_type,width,height,nb_frames,avg_frame_rate,duration -of json "private/S11 clean handoff UHD60 close.mp4" > checks/native.json
+          ffmpeg -v error -i "private/S11 clean handoff UHD60 close.mp4" -vf 'scale=1440:-2' -frames:v 1 "private/S11 clean handoff UHD60 frame.jpg"
+          for f in private/*UHD*; do python tools/drive_sync.py put "$f" --path "$DELIVERY" >/dev/null; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-translucent-figures-checks
+          retention-days: 7
+          path: checks/*

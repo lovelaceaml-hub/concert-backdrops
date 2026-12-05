@@ -1,6 +1,7 @@
 """Song 11: a blue-and-gold journey from the water below Zion to the Earth above it."""
 
 import math
+from os import environ
 from pathlib import Path
 import sys
 
@@ -63,6 +64,10 @@ vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float p
     night=.43*night+indigoAir*(.45+.51*level)
             +(violetAir+silver)*(.19+.72*dawn+.28*level);
     day+=.068*dome*vec3(.75,.67,.85);
+    vec3 softDawn=mix(vec3(.105,.195,.33),vec3(.44,.275,.235),horizon);
+    night+=softDawn*(.60+.37*dawn)+cloud*vec3(.115,.090,.075)*(.44+.53*dawn);
+    night+=vec3(.21,.13,.068)*pow(dawn,2.)*(.41+.59*horizon);
+    night+=vec3(.35,.17,.065)*pow(sun,3.8)*(.19+.48*dawn);
     return mix(night,day,pastel);
 }
 """
@@ -128,10 +133,10 @@ void main() {
     vec3 leader = beacon - p;
     float keyAtten = 1. / (1. + dot(sanctuary-p,sanctuary-p)*.032);
     float falloff = 1. / (1. + dot(leader,leader)*.24);
-    float warm = .08 + level * (.55*keyAtten*(.36+.64*max(0.,dot(norm,key))) +
+    float warm = .20 + level * (.55*keyAtten*(.36+.64*max(0.,dot(norm,key))) +
                   .22*dawn*max(0., dot(norm,sunrise)));
     warm += .56*arrival*falloff;
-    float blue = (.08+.11*level) * (.65+.35*dot(norm,normalize(vec3(-.5,1.,.8))));
+    float blue = (.27+.14*level) * (.65+.35*dot(norm,normalize(vec3(-.5,1.,.8))));
     vec3 tint = vec3(.094,.145,.222);
     float rough = .65;
     if (material == 1) { tint = vec3(.35,.27,.192); rough = .48; }
@@ -244,7 +249,8 @@ void main() {
     vec3 light = normalize(vec3(sanctuary.x,7.,sanctuary.z)-p);
     float shine = pow(max(dot(ripple, normalize(light+v)),0.),23.);
     float dawnLight = pow(max(dot(reflect(-v,ripple),sunrise),0.),12.);
-    vec3 colour = vec3(.006,.021,.046)*(.34+.83*level);
+    vec3 colour = vec3(.025,.071,.127)*(.70+.46*level);
+    colour+=skyColour(reflect(-v,ripple),sunrise,t,level,dawn,pastel)*(.11+.22*fresnel);
     colour += fresnel*(reflection*reflections*vec3(.70,.87,1.)*.50
                        + vec3(.015,.036,.062)*(.25+.7*level));
     colour += shine*vec3(.17,.09,.034)*level + dawnLight*dawn*fresnel*vec3(.35,.19,.09);
@@ -406,6 +412,8 @@ uniform vec3 eye, fw, leader;
 uniform float t, level, pulse, mirror, walkers, arrival, px, pointScale, pastel, choir, travel;
 out vec3 tone;
 out float strength;
+out vec3 coatNormal, coatView;
+out float coatShow, coatDistance;
 void main() {
     float kind=info.w;
     vec3 p=local+anchor;
@@ -450,6 +458,10 @@ void main() {
     vec3 q=p*vec3(1.,mirror,1.);
     float z=dot(q-vec3(eye.x,eye.y*mirror,eye.z),fw);
     gl_Position=vp*vec4(q,1.);
+    coatNormal=surfaceN;
+    coatView=eye-p;
+    coatDistance=length(coatView);
+    coatShow=show*(1.-pastel)*smoothstep(.9,3.5,z);
     float shimmer=.74+.26*sin(t*(.8+info.y*2.)+info.y*172.);
     float hue=info.z;
     tone=mix(vec3(.070,.32,.92),vec3(1.10,.58,.18),smoothstep(.15,.78,hue));
@@ -983,20 +995,7 @@ def limb(rng, count, a, b, width):
 def person(rng, count, role):
     """Seeded samples of a tailored torso, collar, head and articulated limbs."""
     head = random_ellipse(rng, count // 8, (0, 1.45, 0), (0.128, 0.163, 0.125))
-    # Sapphire pleats carry the torso silhouette. Give the hem weight, and
-    # open the folds at the shoulders before they close around the collar.
-    strands = 7 if role == "walker" else 12
-    u = np.linspace(0., 1., max(7, count // (strands * 3)))
-    radius = np.interp(u, [0, .35, .79, .87, 1], [.21, .17, .26, .24, .083])
-    meridians = []
-    phase = rng.uniform(0, .35)
-    for angle in np.linspace(0, 2*np.pi, strands, endpoint=False):
-        a = angle + phase + .14*np.sin(np.pi*u)
-        meridians.append(np.column_stack((np.cos(a)*radius, .58+.75*u,
-                                          np.sin(a)*radius*.61)))
-    chest = np.vstack(meridians)
-    hem = random_ellipse(rng, count // 9, (0, 0.71, 0), (0.227, 0.183, 0.137))
-    data = [(head, 0.57), (chest, 0.07), (hem, 0.09)]
+    data = [(head, 0.57)]
     for side in (-1, 1):
         data.append(
             (
@@ -1031,14 +1030,69 @@ def person(rng, count, role):
     return data
 
 
+ZION_COATS = """#version 330
+in vec3 coatNormal, coatView;
+in float coatShow, coatDistance;
+uniform float level;
+out vec4 pixel;
+void main() {
+    if (coatShow < .075) discard;
+    vec3 n=normalize(coatNormal), v=normalize(coatView);
+    float fill=.53+.47*abs(dot(n,normalize(vec3(-.46,.76,.48))));
+    float edge=pow(1.-abs(dot(n,v)),3.);
+    vec3 linen=vec3(.15,.20,.28)*fill*(.53+.16*level)
+               +vec3(.34,.21,.13)*pow(fill,4.)*.42
+               +mix(vec3(.47,.48,.69),vec3(1.29,.77,.43),fill)*edge*.32;
+    pixel=vec4(linen*(.42+.58*smoothstep(.07,.45,coatShow)),coatDistance);
+}
+"""
+
 def zion_points(cfg, rng):
-    data = []
-    cloth=seed_jewels(traveller(True),24000,481)
+    data, coats = [], []
+    model=traveller(True)
+    cloth=seed_jewels(model,24000,481)
+    def shell(profile, offset=(0,0,0)):
+        angle=np.linspace(0,2*np.pi,17)
+        rings=np.asarray([[rx*np.cos(angle), h+angle*0, rz*np.sin(angle)] for h,rx,rz in profile])
+        return kit.sheet(rings.transpose(0,2,1)+offset)
+
+    def cast_silhouette(scale, seated=False):
+        # Complete low-detail silhouettes reach from the hem through the head and sleeves.
+        # Their poses share the same body placement as the particles and the reflection.
+        if seated:
+            tunic=[(.52,.25,.157),(.88,.241,.155),(1.16,.245,.154),(1.25,.24,.146),(1.31,.09,.076)]
+            head=shell([(1.30,.054,.053),(1.40,.113,.106),(1.52,.111,.112),(1.61,.016,.016)])
+            shoulder,elbow,hand=(.20,1.20,0),(.28,.96,.16),(.11,1.08,.28)
+        else:
+            tunic=[(.69,.277,.174),(.99,.265,.168),(1.29,.258,.165),(1.46,.270,.161),
+                   (1.52,.224,.135),(1.57,.098,.084)]
+            head=shell([(1.57,.069,.068),(1.68,.108,.125),(1.80,.139,.142),
+                        (1.913,.111,.128),(1.975,.012,.015)])
+            shoulder,elbow,hand=(.246,1.441,.018),(.316,1.173,.084),(.265,.99,.23)
+        elements=[shell(tunic),head]
+        for side in (-1,1):
+            arm=np.asarray([shoulder,elbow,hand])*[side,1,1]
+            elements.append(kit.tube(arm,.050,9,0))
+            if not seated:
+                elements.append(shell([(.095,.053,.063),(.37,.071,.078),(.69,.093,.106),(.81,.086,.095)],
+                                      (side*.128,0,0)))
+                elements.append(shell([(.018,.069,.117),(.068,.065,.121),(.108,.053,.080)],
+                                      (side*.128,0,.04)))
+        vertices,triangles=kit.join(elements)
+        flat=vertices[triangles.reshape(-1)]
+        return np.column_stack((flat[:,:3]*scale,flat[:,3:6]))
+    cloth_faces=cast_silhouette(.83)
+    orchestra_coats=cast_silhouette(1.,seated=True)
+
     def garment(count):
         sites=cloth[rng.choice(len(cloth),count,replace=False)]
         return [(np.column_stack((sites[:,:3]*.83,sites[:,3:6])),.68)]
 
-    def add(samples, anchor, phase, variation, kind):
+    def add(samples, anchor, phase, variation, kind, garment_mesh=None):
+        if garment_mesh is not None:
+            p, n = garment_mesh[:,:3], garment_mesh[:,3:]
+            info = np.broadcast_to([phase, variation, .72, kind], (len(p),4))
+            coats.append(np.column_stack((p,np.broadcast_to(anchor,p.shape),info,n)))
         for points, hue in samples:
             repeats = np.broadcast_to(
                 [phase, variation, hue, kind], (len(points), 4)
@@ -1066,6 +1120,7 @@ def zion_points(cfg, rng):
                 rng.random(),
                 rng.random(),
                 0,
+                cloth_faces,
             )
     for side in (-1, 1):
         for i in range(7):
@@ -1080,8 +1135,9 @@ def zion_points(cfg, rng):
                 rng.random(),
                 rng.random(),
                 0,
+                orchestra_coats,
             )
-    add(person(rng, 960, "conductor"), (x, 1.59, -18.65), 0, 0.42, 4)
+    add(person(rng, 960, "conductor"), (x, 1.59, -18.65), 0, 0.42, 4, orchestra_coats)
     for i in range(cfg["walkers"]):
         anchor = (rng.uniform(-14.0, 14.0), 0, rng.uniform(-3.6, 3.6))
         add(
@@ -1090,6 +1146,7 @@ def zion_points(cfg, rng):
             rng.random(),
             rng.random(),
             1,
+            cloth_faces,
         )
     points = rng.uniform([-22, 0.18, -53], [33, 15, 6], (3600, 3))
     add([(points, 0.32)], (0, 0, 0), 0, 0.1, 2)
@@ -1107,7 +1164,7 @@ def zion_points(cfg, rng):
     points = np.vstack(threads)
     add([(points, 0.91)], (0, 0, 0), 0, 0.49, 3)
     data[-1][:, 6] = rng.random(len(points))
-    return np.vstack(data)
+    return np.vstack(data),np.vstack(coats)
 
 
 def orchestra(cfg):
@@ -1291,10 +1348,14 @@ class Scene:
             "3f 3f 4f",
             ("fromDir", "toDir", "info"),
         )
+        particles, coats = zion_points(self.zion, self.rng)
+        self.coat_p = context.program(vertex_shader=ZION_POINTS, fragment_shader=ZION_COATS)
+        coat_buffer=context.buffer(np.ascontiguousarray(coats,"f4").tobytes())
+        self.coats=context.vertex_array(self.coat_p,[(coat_buffer,"3f 3f 4f 3f","local","anchor","info","surfaceN")])
         self.zion_p, self.zion_sparks = self.points(
             context,
             ZION_POINTS,
-            zion_points(self.zion, self.rng),
+            particles,
             "3f 3f 4f 3f",
             ("local", "anchor", "info", "surfaceN"),
         )
@@ -1348,7 +1409,7 @@ class Scene:
         self.full_logo = L.picture(full, 1.0)
         self.disk_logo = L.picture(disk, 1.0)
         self.blocks = {}
-        for spec in self.cfg["words"]:
+        for spec in ([] if environ.get("S11_REMOTION_TYPE") == "1" else self.cfg["words"]):
             block = lettering.Block(L, spec, colours, {"emblem": full})
             if "glint" in spec:
                 block.spec["_glint"] = colours[spec["glint"]]
@@ -1375,6 +1436,8 @@ class Scene:
         )
         chord = self.coda["chord"]
         pastel = kit.smooth(chord, self.coda["day_full"], t)
+        day += (.18+.32*kit.smooth(24.,205.,t))*(1.-day)*(1.-pastel)
+        dawn += .34*(1.-dawn)*(1.-pastel)
         pulse = sum(
             0.48 * math.exp(-(((t - cue - 0.14) / 0.84) ** 2))
             for cue in self.zion["climax_cues"]
@@ -1484,6 +1547,9 @@ class Scene:
                 self.brass.render()
         pixels=(stage.H if mirror>0 else stage.H/2)/(2*lens.tan)
         self.companions.draw(base, t, people, welcome, pixels)
+        if pastel < .97:
+            kit.put(self.coat_p, **dict(base, arrival=guide, choir=choir, travel=travel))
+            self.coats.render(gl.TRIANGLES)
         if mirror > 0:
             if reflection > 0.0:
                 stage.mirror_tex.use(1)
