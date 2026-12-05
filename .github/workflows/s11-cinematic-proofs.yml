@@ -1,0 +1,142 @@
+name: Song 11 cinematic proofs (cloud CPU)
+
+on:
+  push:
+    branches: [codex/s11-cinematic-proofs-20261204]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONHASHSEED: "0"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: "4"
+  PROOF_FOLDER: Status/Render/S11 cinematic proof run ${{ github.run_id }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare the private proof folder
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          printf '{"render":"Song 11 cinematic proofs","commit":"%s"}\n' "${GITHUB_SHA}" > render.json
+          python tools/drive_sync.py put render.json --path "$PROOF_FOLDER" >/dev/null
+
+  proofs:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - { clip: 01-lake, frames: '270:390', options: '' }
+          - { clip: 02-brass, frames: '1386:1506', options: '' }
+          - { clip: 03-conductor, frames: '4992:5112', options: '' }
+          - { clip: 04-column, frames: '6600:6720', options: '' }
+          - { clip: 05-procession, frames: '7680:7800', options: '' }
+          - { clip: 06-strings, frames: '11130:11250', options: '' }
+          - { clip: 07-sunrise, frames: '12690:12810', options: '' }
+          - { clip: 08-world, frames: '13446:13566', options: '' }
+          - { clip: 09-finale-a, frames: '15240:15360', options: '' }
+          - { clip: 10-finale-b, frames: '15360:15480', options: '' }
+          - { clip: 11-finale-c, frames: '15480:15600', options: '' }
+          - { clip: 12-card, frames: '15900:16020', options: '' }
+          - { clip: qa-quiet, frames: '705:735', options: '' }
+          - { clip: qa-cut-draft, frames: '2444:2564', options: '--fps 30 --size 480x270 --subframes 1' }
+    env:
+      CLIP: ${{ matrix.clip }}
+      FRAME_RANGE: ${{ matrix.frames }}
+      RENDER_OPTIONS: ${{ matrix.options }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the project CPU renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Render with Mesa llvmpipe
+        run: |
+          mkdir -p work/cinematic-proofs
+          python tools/mgl/s11.py "work/cinematic-proofs/$CLIP.mp4" --frames "$FRAME_RANGE" $RENDER_OPTIONS             | tee "work/cinematic-proofs/$CLIP-render.txt"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames             -of json "work/cinematic-proofs/$CLIP.mp4" > "work/cinematic-proofs/$CLIP-format.json"
+          ffmpeg -v error -i "work/cinematic-proofs/$CLIP.mp4" -vf scale=640:360 -frames:v 1             "work/cinematic-proofs/$CLIP.jpg"
+      - name: Check for one-frame faults
+        run: |
+          python tools/mgl/flashscan.py "work/cinematic-proofs/$CLIP.mp4" | tee "work/cinematic-proofs/$CLIP-flashes.txt"
+      - name: Save the clip in private Drive
+        if: always()
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          clip_file="work/cinematic-proofs/$CLIP.mp4"
+          [ -s "$clip_file" ] || exit 0
+          for attempt in 1 2 3; do
+            python tools/drive_sync.py put "$clip_file" --path "$PROOF_FOLDER" >/dev/null && exit 0
+            sleep 4
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-qa-${{ matrix.clip }}
+          path: |
+            work/cinematic-proofs/*.txt
+            work/cinematic-proofs/*.json
+            work/cinematic-proofs/*.jpg
+          retention-days: 7
+
+  reel:
+    needs: proofs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Assemble and verify the native reel
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet numpy google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p work/cinematic-reel
+          for proof_name in 01-lake 02-brass 03-conductor 04-column 05-procession 06-strings 07-sunrise 08-world 09-finale-a 10-finale-b 11-finale-c 12-card; do
+            python tools/drive_sync.py get "$proof_name.mp4" --path "$PROOF_FOLDER" --to work/cinematic-reel >/dev/null
+            printf "file '%s.mp4'\n" "$proof_name" >> work/cinematic-reel/reel.txt
+          done
+          reel_file=work/cinematic-reel/S11-Cinematic-Native-1080p60.mp4
+          ffmpeg -v error -f concat -safe 0 -i work/cinematic-reel/reel.txt -c copy -movflags +faststart "$reel_file"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames             -of json "$reel_file" > work/cinematic-reel/format.json
+          python tools/mgl/flashscan.py "$reel_file" | tee work/cinematic-reel/flashes.txt
+          ffmpeg -v error -i "$reel_file" -f null -
+          python tools/drive_sync.py put "$reel_file" --path "$PROOF_FOLDER" >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s11-native-reel-qa
+          path: |
+            work/cinematic-reel/format.json
+            work/cinematic-reel/flashes.txt
+          retention-days: 7
