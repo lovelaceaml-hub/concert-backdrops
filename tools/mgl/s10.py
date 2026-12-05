@@ -13,6 +13,7 @@ Earth becomes the emblem's globe and the sky turns to the pastel day.
 Everything is a plain function of the time. The Earth's maps are small baked files in
 data/s10 (Natural Earth, public domain; see SOURCES.txt there).
 """
+from os import environ
 import math
 import sys
 from pathlib import Path
@@ -833,6 +834,7 @@ class Inscriptions:
         from p3d.brand import symbol_image
 
         self.timing = cfg["inscription_timing"]
+        self.remotion_type = environ.get("S10_REMOTION_TYPE") == "1"
         ctx = stage.ctx
         self.shader = ctx.program(vertex_shader=INSCRIPTION_VERT, fragment_shader=INSCRIPTION_FRAG)
         self.quad = ctx.vertex_array(self.shader, [])
@@ -873,6 +875,9 @@ class Inscriptions:
             icon = ctx.texture(face.size, 1, face.tobytes())
             icon.build_mipmaps()
             icon.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            if self.remotion_type:
+                self.cues.append((cue, path, stops, (), (), icon))
+                continue
             heading, _ = self.typeset(letters, cue["name"].upper(), "sans-medium", 38, -112, -224, .12)
             phrase, lower = self.typeset(letters, cue["pages"][0], "serif-bold-italic", 61, -32)
             meaning, _ = self.typeset(letters, cue["pages"][1], "sans-medium", 43, lower+15)
@@ -943,6 +948,8 @@ class Inscriptions:
                     tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
                     key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
             self.medal.render(gl.TRIANGLE_STRIP)
+            if self.remotion_type:
+                continue
             # The token and its name survive each page change. Only the reading
             # moves, and the ink turns navy when the last sky reaches daylight.
             kit.put(self.shader, **basis, vp=lens.vp, mirror=mirror, hue=hue, mask=0, daylightInk=ink)
@@ -1208,7 +1215,7 @@ class Scene:
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         logo = brand.logo_rgba(height=int(520 * L.k))
         self.blocks = {}
-        for spec in self.cfg.get("words", []):
+        for spec in ([] if environ.get("S10_REMOTION_TYPE") == "1" else self.cfg.get("words", [])):
             b = lettering.Block(L, spec, cols, {"emblem": logo})
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b

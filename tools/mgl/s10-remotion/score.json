@@ -1,0 +1,600 @@
+{
+  "output": {
+    "seconds": 227
+  },
+  "words": [
+    {
+      "id": "concert",
+      "at": [
+        960,
+        250
+      ],
+      "grow": 0.02,
+      "enter": {
+        "style": "write",
+        "t": 0.5,
+        "takes": 2.2,
+        "step": 0.35
+      },
+      "exit": {
+        "style": "to",
+        "t": 6.99,
+        "takes": 0.8
+      },
+      "glint": "gold",
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 176
+        },
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 40,
+          "track": 0.36,
+          "colour": "gold",
+          "space": 30
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif",
+          "size": 74,
+          "colour": "cream",
+          "space": 22
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-italic",
+          "size": 74,
+          "colour": "cream"
+        },
+        {
+          "rule": 300,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans",
+          "size": 24,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "at": [
+        960,
+        300
+      ],
+      "grains": 14000,
+      "enter": {
+        "style": "gather",
+        "t": 6.99,
+        "takes": 3.3,
+        "from": "concert",
+        "swirl": 150
+      },
+      "exit": {
+        "style": "leave",
+        "t": 19.6,
+        "takes": 2.6
+      },
+      "lines": [
+        {
+          "text": "Our Mother",
+          "font": "serif-bold",
+          "size": 160,
+          "colour": "cream"
+        },
+        {
+          "text": "Saves the World",
+          "font": "serif-bold-italic",
+          "size": 160,
+          "colour": "cream",
+          "leading": 1.05
+        },
+        {
+          "rule": 460,
+          "colour": "gold",
+          "space": 26,
+          "thick": 2
+        }
+      ]
+    },
+    {
+      "id": "corner1a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 58.2,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 66,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner1b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 58.5,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 66,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner2a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 109,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 117,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner2b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 109.3,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 117,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "corner3a",
+      "at": [
+        70,
+        890
+      ],
+      "align": "left",
+      "shadow": 0,
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 173.4,
+        "takes": 1.2
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 182,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "picture": "emblem",
+          "height": 110
+        }
+      ]
+    },
+    {
+      "id": "corner3b",
+      "at": [
+        258,
+        908
+      ],
+      "align": "left",
+      "grow": 0,
+      "enter": {
+        "style": "write",
+        "t": 173.70000000000002,
+        "takes": 1.6
+      },
+      "exit": {
+        "style": "wipe",
+        "t": 182,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "Our Mother Saves the World",
+          "font": "serif",
+          "size": 44,
+          "colour": "white"
+        },
+        {
+          "text": "The Words of Mother’s Love That Bring Peace",
+          "font": "serif-italic",
+          "size": 25,
+          "colour": "white",
+          "space": 2
+        }
+      ]
+    },
+    {
+      "id": "peace",
+      "at": [
+        960,
+        932
+      ],
+      "grow": 0,
+      "shadow": 0,
+      "enter": {
+        "style": "rise",
+        "t": 196.2,
+        "takes": 1.1,
+        "far": 12
+      },
+      "exit": {
+        "style": "up",
+        "t": 204.5,
+        "takes": 0.8,
+        "far": 12
+      },
+      "lines": [
+        {
+          "text": "Today, achieve peace through the",
+          "font": "sans-medium",
+          "size": 36,
+          "colour": "cream"
+        },
+        {
+          "text": "‘Words of Mother's Love.'",
+          "font": "serif-bold-italic",
+          "size": 49,
+          "colour": "cream"
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "at": [
+        960,
+        612
+      ],
+      "shadow": 0,
+      "grow": 0.01,
+      "enter": {
+        "style": "rise",
+        "t": 208.8,
+        "takes": 2.6,
+        "far": 30
+      },
+      "exit": {
+        "style": "up",
+        "t": 400,
+        "takes": 1
+      },
+      "lines": [
+        {
+          "text": "HEALING CONCERT",
+          "font": "sans-medium",
+          "size": 42,
+          "track": 0.36,
+          "colour": "cream"
+        },
+        {
+          "text": "The Words of Mother’s Love",
+          "font": "serif-bold",
+          "size": 78,
+          "colour": "cream",
+          "space": 20
+        },
+        {
+          "text": "That Bring Peace",
+          "font": "serif-bold-italic",
+          "size": 78,
+          "colour": "cream"
+        },
+        {
+          "rule": 320,
+          "colour": "gold",
+          "space": 18
+        },
+        {
+          "text": "LAS VEGAS",
+          "font": "sans-medium",
+          "size": 25,
+          "track": 0.6,
+          "colour": "cream",
+          "space": 20
+        }
+      ]
+    }
+  ],
+  "inscriptions": [
+    {
+      "name": "Greeting",
+      "city": "dakar",
+      "at": [
+        1508,
+        258
+      ],
+      "depth": 13,
+      "pages": [
+        "How are you?",
+        "The first phrase to peace.",
+        "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+        "the grateful people who take care of and protect the neighborhood…",
+        "Greet those you see every day or pass by casually with a hearfelt hello."
+      ],
+      "arrival": "rise",
+      "track_rate": 4,
+      "start": 22.4,
+      "colour": 1,
+      "durations": [
+        5.25,
+        5.8,
+        5.25,
+        5.8
+      ]
+    },
+    {
+      "name": "Gratitude",
+      "city": "newyork",
+      "at": [
+        475,
+        326
+      ],
+      "depth": 23,
+      "pages": [
+        "Thank you. It's all thanks to you. You've worked hard.",
+        "Express gratitude even for small efforts and acts of kindness.",
+        "Express your gratitude for the hands that prepared a warm meal for you",
+        "and the kindness that drove you safely to your destination. As warm hearts come and go, happiness blooms in your familiar daily life."
+      ],
+      "arrival": "rise",
+      "track_rate": 4,
+      "start": 44.5,
+      "colour": 2,
+      "durations": [
+        7.9,
+        5.45,
+        8.95
+      ]
+    },
+    {
+      "name": "Apology",
+      "city": "rio",
+      "at": [
+        450,
+        350
+      ],
+      "depth": 24,
+      "pages": [
+        "I'm sorry. It must have been hard on you.",
+        "A phrase that melts the heart by understanding the other's feelings first.",
+        "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person's perspective?",
+        "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."
+      ],
+      "arrival": "rise",
+      "track_rate": 30,
+      "start": 66.8,
+      "colour": 3,
+      "durations": [
+        8.25,
+        8.25,
+        6.15
+      ]
+    },
+    {
+      "name": "Inclusiveness",
+      "city": "india",
+      "at": [
+        445,
+        430
+      ],
+      "depth": 130,
+      "pages": [
+        "It's okay. I understand.",
+        "A phrase of forgivness that embraces faults.",
+        "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
+      ],
+      "arrival": "write",
+      "track_rate": 4,
+      "start": 89.45,
+      "colour": 4,
+      "durations": [
+        5.25,
+        5.25
+      ]
+    },
+    {
+      "name": "Concession",
+      "city": "london",
+      "at": [
+        448,
+        345
+      ],
+      "depth": 30,
+      "pages": [
+        "Please, after you.",
+        "When feeling impatient, take a breath and yield to others.",
+        "At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations.",
+        "A moment of patience brings peace to your day."
+      ],
+      "arrival": "rise",
+      "track_rate": 60,
+      "start": 99.95,
+      "colour": 5,
+      "durations": [
+        5.45,
+        6.5,
+        5.25
+      ]
+    },
+    {
+      "name": "Respect",
+      "city": "tokyo",
+      "at": [
+        448,
+        285
+      ],
+      "depth": 14,
+      "pages": [
+        "I'd love to hear more about your thoughts.",
+        "When opinions differ, listen carefully to others.",
+        "In a situation where opinions differ and each person asserts their own, please pause for a moment and listen.",
+        "Respect and consideration for others are the keys to effective communication."
+      ],
+      "arrival": "rise",
+      "track_rate": 4,
+      "start": 117.15,
+      "colour": 6,
+      "durations": [
+        6.15,
+        7.55,
+        5.25
+      ]
+    },
+    {
+      "name": "Encouragement",
+      "city": "vancouver",
+      "at": [
+        452,
+        365
+      ],
+      "depth": 36,
+      "pages": [
+        "I'll pray (or root) for you. Everything will go well.",
+        "Offer sincere support and encouragement",
+        "Knowing that there are people who support and cheer me on gives me strength in any situation.",
+        "Please send your heartfelt support and encouragement to those who are going through a difficult situation."
+      ],
+      "arrival": "rise",
+      "track_rate": 4,
+      "start": 136.1,
+      "colour": 7,
+      "durations": [
+        6.15,
+        6.85,
+        6.5
+      ]
+    },
+    {
+      "name": "Consideration",
+      "city": "bogota",
+      "at": [
+        450,
+        370
+      ],
+      "depth": 38,
+      "pages": [
+        "Can I give you a hand with anything?",
+        "Consideration begins with paying attention to those around you",
+        "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload,",
+        "or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+      ],
+      "arrival": "settle",
+      "track_rate": 4,
+      "start": 155.6,
+      "colour": 8,
+      "durations": [
+        6.85,
+        6.85,
+        7.2
+      ]
+    },
+    {
+      "name": "Compliment",
+      "city": "accra",
+      "at": [
+        452,
+        385
+      ],
+      "depth": 55,
+      "pages": [
+        "You’re amazing. You’re doing great!",
+        "Warm compliments bring happiness to both sides",
+        "Affirm others’ efforts and growth with heartfelt praise.",
+        "Sometimes one kind word is enough to warm two hearts at once."
+      ],
+      "arrival": "rise",
+      "track_rate": 4,
+      "start": 176.5,
+      "colour": 9,
+      "durations": [
+        5.25,
+        5.25,
+        5.25
+      ]
+    }
+  ],
+  "inscription_timing": {
+    "enter": 0.7,
+    "exit": 0.2
+  }
+}
