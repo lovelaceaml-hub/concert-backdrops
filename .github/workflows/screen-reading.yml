@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"nn": "01", "scene": "stars", "ref": "ab2db6559628522f4ca659c9d1801c1472e08828", "previous": "1_PcfuRSlRmzZ6jdmLadUcs_srIV53Tk2", "start": 27.5, "frames": "2148:2166"}, {"nn": "02", "scene": "s02", "ref": "b0b29fae29e79ade730727ab8eab18559380352c", "previous": "1_jLr4WPsS05qM5X_3Lmhmqp9OZHi6ykC", "start": 43, "frames": "3024:3042"}, {"nn": "04", "scene": "s04", "ref": "743ea02d70186d549c97a00b9546b4cc1a044323", "previous": "1eY9qR7Edv0vOXRJn2Y53ynGomgFulZbG", "start": 80.5, "frames": "5220:5238"}, {"nn": "10", "scene": "s10", "ref": "30b0c83429d26ba0f01f9de9a039c6bae911bc04", "previous": "1aUqfX0atCSyljLMVNpWJpxlpKPgbNAxV", "start": 26, "frames": "2010:2028"}]
+        include: [{"nn": "01", "scene": "stars", "ref": "18dc1c7e0d9e182c7664408bbfd027f2837eaefc", "previous": "1_PcfuRSlRmzZ6jdmLadUcs_srIV53Tk2", "start": 27.5, "frames": "2148:2166"}, {"nn": "02", "scene": "s02", "ref": "52bf36cb28120ddce952ad9ca4035428d9edf5b9", "previous": "1_jLr4WPsS05qM5X_3Lmhmqp9OZHi6ykC", "start": 43, "frames": "3024:3042"}, {"nn": "04", "scene": "s04", "ref": "f35b88fdf4835d20248bcb28d6ed1dcec5eb80c0", "previous": "1eY9qR7Edv0vOXRJn2Y53ynGomgFulZbG", "start": 80.5, "frames": "5220:5238"}, {"nn": "10", "scene": "s10", "ref": "0d0df7e2b9945f7b4dd7d5b6f5b71b754d107307", "previous": "1aUqfX0atCSyljLMVNpWJpxlpKPgbNAxV", "start": 33.3, "frames": "2448:2466"}]
     name: Song ${{ matrix.nn }} reading
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
