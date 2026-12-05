@@ -60,6 +60,11 @@ void main(){
  if(material==0){
    float grain=noise3(local*vec3(55.,23.,4.));
    c=vec3(.19,.092,.044)*(.38+grain*.38)*(key+.58*candle+spill*candle);
+ }else if(joint==1){
+   // The robe is an opaque matte light form in the direct and reflected draws.
+   // No illuminated point field or stitched contour crosses its smooth front.
+   c=mix(vec3(.19,.115,.10),vec3(.33,.215,.145),key)
+     +dye*.18+vec3(.73,.47,.26)*rim*.15+candle*spill*.19;
  }else{
    float angle=atan(local.z,local.x);
    float phase=angle*11.+local.y*10.+1.8*sin(5.*local.y+angle*.3);
@@ -104,10 +109,10 @@ def figure(tied_hair):
         m.append(kit.tube(rail,.024,6,0))
     for f in np.linspace(-.87,.87,8):
         m.append(kit.sheet(np.stack([np.stack([(f+d)*w,y-.043,z],1) for d in (-.115,.115)]),0))
-    # Coats have a narrow neck, a real shoulder line, and loose pleats below the hips.
-    m.append(shaped([(0,.09,.0),(.045,.205,0),(.24,.165,-.01),(.42,.139,0),(.53,.181,.013),
-                     (.62,.191,.002),(.665,.125,.005),(.68,.077,0)],1,1,.75))
-    m.append(shaped([(-.35,.23,0),(-.29,.24,0),(-.05,.205,0),(.17,.17,0)],1,1,.76))
+    # Single straight robe from shoulders to hem, with loose clearance.
+    m.append(shaped([(-.37,.240,0),(-.29,.244,0),(-.05,.235,0),(.18,.223,0),
+                     (.41,.213,0),(.60,.207,0),(.64,.193,0),(.682,.074,0)],1,1,.80))
+    m.append(shaped([(-.375,.240,0),(-.366,.246,0),(-.347,.246,0),(-.337,.240,0)],1,1,.80))
     m.append(shaped([(0,.06,0),(.12,.06,0)],2,2,.95))
     m.append(shaped([(.077,.041,.044),(.091,.072,.036),(.14,.097,.02),(.195,.112,.005),
                      (.24,.115,-.002),(.293,.099,-.012),(.327,.065,-.015),(.34,.02,-.017)],2,2,1.03))
@@ -135,16 +140,6 @@ def figure(tied_hair):
         m.append(kit.tube(lobe, [.003,.009,.009,.007,.002],7,10))
     lip=np.array([[-.039,.139,.106],[-.012,.135,.115],[.010,.134,.116],[.034,.140,.108]])
     m.append(kit.tube(lip,[.001,.003,.003,.001],6,10))
-    # Lapped collar and asymmetric fall of the robe. Curves follow rather than fill the garment.
-    collar=np.array([[-.11,.658,.052],[-.099,.616,.108],[-.055,.545,.14],
-                     [.045,.427,.101],[.116,.278,.084],[.138,.141,.069]])
-    m.append(kit.tube(collar,[.003,.009,.006,.005,.004,.002],7,7))
-    for i in range(6):
-        y=np.linspace(-.32,.09,25)
-        ang=.38+i*.94+.23*np.sin((y+.35)*4+i*.3)
-        radius=.183+.059*(.09-y)/.41
-        line=np.stack([radius*np.cos(ang),y,radius*.76*np.sin(ang)],axis=-1)
-        m.append(kit.tube(line,.004,5,7))
     for bone in (3,5):
         m.append(shaped([(0.,.075,0),(.18,.082,0),(.56,.060,0),(.91,.048,0),(1.,.047,0)],bone,1))
     for bone in (4,6):
