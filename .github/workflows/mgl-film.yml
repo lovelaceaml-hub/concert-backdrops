@@ -115,6 +115,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.shot == 's11' && hashFiles('tools/mgl/s11-remotion/package-lock.json') != ''
+        with:
+          node-version: "22"
       - name: Host tools
         run: |
           sudo apt-get update -qq
@@ -130,7 +134,20 @@ jobs:
           fps=""; [ "$QUALITY" = draft ] && fps="--fps 30"
           range=$(python tools/mgl/parts.py frames "$SHOT" --index ${{ matrix.part }} --parts "$PARTS" $fps)
           mkdir -p out/parts
-          python "tools/mgl/$SHOT.py" "$(printf 'out/parts/part%03d.mp4' ${{ matrix.part }})" --frames "$range" $FLAGS
+          output=$(printf 'out/parts/part%03d.mp4' ${{ matrix.part }})
+          if [ "$SHOT" = s11 ] && [ -f tools/mgl/s11-remotion/render.py ]; then
+            npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+            settings=()
+            if [ "$QUALITY" = draft ]; then
+              IFS=: read -r first end <<< "$range"
+              range="$((first * 2)):$((end * 2))"
+              settings=(--scale 0.5 --fps 30)
+            fi
+            python tools/mgl/s11-remotion/render.py "$output" --frames "$range" \
+              --browser-executable "$(command -v google-chrome)" "${settings[@]}"
+          else
+            python "tools/mgl/$SHOT.py" "$output" --frames "$range" $FLAGS
+          fi
       - name: Save part ${{ matrix.part }} to this run's private Drive folder
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -190,10 +207,19 @@ jobs:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
           MUSIC: ${{ needs.plan.outputs.music }}
           NAME: ${{ needs.plan.outputs.name }}
+          SHOT: ${{ needs.plan.outputs.shot }}
         run: |
           python tools/drive_sync.py get-id "$MUSIC" --as music/recording
+          audio=()
+          if [ "$SHOT" = s11 ] && [ -f tools/mgl/s11-remotion/render.py ]; then
+            audio=(-af 'atrim=duration=268,afade=t=out:st=267.95:d=0.05')
+          fi
           ffmpeg -nostdin -hide_banner -loglevel error -y -i "out/film/$NAME.mp4" -i music/recording -map 0:v -map 1:a \
-            -c:v copy -c:a aac -b:a 256k -movflags +faststart "out/film/$NAME - with music.mp4"
+            -c:v copy -c:a aac -b:a 256k "${audio[@]}" -movflags +faststart "out/film/$NAME - with music.mp4"
+          if [ "$SHOT" = s11 ] && [ -f tools/mgl/s11-remotion/render.py ]; then
+            python tools/mgl/s11-remotion/check_music.py "out/film/$NAME.mp4" "out/film/$NAME - with music.mp4" > out/film/music-check.json
+            (cd out/film && sha256sum *.mp4 > SHA256SUMS.txt)
+          fi
           rm -rf music
       - name: Save the film to the private Drive folder
         env:
@@ -214,4 +240,5 @@ jobs:
             out/film/check.json
             out/film/SHA256SUMS.txt
             out/film/contact.jpg
+            out/film/music-check.json
           retention-days: 14
