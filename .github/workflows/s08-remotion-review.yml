@@ -1,0 +1,154 @@
+name: Song 8 Remotion proofs (cloud CPU)
+on:
+  push:
+    branches: [codex/mgl-s08-remotion-plates]
+    paths: [.github/workflows/s08-remotion-review.yml]
+permissions:
+  contents: read
+env:
+  REVIEW_ROOT: Status/Preview/S08
+  PARTS_ROOT: Status/Preview/S08/ModernGL render parts/remotion-${{ github.run_id }}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create the private intermediate folders
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'tools')
+          import drive_sync as ds
+          drive = ds.service()
+          for group in ('full', 'proof'):
+              ds.folder(drive, os.environ['PARTS_ROOT']+'/'+group, create=True)
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [full, proof]
+        part: [0, 1, 2, 3]
+    env:
+      GROUP: ${{ matrix.group }}
+      PART: ${{ matrix.part }}
+      S08_RENDER_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/mgl/remotion/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up the renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libgbm1 libnss3 libasound2t64
+          python -m pip install --quiet numpy==2.5.5 Pillow==11.3.0 google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/remotion --no-audit --no-fund
+      - name: Receive the clean ModernGL plate
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          case "$GROUP" in
+            full) plate='Song 8 Clean Plate - Full Review.mp4' ;;
+            proof) plate='Song 8 Clean Plate - 1080p60 proof.mp4' ;;
+          esac
+          for attempt in $(seq 1 32); do
+            if python tools/drive_sync.py get "$plate" --path "$REVIEW_ROOT" --to out/plate; then
+              mv "out/plate/$plate" out/plate/clean.mp4
+              exit 0
+            fi
+            sleep 25
+          done
+          exit 1
+      - name: Composite the typography in Remotion
+        run: |
+          if [ "$GROUP" = proof ]; then
+            review="$PWD/tools/mgl/presets/s08_review.json"
+            count=1200
+          else
+            review=-
+            count=5376
+          fi
+          mkdir -p out/part
+          target=$(printf 'part%03d.mp4' "$PART")
+          first=$((count * PART / 4))
+          last=$((count * (PART + 1) / 4))
+          npm --prefix tools/mgl/remotion run render -- "$PWD/out/plate/clean.mp4"             "$PWD/out/part/$target" "$review" "$first:$last"
+      - name: Save the private part
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          file=$(printf 'out/part/part%03d.mp4' "$PART")
+          for attempt in 1 2 3 4; do
+            python tools/drive_sync.py put "$file" --path "$PARTS_ROOT/$GROUP" && exit 0
+            sleep 15
+          done
+          exit 1
+  finish:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [full, proof]
+    env:
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up FFmpeg and Drive
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Join and verify the Remotion render
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          for index in 0 1 2 3; do
+            python tools/drive_sync.py get "$(printf 'part%03d.mp4' "$index")" --path "$PARTS_ROOT/$GROUP" --to out/parts
+          done
+          if [ "$GROUP" = proof ]; then
+            shot=s08_review
+            out='Song 8 Remotion - 1080p60 Proof Reel'
+          else
+            shot=s08_plate
+            out='Song 8 Remotion - Full Preview'
+          fi
+          python tools/mgl/parts.py join out/parts "out/film/$out.mp4" --shot "$shot"
+          (cd out/film && sha256sum *.mp4 > SHA256SUMS.txt)
+          for attempt in 1 2 3 4; do
+            python tools/drive_sync.py put "out/film/$out.mp4" --path "$REVIEW_ROOT" && exit 0
+            sleep 15
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s08-remotion-${{ matrix.group }}-check
+          path: |
+            out/film/check.json
+            out/film/SHA256SUMS.txt
