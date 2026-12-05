@@ -112,8 +112,12 @@ void main() {
     color+=accent*(rim*(surface==0?.035:.07+cue*.22)+inset*(.2+cue*.59));
     if(surface==6) {
         // Matte opaque fabric, single hem, broad light. No sparkling anatomy on the coat.
-        float hem=band(cloth.x-.065,.014);
-        color=dye*(.64+.53*direct+.18*indirect)+vec3(.42,.21,.085)*hem+.035*rim;
+        float hem=band(cloth.x-.060,.008);
+        float collar=band(cloth.x-.960,.010);
+        float weave=.5+.5*cos(cloth.y*190.*6.283)*cos(cloth.x*97.*6.283);
+        float wave=(1.-smoothstep(.02,.46,cloth.x))*(.5+.5*cos(cloth.y*50.265));
+        color=dye*(.43+.73*direct+.25*indirect)*(.93+.052*weave+.12*wave)
+             +vec3(.39,.22,.10)*(.64*hem+.45*collar)+.062*rim;
     } else if(surface==1 || surface==3) {
         // A midnight interior gives the pin lights, knuckles and profiles breathing room.
         float contour=pow(clamp(1.-abs(dot(n,v)),0.,1.),4.);
@@ -256,9 +260,9 @@ class Tunic(Tailoring):
         self.spine=max(spine,key=lambda i:rig.neutral_pos[i,1])
         self.closed=True
         bands=np.asarray([
-            [-.115,.175,.115],[-.09,.175,.115],[0.,.166,.112],
-            [.34,.160,.108],[.70,.159,.108],[.91,.156,.108],
-            [1.00,.137,.089],[1.04,.084,.058],[1.07,.052,.046]
+            [-.23,.156,.101],[-.205,.154,.100],[0.,.142,.096],
+            [.34,.138,.089],[.70,.132,.089],[.91,.129,.089],
+            [1.00,.113,.074],[1.04,.073,.054],[1.07,.051,.044]
         ])
         rows,cols=41,65
         levels=np.linspace(bands[0,0],bands[-1,0],rows)
@@ -269,11 +273,13 @@ class Tunic(Tailoring):
         form=lambda a: np.sign(a)*abs(a)**.72
         y=rig.hip_height+(rig.shoulder_height-rig.hip_height)*levels
         centre=rig.neutral_pos[self.spine,2]
-        self.rest=np.stack((widths[:,None]*form(sin),np.broadcast_to(y[:,None],(rows,cols)),
-                            centre+depths[:,None]*form(cos)),-1)
+        pleats=1.+.045*np.clip((.31-levels[:,None])/.54,0.,1.)*np.cos(turn*8.)
+        self.rest=np.stack((pleats*widths[:,None]*form(sin),np.broadcast_to(y[:,None],(rows,cols)),
+                            centre+pleats*depths[:,None]*form(cos)),-1)
         self.weight=np.clip((levels+.12)*1.18,0.,1.)[:,None,None]
         uv=np.zeros((rows,cols,2))
         uv[:,:,0]=np.linspace(0.,1.,rows)[:,None]
+        uv[:,:,1]=turn/math.tau
         vertices,tris=kit._grid(self.rest,uv,0,wrap=True)
         self.mesh=Mesh(ctx,program,np.column_stack((vertices[:,:3],
                        self.normals(self.rest).reshape(-1,3),vertices[:,:3],
@@ -438,7 +444,7 @@ class Performances:
             mesh.vao.render()
             kit.put(self.program,surface=3,dye=tuple(v*.79 for v in dye))
             self.tailoring[k].draw(frame["M"])
-            kit.put(self.program,surface=6,dye=(.29,.54,.66) if k==0 else (.46,.28,.36))
+            kit.put(self.program,surface=6,dye=(.22,.43,.52) if k==0 else (.42,.31,.36))
             self.tunics[k].draw(frame["M"])
         self.ctx.enable(gl.PROGRAM_POINT_SIZE)
         for k,layers in enumerate(self.light):
