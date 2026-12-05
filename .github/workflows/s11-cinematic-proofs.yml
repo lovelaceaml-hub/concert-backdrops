@@ -1,4 +1,4 @@
-name: Song 11 cinematic proofs (cloud CPU)
+name: Song 11 centered-title proofs (cloud CPU)
 
 on:
   push:
@@ -7,12 +7,17 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 env:
   PYTHONHASHSEED: "0"
   LIBGL_ALWAYS_SOFTWARE: "1"
   GALLIUM_DRIVER: llvmpipe
   LP_NUM_THREADS: "4"
-  PROOF_FOLDER: Status/Render/S11 cinematic proof run ${{ github.run_id }}
+  PROOF_FOLDER: Status/Render/S11 centered-title proofs ${{ github.run_id }}
+  BASE_PROOF_FOLDER: Status/Render/S11 cinematic proof run 47484862390
 
 jobs:
   prepare:
@@ -43,19 +48,12 @@ jobs:
       matrix:
         include:
           - { clip: 01-lake, frames: '270:390', options: '' }
-          - { clip: 02-brass, frames: '1386:1506', options: '' }
-          - { clip: 03-conductor, frames: '4992:5112', options: '' }
-          - { clip: 04-column, frames: '6600:6720', options: '' }
-          - { clip: 05-procession, frames: '7680:7800', options: '' }
-          - { clip: 06-strings, frames: '11130:11250', options: '' }
-          - { clip: 07-sunrise, frames: '12690:12810', options: '' }
-          - { clip: 08-world, frames: '13446:13566', options: '' }
-          - { clip: 09-finale-a, frames: '15240:15360', options: '' }
-          - { clip: 10-finale-b, frames: '15360:15480', options: '' }
+          - { clip: title-enter-a, frames: '420:540', options: '' }
+          - { clip: title-enter-b, frames: '540:660', options: '' }
+          - { clip: title-hold, frames: '690:810', options: '' }
+          - { clip: 08-world, frames: '13453:13573', options: '' }
           - { clip: 11-finale-c, frames: '15480:15600', options: '' }
           - { clip: 12-card, frames: '15900:16020', options: '' }
-          - { clip: qa-quiet, frames: '705:735', options: '' }
-          - { clip: qa-cut-draft, frames: '2444:2564', options: '--fps 30 --size 480x270 --subframes 1' }
     env:
       CLIP: ${{ matrix.clip }}
       FRAME_RANGE: ${{ matrix.frames }}
@@ -78,6 +76,10 @@ jobs:
           python tools/mgl/s11.py "work/cinematic-proofs/$CLIP.mp4" --frames "$FRAME_RANGE" $RENDER_OPTIONS             | tee "work/cinematic-proofs/$CLIP-render.txt"
           ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames             -of json "work/cinematic-proofs/$CLIP.mp4" > "work/cinematic-proofs/$CLIP-format.json"
           ffmpeg -v error -i "work/cinematic-proofs/$CLIP.mp4" -vf scale=640:360 -frames:v 1             "work/cinematic-proofs/$CLIP.jpg"
+          if [ "$CLIP" = "title-hold" ]; then
+            ffmpeg -v error -ss 0.75 -i "work/cinematic-proofs/$CLIP.mp4" -frames:v 1 \
+              work/cinematic-proofs/S11-Centered-Title-1080p.png
+          fi
       - name: Check for one-frame faults
         run: |
           python tools/mgl/flashscan.py "work/cinematic-proofs/$CLIP.mp4" | tee "work/cinematic-proofs/$CLIP-flashes.txt"
@@ -89,7 +91,12 @@ jobs:
           clip_file="work/cinematic-proofs/$CLIP.mp4"
           [ -s "$clip_file" ] || exit 0
           for attempt in 1 2 3; do
-            python tools/drive_sync.py put "$clip_file" --path "$PROOF_FOLDER" >/dev/null && exit 0
+            if python tools/drive_sync.py put "$clip_file" --path "$PROOF_FOLDER" >/dev/null; then
+              if [ "$CLIP" = "title-hold" ]; then
+                python tools/drive_sync.py put work/cinematic-proofs/S11-Centered-Title-1080p.png --path "$PROOF_FOLDER" >/dev/null
+              fi
+              exit 0
+            fi
             sleep 4
           done
           exit 1
@@ -101,6 +108,7 @@ jobs:
             work/cinematic-proofs/*.txt
             work/cinematic-proofs/*.json
             work/cinematic-proofs/*.jpg
+            work/cinematic-proofs/*.png
           retention-days: 7
 
   reel:
@@ -122,11 +130,15 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           python -m pip install --quiet numpy google-api-python-client==2.187.0 google-auth==2.43.0
           mkdir -p work/cinematic-reel
-          for proof_name in 01-lake 02-brass 03-conductor 04-column 05-procession 06-strings 07-sunrise 08-world 09-finale-a 10-finale-b 11-finale-c 12-card; do
-            python tools/drive_sync.py get "$proof_name.mp4" --path "$PROOF_FOLDER" --to work/cinematic-reel >/dev/null
+          for proof_name in 01-lake title-enter-a title-enter-b title-hold 02-brass 03-conductor 04-column 05-procession 06-strings 07-sunrise 08-world 09-finale-a 10-finale-b 11-finale-c 12-card; do
+            case "$proof_name" in
+              01-lake|title-*|08-world|11-finale-c|12-card) source_folder="$PROOF_FOLDER" ;;
+              *) source_folder="$BASE_PROOF_FOLDER" ;;
+            esac
+            python tools/drive_sync.py get "$proof_name.mp4" --path "$source_folder" --to work/cinematic-reel >/dev/null
             printf "file '%s.mp4'\n" "$proof_name" >> work/cinematic-reel/reel.txt
           done
-          reel_file=work/cinematic-reel/S11-Cinematic-Native-1080p60.mp4
+          reel_file=work/cinematic-reel/S11-Centered-Cinematic-Proofs-1080p60.mp4
           ffmpeg -v error -f concat -safe 0 -i work/cinematic-reel/reel.txt -c copy -movflags +faststart "$reel_file"
           ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames             -of json "$reel_file" > work/cinematic-reel/format.json
           python tools/mgl/flashscan.py "$reel_file" | tee work/cinematic-reel/flashes.txt
@@ -135,7 +147,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s11-native-reel-qa
+          name: s11-centered-reel-qa
           path: |
             work/cinematic-reel/format.json
             work/cinematic-reel/flashes.txt
