@@ -249,13 +249,13 @@ words = [
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
  *corner(1, 58.2, 66.0), *corner(2, 109.0, 117.0), *corner(3, 173.4, 182.0),
  dict(id="peace", at=[960, 932], grow=0, shadow=0,
-      enter=dict(style="rise", t=194, takes=1.1, far=12), exit=dict(style="up", t=202.4, takes=.8, far=12),
-      lines=[dict(text="Today, achieve peace through the", font="sans-medium", size=36, colour="ink"),
-             dict(text="‘Words of Mother's Love.’", font="serif-bold-italic", size=49, colour="ink")]),
+      enter=dict(style="rise", t=196.2, takes=1.1, far=12), exit=dict(style="up", t=204.5, takes=.8, far=12),
+      lines=[dict(text="Today, achieve peace through the", font="sans-medium", size=36, colour="cream"),
+             dict(text="‘Words of Mother's Love.’", font="serif-bold-italic", size=49, colour="cream")]),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=208.8, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="gold", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
 
 # Each page is an editorial reading unit. The explanations and examples are
