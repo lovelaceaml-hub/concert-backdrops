@@ -96,6 +96,35 @@ def words():
     return list(blocks.values())
 
 
+def expressions():
+    # Verse assignments and phrase cues are in Song 11's archived score, section 7.
+    # Phrase, explanation and accent are from Anthony's updated expression table.
+    return [
+        dict(
+            name="Gratitude",
+            phrase=["Thank you. It's all thanks to you.", "You've worked hard."],
+            explanation="Thanks even for small efforts and kindness",
+            colour="#FFAF4C",
+            at=[1412, 274],
+            enter=picture(111),
+            clear=picture(116.50),
+            spacing=0.14,
+            gesture="bow",
+        ),
+        dict(
+            name="Encouragement",
+            phrase=["I'll pray (or root) for you.", "Everything will go well."],
+            explanation="Sincere support",
+            colour="#A768FF",
+            at=[490, 310],
+            enter=picture(131),
+            clear=picture(137.10),
+            spacing=0.18,
+            gesture="joined",
+        ),
+    ]
+
+
 def preset():
     # Cue boundaries come from the existing score map. Local views and orbit views
     # use independent sets, with the final orbit continuing through the emblem.
@@ -164,8 +193,8 @@ def preset():
             [
                 (97.7, [12.2, 1.7, 0.8], [7.7, 3.48, -15.2], 35, 2.65, 1.06, 1.4),
                 (103.6, [12.95, 3.00, -6.85], [7.8, 5.04, -23.3], 37, 2.4, 1.17, 0.35),
-                (109.8, [8.0, 4.66, -11.8], [5.0, 6.91, -29.8], 41, 2.2, 1.10, -0.4),
-                (117, [6.85, 4.78, -12.4], [5.1, 7.2, -30.0], 42, 2.2, 0.96, 0),
+                (110.8, [8.0, 4.82, -10.8], [12.9, 9.1, -30.0], 44, 2.4, 0.99, 0),
+                (116.95, [7.97, 4.84, -10.84], [12.9, 9.1, -30.0], 44, 2.4, 0.99, 0),
             ],
         ),
         (
@@ -182,15 +211,8 @@ def preset():
             "path",
             [
                 (125.92, [18.1, 2.75, 1.0], [5.35, 5.6, -15.2], 38, 2.8, 0.99, -0.3),
-                (
-                    134.54,
-                    [15.35, 2.72, -1.82],
-                    [5.6, 3.55, -15.25],
-                    42,
-                    2.9,
-                    1.01,
-                    -0.3,
-                ),
+                (130.5, [16.8, 2.82, -0.2], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
+                (137.55, [16.76, 2.84, -0.24], [5.05, 6.18, -15.9], 42, 2.9, 1.01, 0),
                 (142.0, [15.15, 3.36, -5.75], [5.7, 2.67, -13.75], 42, 2.8, 1.02, 0),
                 (146.0, [14.72, 3.77, -5.4], [7.0, 4.18, -17.2], 42, 2.7, 1.00, 0.2),
                 (156.0, [11.9, 3.89, -8.05], [5.9, 4.9, -24.0], 43, 2.4, 0.94, 0),
@@ -392,6 +414,7 @@ def preset():
         },
         "title_centre": [960, 540],
         "words": words(),
+        "expressions": expressions(),
     }
 
 

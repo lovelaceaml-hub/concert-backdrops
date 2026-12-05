@@ -88,6 +88,8 @@ out vec4 pixel;
 uniform sampler2D sceneColor;
 uniform vec3 eye, fw, rt, up, sunrise, sanctuary, beacon;
 uniform float tanfov, aspect, t, level, dawn, pulse, pastel, shaft, guide, mist, skyDist, heavens, column, titleLight;
+uniform vec3 wordOrigin, wordRight, wordUp, wordTint;
+uniform float wordAir, wordGesture;
 """
     + kit.NOISE
     + """
@@ -152,6 +154,20 @@ void main() {
         float r=length(line.xz-origin)/(.73+.08*max(0.,line.y-12.));
         float core=.62*exp(-8.*r*r)+.35*exp(-1.6*r*r)+.15*exp(-.38*r*r);
         result+=column*core*rise*occ*vec3(2.1,1.02,.39);
+    }
+    if(wordAir>0.) {
+        float distance=dot(wordOrigin-eye,fw)/dot(ray,fw);
+        vec3 delta=eye+ray*distance-wordOrigin;
+        float x=dot(delta,wordRight), y=dot(delta,wordUp);
+        float visible=smoothstep(distance-.5,distance+.7,maxD);
+        float softFog=exp(-x*x*.020-y*y*.15)*wordAir*visible;
+        // The bow dips through the haze; the other cue's two edges meet in the middle.
+        float bow=y+4.7-.048*x*x;
+        float joined=y+5.0-.20*sqrt(x*x+.30);
+        float ribbon=mix(bow,joined,wordGesture);
+        float light=exp(-ribbon*ribbon*1.1-x*x*.040)*softFog;
+        result=result*(1.-.28*softFog)+wordTint*(.007*softFog+.060*light);
+        trans*=1.-.32*softFog;
     }
     if(any(isnan(result))||any(isinf(result))) discard;
     pixel=vec4(clamp(result*(1.-pastel),0.,24.),min(.82,1.-trans)*(1.-pastel));
@@ -1863,6 +1879,97 @@ def center_title_lines(block, center):
     return top, bottom
 
 
+class ExpressionCue:
+    """Solid letterforms on a fixed plane in the air above the procession."""
+
+    rise = 0.32
+    exit_gap = 0.24
+    exit_span = 0.22
+
+    def __init__(self, letters, spec, lens):
+        self.letters = letters
+        self.enter = spec["enter"]
+        self.clear = spec["clear"]
+        self.end = self.clear + self.exit_gap + self.exit_span
+        self.spacing = spec["spacing"]
+        self.gesture = float(spec["gesture"] == "joined")
+        self.tint = tuple(
+            (int(spec["colour"][i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)
+        )
+        x, y = spec["at"]
+        self.right, self.up = lens.r, lens.u
+        self.scale = lens.tan * 30.0 / 540.0
+        self.origin = (
+            lens.pos
+            + 30.0 * lens.f
+            + self.scale * ((x - 540 * lens.aspect) * lens.r + (540 - y - 117) * lens.u)
+        )
+        style = [
+            dict(
+                text=spec["name"].upper(),
+                size=27,
+                font="sans-medium",
+                track=0.25,
+                colour="accent",
+                leading=1.62,
+            ),
+            dict(text=spec["phrase"][0], size=66, font="serif-bold", leading=0.98),
+            dict(text=spec["phrase"][1], size=66, font="serif-bold", leading=1.06),
+            dict(text=spec["explanation"], size=40, font="sans-medium", space=6),
+        ]
+        colours = {
+            "cream": (1.16, 1.02, 0.81),
+            "accent": tuple(
+                0.32 * c + 0.94 * tint for c, tint in zip((1.0, 0.92, 0.78), self.tint)
+            ),
+        }
+        block = lettering.Block(
+            letters, dict(at=[0, -117], lines=style, enter={}, exit={}), colours
+        )
+        center_title_lines(block, 0)
+        self.words = []
+        for line, offset in enumerate((0.0, 0.0, 0.12, 0.19)):
+            row = [item for item in block.items if item[4] == line]
+            for i, (piece, px, py, colour, *_rest) in enumerate(row):
+                starts = self.enter + offset + i * self.spacing
+                stops = self.clear if line in (1, 2) else self.clear + self.exit_gap
+                self.words.append((piece, px, py, colour, starts, stops))
+        self.settled = max(word[4] + self.rise for word in self.words)
+        if round(self.clear * 60) - math.ceil(self.settled * 60 - 1e-8) < 240:
+            raise ValueError(f"{spec['name']} has fewer than 240 settled frames")
+
+    def atmosphere(self, t):
+        return dict(
+            wordOrigin=tuple(self.origin),
+            wordRight=tuple(self.right),
+            wordUp=tuple(self.up),
+            wordTint=self.tint,
+            wordGesture=self.gesture,
+            wordAir=lettering.ease((t - self.enter + 0.22) / 0.68)
+            * lettering.ease((self.end + 0.12 - t) / 0.45),
+        )
+
+    def draw(self, lens, t):
+        off = self.origin - lens.pos
+        px = 540 / (lens.tan * (off @ lens.f))
+        x = 540 * lens.aspect + (off @ lens.r) * px
+        y = 540 - (off @ lens.u) * px
+        zoom = px * self.scale
+        for piece, sx, sy, colour, starts, stops in self.words:
+            settle = lettering.ease((t - starts) / self.rise)
+            leave = lettering.ease((t - stops) / self.exit_span)
+            self.letters.put(
+                piece,
+                x + sx,
+                y + sy + 13 * (1 - settle) - 8 * leave,
+                colour=colour,
+                alpha=settle * (1 - leave),
+                shadow=0.66,
+                zoom=zoom,
+                pivot=(x, y),
+            )
+
+
 class Scene:
     mirrored = True
     blur_spin = 2.32
@@ -1990,6 +2097,12 @@ class Scene:
             context, ZION_POINTS, stars, "3f 3f 4f", ("local", "anchor", "info")
         )
         self.setup_words(stage)
+        self.expressions = [
+            ExpressionCue(
+                self.letters, cue, self.lens(cue["enter"], self.letters.aspect, (0, 0))
+            )
+            for cue in cfg.get("expressions", [])
+        ]
 
     def make_shadows(self, context, stage, building, brass, costumes):
         self.shadow_depth = context.depth_texture((1024, 1024))
@@ -2348,6 +2461,10 @@ class Scene:
         if view in ("orbit", "finale"):
             return
         atmosphere = self.lighting(t)
+        atmosphere["wordAir"] = 0.0
+        for cue in self.expressions:
+            if cue.enter - 0.22 <= t <= cue.end + 0.12:
+                atmosphere.update(cue.atmosphere(t))
         leader, guide = self.leader(t)
         shaft = 1.10 if view == "zion" else (0.68 if view == "performance" else 0.58)
         mist = {"lake": 1.15, "path": 1.42, "performance": 0.73, "zion": 1.24}[view]
@@ -2416,6 +2533,9 @@ class Scene:
             L.put(self.full_logo, x - w / 2, y - h / 2, alpha=float(solid), w=w, h=h)
         for block in self.blocks.values():
             block.draw(t, self.blocks)
+        for cue in self.expressions:
+            if cue.enter <= t <= cue.end:
+                cue.draw(self.lens(t, L.aspect, (0, 0)), t)
 
     def grade(self, t):
         x = kit.smooth(self.coda["chord"], self.coda["day_full"], t)
