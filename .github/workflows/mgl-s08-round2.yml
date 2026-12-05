@@ -57,8 +57,13 @@ jobs:
           draft=quality=="draft"
           parts,fps,size=(20,30,"960x540") if draft else (30,60,"1920x1080")
           folder="Song 08 - ModernGL working files" if draft else ""
-          name="08 Out of Heaven, Favor From God - ModernGL second round - " + ("draft" if draft else "1080p60 - Terrace Cast")
-          ds.folder(ds.service(), os.environ["PARTS_ROOT"], create=True)
+          name="08 Out of Heaven, Favor From God - ModernGL second round - " + ("draft" if draft else "1080p60")
+          drive=ds.service()
+          if not draft:
+              existing={item["name"] for item in ds.children(drive, ds.folder(drive, ""))}
+              if {name+".mp4", name+" - with music.mp4"} & existing:
+                  name+=" - Terrace Cast"
+          ds.folder(drive, os.environ["PARTS_ROOT"], create=True)
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               for k,v in dict(quality=quality,parts=parts,fps=fps,size=size,folder=folder,name=name,
                               matrix=json.dumps({"index":list(range(parts))})).items():
