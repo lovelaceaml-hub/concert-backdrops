@@ -6,7 +6,7 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 
 | Song | Builder and machines | Newest film in Drive | Now | PR |
 | --- | --- | --- | --- | --- |
-| 1 All You Stars of Zion | Codex, its own machine (Amber Across the Clouds); Claude cloud with the parallel GitHub render (Paper Stars, the ModernGL route) | Amber Across the Clouds, full enhanced (December 4, 08:40 UTC); Paper Stars, 1080p60 (December 5) | both delivered, waiting for Anthony to choose; neither replaces the other | #157, #207 |
+| 1 All You Stars of Zion | Codex, its own machine (Amber Across the Clouds); Claude cloud with the parallel GitHub render (Paper Stars, the ModernGL route) | Amber Across the Clouds, full enhanced (December 4, 08:40 UTC); Paper Stars, 1080p60, 3:23 (December 5, 02:21 UTC; passed its checks on the third render) | both delivered, waiting for Anthony to choose; neither replaces the other. Paper Stars is Song 1's first-round film: no more takes until every song has one (Anthony, December 5) | #157, #207 |
 | 2 The Rose | Codex, its own machine | Enhanced full film (December 4, 14:43 UTC) | delivered, waiting for review | #163 |
 | 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | v2 full film, 6:10 (December 4, 11:37 UTC) | delivered, waiting for review | #176 |
 | 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the film rendering in run 47360204555 (its own queue, started 15:02 UTC); v4 code passed the film check (camera 19.3x, light 3.87x) and stays on the branch; no v4 render (Anthony: "I just wanted you to finish that last work") | #188 |
