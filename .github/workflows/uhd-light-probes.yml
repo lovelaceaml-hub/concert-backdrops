@@ -1,0 +1,30 @@
+name: Acquire the two location lighting probes
+on:
+  push:
+    branches: [codex/uhd-planet-sources]
+    paths: [.github/workflows/uhd-light-probes.yml]
+permissions: {contents: read}
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Download the wheat field sunset and lake dusk probes
+        shell: python
+        run: |
+          import hashlib,json,pathlib,urllib.request
+          dest=pathlib.Path('light');dest.mkdir()
+          def read(url):
+              request=urllib.request.Request(url,headers={'User-Agent':'Concert Backdrops UHD render / production art team'})
+              return urllib.request.urlopen(request,timeout=80).read()
+          for name in ['kloppenheim_06_puresky','qwantani_dusk_1_puresky']:
+              files=json.loads(read('https://api.polyhaven.com/files/'+name))
+              info=json.loads(read('https://api.polyhaven.com/info/'+name))
+              record=files['hdri']['1k']['hdr']
+              data=read(record['url'])
+              assert len(data)==record['size'] and hashlib.md5(data).hexdigest()==record['md5']
+              (dest/(name+'.hdr')).write_bytes(data)
+              (dest/(name+'.json')).write_text(json.dumps(dict(name=info['name'],authors=info.get('authors'),url=record['url'],sha256=hashlib.sha256(data).hexdigest()),indent=2))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: licensed-light-probes, path: light/, retention-days: 1}
