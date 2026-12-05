@@ -863,9 +863,14 @@ class Inscriptions:
 
         self.cues = []
         schedule = {}
+        self.text_windows = []
         if self.remotion_type:
             score = json.loads((Path(__file__).parent / "s10-remotion" / "score.json").read_text())
             schedule = {group["name"]: group for group in score["groups"]}
+            self.text_windows = [
+                (x["start"] / 60, (x["start"] + x["enter"] + x["hold"] + x["exit"]) / 60)
+                for x in score["thoughts"]
+            ]
         for cue in cfg["inscriptions"]:
             if schedule:
                 group = schedule[cue["name"]]
@@ -956,7 +961,8 @@ class Inscriptions:
             kit.put(self.token, **basis, vp=lens.vp, mirror=mirror, eye=tuple(lens.pos), hue=hue, mask=0,
                     tokenAt=(-291,-88), yaw=.24*math.cos(age*.24)-.37*(1-life),
                     key=tuple(kit.unit(earth_centre-lens.pos+np.array([-130,110,0]))), opacity=life)
-            self.medal.render(gl.TRIANGLE_STRIP)
+            if not self.remotion_type or not any(a <= t < b for a, b in self.text_windows):
+                self.medal.render(gl.TRIANGLE_STRIP)
             if self.remotion_type:
                 continue
             # The token and its name survive each page change. Only the reading

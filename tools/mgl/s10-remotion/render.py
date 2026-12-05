@@ -67,11 +67,11 @@ def world_projections(score, first, end, step):
             right_x, right_y = project(lens, right)
             distance_x, distance_y = right_x - px, right_y - py
             scale = float(np.clip(math.hypot(distance_x, distance_y) / 220, .78, 1.10))
-            # Keep the projected sign inside the stage-safe area.
+            # Stabilize apparent travel while it stays attached to the scene point.\n            px = float(np.clip(px, x - 170, x + 170))\n            py = float(np.clip(py, y - 44, y + 46))\n            # Keep the projected sign inside the stage-safe area.
             safe = half * scale + 42
             states[frame] = {
                 "x": round(float(np.clip(px, safe, 1920 - safe)), 3),
-                "y": round(float(np.clip(py, 170, 645)), 3),
+                "y": round(float(np.clip(py, 170, 443)), 3),
                 "scale": round(scale, 4),
                 "angle": round(float(np.clip(math.degrees(math.atan2(distance_y, distance_x)), -3.0, 3.0)), 3),
             }

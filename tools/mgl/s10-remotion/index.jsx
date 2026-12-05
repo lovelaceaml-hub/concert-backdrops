@@ -111,8 +111,14 @@ function WorldThought({thought, frame, projection}) {
   const size = large ? 94 : thought.role === 'meaning' ? 65 : 64;
   return <div style={{position: 'absolute', left: x, top: y, width: large ? 1020 : 850,
     transform: `translate(-50%, -50%) scale(${scale}) rotate(${angle}deg)`,
-    textAlign: 'center', color: ink, opacity: clear,
+    textAlign: 'center', color: ink, opacity: clear, isolation: 'isolate',
     textShadow: daylight ? '0 1px 10px #f1ded0' : '0 2px 0 #76523e, 0 11px 28px rgba(5,9,34,.82)'}}>
+    <div aria-hidden="true" style={{position: 'absolute', inset: '-45% -12%',
+      zIndex: -1, pointerEvents: 'none',
+      background: daylight
+        ? 'radial-gradient(ellipse, rgba(238,223,218,.76) 0%, rgba(231,216,224,.25) 47%, transparent 75%)'
+        : 'radial-gradient(ellipse, rgba(15,12,40,.79) 0%, rgba(22,15,49,.28) 49%, transparent 76%)',
+    }} />
     {thought.label && <div style={{fontFamily: 'sans-medium', fontSize: 31,
       color: daylight ? INK : `color-mix(in srgb, ${tint} 68%, ${CREAM})`,
       letterSpacing: 7, marginBottom: 12, opacity: smooth(progress)}}>
