@@ -1,0 +1,61 @@
+name: Song 11 journey to Zion comparison
+on:
+  push:
+    branches: [codex/uhd-s11-proof]
+    paths: [.github/workflows/uhd-s11-comparison.yml]
+permissions: {contents: read}
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Screen the approach to Zion against the previous master
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          python tools/drive_sync.py get-id 1-AL2CCRPx7QP2j_QYgIFzUu0Ml3H4G7J --as shots/previous.mp4
+          for at in 53 123 168; do
+            python tools/mgl/s11.py "shots/current-$at.mp4" --start "$at" --seconds 2 --size 960x540 --fps 30
+            ffmpeg -v error -y -ss "$at" -i shots/previous.mp4 -i "shots/current-$at.mp4" -t 2 -filter_complex "[0:v]fps=30,scale=960:540,drawtext=text='SECOND ROUND':x=26:y=h-52:fontsize=23:fontcolor=white:box=1:boxcolor=black@0.7[a];[1:v]drawtext=text='UHD DESIGN STUDY':x=26:y=h-52:fontsize=23:fontcolor=white:box=1:boxcolor=black@0.7[b];[a][b]hstack=2" -an -c:v libx264 -crf 16 "shots/side-$at.mp4"
+            echo "file 'side-$at.mp4'" >> shots/parts.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i shots/parts.txt -c copy -movflags +faststart "shots/11 Almighty God Who Knows the Future - cinematic comparison.mp4"
+          python tools/drive_sync.py put "shots/11 Almighty God Who Knows the Future - cinematic comparison.mp4" --path "Song 11 - ModernGL working files"
+          ffmpeg -v error -y -i "shots/11 Almighty God Who Knows the Future - cinematic comparison.mp4" -vf "fps=1,scale=900:-2,tile=1x6" -frames:v 1 shots/comparison.jpg
+      - name: Inspect the actual native UHD temporal sample
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          set -euo pipefail
+          python tools/mgl/s11.py "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" --frames 7474:7510 --size 3840x2160 --fps 60
+          python tools/mgl/flashscan.py "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" | tee shots/frame-scan.txt
+          python tools/drive_sync.py put "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" --path "Song 11 - ModernGL working files"
+          ffmpeg -v error -i "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" -frames:v 1 -q:v 2 shots/uhd-first.jpg
+          ffmpeg -v error -i "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" -vf "select=not(mod(n\\,7)),scale=640:-2,tile=2x3" -frames:v 1 shots/gesture.jpg
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,avg_frame_rate -of json "shots/11 Almighty God Who Knows the Future - UHD camera test.mp4" > shots/probe.json
+          python tools/mgl/drama.py s11 --quiet-at 12 --loud-at 223.75 | tee shots/drama.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: song11-native-screening
+          retention-days: 3
+          path: |
+            shots/gesture.jpg
+            shots/probe.json
+            shots/comparison.jpg
+            shots/uhd-first.jpg
+            shots/frame-scan.txt
+            shots/drama.txt
