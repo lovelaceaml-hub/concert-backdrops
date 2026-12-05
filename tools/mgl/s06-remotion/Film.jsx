@@ -38,9 +38,9 @@ function Bookend({entry, t, frame}) {
   const outgoing = progress(t,exit.t,exit.t+(exit.takes??1));
   if (t < enter.t || outgoing >= 1) return null;
   const align = entry.align ?? 'center';
-  const [dx,dy]=entry.positions?.[frame] ?? [0,0];
+  const [dx,dy,tilt=0]=entry.positions?.[frame] ?? [0,0];
   return <div style={{position:'absolute',left:at[0]+dx,top:at[1]+dy,width:1220,
-    transform:align==='left'?'none':'translateX(-50%)',
+    transform:(align==='left'?'':'translateX(-50%) ')+`rotate(${tilt}deg)`,transformOrigin:'50% 65%',
     textAlign:align,pointerEvents:'none'}}>
     {lines.map((line,i) => {
       const stagger = enter.style==='rise' ? .075 : enter.style==='write' ? .11 : 0;
@@ -48,7 +48,7 @@ function Bookend({entry, t, frame}) {
       const arrive = progress(t,begin,enter.t+enter.takes);
       const rise = enter.style==='rise' ? (1-arrive)*25 : enter.style==='drop' ? (arrive-1)*22 : 0;
       const colour = palette[line.colour] ?? palette.cream;
-      const expression=!['concert','title','card'].includes(entry.id) && !entry.id.startsWith('corner');
+      const expression=line.role!=='name' && !['concert','title','card'].includes(entry.id) && !entry.id.startsWith('corner');
       const reveal = enter.style==='write' || enter.style==='gather';
       const lineStyle = {marginTop:line.space??0,
         opacity: (reveal ? Math.min(1,arrive*3) : arrive)*(1-outgoing),
@@ -63,7 +63,7 @@ function Bookend({entry, t, frame}) {
       return <div key={i} style={{...lineStyle,...fontStyle(line.font,line.size),
         lineHeight:line.leading??1.16,letterSpacing:(line.track??0)*line.size,
         whiteSpace:'nowrap',
-        WebkitTextStroke:entry.outlined ? '0.8px #f7d9a5' : undefined,
+        WebkitTextStroke:line.role==='name' ? '0.45px #f5daad' : undefined,
         paintOrder:'stroke fill',color:colour,textShadow:line.colour==='ink'?'none':glow(palette[entry.glint]??'#eec188')}}>
         {expression && enter.style==='rise' ? line.text.split(' ').map((word,j) => {
           const order=lines.slice(0,i).reduce((count,prev)=>count+(prev.text?.split(' ').length??0),0)+j;

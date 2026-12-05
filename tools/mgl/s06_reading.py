@@ -29,6 +29,14 @@ READING = {
     ),
 }
 
+# The first two positions frame the saying and its meaning on different surfaces.
+# Later thoughts follow the furrow, the high watercourse and the returning ear.
+ANCHORS = {
+    "consideration": [(565,128),(1095,111),(703,143),(958,99),(824,82)],
+    "concession": [(784,97),(1055,130),(965,108),(760,157),(1085,105)],
+    "respect": [(1060,127),(745,112),(930,95),(1150,130),(986,92)],
+}
+
 
 def add_readings(cfg):
     words = list(cfg["words"])
@@ -40,17 +48,16 @@ def add_readings(cfg):
                 raise ValueError(f"Insufficient complete reading time for {key}")
             planes[name].append(key)
             is_phrase = index == 0
-            left, top = anchor
-            if index > 1:
-                left += (-35, 35)[index % 2]
-                top += (18, -8)[index % 2]
+            left, top = ANCHORS[name][index]
+            category = [dict(text=name.upper(), role="name", font="sans-medium", size=27,
+                             track=.36, colour=name, leading=1.23)] if is_phrase else []
             words.append(dict(
                 id=key, at=[left, top], glint=name, outlined=False, settle=is_phrase,
                 enter=dict(style=style if is_phrase else "rise", t=start, takes=.8),
                 exit=dict(style="up", t=round(end-.49, 2), takes=.49),
-                lines=[dict(text=text, font="serif-bold-italic" if is_phrase else
+                lines=category+[dict(text=text, font="serif-bold-italic" if is_phrase else
                             "serif-italic" if n == len(copy)-1 else "serif-bold",
-                            size=110 if is_phrase else 59, colour="cream")
+                            size=109 if is_phrase else 57, space=10 if is_phrase and n==0 else 0, colour="cream")
                        for n, text in enumerate(copy)]
             ))
     return dict(cfg, words=words, word_planes={
@@ -69,7 +76,7 @@ def reading_words(cfg):
             raise ValueError(f"Incomplete copy for {name}")
         for key, (_, _, copy) in zip(blocks, cues, strict=True):
             item = by_id[key]
-            if [line["text"] for line in item["lines"]] != copy:
+            if [line["text"] for line in item["lines"] if line.get("role")!="name"] != copy:
                 raise ValueError(f"Campaign copy changed at {key}")
             start = item["enter"]
             end = item["exit"]

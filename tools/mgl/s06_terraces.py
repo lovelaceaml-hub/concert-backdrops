@@ -27,6 +27,12 @@ def base_height(x,z):
             + b*4.8*(.52+.24*np.sin(.023*x+.017*z)+.24*np.cos(.032*z-.009*x)))
 
 
+def field_height(x,z):
+    along=-z+3.8*np.sin(x*.083)+.94*np.sin(x*.27+.6)
+    banks=sum(rise*kit.smooth(distance-.5,distance+.45,along) for distance,rise in BANKS)
+    return base_height(x,z)+banks
+
+
 def boundary(x, distance):
     return -distance + 3.8*math.sin(x*.083)+.94*math.sin(x*.27+.6)
 

@@ -28,11 +28,13 @@ def projected_words(scene, cfg, first, last, fps, aspect):
         for key in plane["blocks"]:
             word = by_id[key]
             begin, end = word["enter"]["t"], word["exit"]["t"]
+            # Nearby leaves carry the first thought; the waterline and terrace air carry later ones.
+            local_depth=depth*(.73+int(key.rsplit("-",1)[-1])*.38)
             ref = scene.harvest_lens(track,(begin+end)*.5,aspect)
             px, py = word["at"]
             x, y = px/960.-1., 1.-py/540.
             bend = .07*x*x-.035*y
-            anchor = ref.pos+depth*(ref.f*(1.+bend)+ref.tan*(ref.r*aspect*x+ref.u*y))
+            anchor = ref.pos+local_depth*(ref.f*(1.+bend)+ref.tan*(ref.r*aspect*x+ref.u*y))
             positions = []
             for index in range(first,last):
                 t = index/fps
@@ -42,11 +44,13 @@ def projected_words(scene, cfg, first, last, fps, aspect):
                 lens = scene.harvest_lens(track,t,aspect)
                 delta = anchor-lens.pos
                 distance = max(.02,float(delta@lens.f))
-                dx = np.clip((delta@lens.r)/(distance*lens.tan*aspect)-x,-.37,.37)
-                dy = np.clip((delta@lens.u)/(distance*lens.tan)-y,-.22,.22)
-                x_now=x+.14*dx
-                positions.append([round(float(960*.14*dx),3),
-                                  round(float(-540*(.14*dy+.014*(1.-x_now*x_now))),3)])
+                dx = .43*np.tanh(((delta@lens.r)/(distance*lens.tan*aspect)-x)/.43)
+                dy = .19*np.tanh(((delta@lens.u)/(distance*lens.tan)-y)/.19)
+                x_now=x+.23*dx
+                projected_cradle=float(np.dot(lens.r,ref.u))
+                positions.append([round(float(960*.23*dx),3),
+                                  round(float(-540*(.20*dy+.014*(1.-x_now*x_now))),3),
+                                  round(2.4*np.tanh(projected_cradle*2.4),3)])
             word["positions"] = positions
     for word in words:
         if word["id"] in ("concert","title","card"):

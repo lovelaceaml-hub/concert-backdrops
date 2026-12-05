@@ -20,7 +20,8 @@ import kit
 import lettering
 from measured_sky import SKY_PROBE, load_probe
 from s06_harvest import Harvesters
-from s06_terraces import BANKS, STEPS, Terraces
+from s06_flight import FlyingKernel, kernel_position, presence
+from s06_terraces import BANKS, STEPS, Terraces, field_height
 from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
@@ -520,6 +521,12 @@ void main(){
  emis*=mix(1.,.38+.35*crest,smoothstep(3.2,12.,dist));
  c+=mix(glowCol,tint*1.25,clamp(band,0.,1.)*.85)*glow*emis*(.55+.45*pow(max(dot(n,v),0.),1.4));
  c+=tint*band*ride*(.22+.5*fr);
+ // Lit awns echo the passing seed across successive rows like folded lengths of silk.
+ float passing=smoothstep(51.8,54.9,t)*(1.-smoothstep(67.5,73.,t));
+ vec2 fromKernel=wp.xz-lightPos[0].xz;
+ float wake=exp(-.052*abs(fromKernel.x)) * exp(-.095*abs(fromKernel.y));
+ float rimLane=pow(.5+.5*cos(.74*fromKernel.y+.23*fromKernel.x),8.);
+ c+=vec3(.86,.47,.12)*passing*wake*rimLane*(.04+.57*smoothstep(.78,1.,hrel));
  c=fogged(c,wp);
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c*fade,dist);
@@ -768,6 +775,7 @@ class Grains:
         self.terraces = Terraces(stage)
         self.grain = stage.mesh(self.p_obj, hero_grain())
         self.harvesters = Harvesters(C)
+        self.flying_kernel = FlyingKernel(stage)
         srng = np.random.default_rng(9); ns = 2600
         sp = srng.random((ns, 4)); sp[0, 0] = -1.0
         self.sparks = C.vertex_array(self.p_spark, [(C.buffer(sp.astype("f4").tobytes()), "4f", "cs")], skip_errors=True)
@@ -801,7 +809,7 @@ class Grains:
         keep = np.ones(len(P), bool)
         for t in np.arange(self.cfg["grow"]["t"], self.cfg["output"]["seconds"], 0.25):
             c = self.track("pos", t)
-            if c[1] < f.get("clear_below", 1.75):
+            if c[1]-field_height(c[0],c[2]) < f.get("clear_below", 1.75):
                 keep &= np.hypot(P[:, 0] - c[0], P[:, 1] - c[2]) > f.get("clear_path", 0.55)
         P = P[keep]
         P = np.concatenate([[[0.0, 0.0, 2.0]], P]); n = len(P)
@@ -813,6 +821,7 @@ class Grains:
         gl_ = self.cfg["glow"]
         lit = gl_["t"] + r / gl_["speed"] + rng.uniform(0, 0.8, n); lit[0] = gl_["hero"]
         self.inst = np.stack([P[:, 0], P[:, 1], size, turn, grow, seed, lit, P[:, 2]], 1).astype("f4")
+        self.plant_y = (field_height(P[:,0],P[:,1]) + .55*size).astype("f4")
         self.r = r
         self.lods = []
         caps = f["lod"]                                    # how many plants are drawn at each level of detail
@@ -979,6 +988,10 @@ class Grains:
             if rg["t"] <= t <= rg["t"] + rg["life"]:
                 f = (t - rg["t"]) / rg["life"]
                 LP[1] = (*self.hero_ear(t), rg.get("reach", 1.2)); LC[1] = np.array(rg["tone"]) * rg.get("light", 2.0) * math.sin(math.pi * f ** 0.6)
+        flight = presence(t)
+        if flight>0:
+            LP[0] = (*kernel_position(t), 2.15)
+            LC[0] = np.array([1.,.58,.20])*1.65*flight
         return R, B, BC, LP, LC
 
     def lens(self, t, aspect, jitter):
@@ -986,21 +999,14 @@ class Grains:
 
     @staticmethod
     def harvest_lens(tr, t, aspect, jitter=(0,0)):
-        # Move from the sprout up to the hand that takes the weight. Ease back once both stand.
-        lift=kit.smooth(45.0,48.8,t)*(1.-kit.smooth(52.3,55.4,t))
-        transfer=kit.smooth(47.0,51.7,t)
-        eye=np.array([.86-.72*transfer,1.05+.34*transfer,.01-.28*transfer])
-        target=np.array([.10,1.04+.12*transfer,-2.41])
-        blend=lambda start,end: start+(end-start)*lift
-        return kit.Lens(blend(np.asarray(tr("pos",t)),eye),blend(np.asarray(tr("look",t)),target),
-                        blend(tr("fov",t),39.),blend(tr("focus",t),np.linalg.norm(eye-target)),blend(tr("blur",t),.87),
-                        aspect,roll=tr("roll",t)*(1.-lift),near=.02,far=6000.,jitter=jitter)
+        return kit.Lens(tr("pos",t),tr("look",t),tr("fov",t),tr("focus",t),
+                        tr("blur",t),aspect,roll=tr("roll",t),near=.012,far=6000.,jitter=jitter)
 
     def choose(self, lens, t):
         """Which plants are in the picture, and how finely each is drawn: the nearest in full, the rest in fewer pieces."""
         I = self.inst; g = self.cfg["grow"]
         up = (I[:, 4] < t) | (I[:, 7] > 1.5)
-        rel = np.stack([I[:, 0] - lens.pos[0], np.full(len(I), 0.55 - lens.pos[1]), I[:, 1] - lens.pos[2]], 1)
+        rel = np.stack([I[:, 0] - lens.pos[0], self.plant_y-lens.pos[1], I[:, 1] - lens.pos[2]], 1)
         z = rel @ lens.f; x = rel @ lens.r; y = rel @ lens.u
         m = 0.9 + 0.5 * I[:, 7]
         see = up & (z > -m) & (np.abs(x) < np.maximum(z, 0) * lens.tan * lens.aspect + m) & (np.abs(y) < np.maximum(z, 0) * lens.tan + m)
@@ -1046,6 +1052,7 @@ class Grains:
                 self.p_plant["fat"].value = fat
                 ibuf.write(np.ascontiguousarray(self.inst[who]).tobytes()); vao.render(instances=len(who))
         self.harvesters.draw(lens, t, self.cfg["harvest_times"])
+        self.flying_kernel.draw(lens,t,v)
         # the grain that falls, and lies where the first stalk grows
         g = self.cfg["grain"]; p, R = self.grain_at(t)
         self.common(self.p_obj, v, lv, arr)
@@ -1096,6 +1103,17 @@ class Grains:
             if b["t"] <= t <= b["t"] + b.get("life", 3.0) + 0.2:
                 sparks(2, np.array(b.get("tone", glow)) * b.get("gain", 1.0), share=b.get("share", 1.0), p0=tuple(b["at"]), t0=b["t"],
                        life=b.get("life", 3.0), spread=b.get("speed", 9.0), scale=b.get("scale", 1.0), sharp=b.get("sharp", False))
+        flight = presence(t)
+        if flight>.005:
+            tip=kernel_position(t)
+            # The husk travels first. Its very short trailing pearls resolve into the sky.
+            halo(tip,.20,(1.,.65,.29),.074*flight)
+            for trail in range(1,9):
+                age=trail/9.
+                pt=kernel_position(t-(.06+.28*age))
+                pt[0]+=.045*age*math.sin(t*2.1+trail*.63)
+                pt[1]+=.036*age*math.cos(t*1.3+trail*.73)
+                halo(pt,.022+.025*age,(1.,.70,.42),.22*(1.-age)*flight)
         ear = self.hero_ear(t); hg = L("hero_glow", t) * kit.smooth(self.cfg["glow"]["hero"], self.cfg["glow"]["hero"] + 1.6, t)
         if hg > 0.003:                                     # the first ear keeps its own soft light
             halo(ear, 0.42, glow, hg * self.cfg["glow"].get("halo", 0.10))
