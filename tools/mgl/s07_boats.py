@@ -26,6 +26,29 @@ in vec3 wp, wn, local; flat in int material;
 uniform vec3 eye, dye, lamp, hazeCol;
 uniform float t, haze, glow, mirror;
 out vec4 color;
+// Curved rows of fine stars are fixed to the performer in model space.
+// Use the strongest projection to keep foreshortened faces from stretching the pattern.
+float hashedCell(vec2 c) {
+    vec3 h = fract(vec3(c.xyx) * vec3(.1031,.11369,.13787));
+    h += dot(h, h.yzx + 19.19);
+    return fract((h.x+h.y)*h.z);
+}
+vec2 costumeStars(vec2 st, float t) {
+    vec2 c=floor(st), f=fract(st);
+    float k=hashedCell(c);
+    vec2 delta=f-(.20+.60*vec2(k,hashedCell(c+13.17)));
+    float dist=length(delta), aa=clamp(length(fwidth(st))*.42,.04,.43);
+    float core=(1.-smoothstep(.035,.08+aa,dist))/(1.+2.4*aa);
+    float shoulder=exp(-34.*dist*dist)*.23;
+    float glint=.63+.37*pow(.5+.5*cos(t*1.25+k*51.),5.);
+    return vec2((core+shoulder)*glint, k);
+}
+vec2 stellarField(vec3 local,vec3 normal,float t) {
+    vec3 weights=abs(normal);
+    vec2 plane=weights.x>weights.y && weights.x>weights.z ? local.zy :
+               weights.y>weights.z ? local.xz : local.xy;
+    return costumeStars(plane*64.,t);
+}
 void main(){
  vec3 v=normalize(eye-wp), n=normalize(wn), toLamp=lamp-wp;
  float rim=pow(1.-abs(dot(n,v)),2.1);
@@ -46,7 +69,13 @@ void main(){
    vec3 silk=mix(dye,vec3(1.,.78,.46),material==2?.69:.13);
    c=silk*(.13+key*.24+rim*(1.30+.52*weave)+weave*.44+sequin*.9)
       +vec3(1.,.60,.22)*spill*glow*.32;
-   if(material==3) c*=.66;
+   vec2 pearl=stellarField(local,n,t);
+   float edge=1.-smoothstep(.06,.38,abs(dot(n,v)));
+   float strand=weave*.20*smoothstep(.17,.91,pearl.y);
+   float strength=edge*(.40+1.65*pearl.x)+pearl.x*smoothstep(.4,.93,pearl.y)*(.50+.8*edge)+strand;
+   if(strength<.15) discard;
+   vec3 gold=mix(vec3(1.43,.75,.33),vec3(1.15,1.12,1.02),.27+.55*pearl.x);
+   c=gold*strength*(.81+.22*clamp(spill*glow,0.,1.)) + dye*.08*edge;
  }
  c=mix(hazeCol,c,exp(-length(eye-wp)*haze));
  color=vec4(clamp(c,0.,12.),length(eye-wp));
