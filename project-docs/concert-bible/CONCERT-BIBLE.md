@@ -11,7 +11,7 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
 ## 2. Core rules
 
 1. **Real 3D.** Every frame comes from a moving 3D scene: no AI images or video, flat layers, panned stills or stock clips.
-2. **No people or hands in Songs 1 to 9.**
+2. **Show people living out the words in all eleven second-round films.** Anthony, December 5, asked for “people like models of lines and sparkls” and for the theme to be heavily based on the Words of Mother’s Love website. Stage a recognizable gesture between people in the song’s own world. Give the recipient time to respond. The guide and choir carry this idea through Song 11 without expression lettering.
 3. **The camera keeps moving:** nearly still in the low moments, big eased moves at the builds and climaxes, no jitter. Cuts land on strong downbeats and shots last at least 4 seconds (Songs 10 and 11 can cut faster).
 4. **Nine expressions in their own colours**, carried through the whole film (`engine/p3d/words.py` holds the engine's copies):
 

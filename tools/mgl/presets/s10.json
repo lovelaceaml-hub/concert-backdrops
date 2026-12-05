@@ -54,7 +54,7 @@
    8.8
   ],
   "orch_half": 68,
-  "orch_gap": 1.3,
+  "orch_gap": 1.62,
   "choir_rows": [
    11.2,
    12.6,
@@ -68,7 +68,7 @@
    2.0
   ],
   "choir_half": 60,
-  "choir_gap": 0.92,
+  "choir_gap": 1.28,
   "density": 1.0,
   "grain": 1.35,
   "seed": 3
@@ -1256,12 +1256,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 69.4,
+    "t": 58.2,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 74.2,
+    "t": 66.0,
     "takes": 1.0
    },
    "lines": [
@@ -1281,12 +1281,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 69.7,
+    "t": 58.5,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 74.2,
+    "t": 66.0,
     "takes": 1.0
    },
    "lines": [
@@ -1316,12 +1316,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 109.9,
+    "t": 109.0,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 112.7,
+    "t": 117.0,
     "takes": 1.0
    },
    "lines": [
@@ -1341,12 +1341,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 110.2,
+    "t": 109.3,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 112.7,
+    "t": 117.0,
     "takes": 1.0
    },
    "lines": [
@@ -1376,12 +1376,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 131.3,
+    "t": 173.4,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 136.4,
+    "t": 182.0,
     "takes": 1.0
    },
    "lines": [
@@ -1401,12 +1401,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 131.60000000000002,
+    "t": 173.70000000000002,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 136.4,
+    "t": 182.0,
     "takes": 1.0
    },
    "lines": [

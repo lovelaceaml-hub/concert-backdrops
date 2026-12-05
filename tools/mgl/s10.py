@@ -100,7 +100,15 @@ class Body:
             self.add(_ell(rng, np.asarray(wr, float) + kit.unit(np.subtract(wr, el)) * 0.05, (0.036, 0.045, 0.036), self.n(55)), group=group)
     def head(self, y, z=0.0):
         rng = self.rng
-        self.add(_ell(rng, (0, y, z), (0.092, 0.115, 0.10), self.n(400)))
+        self.add(_ell(rng, (0, y, z), (0.092, 0.115, 0.10), self.n(400)), group=5)
+        # A brow, bridge and chin describe a profile when a player turns to listen.
+        for a, b in [((-.064, .03, .070), (0, .035, .096)),
+                     ((.064, .03, .070), (0, .035, .096)),
+                     ((0, .035, .096), (0, -.015, .119)),
+                     ((0, -.024, .105), (0, -.073, .072))]:
+            origin = np.array([0., y, z])
+            self.add(_line(rng, origin + a, origin + b, self.n(24), .0018),
+                     size=.010, group=5)
         self.add(_tube(rng, (0, y - 0.18, z - 0.005), (0, y - 0.09, z), 0.05, 0.046, self.n(60)))
     def voice(self, y):
         P = np.tile(np.array([[0.0, y, 0.09]]), (self.n(150), 1))
@@ -127,6 +135,14 @@ def singer(rng, density, pose):
     if pose == 0:                                             # the open folder
         for sx in (1, -1):
             b.add(_plate(rng, (sx * 0.085, 1.09, 0.33), (0.08, 0, sx * -0.022), (0, 0.095, 0.075), b.n(170)), size=0.015, kind=THING)
+    # A spun thread follows each pleat from the shoulder of the robe into its hem.
+    for azimuth in np.linspace(0, 2 * np.pi, 12, endpoint=False):
+        u = np.linspace(0, 1, b.n(62))
+        angle = azimuth + .095 * np.sin(np.pi * u)
+        radius = (.34 - .15 * u) * (1 + .07 * np.sin(9 * angle))
+        seam = np.column_stack((radius * np.cos(angle), .04 + u,
+                                .84 * radius * np.sin(angle)))
+        b.add(seam, size=.010, kind=STOLE)
     b.voice(1.6)
     return b.done()
 
@@ -390,7 +406,27 @@ void main(){
  if(grp>.5&&grp<1.5) q=limb1.xyz+rotx(q-limb1.xyz,limb1.w*(sin(bt*.5)+.35*sin(bt)));
  else if(grp<2.5&&grp>1.5) q=limb2.xyz+rotx(q-limb2.xyz,limb2.w*(sin(bt*.5+.6)+.3*sin(bt*.25)));
  else if(grp>2.5&&grp<3.5) q+=slide*slideAmp*sin(bt*.5+ph*1.7);
- else if(grp>3.5) q.x+=.004*sin(t*40.+pq.x*60.)*lit;
+ else if(grp>3.5&&grp<4.5) q.x+=.004*sin(t*40.+pq.x*60.)*lit;
+ // The principal gives the next desk its entrance. The second player looks
+ // up, acknowledges it, then starts the answer on a separate bow stroke.
+ float cue=smoothstep(19.4,21.8,t)*(1.-smoothstep(25.9,28.,t));
+ float answer=smoothstep(21.9,23.7,t)*(1.-smoothstep(26.4,28.5,t));
+ float role=fc.y;
+ if(abs(role)>.5){
+  float gesture=role>0.?cue:answer;
+  if(grp>4.5){
+   vec3 pivot=vec3(0.,1.115,.005);
+   vec3 h=q-pivot;
+   float yaw=role*.89*gesture;
+   h.xz=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*h.xz;
+   float nod=smoothstep(23.5,24.1,t)*(1.-smoothstep(24.2,25.1,t));
+   q=pivot+rotx(h,role<0.?.32*nod:0.);
+  }
+  if(grp>2.5&&grp<3.5){
+   vec3 elbow=vec3(.37,.86,.20);
+   q=elbow+rotx(q-elbow,role>0.?-.92*cue:-.30*answer);
+  }
+ }
  float k=1.;
  if(kind>3.5){                                   // the voice: grains rising from the singer
   float life=fract(t*(.16+.10*pq.x)+pq.w*7.+ph);
@@ -421,7 +457,9 @@ void main(){
  if(kind<.5){
   vec2 side=pp.xz/max(length(pp.xz),.04);
   float key=.5+.5*dot(side,vec2(-.82,.57));
-  col*=mix(vec3(.17,.24,.40),vec3(.98,.89,.75),key*key);
+  vec3 dye=mix(vec3(.62,.72,.84),tone,.82);
+  col=col*mix(vec3(.17,.24,.40),vec3(.98,.89,.75),key*key)
+      +dye*(.14+.62*key)*lit*fade*fc.x;
  }else if(kind>1.5&&kind<2.5){
   col*=mix(vec3(.72,.35,.13),vec3(1.,.91,.64),clamp(3.*g2+g,0.,1.));
  }
@@ -587,7 +625,7 @@ void main(){
  vec3 a=E+ha.xyz*R*1.01;
  vec3 mid=E+normalize(ha.xyz+normalize(hb.xyz-E)*.9)*R*(1.3+.6*hc.w)+(a-E)*.25;
  vec3 p=mix(mix(a,mid,e),mix(mid,hb.xyz,e),e);
- p+=vec3(sin(t*.5+hc.w*40.),cos(t*.43+hc.w*31.),sin(t*.37+hc.w*17.))*.9*e;
+ p+=vec3(sin(t*.5+hc.w*40.),cos(t*.43+hc.w*31.),sin(t*.37+hc.w*17.))*.24*e;
  float stay=step(fract(hc.w*13.7),.22);                 // these stay afloat when the emblem has risen
  float u=clamp(freeT/16.,0.,1.); u=1.-(1.-u)*(1.-u);
  vec3 out_=normalize(hb.xyz-emblemC+vec3(1e-3));
@@ -983,9 +1021,9 @@ class Scene:
                  "violin": violinist(rng, dn), "cello": cellist(rng, dn), "trumpet": trumpeter(rng, dn), "harp": harpist(rng, dn),
                  "conductor": (conductor(rng, dn), dict(slide=(0, 0, 0), amp=0.0))}
         who = {k: [] for k in kinds}; self.anchor = {}
-        def put(kind, r, phi, y, section, colour, height, delay):
+        def put(kind, r, phi, y, section, colour, height, delay, role=0):
             p = A + np.array([r * math.sin(phi), y, -r * math.cos(phi)])
-            who[kind].append([*p, -phi, height, rng.uniform(0, 6.283), colour, sec[section] + delay, rng.uniform(0.85, 1.15), 0, 0, 0])
+            who[kind].append([*p, -phi, height, rng.uniform(0, 6.283), colour, sec[section] + delay, rng.uniform(0.85, 1.15), role, 0, 0])
         half = math.radians(s["orch_half"])
         for i, r in enumerate(s["orch_rows"]):
             n = max(int(2 * half * r / s["orch_gap"]), 2)
@@ -998,7 +1036,10 @@ class Scene:
                 else:
                     kind = "violin" if deg < 6 else "cello"
                 section = {"violin": "violins", "cello": "cellos", "trumpet": "brass", "harp": "harp"}[kind]
-                put(kind, r, phi, 0.0, section, 0, rng.uniform(0.96, 1.04), abs(phi) * 1.2 + i * 0.25)
+                colour = 1 + min(int((phi + half) / (2 * half) * 9), 8)
+                role = {1: 1, 2: -1}.get(j, 0) if i == 1 else 0
+                put(kind, r, phi, 0.0, section, colour, rng.uniform(0.96, 1.04),
+                    abs(phi) * 1.2 + i * .25, role)
         half = math.radians(s["choir_half"])
         for i, (r, y) in enumerate(zip(s["choir_rows"], s["choir_heights"])):
             n = max(int(2 * half * r / s["choir_gap"]), 2)
@@ -1057,7 +1098,7 @@ class Scene:
         idx = np.flatnonzero(keep); m = min(sh.get("count", 30000), len(idx))
         idx = rng.choice(idx, m, replace=False, p=pts["weight"][idx] / pts["weight"][idx].sum())
         x, y = pts["x"][idx], pts["y"][idx]
-        target = centre + (x[:, None] * r + y[:, None] * u) * height + f * rng.normal(0, 1.2, m)[:, None]
+        target = centre + (x[:, None] * r + y[:, None] * u) * height + f * rng.normal(0, .31, m)[:, None]
         ecol = np.asarray(pts["rgb"], float)[idx]
         if ecol.max() > 1.5: ecol = ecol / 255.0
         # each leaves the Earth from the side of the globe nearest its place, on the half that faces the lens
@@ -1065,7 +1106,7 @@ class Scene:
         d = kit.unit(-f)[None] * rng.uniform(0.15, 1.0, m)[:, None] + d * 0.8 + (target - self.E) / height * 2.2
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         size = sh.get("grain", 1.5) * rng.uniform(0.6, 1.4, m)
-        data = np.concatenate([d, rng.random((m, 1)), target, size[:, None], ecol ** 2.2 * 1.05, rng.random((m, 1))], 1).astype("f4")
+        data = np.concatenate([d, (.83 * (y-y.min())/max(np.ptp(y),1e-6) + .17*rng.random(m))[:, None], target, size[:, None], ecol ** 2.2 * 1.05, rng.random((m, 1))], 1).astype("f4")
         self.hearts = C.vertex_array(self.p_heart, [(C.buffer(data.tobytes()), "4f 4f 4f", "ha", "hb", "hc")], skip_errors=True)
         self.n_hearts = m
 
