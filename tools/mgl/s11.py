@@ -10,10 +10,14 @@ from PIL import Image
 
 import kit
 import lettering
+from s11_companions import Companions
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
+
+sys.path.insert(0, str(ROOT))
+from tools.s11_full2.models.wmscog_churches import BUILDINGS  # noqa: E402
 
 
 SKY = """#version 330
@@ -23,19 +27,27 @@ SKY_LIGHT = """
 vec3 skyColour(vec3 ray, vec3 sunrise, float t, float level, float dawn, float pastel) {
     float h = ray.y;
     float sun = max(0., dot(ray, sunrise));
-    float horizon = exp(-abs(h-.02)*6.);
-    vec3 top = vec3(.009,.019,.046) * (.42+.70*level);
-    vec3 edge = vec3(.028,.061,.104) * (.29+.82*level);
-    vec3 colour = mix(top, edge, horizon);
-    float wisps = fbm2(vec2(ray.x*7.+t*.004, h*33.-ray.z*2.));
-    colour += vec3(.045,.075,.115) * pow(wisps, 3.) * horizon * (.20+.64*level);
-    colour += dawn * (vec3(.44,.22,.085)*pow(sun,12.)*horizon
-                      + vec3(.27,.12,.035)*pow(sun,38.));
-    vec3 day = mix(vec3(.57,.61,.88), vec3(1.04,.74,.59), horizon);
-    day = mix(day, vec3(.32,.71,.76), (1.-smoothstep(-.42,-.035,h)));
-    day += vec3(.22,.22,.25) * pow(wisps, 2.) * (.4+.6*horizon);
-    day += vec3(.36,.23,.10)*pow(sun,8.);
-    return mix(colour, day, pastel);
+    float horizon = exp(-abs(h-.025)*6.);
+    vec3 indigo = mix(vec3(.0038,.0078,.026),vec3(.020,.043,.092),horizon);
+    indigo *= .46+.80*level;
+    vec2 cloudUV=vec2(atan(ray.x,-ray.z)*1.13,h*3.18);
+    vec2 q=cloudUV*vec2(6.0,7.7)+vec2(t*.009,1.43);
+    float broad=fbm2(q);
+    float folded=fbm2(q*.91+vec2(1.2,0.27));
+    float cloud=smoothstep(.37,.67,broad);
+    float edge=max(0.,cloud-smoothstep(.41,.63,folded));
+    float blueHour=.28+.72*smoothstep(-.08,.25,h);
+    vec3 night=indigo+cloud*vec3(.024,.047,.094)*blueHour*(.25+.63*level);
+    float halo=pow(sun,15.)*horizon;
+    float rim=pow(sun,75.);
+    night+=dawn*(vec3(.28,.109,.048)*halo+vec3(.43,.225,.105)*rim);
+    night+=dawn*edge*vec3(.45,.225,.096)*(pow(sun,6.)+.06);
+    night+=dawn*cloud*vec3(.093,.071,.118)*(.54+.46*horizon);
+    vec3 day=mix(vec3(.35,.43,.67),vec3(.92,.69,.51),horizon);
+    day=mix(day,vec3(.14,.43,.53),1.-smoothstep(-.46,-.04,h));
+    day+=vec3(.19,.20,.245)*pow(broad,2.);
+    day+=vec3(.31,.15,.06)*pow(sun,8.);
+    return mix(night,day,pastel);
 }
 """
 
@@ -93,7 +105,7 @@ uniform float level, dawn, t, arrival, pulse, pastel;
     + SKY_LIGHT
     + """
 void main() {
-    vec3 norm = normalize(n);
+    vec3 norm = n*inversesqrt(max(dot(n,n),1e-10));
     vec3 view = normalize(eye - p);
     vec3 key = normalize(sanctuary - p);
     vec3 leader = beacon - p;
@@ -119,17 +131,34 @@ void main() {
     colour += vec3(1.,.64,.24) * glint * keyAtten * (1.-rough) * (.12+.6*level);
     if (material == 4) {
         float ribs = .64+.36*pow(abs(sin(uv.x*89.)),4.);
-        colour = vec3(1.0,.53,.19) * (level+.45*pulse)*ribs;
+        colour = vec3(.87,.40,.12) * (.23+.68*level+.24*pulse)*ribs;
     }
     if (material == 5) {
         float lead = pow(abs(sin((uv.x+uv.y)*28.)*sin((uv.x-uv.y)*32.)),.4);
         colour = vec3(.15,.42,.91) * (level+.15*pulse) * (.32+.68*lead);
     }
+    if(material==15) {
+        vec3 refl=reflect(-view,norm);
+        float bevel=pow(1.-max(dot(view,norm),0.),4.);
+        vec3 sky=skyColour(refl,sunrise,t,level,dawn,0.);
+        float floorY=(p.y-2.26)*.82;
+        float sill=smoothstep(.02,.17,fract(floorY+view.y*.19))*(1.-smoothstep(.82,1.,fract(floorY)));
+        float bayLight=.5+.5*cos(p.x*.80+.92*floor(floorY));
+        float welcome=1.-smoothstep(2.8,7.9,p.y);
+        float interior=sill*bayLight*welcome*.35;
+        vec3 glass=vec3(.007,.027,.044)+sky*(.49+.49*bevel)+vec3(.013,.026,.029)*bayLight;
+        colour=glass*(.44+.65*level)+interior*vec3(.83,.34,.082)*(.28+.67*level);
+    } else if(material==16 || material==17) {
+        vec3 pearl=material==16 ? vec3(.37,.43,.48) : vec3(.28,.31,.34);
+        colour=pearl*(.19*blue+2.3*warm*vec3(1.,.76,.54)+vec3(.072,.116,.18)*(.25+.64*level));
+    } else if(material==11) {
+        colour=vec3(.40,.19,.067)*(.21+level*.68)+glint*vec3(1.1,.74,.32);
+    }
     float haze = 1.-exp(-depth*(.004+.004*dawn));
     colour = mix(colour, vec3(.029,.050,.087)*(.22+.60*level), haze);
     if(pastel>0.) {
         vec3 air = skyColour(-view,sunrise,t,level,dawn,pastel);
-        colour = mix(colour,air,.87*pastel);
+        colour = mix(colour,air,pastel);
     }
     pixel = vec4(clamp(colour,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value: keep it in range
 }
@@ -201,6 +230,7 @@ void main() {
 
 EARTH_LIGHT = (
     """#version 330
+vec3 safeUnit(vec3 v){ return v*inversesqrt(max(dot(v,v),1e-12)); }
 in vec3 surface, world;
 in vec2 uv;
 in float depth;
@@ -214,38 +244,51 @@ uniform int atmosphere;
     + SKY_LIGHT
     + """
 void main() {
-    vec3 n = normalize(surface);
-    vec3 view = normalize(eye-world);
+    vec3 n = safeUnit(surface);
+    vec3 view = safeUnit(eye-world);
     float facing = dot(n,view);
     if(facing<=0.) discard;
     float mu = dot(n,sun);
     float rim = pow(max(1.-facing,0.),3.4);
-    vec3 marine = vec3(.018,.11,.22);
+    vec3 marine=vec3(.009,.056,.136);
     if(atmosphere==1) {
-        float edge = pow(max(1.-facing,0.),5.);
-        vec3 c = mix(vec3(.065,.29,.63),vec3(.89,.39,.12),smoothstep(-.32,.22,mu)*dawn);
-        pixel = vec4(clamp(c*edge*(.26+.58*level)*(1.-coda)*(1.-vanish),0.,24.),max(depth,.05));
+        float edge=pow(max(1.-facing,0.),9.);
+        float illuminated=smoothstep(-.15,.51,mu);
+        vec3 c=mix(vec3(.032,.24,.91),vec3(1.37,.57,.15),illuminated*dawn);
+        pixel=vec4(clamp(c*edge*(.22+.40*level)*(1.-coda)*(1.-vanish),0.,24.),max(depth,.05));
         return;
     }
-    vec3 source = texture(dayMap,uv).rgb;
-    vec3 city = texture(nightMap,uv).rgb;
-    float land = texture(landMap,uv).r;
-    float cloud = smoothstep(.49,.78,fbm2(vec2(uv.x*47.+t*.003,uv.y*26.)));
-    vec3 ocean = marine * (.45+.65*source.b);
-    vec3 foliage = vec3(.035,.24,.126) + source*vec3(.29,.57,.23);
-    vec3 colour = mix(ocean, foliage, land);
-    float light = smoothstep(-.22,.76,mu);
-    colour *= (.12+.34*day)+(day+.22)*light*.81;
-    float oceanGlint = pow(max(0.,dot(n,normalize(sun+view))),26.)*(1.-land);
-    colour += vec3(.91,.53,.25)*oceanGlint*day*.53;
-    colour += cloud*mix(vec3(.037,.100,.18),vec3(.61,.74,.85),light*day)*(.35+.6*level);
-    float night = 1. - smoothstep(-.15,.27,mu+.20*day);
-    colour += vec3(1.,.56,.24)*pow(max(city.r,city.g),1.45)*(night*.88+.12)*arrival;
-    colour += rim*(vec3(.038,.20,.43)*(level+.3)+vec3(.92,.35,.073)*dawn*light);
+    vec3 source=texture(dayMap,uv).rgb;
+    vec3 city=texture(nightMap,uv).rgb;
+    float land=texture(landMap,uv).r;
+    vec3 wx=vec3(cos(uv.x*6.283)*sin(uv.y*3.1416),cos(uv.y*3.1416),
+                 sin(uv.x*6.283)*sin(uv.y*3.1416));
+    float fronts=fbm3(wx*vec3(12.,12.,13.)+vec3(t*.017,wx.y*.63,2.41));
+    float stream=fbm3(wx*vec3(31.,34.,29.)+vec3(t*.025,2.2,3.3));
+    float coverage=smoothstep(.50,.78,fronts+stream*.11);
+    float litCloud=smoothstep(.39,.73,fronts+stream*.20);
+    float shadowFront=fbm3(wx*vec3(12.,12.,13.)+vec3(t*.017+.19,wx.y*.63+.085,2.37));
+    float cloudShadow=smoothstep(.465,.74,shadowFront+stream*.14);
+    vec3 ocean=marine*(.45+.80*source.b);
+    vec3 ground=pow(source,vec3(1.8))*vec3(.84,.75,.69);
+    vec3 colour=mix(ocean,ground,land);
+    float illuminated=smoothstep(-.23,.68,mu);
+    colour*=(.08+.13*day)+(.18+.81*day)*illuminated;
+    colour*=1.-.47*cloudShadow*illuminated;
+    float oceanGlint=pow(max(0.,dot(n,safeUnit(sun+view))),31.)*(1.-land);
+    colour+=vec3(.71,.40,.17)*oceanGlint*day*.29*(1.-coverage);
+    vec3 cloudTint=mix(vec3(.025,.053,.093),vec3(.54,.59,.65),illuminated*(.83*day+.16));
+    colour=mix(colour,cloudTint,coverage*.42);
+    colour+=cloudTint*litCloud*.065*illuminated*day;
+    float night=1.-smoothstep(-.14,.37,mu+.12*day);
+    colour+=vec3(1.11,.59,.23)*pow(max(city.r,city.g),1.42)*(night*.76+.10)*arrival;
+    colour+=rim*(vec3(.031,.20,.53)*(.36+.28*level)
+                  +vec3(.75,.30,.057)*dawn*illuminated*.65);
     vec3 globeInk = vec3(.72,.23,.13)*(1.-.18*rim);
     colour = mix(colour, globeInk, coda);
     if(vanish>0.) colour=mix(colour,skyColour(-view,sunrise,t,level,dawn,pastel),vanish);
-    pixel = vec4(clamp(colour,0.,24.),max(depth,.05));      // a surface seen edge-on can give one sample a wild value: keep it in range
+    if(any(isnan(colour))||any(isinf(colour))) discard;
+    pixel = vec4(clamp(colour,0.,24.),max(depth,.05));
 }
 """
 )
@@ -291,7 +334,7 @@ void main() {
     float fade = river ? smoothstep(0.,.10,index)*(1.-smoothstep(.88,1.,index)) : 1.;
     fade *= edge*(1.-pastel)*(1.-vanish);
     tone = mix(vec3(.29,.47,.89),vec3(1.,.60,.24),river ? .39+.40*info.y : .64+.36*info.y);
-    strength = wake*fade*star*(river ? .25+1.02*dawn : .15+.38*level)
+    strength = wake*fade*star*(river ? .11+.39*dawn : .055+.17*level)
                *info.z*(1.-.36*day);
     gl_PointSize = clamp(1.65 + px/max(z,1.)*(river ? .065 : .039)*info.z, 1.65, 5.0);
 }
@@ -316,22 +359,25 @@ void main() {
         p.x += .021*sin(gait*.7+local.y*1.5)*local.y;
         show = choir*(.40+.60*smoothstep(.20,.83,level));
     } else if (kind<1.5) {
-        float u = fract(info.x+travel*(.049+info.y*.010));
+        float u = fract(info.x+travel*.030);
         float path = sin(u*2.95);
-        p.x = 5. + anchor.x*pow(1.-u,.70) + 1.8*path + local.x;
+        p.x = 5. + anchor.x*pow(1.-u,.83) + 2.1*path + local.x;
         p.z = mix(12.,-23.,u) + local.z + anchor.z*.37;
         p.y = .10+local.y + 2.1*smoothstep(.61,.94,u) + .040*sin(gait);
         p.z += .09*sin(gait+local.x*11.)*(1.-smoothstep(.30,.70,local.y));
         show = walkers*smoothstep(.10,.27,u)*(1.-smoothstep(.92,1.,u));
-        intensity=.42;
+        float humanBeat=smoothstep(108.,114.,t)*(1.-smoothstep(129.,141.,t));
+        float apron=(1.-smoothstep(4.,8.,abs(p.x)))*(1.-smoothstep(4.,7.,abs(p.z+12.)));
+        show*=1.-.93*apron*humanBeat;
+        intensity=.64;
     } else if(kind<2.5) {
         p += vec3(.21*sin(t*.48+info.x*33.),.13*sin(t*.62+info.y*35.),.25*cos(t*.44+info.x*23.));
         show = .11+.31*level;
         intensity=.31;
     } else if(kind<3.5) {
-        p=leader+local*(.58+.48*arrival);
-        p.y+=.17*sin(t*1.6+info.x*23.);
-        p.x+=.15*sin(t*1.2+info.y*28.);
+        p=leader+local*(.74+.45*arrival);
+        p.y+=.065*sin(t*.86+local.y);
+        p.x+=.038*sin(t*.71+local.y*2.);
         show=arrival;
         intensity=.72;
     } else {
@@ -348,7 +394,7 @@ void main() {
     gl_Position=vp*vec4(q,1.);
     float shimmer=.74+.26*sin(t*(.8+info.y*2.)+info.y*172.);
     float hue=info.z;
-    tone=mix(vec3(.115,.36,1.),vec3(1.,.47,.105),hue);
+    tone=mix(vec3(.070,.32,.92),vec3(1.10,.58,.18),smoothstep(.15,.78,hue));
     strength=show*shimmer*intensity*(.15+.60*level+.24*pulse)*(1.-pastel)
              *smoothstep(.9,3.5,z);
     if (kind>2.5 && kind<3.5) strength*=1.4;
@@ -402,110 +448,276 @@ def directions(longitude, latitude):
     )
 
 
-def lancet(x, y, z, w, h, material):
-    """A pointed glass panel and its raised metal frame."""
-    flank = np.linspace(0, 1, 15)
-    rise = y + h * (0.63 + 0.37 * np.sin(flank * np.pi / 2))
-    left = x - 0.5 * w * np.cos(flank * np.pi / 2) ** 1.35
-    xx = np.r_[x - w / 2, left, 2 * x - left[-2::-1], x + w / 2]
-    yy = np.r_[y, rise, rise[-2::-1], y]
-    points = np.column_stack((xx, yy, np.full(len(xx), z)))
-    uvs = np.column_stack(((xx - x) / w + 0.5, (yy - y) / h))
-    center = np.array([[x, y + h * 0.36, z]])
-    vertices = np.column_stack(
-        (
-            np.vstack((center, points)),
-            np.tile([0, 0, 1], (len(points) + 1, 1)),
-            np.vstack(([0.5, 0.36], uvs)),
-            np.full(len(points) + 1, material),
-        )
+def moulding(x, y, z, height, radius, material):
+    """An Ionic silhouette with a deep foot, fluted shaft and gilded capital."""
+    profile = [
+        (1.21, 0),
+        (1.21, 0.035),
+        (1.0, 0.06),
+        (0.95, 0.095),
+        (0.80, 0.12),
+        (0.73, 0.82),
+        (0.94, 0.875),
+        (1.06, 0.90),
+        (1.14, 0.94),
+        (1.14, 1.0),
+    ]
+    shaft = kit.lathe(
+        [[(r * radius, h * height) for r, h in profile]],
+        around=28,
+        mat=material,
+        bump=lambda a, h, r: (
+            r * (1 + 0.071 * np.cos(a * 14.0) * np.sin(np.pi * h / height) ** 2)
+        ),
     )
-    ids = np.arange(1, len(points) + 1)
-    fan = np.column_stack((ids * 0, ids, np.roll(ids, -1)))
-    edge = kit.tube(np.vstack((points, points[:1])), 0.032, sides=5, mat=2)
-    return [(vertices, fan), edge]
+    return kit.move(shaft, (x, y, z))
 
 
 def sanctuary(x, z):
-    """Tiered limestone nave, inset lancets, roof seams and slender brass lantern towers."""
+    """The New Jerusalem Pangyo Temple profile from s11_full2/s11_church.py."""
     b = kit.box
+    base, top = 2.26, 11.44
+    face, half, sag = z + 3.75, 8.68, 1.27
+    glass, trim, plinth = 15, 16, 17
+    left = x - 1.73
+    portal_half, portal_top = 1.67, base + 2.65
+    rad = (half * half + sag * sag) / (2.0 * sag)
+
+    def front(dx):
+        return face - rad + np.sqrt(rad * rad - dx * dx)
+
+    def facade(y0, y1, material, a=-half, d=half, offset=0.0):
+        across = np.linspace(a, d, max(4, round((d - a) * 4)))
+        levels = np.array([y0, y1])
+        points = np.stack(
+            np.broadcast_arrays(
+                x + across[None, :],
+                levels[:, None],
+                front(across)[None, :] + offset,
+            ),
+            axis=-1,
+        )
+        return kit.sheet(points, material, facing=(x, 6, z + 15))
+
     pieces = [
-        b((x, 2.1, z), (12, 0.92, 8.8), 0),
-        b((x, 4.25, z), (10.4, 3.75, 7.2), 1),
-        b((x, 6.33, z), (10.8, 0.27, 7.55), 2),
+        b((x, 1.94, z - 0.7), (20.2, 0.68, 9.12), plinth),
+        b((x, (base + top) / 2, z - 1.23), (17.37, top - base, 6.9), glass),
+        facade(base, top, glass),
+        facade(base, base + 1.29, glass, offset=0.023),
+        facade(top + 0.51, top + 0.68, trim, offset=0.33),
+        b((x, top + 0.62, z - 0.64), (17.8, 0.23, 8.94), plinth),
+        b(
+            (x + half + 0.05, (base + top) / 2, face - sag),
+            (0.22, top - base + 0.29, 0.31),
+            trim,
+        ),
     ]
-    for side in (-1, 1):
-        eave = x + side * 5.4
+    for k in range(16):
+        y = base + k * (top - base) / 15
         pieces.append(
-            kit.quad(
-                (eave, 6.46, z + 3.85),
-                (eave, 6.46, z - 3.85),
-                (x, 8.88, z - 3.85),
-                (x, 8.88, z + 3.85),
-                3,
-                facing=(0, 1, 0),
+            facade(y, y + (0.060 if k in (0, 15) else 0.037), trim, offset=0.035)
+        )
+        for side in (-1, 1):
+            pieces.append(
+                b((x + side * (half + 0.01), y, z - 0.89), (0.056, 0.042, 6.82), trim)
+            )
+    for dx in np.linspace(-half + 0.05, half - 0.05, 31):
+        pieces.append(
+            b(
+                (x + dx, (base + top) / 2, front(dx) + 0.025),
+                (0.021, top - base, 0.044),
+                trim,
             )
         )
-        for zz in np.linspace(z - 3.75, z + 3.75, 16):
-            pieces.append(kit.tube([(eave, 6.47, zz), (x, 8.91, zz)], 0.025, 5, 2))
+    for dx in np.linspace(-half + 0.27, half - 0.27, 22):
+        pieces.append(b((x + dx, top + 0.54, z - 0.76), (0.046, 0.10, 8.37), trim))
+    for dx in np.linspace(-half + 0.3, half - 0.3, 8):
         pieces.append(
-            kit.tube([(eave, 6.50, z + 3.9), (x, 8.94, z + 3.9)], 0.067, 7, 2)
+            b((x + dx, top + 0.28, front(dx) + 0.09), (0.10, 0.58, 0.18), trim)
         )
-        xx = x + side * 6.12
-        pieces.append(b((xx, 4.55, z + 0.8), (1.42, 5.2, 1.65), 1))
-        pieces.append(b((xx, 6.72, z + 0.8), (1.57, 0.19, 1.81), 2))
-        profiles = [
-            [(0.87, 7.1), (0.64, 7.31), (0.60, 7.84), (0.75, 7.98)],
-            [(0.75, 7.98), (0.57, 8.56), (0.28, 9.41), (0.023, 10.54)],
-        ]
-        pieces.append(kit.move(kit.lathe(profiles, around=12, mat=2), (xx, 0, z + 0.8)))
-        pieces.extend(lancet(xx, 4.87, z + 1.64, 0.65, 1.44, 4))
-    pieces.extend(lancet(x, 2.41, z + 3.615, 1.72, 3.67, 4))
-    for xx in (x - 3.72, x - 2.27, x + 2.27, x + 3.72):
-        pieces.extend(lancet(xx, 3.24, z + 3.62, 0.76, 2.18, 5))
-        pieces.append(b((xx + 0.46, 4.10, z + 3.68), (0.14, 3.4, 0.32), 1))
-    for i in range(3):
-        pieces.append(b((x, 6.55 + i * 0.22, z + 3.70), (5.9 - i * 1.3, 0.11, 0.26), 2))
-    face = z + 3.84
-    theta = np.linspace(0.0, 2 * np.pi, 65)
-    for radius, tube, material in (
-        (0.72, 0.049, 2),
-        (0.58, 0.035, 4),
-        (0.21, 0.028, 2),
-    ):
-        circle = np.column_stack(
-            (
-                x + radius * np.cos(theta),
-                7.67 + radius * np.sin(theta),
-                np.full(len(theta), face),
-            )
+
+    # The open ladder blade and displaced rectangular entrance identify the building.
+    a, d = x - half - 1.84, x - half - 0.41
+    z_blade = face - sag + 0.12
+    for xx, high in ((a, top + 2.50), (d, top + 0.94)):
+        pieces.append(
+            b((xx, (base + high) / 2, z_blade), (0.12, high - base, 0.41), trim)
         )
-        pieces.append(kit.tube(circle, tube, 6, material))
-    for angle in theta[::8][:-1]:
-        outer = (x + 0.57 * np.cos(angle), 7.67 + 0.57 * np.sin(angle), face)
-        inner = (
-            x + 0.21 * np.cos(angle + 0.42),
-            7.67 + 0.21 * np.sin(angle + 0.42),
-            face,
-        )
-        pieces.append(kit.tube([inner, outer], 0.027, 6, 2))
-    column = kit.lathe(
-        [
-            [
-                (0.25, 0),
-                (0.24, 0.16),
-                (0.17, 0.27),
-                (0.16, 2.94),
-                (0.23, 3.11),
-                (0.25, 3.26),
-            ]
-        ],
-        around=14,
-        mat=1,
-        bump=lambda a, h, r: r * (1.0 + 0.055 * np.cos(9 * a)),
+    pieces.append(
+        kit.tube([(a, top + 2.50, z_blade), (d, top + 0.94, z_blade)], 0.073, 8, trim)
     )
-    for dx in (-4.78, -1.30, 1.30, 4.78):
-        pieces.append(kit.move(column, (x + dx, 2.40, z + 3.82)))
+    for y in np.arange(base + 0.75, top + 0.94, 1.03):
+        pieces.append(b(((a + d) / 2, y, z_blade), (d - a, 0.10, 0.33), trim))
+    portal_z = float(front(left - x)) + 0.28
+    for xx in (left - portal_half, left + portal_half):
+        pieces.append(
+            b(
+                (xx, (base + portal_top) / 2, portal_z),
+                (0.31, portal_top - base, 0.52),
+                plinth,
+            )
+        )
+    pieces.append(b((left, portal_top, portal_z), (3.64, 0.28, 0.54), plinth))
+    pieces.append(b((left, base + 0.68, portal_z - 0.08), (2.96, 1.32, 0.19), 4))
+    pieces.append(b((left, base + 1.43, portal_z + 0.40), (3.17, 0.13, 1.22), trim))
+    for xx in np.linspace(left - 1.42, left + 1.42, 8):
+        pieces.append(
+            b((xx, base + 0.68, portal_z + 0.032), (0.028, 1.32, 0.033), trim)
+        )
+    return pieces
+
+
+def lantern(x, y, z, scale=1.0):
+    lens = kit.lathe(
+        [[(0.072, 0), (0.155, 0.042), (0.151, 0.245), (0.09, 0.302)]], around=24, mat=4
+    )
+    brass = kit.lathe(
+        [
+            [(0.188, -0.045), (0.218, -0.013), (0.17, 0.031), (0.16, 0.052)],
+            [
+                (0.149, 0.246),
+                (0.191, 0.256),
+                (0.162, 0.276),
+                (0.09, 0.334),
+                (0.032, 0.391),
+            ],
+        ],
+        around=24,
+        mat=11,
+    )
+    strands = []
+    a = np.linspace(0, 2 * np.pi, 7)[:-1]
+    for theta in a:
+        c, s = np.cos(theta), np.sin(theta)
+        strands.append(
+            kit.tube(
+                [
+                    (0.151 * c, 0.042, 0.151 * s),
+                    (0.158 * c, 0.190, 0.158 * s),
+                    (0.111 * c, 0.275, 0.111 * s),
+                ],
+                0.012,
+                6,
+                11,
+            )
+        )
+    return kit.move(kit.join([lens, brass, *strands]), (x, y, z), scale=scale)
+
+
+def near_shore():
+    """Foreground rock and hand-cut metal to set the scale of the water reveal."""
+    b = kit.box
+    pieces = []
+    for i, (x, z, r) in enumerate(
+        [
+            (-5.7, 11.4, 1.65),
+            (-5.2, 9.64, 1.38),
+            (-5.9, 8.3, 1.33),
+            (-6.2, 7.8, 1.71),
+            (-16.7, 3.4, 2.67),
+            (-18.3, 6.0, 2.46),
+        ]
+    ):
+        rock = [
+            (0.01, 0.012),
+            (0.84 * r, 0.012),
+            (r, 0.18 * r),
+            (0.89 * r, 0.25 * r),
+            (0.615 * r, 0.40 * r),
+            (0.34 * r, 0.46 * r),
+            (0.01, 0.47 * r),
+        ]
+        shape = kit.lathe(
+            [rock],
+            around=21,
+            mat=0,
+            bump=lambda a, h, r: (
+                r * (1.0 + 0.10 * np.cos(a * 6.0) + 0.13 * np.sin(a * 4.0))
+            ),
+        )
+        pieces.append(kit.move(shape, (x, 0, z), turn=i * 0.71))
+    # A graduated pair of shoreline lights, held over the near edge of the lake.
+    for x, z, y in [(-5.32, 11.45, 0.60), (-15.5, 4.45, 0.32), (-10.3, -2.7, 0.08)]:
+        pieces.extend(
+            [
+                b((x, y - 0.09, z), (0.77, 0.24, 0.69), 0),
+                moulding(x, y, z, 0.80, 0.19, 1),
+                lantern(x, y + 0.78, z, 1.25),
+            ]
+        )
+    return pieces
+
+
+def distant_zion(x):
+    """Use the existing Church of God catalogue for the far terraces."""
+    sites = [
+        ("kr_banghwa_seoul", -17, -50, 1.9, 0.28),
+        ("kr_gwangsan_gwangju", 17, -50, 1.2, -0.22),
+        ("kr_hyangnam_hwaseong", -28, -59, 2.5, 0.30),
+        ("kr_seryu_suwon", 27, -59, 2.7, -0.28),
+        ("kr_namyang_hwaseong", -24, -76, 4.6, -0.12),
+        ("kr_yullyang_cheongju", 28, -78, 4.5, 0.21),
+        ("kr_dangjin", -37, -69, 3.6, 0.22),
+        ("kr_jeju", 38, -70, 2.2, -0.36),
+        ("kr_sangdaewon_seongnam", 12, -74, 3.1, -0.06),
+        ("kr_seongnam_jungang", -11, -67, 3.4, 0.21),
+        ("kr_yulha_gimhae", 49, -85, 3.8, -0.25),
+        ("kr_jiphyeon_sejong", -47, -84, 3.7, 0.19),
+    ]
+    catalogue = {site["id"]: site for site in BUILDINGS}
+    pieces = []
+    for name, px, pz, elevation, rotation in sites:
+        model = []
+        for part in catalogue[name]["parts"]:
+            kind = part["kind"]
+            xx, yy, zz = part["x"], part["y0"], -part["z"]
+            w, h, d = part["w"], part["h"], part["d"]
+            col = part["col"]
+            mat = {"white": 17, "pearl": 17, "glass": 15, "teal": 15, "warm": 4}.get(
+                col, 0
+            )
+            if kind in ("box", "canopy"):
+                # Only windows emit. A catalogue's warm limestone roof is solid.
+                if mat == 4:
+                    mat = 1
+                block = kit.box((0, h / 2, 0), (w, h, d), mat)
+                model.append(
+                    kit.move(block, (xx, yy, zz), turn=part.get("rot", 0))
+                )
+            elif kind in ("windows", "glass_band"):
+                face = part["face"]
+                normal_z = {"front": 1, "back": -1}.get(face, 0)
+                normal_x = {"left": -1, "right": 1}.get(face, 0)
+                across_x = face in ("front", "back")
+                cols, rows = part.get("n", 1), part.get("rows", 1)
+                cell_w, cell_h = w / cols, h / rows
+                for col_index in range(cols):
+                    across = (col_index + 0.5) * cell_w - w / 2
+                    for row in range(rows):
+                        sy = yy + (row + 0.5) * cell_h
+                        tint = 15 if (col_index + 2 * row) % 4 else 4
+                        width = cell_w * (0.67 if kind == "windows" else 0.998)
+                        height = cell_h * (0.68 if kind == "windows" else 0.995)
+                        center = (
+                            xx + across * across_x + 0.10 * normal_x,
+                            sy,
+                            zz + across * (not across_x) + 0.10 * normal_z,
+                        )
+                        dims = (
+                            (width, height, 0.18) if across_x else (0.18, height, width)
+                        )
+                        model.append(kit.box(center, dims, tint))
+        # Distant churches sit on planted hillside plinths that meet the lake.
+        profile = [(6.45,0.),(6.15,elevation*.23),(5.1,elevation*.73),
+                   (4.95,elevation-.08),(4.45,elevation+.025),(.01,elevation+.025)]
+        foot = kit.lathe([profile], around=19, mat=0,
+                         bump=lambda a,h,r: r*(1.+.10*np.cos(3*a)+.055*np.sin(7*a)))
+        pieces.append(kit.move(foot, (x+px, 0, pz)))
+        pieces.append(
+            kit.move(
+                kit.join(model), (x + px, elevation, pz), scale=0.25, turn=math.degrees(rotation)
+            )
+        )
     return pieces
 
 
@@ -513,37 +725,89 @@ def architecture(zion, rng):
     x, z = zion["centre_x"], zion["church_z"]
     b = kit.box
     pieces = sanctuary(x, z)
-    # Elevated terrace fronts, with uninterrupted central access from the water.
+    # Layered blue stone promenades with a separate, processional stair up the axis.
     for i in range(9):
         y = 0.12 + i * 0.225
         front = -7.6 - i * 2.27
-        width = 24 - i * 0.74
-        pieces.append(b((x, y * 0.5, front - 1.0), (width, y, 2.34), 0))
-        pieces.append(b((x, y + 0.025, front + 0.04), (width, 0.085, 0.16), 2))
-        for side in (-1, 1):
-            at = x + side * (width * 0.5 - 0.45)
-            pieces.append(b((at, y + 0.49, front - 0.48), (0.25, 0.96, 0.27), 1))
-            pieces.append(b((at, y + 1.01, front - 0.48), (0.34, 0.22, 0.32), 4))
-        for offset in (-8, -5.8, -3.6, 3.6, 5.8, 8):
-            pieces.append(
-                b((x + offset, y + 0.057, front + 0.035), (0.65, 0.085, 0.17), 4)
+        width = 29.5 - i * 0.84
+        pieces.append(b((x, y * 0.5, front - 0.98), (width, y, 2.38), 0))
+        pieces.append(
+            b((x, 0.5 * y + 0.031, front + 0.19), (width + 0.12, y + 0.065, 0.23), 1)
+        )
+        for j in (-1, 1):
+            rx = x + j * (width * 0.5 - 0.40)
+            pieces.append(b((rx, y + 0.18, front - 0.39), (0.47, 0.36, 0.45), 0))
+            pieces.append(moulding(rx, y + 0.26, front - 0.39, 0.76, 0.16, 2))
+            cap = kit.lathe(
+                [
+                    [
+                        (0.17, 0),
+                        (0.188, 0.065),
+                        (0.14, 0.12),
+                        (0.115, 0.30),
+                        (0.153, 0.34),
+                    ],
+                    [(0.157, 0.34), (0.119, 0.43), (0.013, 0.49)],
+                ],
+                around=16,
+                mat=2,
             )
-    pieces.append(b((x, 1.06, -28.2), (23.5, 2.12, 7.5), 0))
+            glass = kit.lathe([[(0.106, 0.12), (0.108, 0.32)]], around=16, mat=4)
+            pieces.extend(
+                [
+                    kit.move(cap, (rx, y + 0.91, front - 0.39)),
+                    kit.move(glass, (rx, y + 0.91, front - 0.39)),
+                ]
+            )
+            if i > 1:
+                pieces.append(
+                    b((rx - j * 2.9, y + 0.26, front - 0.79), (5.94, 0.17, 0.16), 2)
+                )
+        for offset in (-9.0, -6.0, -3.0, 3.0, 6.0, 9.0):
+            pieces.append(
+                b((x + offset, y + 0.026, front + 0.25), (0.10, 0.051, 0.28), 4)
+            )
+    pieces.append(b((x, 1.06, -28.2), (26.1, 2.12, 8.6), 0))
     for row in range(3):
         y = 2.05 + 0.39 * row
         zz = zion["choir_z"] - row * 1.41
-        pieces.append(b((x, y - 0.18, zz), (21.2, 0.39, 1.60), 0))
-        pieces.append(b((x, y + 0.02, zz + 0.78), (20.9, 0.076, 0.11), 2))
+        pieces.append(b((x, y - 0.18, zz), (22.8, 0.39, 1.62), 0))
+        pieces.append(b((x, y + 0.019, zz + 0.78), (22.9, 0.075, 0.115), 2))
+    # Reflecting platforms of the lower approach. Lamplight sits inside apertures.
     for side in (-1, 1):
-        for i in range(8):
-            xx = x + side * (11.8 + i * 2.1)
-            zz = -27.5 - i * 3.2
-            y = 1.4 + i * 0.42
-            pieces.append(b((xx, y * 0.5, zz), (4.6, y, 5.2), 0))
-            for j in range(4):
+        for i in range(12):
+            xx = x + side * (15.4 + i * 1.05)
+            zz = -21.5 - i * 4.14
+            y = 1.4 + i * 0.32
+            pieces.extend(
+                [
+                    b((xx, y * 0.5, zz), (6.8, y, 6.6), 0),
+                    b((xx, y + 0.08, zz), (6.94, 0.16, 6.77), 1),
+                ]
+            )
+            for k in (-1, 1):
                 pieces.append(
-                    b((xx - 1.5 + j, y + 0.22, zz + 0.55), (0.15, 0.42, 0.15), 4)
+                    moulding(
+                        xx + k * 1.65, y + 0.13, zz + 0.2, 2.1 + (i % 2) * 0.35, 0.25, 1
+                    )
                 )
+                pieces.append(
+                    b((xx + k * 1.65, y + 2.08, zz + 0.20), (0.164, 0.21, 0.164), 4)
+                )
+    podium = kit.lathe(
+        [
+            [(1.63, 0), (1.63, 0.064), (1.49, 0.13), (1.46, 0.25)],
+            [(1.46, 0.25), (0.003, 0.25)],
+        ],
+        around=56,
+        mat=3,
+    )
+    podium_rim = kit.lathe(
+        [[(1.61, 0.056), (1.63, 0.09), (1.54, 0.151)]], around=56, mat=2
+    )
+    pieces.extend(
+        [kit.move(podium, (x, 1.38, -18.65)), kit.move(podium_rim, (x, 1.38, -18.65))]
+    )
     # Irregular silhouettes behind Zion and the occasional dark, near-water islet.
     for i, side in enumerate((-1, 1, -1, 1)):
         zz = -43.0 - i * 9.0
@@ -590,6 +854,15 @@ def architecture(zion, rng):
                 (xx, 0, zz),
             )
         )
+    pieces.extend(near_shore())
+    for side in (-1, 1):
+        px = x + side * (14.8 if side > 0 else 16.5)
+        pz = -10.7 if side > 0 else -7.8
+        pieces.append(b((px, 0.32, pz), (2.05, 0.64, 2.38), 0))
+        pieces.append(moulding(px, 0.57, pz, 3.36, 0.48, 1))
+        pieces.append(b((px, 4.06, pz), (1.28, 0.36, 1.26), 2))
+        pieces.append(lantern(px, 4.25, pz, 2.44))
+    pieces.extend(distant_zion(x))
     return kit.join(pieces)
 
 
@@ -610,7 +883,18 @@ def limb(rng, count, a, b, width):
 def person(rng, count, role):
     """Seeded samples of a tailored torso, collar, head and articulated limbs."""
     head = random_ellipse(rng, count // 8, (0, 1.45, 0), (0.128, 0.163, 0.125))
-    chest = random_ellipse(rng, count // 3, (0, 1.01, 0), (0.275, 0.38, 0.158))
+    # Sapphire pleats carry the torso silhouette. Give the hem weight, and
+    # open the folds at the shoulders before they close around the collar.
+    strands = 7 if role == "walker" else 12
+    u = np.linspace(0., 1., max(7, count // (strands * 3)))
+    radius = np.interp(u, [0, .35, .79, .87, 1], [.21, .17, .26, .24, .083])
+    meridians = []
+    phase = rng.uniform(0, .35)
+    for angle in np.linspace(0, 2*np.pi, strands, endpoint=False):
+        a = angle + phase + .14*np.sin(np.pi*u)
+        meridians.append(np.column_stack((np.cos(a)*radius, .58+.75*u,
+                                          np.sin(a)*radius*.61)))
+    chest = np.vstack(meridians)
     hem = random_ellipse(rng, count // 9, (0, 0.71, 0), (0.227, 0.183, 0.137))
     data = [(head, 0.57), (chest, 0.07), (hem, 0.09)]
     for side in (-1, 1):
@@ -705,7 +989,15 @@ def zion_points(cfg, rng):
     # Each drifting point carries an independent phase.
     data[-1][:, 6] = rng.random(len(points))
     data[-1][:, 7] = rng.random(len(points))
-    points = random_ellipse(rng, 970, (0, 0, 0), (0.71, 0.94, 0.82))
+    # A single flame ahead of the pilgrims. Braided arcs taper to one tip.
+    u = np.linspace(0., 1., 135)
+    threads = []
+    for i in range(8):
+        angle = i * np.pi / 4 + 5.7 * u
+        width = (0.035 + 0.37 * np.sin(np.pi * u) ** 0.8) * (1.1 - 0.40 * u)
+        threads.append(np.column_stack((np.cos(angle) * width + .21*u*u,
+                                        2.1*u - .82, np.sin(angle)*width)))
+    points = np.vstack(threads)
     add([(points, 0.91)], (0, 0, 0), 0, 0.49, 3)
     data[-1][:, 6] = rng.random(len(points))
     return np.vstack(data)
@@ -916,6 +1208,7 @@ class Scene:
         self.star_p, self.stars = self.points(
             context, ZION_POINTS, stars, "3f 3f 4f", ("local", "anchor", "info")
         )
+        self.companions = Companions(stage)
         self.setup_words(stage)
 
     @staticmethod
@@ -931,8 +1224,8 @@ class Scene:
             "white": (1.0, 0.98, 0.94),
             "gold": (1.0, 0.76, 0.36),
             "ink": (0.014, 0.029, 0.076),
-            "rose": (0.55, 0.038, 0.114),
-            "navy": (0.020, 0.080, 0.255),
+            "rose": (0.29, 0.013, 0.049),
+            "navy": (0.009, 0.036, 0.105),
         }
         full = brand.logo_rgba(height=max(152, int(490 * L.k)), ss=3)
         disk = brand.logo_rgba(
@@ -1065,11 +1358,12 @@ class Scene:
                 tex.use(i)
             kit.put(self.sphere_p, **planet, atmosphere=0)
             self.sphere.render()
-        if mirror > 0 or pastel < 0.97:
+        if pastel < 0.999:
             kit.put(self.stone_p, **base)
             self.terraces.render()
             if choir > 0.01:
                 self.brass.render()
+        self.companions.draw(base, t)
         if mirror > 0:
             if reflection > 0.0:
                 stage.mirror_tex.use(1)
