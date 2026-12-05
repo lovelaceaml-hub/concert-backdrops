@@ -128,6 +128,10 @@ class Inscriptions:
                 if read["name"]=="Apology":
                     distance=4.40 if meaning else 8.2
                 edge=(2*read["x"]-1)*(.69 if meaning else .75)
+                if read["name"]=="Inclusiveness" and meaning:
+                    # The eastward departure must clear the leftmost letter
+                    # before the pan carries the stationary surface behind us.
+                    edge+=.20
                 face=kit.unit(survey.f+survey.r*.048)
                 side=kit.unit(np.cross(face,[0.,1.,0.]))
                 # An upright, lightly swept veil of reflected light, leaning
