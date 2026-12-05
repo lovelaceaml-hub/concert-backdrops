@@ -1,4 +1,4 @@
-name: Song 02 private temporal typography and projection screening
+name: Song 02 private temporal typography and handoff clearance
 on:
   push:
     branches: [codex/s02-temporal-uhd]
@@ -62,5 +62,5 @@ jobs:
         run: |
           shopt -s nullglob
           for proof in out/proof/*; do
-            python tools/drive_sync.py put "$proof" --path "Song 02 - ModernGL working files/UHD temporal lettering"
+            python tools/drive_sync.py put "$proof" --path "Song 02 - ModernGL working files/UHD temporal lettering reviewed"
           done
