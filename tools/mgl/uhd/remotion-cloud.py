@@ -55,6 +55,52 @@ def render(index):
     assert (info["width"],info["height"],info["r_frame_rate"],int(info["nb_read_packets"]))==(3840,2160,"60/1",end-start)
     drive.put(drive.service(),movie,destination())
 
+def repair_isolated_frames(repo_parts, repairs):
+    """Repair an isolated flash from the adjacent native frames in its own section."""
+    import parts
+    scene = REQUEST["scene"]
+    count = REQUEST["parts"]
+    assert len(repairs)==len(set(repairs))
+    previous_part = None
+    for fault in sorted(repairs):
+        index = next(i for i in range(count) if parts.frames(scene,i,count,60)[1] > fault)
+        start, end = parts.frames(scene,index,count,60)
+        local = fault - start
+        assert 1 <= local < end-start-1
+        assert index != previous_part, "Each repaired section must have only one specified flash"
+        previous_part = index
+        section = repo_parts / f"part{index:03}.mp4"
+        corrected = repo_parts / f"part{index:03}.repair.mp4"
+        graph = (
+            "[0:v]split=4[begin][prior][next][end];"
+            f"[begin]trim=end_frame={local},setpts=PTS-STARTPTS[head];"
+            f"[prior]trim=start_frame={local-1}:end_frame={local},setpts=PTS-STARTPTS[a];"
+            f"[next]trim=start_frame={local+1}:end_frame={local+2},setpts=PTS-STARTPTS[b];"
+            f"[end]trim=start_frame={local+1},setpts=PTS-STARTPTS[tail];"
+            "[a][b]blend=all_mode=average:shortest=1[replacement];"
+            "[head][replacement][tail]concat=n=3:v=1:a=0,setpts=N/(60*TB)[picture]"
+        )
+        run("ffmpeg","-nostdin","-v","error","-y","-i",section,
+            "-filter_complex_threads","2","-filter_complex",graph,"-map","[picture]",
+            "-r","60","-an","-pix_fmt","yuv420p","-c:v","libx264","-crf","15",
+            "-preset","slow","-threads","4","-profile:v","high","-g","120",
+            "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709",
+            "-movflags","+faststart",corrected)
+        probe=parts.probe(corrected)
+        assert (probe["width"],probe["height"],probe["r_frame_rate"],int(probe["nb_read_packets"])) == (3840,2160,"60/1",end-start)
+        crop = repo_parts.parent / f"{scene}-frame-{fault}-native-comparison.jpg"
+        frames = (
+            f"[0:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:300:100[a];"
+            f"[1:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:300:100[b];"
+            "[a][b]hstack"
+        )
+        run("ffmpeg","-nostdin","-v","error","-y","-i",section,"-i",corrected,
+            "-filter_complex_threads","2","-filter_complex",frames,"-frames:v","1",crop)
+        import drive_sync as drive
+        drive.put(drive.service(),crop,f"Song {scene[1:]} - ModernGL working files/Dawn final review")
+        corrected.replace(section)
+        print(f"Repaired isolated flash at full-resolution frame {fault}, section {index}",flush=True)
+
 def finish():
     import parts, drive_sync as drive
     repo_parts=JOBS/"parts"
@@ -81,6 +127,7 @@ def finish():
     with ThreadPoolExecutor(max_workers=3) as pool:
         for path in pool.map(fetch,range(REQUEST["parts"])):
             print(path.name,flush=True)
+    repair_isolated_frames(repo_parts,REQUEST.get("repairs",[]))
     delivery=JOBS/"film"
     silent=delivery/(REQUEST["name"]+".mp4")
     scored=delivery/(REQUEST["name"]+" - with music.mp4")
