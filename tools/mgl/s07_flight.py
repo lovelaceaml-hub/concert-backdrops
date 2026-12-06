@@ -50,6 +50,11 @@ def flight(lake,t,eye,target,fov,focus,blur,roll):
         weight=kit.smooth(175.4,181.0,t)*(1.-kit.smooth(220.4,224.8,t))
         pos,look=CRESCENDO("eye",t),CRESCENDO("target",t)
         angle,bank=CRESCENDO("angle",t),CRESCENDO("bank",t)
+        # Arc over the foreground lantern's brass rail as the lake avenue narrows.
+        # The lift is complete before the lamp passes under the lens.
+        clearance=kit.smooth(188.1,190.2,t)*(1.-kit.smooth(191.25,192.05,t))
+        pos=pos+np.array([0.,1.65*clearance,0.])
+        look=look+np.array([0.,.32*clearance,0.])
     else:
         return eye,target,fov,focus,blur,roll
     distance=np.linalg.norm(look-pos)
