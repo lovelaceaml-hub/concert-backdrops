@@ -1,0 +1,68 @@
+name: Finish Song 5 after native continuity review
+on:
+  push:
+    branches: [codex/s05-flight-continuity]
+    paths: [tools/mgl/uhd/s05_continuity.py, .github/workflows/s05-flight-continuity.yml]
+permissions: {contents: read}
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: correction
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a349c7853ec1675a228ce228372a0c63d9655b52
+          path: controller
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b744d4323ca24dc839b44201da917a7585928a1c
+          path: controller/source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install the native assembly and Drive tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Preserve the 55 unaffected sections and verify both complete masters
+        working-directory: controller
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          PYTHONPATH=tools/mgl/uhd:../correction/tools/mgl/uhd python - <<'PY'
+          from pathlib import Path
+          import cloud
+          import drive_sync as drive
+          import parts
+          from s05_continuity import ANCHORS, SECTION_FRAMES, soften
+
+          original = "Song 05 - ModernGL working files/UHD render parts/run-47564864249"
+          changed = []
+          for first, last in ANCHORS:
+              index = first // SECTION_FRAMES
+              changed.append(index)
+              name = f"part{index:03}.mp4"
+              source = drive.get(drive.service(), name, original, Path("work/incoming"))
+              out = Path("work") / name
+              soften(source, out, first, last)
+              info = parts.probe(out)
+              assert (info["width"],info["height"],info["r_frame_rate"],int(info["nb_read_packets"])) == (3840,2160,"60/1",SECTION_FRAMES)
+              drive.put(drive.service(), out, cloud.destination())
+          cloud.REQUEST.update(changed=changed, previous_parts=original)
+          cloud.finish()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-song5-continuity
+          path: |
+            controller/work/film/check.json
+            controller/work/film/contact.jpg
+            controller/work/film/SHA256SUMS.txt
+          retention-days: 7
