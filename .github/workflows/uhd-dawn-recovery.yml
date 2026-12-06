@@ -1,0 +1,44 @@
+name: Recheck and deliver the existing dawn UHD sections
+on:
+  push:
+    branches: [codex/uhd-remotion-finalize]
+    paths: [tools/mgl/uhd/dawn-recovery.json]
+permissions: {contents: read}
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: request
+        run: |
+          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/dawn-recovery.json)
+          echo "source=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install the assembly tools and test the audio filter
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+          ffmpeg -nostdin -v error -f lavfi -i 'anullsrc=r=48000:cl=stereo' -t 1 -af 'atrim=duration=1.0,apad=whole_dur=1.0,afade=t=out:st=0.950:d=0.05' -f null -
+      - name: Join the existing UHD sections, verify both masters and deliver
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          UHD_DELIVERY_REQUEST: tools/mgl/uhd/dawn-recovery.json
+        run: python tools/mgl/uhd/remotion-cloud.py finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-dawn-recovery-${{ github.run_id }}
+          path: |
+            work/film/check.json
+            work/film/SHA256SUMS.txt
+            work/film/music-check.json
+          retention-days: 7
