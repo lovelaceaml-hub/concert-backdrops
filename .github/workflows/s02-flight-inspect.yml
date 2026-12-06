@@ -1,0 +1,27 @@
+name: Inspect Song 2 native section 50
+on:
+  push:
+    branches: [codex/flight-s02-rose-production]
+    paths: [.github/workflows/s02-flight-inspect.yml]
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Inspect the archived original across the flash
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          python tools/drive_sync.py get-id 1T6gS-8IorFgNHIgu7uQwo2fq0uFqzWXZ --as /tmp/original.mp4
+          mkdir -p work/evidence
+          ffmpeg -v error -i /tmp/original.mp4 -vf "select='between(n,59,66)',scale=480:270,tile=4x2" -frames:v 1 work/evidence/original.jpg
+      - uses: actions/upload-artifact@v4
+        with: {name: Song2-archived-native-comparison, path: work/evidence/original.jpg}
