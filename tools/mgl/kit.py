@@ -514,9 +514,9 @@ def lens_values(lens, mirror=1.0):
 
 # ------------------------------------------------------------------ render to a file
 
-def render(name, make_scene, stage_type=Stage):
+def render(name, make_scene):
     a, cfg = options(name)
-    stage = stage_type(cfg)
+    stage = Stage(cfg)
     print(stage.renderer, f"{stage.W}x{stage.H} at {stage.fps} fps, {stage.subframes} shutter samples", flush=True)
     t0 = time.monotonic()
     scene = make_scene(stage, cfg)
