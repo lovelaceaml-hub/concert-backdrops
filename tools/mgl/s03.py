@@ -1117,7 +1117,14 @@ class Table:
             forward=ease((z+.16)/.22)*(1.-ease((z-lens.focus-.12)/.50))
             centre=1.-ease((across-.75)/.55)
             lift=np.maximum(.72*half+rows[:,3]*1.7-high,0.)
-            wind=awake*centre*forward*ease((tau-.2)/.9)
+            # In the low reading angles a flat slip is almost edge-on to the lens.
+            # Let these leaves fold above the stack before the updraft catches
+            # them. A flat sheet swept past the lens in under a second would
+            # resemble a flashing horizontal sliver in the casement.
+            catch = ease((tau - .2) / .9)
+            slow_launch = ((self.L >= 78.) & (self.L < 122.)) | ((self.L >= 162.) & (self.L < 163.))
+            catch[slow_launch] = ease((tau[slow_launch] - .9) / 3.15)
+            wind=awake*centre*forward*catch
             P=P+wind[:,None]*lift[:,None]*lens.u
             rows[:,:3]=P
             scale=np.minimum(rows[:,3],.12*np.maximum(z,.018)+.004)
