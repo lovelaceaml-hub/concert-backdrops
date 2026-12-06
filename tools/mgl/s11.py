@@ -1266,6 +1266,22 @@ def assembly_points(cfg, rng):
 
 
 class Scene:
+    # In the last colonnade the lens grazes the inner curve of a heart.
+    # Let the near metal lose definition while keeping its far shoulder and
+    # the Earth visible. Only the short passage across this arch is affected.
+    from flight_path import FRAG as _arch_material
+    flight_material = _arch_material.replace(
+        "uniform vec3 eye,gold,rose;",
+        "uniform vec3 eye,gold,rose,heading; uniform float metre,time;",
+    ).replace(
+        "if(a<.009)discard;",
+        """if(kind==3 && time>245. && time<249.5){
+               float crossing=smoothstep(245.,246.4,time)*(1.-smoothstep(248.,249.5,time));
+               float depth=dot(world-eye,heading)/metre;
+               a*=mix(1.,smoothstep(.48,1.42,depth),crossing);
+           }
+           if(a<.009)discard;""",
+    )
     mirrored = True
     blur_spin = 2.32
 
