@@ -1,0 +1,22 @@
+name: Retire archived Song 10 flight render
+on:
+  push:
+    branches: [codex/uhd-remotion-finalize]
+    paths: [.github/workflows/retire-archived-s10-flight.yml]
+permissions:
+  actions: write
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Stop the pre-correction Song 10 render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/47565505244"
+          run=$(gh api "$endpoint")
+          jq -e '.head_branch == "codex/flight-production" and .head_sha == "5b71045e84726be7ff8d3315fd65889b1f079a4c" and (.display_title | contains("Flight Song 10"))' <<< "$run" >/dev/null
+          if [[ "$(jq -r .status <<< "$run")" != completed ]]; then
+            gh api --method POST "$endpoint/cancel"
+          fi
