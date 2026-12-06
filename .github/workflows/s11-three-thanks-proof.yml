@@ -1,0 +1,43 @@
+name: Song 11 three separate thanks screening
+on:
+  push:
+    branches: [codex/s11-three-thanks]
+    paths: [.github/workflows/s11-three-thanks-proof.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      DELIVERY: Song 11 - ModernGL working files/Remotion
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v5
+        with: {node-version: '22'}
+      - name: Set up the standard CPU runner
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          pip install -q -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s11-remotion --no-audit --no-fund
+      - name: Compare the revised performance with the released music master
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: |
+          set -euo pipefail
+          mkdir -p checks private
+          python tools/drive_sync.py get-id 1pBusRbgSmGz-PVPcdK0DmkR4Lk1dVbF_ --as checks/before.mp4 >/dev/null
+          python tools/mgl/s11-remotion/render.py checks/after.mp4 --frames 6300:8820 --scale .5 --fps 15 --browser-executable "$(command -v google-chrome)"
+          ffmpeg -v error -y -ss 105 -i checks/before.mp4 -i checks/after.mp4 -t 42 -filter_complex "[0:v]fps=15,scale=960:540[old];[old][1:v]hstack=2[v]" -map "[v]" -map 0:a:0 -c:v libx264 -crf 17 -preset fast -c:a aac -b:a 192k -movflags +faststart "private/S11 three thanks matched comparison.mp4"
+          ffmpeg -v error -i "private/S11 three thanks matched comparison.mp4" -vf 'fps=1/3,scale=800:-2,tile=2x7' -frames:v 1 "private/S11 three thanks ordered frames.jpg"
+          python tools/mgl/flashscan.py checks/after.mp4
+          for f in private/*; do python tools/drive_sync.py put "$f" --path "$DELIVERY"; done
