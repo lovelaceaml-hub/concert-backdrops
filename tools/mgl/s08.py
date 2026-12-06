@@ -1143,6 +1143,9 @@ class Scene:
         self.shapes = cfg["shapes"]
         self.levels = cfg["garden"]["levels"]
         rng = np.random.default_rng(cfg["garden"]["seed"])
+        self.forced_track = None
+        self.dissolves = [(cfg["inserts"][0]["start"], self.track, self.inserts[0][2]),
+                          (cfg["inserts"][2]["start"], self.inserts[1][2], self.inserts[2][2])]
         C = stage.ctx
         self.pools, edges = place_basins(cfg)
         self.flight = Flight(stage,self.pools)
@@ -1334,7 +1337,7 @@ class Scene:
             expression.prepare(L,self.stations[expression.spec["id"]])
 
     def lens(self, t, aspect, jitter):
-        track = next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
+        track = self.forced_track or next((shot for lo, hi, shot in self.inserts if lo <= t < hi), self.track)
         camera_time = next((curve("scene_time", t) for lo, hi, curve in self.reading_tracks if lo < t < hi), t)
         return kit.lens_at(track, camera_time, aspect, (0, 0))
 
@@ -1534,5 +1537,29 @@ class Scene:
             L.put(self.emblem, x - w / 2, y - h / 2, alpha=show, w=w, h=h)
 
 
+class TerraceStage(kit.Stage):
+    """An optical dissolve between the moving gallery and the moving insert."""
+
+    def frame(self, scene, track, t, frame_index=0):
+        half_duration = .125
+        for edit, departing, arriving in scene.dissolves:
+            if abs(t - edit) >= half_duration:
+                continue
+            # The water, performers and light keep their real time on both sides.
+            # The first dissolve settles before the first inscription is written.
+            weight = float(kit.smooth(edit - half_duration, edit + half_duration, t))
+            try:
+                scene.forced_track = departing
+                left = super().frame(scene, track, t, frame_index)
+                scene.forced_track = arriving
+                right = super().frame(scene, track, t, frame_index)
+            finally:
+                scene.forced_track = None
+            size = (self.W, self.H)
+            return Image.blend(Image.frombytes("RGB", size, left),
+                               Image.frombytes("RGB", size, right), weight).tobytes()
+        return super().frame(scene, track, t, frame_index)
+
+
 if __name__ == "__main__":
-    kit.render("s08", Scene)
+    kit.render("s08", Scene, TerraceStage)
