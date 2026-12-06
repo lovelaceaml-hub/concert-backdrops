@@ -89,9 +89,11 @@ def repair_isolated_frames(repo_parts, repairs):
         probe=parts.probe(corrected)
         assert (probe["width"],probe["height"],probe["r_frame_rate"],int(probe["nb_read_packets"])) == (3840,2160,"60/1",end-start)
         crop = repo_parts.parent / f"{scene}-frame-{fault}-native-comparison.jpg"
+        crop_x, crop_y = REQUEST.get("repair_crop", [300,100])
+        assert 0 <= crop_x <= 2840 and 0 <= crop_y <= 1560
         frames = (
-            f"[0:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:300:100[a];"
-            f"[1:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:300:100[b];"
+            f"[0:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:{crop_x}:{crop_y}[a];"
+            f"[1:v]trim=start_frame={local}:end_frame={local+1},setpts=PTS-STARTPTS,crop=1000:600:{crop_x}:{crop_y}[b];"
             "[a][b]hstack"
         )
         run("ffmpeg","-nostdin","-v","error","-y","-i",section,"-i",corrected,
