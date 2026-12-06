@@ -4,109 +4,114 @@ on:
     branches: [codex/uhd-s03]
     paths: [.github/workflows/s03-joyful-light-master.yml]
 permissions: {contents: read}
-defaults:
-  run:
-    working-directory: controller
-env:
-  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
-  LIBGL_ALWAYS_SOFTWARE: '1'
-  GALLIUM_DRIVER: llvmpipe
-  OPENBLAS_NUM_THREADS: '1'
-  LP_NUM_THREADS: '4'
-  PYTHONHASHSEED: '0'
 jobs:
-  config:
-    runs-on: ubuntu-24.04
-    outputs:
-      source: ${{ steps.select.outputs.source }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
-      - name: Pin the exact cut, destination and recording
-        run: |
-          cat > tools/mgl/uhd/request.json <<'REQUEST'
-          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
-          REQUEST
-      - id: select
-        run: |
-          ref=$(jq -er '.source|select(test("^[0-9a-f]{40}$"))' tools/mgl/uhd/request.json)
-          echo "source=$ref" >> "$GITHUB_OUTPUT"
-  plan:
-    needs: config
-    runs-on: ubuntu-24.04
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
-      - name: Pin the exact cut, destination and recording
-        run: |
-          cat > tools/mgl/uhd/request.json <<'REQUEST'
-          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
-          REQUEST
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.config.outputs.source }}
-          path: controller/source
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
-      - id: plan
-        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
-        run: python tools/mgl/uhd/cloud.py plan
-  picture:
-    needs: [config, plan]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 175
-    strategy:
-      max-parallel: 24
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
-      - name: Pin the exact cut, destination and recording
-        run: |
-          cat > tools/mgl/uhd/request.json <<'REQUEST'
-          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
-          REQUEST
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.config.outputs.source }}
-          path: controller/source
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
-          pip install -q -r source/tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
-      - name: Render and verify native UHD section
-        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}", PART: "${{ matrix.part }}"}
-        run: python tools/mgl/uhd/cloud.py render "$PART"
   deliver:
-    needs: [config, plan, picture]
     runs-on: ubuntu-24.04
     timeout-minutes: 115
+    defaults:
+      run:
+        working-directory: controller
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, ref: 'a3aa656da15443f4e393746a14a3a48b740a1b8b', path: controller}
-      - name: Pin the exact cut, destination and recording
-        run: |
-          cat > tools/mgl/uhd/request.json <<'REQUEST'
-          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM"}
-          REQUEST
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.config.outputs.source }}
-          path: controller/source
-          persist-credentials: false
+        with: {persist-credentials: false, ref: '3e8f12e8704d4bd32b7dfee6c2a9341703ee016f', path: controller/source}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           pip install -q numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
-      - env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
-        run: python tools/mgl/uhd/cloud.py finish
+      - name: Repair two frames, then verify and upload both show masters
+        env: {GOOGLE_DRIVE_OAUTH: "${{ secrets.GOOGLE_DRIVE_OAUTH }}"}
+        run: |
+          cat > tools/mgl/uhd/request.json <<'REQUEST'
+          {"source":"3e8f12e8704d4bd32b7dfee6c2a9341703ee016f","scene":"s03","parts":72,"name":"03 I Reminisce About Your Love (Daylight and Robes) - Cinematic UHD60","music":"1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM","changed":[],"previous_parts":"Song 03 - ModernGL working files/UHD render parts/run-47571712184"}
+          REQUEST
+          cat > tools/mgl/uhd/repair_s03_delivery.py <<'REPAIR'
+          """Repair two isolated picture faults before the normal UHD assembly checks."""
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          import numpy as np
+
+          import cloud
+
+          import drive_sync
+          import parts
+
+
+          FAULTS = (5179, 12162)
+          WIDTH, HEIGHT = 3840, 2160
+          FRAME_BYTES = WIDTH * HEIGHT * 3 // 2
+          original_join = parts.join
+
+
+          def repair_frame(movie, repaired, target, expected):
+              read = [
+                  "ffmpeg", "-v", "error", "-nostdin", "-i", str(movie),
+                  "-map", "0:v:0", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"
+              ]
+              write = [
+                  "ffmpeg", "-v", "error", "-nostdin", "-y",
+                  "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{WIDTH}x{HEIGHT}",
+                  "-r", "60", "-i", "-", "-an", "-c:v", "libx264", "-profile:v", "high",
+                  "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "13", "-g", "120",
+                  "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+                  "-movflags", "+faststart", str(repaired)
+              ]
+              assert 0 < target < expected - 1
+              with subprocess.Popen(read, stdout=subprocess.PIPE) as decoder:
+                  with subprocess.Popen(write, stdin=subprocess.PIPE) as encoder:
+                      previous = b""
+                      current = decoder.stdout.read(FRAME_BYTES)
+                      for index in range(expected):
+                          following = decoder.stdout.read(FRAME_BYTES)
+                          assert len(current) == FRAME_BYTES, f"{movie.name} ended at frame {index}"
+                          if index == target:
+                              neighbors = np.frombuffer(previous, dtype=np.uint8).astype(np.uint16)
+                              neighbors += np.frombuffer(following, dtype=np.uint8)
+                              current = ((neighbors + 1) // 2).astype(np.uint8).tobytes()
+                          encoder.stdin.write(current)
+                          previous, current = current, following
+                      assert not current, f"{movie.name} has more than {expected} frames"
+                      encoder.stdin.close()
+                      assert encoder.wait() == 0, f"Encoding failed for {movie.name}"
+                  assert decoder.wait() == 0, f"Decoding failed for {movie.name}"
+
+
+          def example(source, target, path):
+              subprocess.run([
+                  "ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(source),
+                  "-vf", f"select=eq(n\\,{target}),scale=1440:-2",
+                  "-frames:v", "1", "-q:v", "3", str(path)
+              ], check=True)
+
+
+          def join_with_repairs(parts_dir, out, shot, fps=None, size=None):
+              count = cloud.REQUEST["parts"]
+              drive = drive_sync.service()
+              for frame in FAULTS:
+                  for index in range(count):
+                      start, end = parts.frames(shot, index, count, fps)
+                      if start <= frame < end:
+                          break
+                  origin = parts_dir / f"part{index:03}.mp4"
+                  repaired = parts_dir / f"repair-{index:03}.mp4"
+                  within = frame - start
+                  repair_frame(origin, repaired, within, end - start)
+                  for label, clip in (("original", origin), ("repaired", repaired)):
+                      still = parts_dir / f"Song 03 Daylight and Robes frame {frame} {label}.jpg"
+                      example(clip, within, still)
+                      file_id = drive_sync.put(drive, still, "Song 03 - ModernGL working files/UHD delivery verification")
+                      print(f"Repair evidence {frame} {label} https://drive.google.com/file/d/{file_id}/view", flush=True)
+                  repaired.replace(origin)
+                  print(f"Repaired frame {frame} in part {index}; other parts kept.", flush=True)
+              return original_join(parts_dir, out, shot, fps, size)
+
+
+          parts.join = join_with_repairs
+          cloud.finish()
+          REPAIR
+          python tools/mgl/uhd/repair_s03_delivery.py
