@@ -1125,6 +1125,7 @@ class Rose:
         return {"exposure": self.track("exposure", t)}
 
 if __name__ == "__main__":
-    from flight_path import directed
-    from s02_flight_score import ROUTES, PALETTE, HOLDS
+    from flight_path import FRAG, directed
+    from s02_flight_score import ROUTES, PALETTE, HOLDS, close_leaf_material
+    Rose.flight_material=close_leaf_material(FRAG)
     kit.render("s02", directed(Rose, ROUTES, PALETTE, 2, HOLDS))

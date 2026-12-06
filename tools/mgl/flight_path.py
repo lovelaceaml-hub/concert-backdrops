@@ -225,7 +225,7 @@ def directed(original, routes, palette, seed, holds=()):
                             tangent=tuple(hand*axis.r),vertical=tuple(axis.u),heading=tuple(axis.f),
                             metre=metre,mirror=mirror,age=age,veil=fade,gold=palette[0],rose=palette[1])
                 prog,body,glint,points=self.carvings[(a,b,metre,hand) == routes[-1] or (len(routes)>3 and a==routes[-2][0] and seed!=11)]
-                kit.put(prog,eye=tuple(lens.pos),**common);body.render(gl.TRIANGLES)
+                kit.put(prog,eye=tuple(lens.pos),time=t,**common);body.render(gl.TRIANGLES)
                 ctx.blend_func=(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
                 kit.put(glint,time=t,pixel=stage.H/(2*lens.tan),**common);points.render(gl.POINTS)
                 target.depth_mask=True;ctx.disable(gl.BLEND)
