@@ -67,6 +67,8 @@ def mask_for(name,lines,meaning):
     return mask
 
 class Bracts:
+    release = None
+
     def __init__(self,stage,scene,cues):
         ctx=stage.ctx
         self.prog=ctx.program(vertex_shader=VERT,fragment_shader=FRAG)
@@ -98,6 +100,8 @@ class Bracts:
                               away=tuple(lens.f),span=unit*1.08,dye=dye)))
 
     def draw(self,stage,lens,t,mirror):
+        if self.release == "clear":
+            return
         for start,end,tex,bulb,side,travel,station in self.pages:
             if not start<t<end:continue
             values = station
@@ -115,14 +119,15 @@ class Bracts:
             ctx=stage.ctx;target=stage.ms if mirror>0 else stage.mirror
             target.use();target.depth_mask=False;ctx.enable(gl.BLEND|gl.DEPTH_TEST)
             ctx.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
-            growth=kit.smooth(start,start+.67,t)*(1.-kit.smooth(end-.29,end,t))
+            fade=1. if self.release == "hold" else 1.-kit.smooth(end-.29,end,t)
+            growth=kit.smooth(start,start+.67,t)*fade
             lip=np.array(values["center"])-np.array(values["across"])*values["span"]*.89
             kit.put(self.thread,bulb=bulb,lip=tuple(lip),side=values["across"],vp=lens.vp,
                     span=values["span"],mirror=mirror,dye=values["dye"],cover=growth,opening=min(1.,(t-start)/.78))
             self.stalk.render(gl.TRIANGLE_STRIP,vertices=122)
             tex.use(3)
             kit.put(self.prog,**values,ink=3,vp=lens.vp,eye=tuple(lens.pos),forward=tuple(lens.f),depthOnly=False,mirror=mirror,breath=math.sin(t*.62),
-                    cover=kit.smooth(start,start+.44,t)*(1.-kit.smooth(end-.29,end,t)),
+                    cover=kit.smooth(start,start+.44,t)*fade,
                     opening=min(1.,(t-start)/.66))
             self.mesh.render()
             ctx.disable(gl.BLEND)

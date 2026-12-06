@@ -7,8 +7,11 @@ import sys
 
 import moderngl as gl
 import numpy as np
+from PIL import Image
 
 import kit
+from flight_path import directed
+from s05_flight_score import ROUTES, PALETTE, HOLDS, PAGES, TRAVELING
 from stars import NAMES, NINE, rgb
 from s05_people import MeadowPeople
 
@@ -984,7 +987,11 @@ class Scene:
                     prismOrigin=(2.4, float(np.interp(t,[40,51,72,110,120,139,146],
                                                         [-10,-20,-33,-44,-53,-62,-73]))))
 
+    forced_shot = None
+
     def shot_index(self, t):
+        if self.forced_shot is not None:
+            return self.forced_shot
         return max(0,bisect_right(self.starts,t)-1)
 
     def shot(self, t):
@@ -1437,7 +1444,6 @@ class Scene:
     def prepare_letters(self,stage):
         import lettering
         from p3d import brand
-        from s05_flight_score import PAGES
         from petal_letters import Bracts
         self.bracts=Bracts(stage,self,PAGES)
         self.letters=lettering.Lettering(stage)
@@ -1460,26 +1466,91 @@ class Scene:
         return {"exposure": self.shot(t)("exposure",t)}
 
 
+class MeadowFlight(directed(Scene, ROUTES, PALETTE, 5, HOLDS)):
+    reading_transition = None
+
+    def draw(self, stage, lens, t, mirror):
+        super().draw(stage, lens, t, mirror)
+        if self.reading_transition:
+            # Both garden views see the same traveling leaf. Its lettering has
+            # one resolved outline throughout the optical transition.
+            index, weight = self.reading_transition
+            shot = self.forced_shot
+            try:
+                self.forced_shot = index-1
+                before = self.lens(t, lens.aspect, (0,0))
+                self.forced_shot = index
+                after = self.lens(t, lens.aspect, (0,0))
+            finally:
+                self.forced_shot = shot
+            pos = before.pos*(1-weight) + after.pos*weight
+            forward = kit.unit(before.f*(1-weight) + after.f*weight)
+            right = before.r*(1-weight) + after.r*weight
+            level = kit.unit(np.cross(forward, (0,1,0)))
+            roll = math.degrees(math.atan2(right @ np.cross(level, forward), right @ level))
+            fov = before.fov*(1-weight) + after.fov*weight
+            lens = kit.Lens(pos, pos+forward, fov, lens.focus, lens.blur, lens.aspect,
+                            roll=roll, near=lens.near, far=lens.far)
+        self.bracts.draw(stage, lens, t, mirror)
+
+    def lens(self, t, aspect, jitter):
+        lens = super().lens(t, aspect, jitter)
+        for index,(start,end,_,_,meaning,_,_) in enumerate(PAGES):
+            if start-.28 < t < end+.28:
+                opening = kit.smooth(start-.28,start+.35,t)
+                closing = 1-kit.smooth(end-.25,end+.28,t)
+                pull = opening*closing
+                leaf_depth = 1.12 if index in TRAVELING else (2.7 if meaning else 2.)
+                lens.focus += (leaf_depth-lens.focus)*pull
+                lens.blur += (.28-lens.blur)*pull
+                break
+        return lens
+
+
+class MeadowStage(kit.Stage):
+    """Let the garden carry the viewer across cuts and the final two petal releases."""
+
+    def frame(self, scene, track, t, frame_index=0):
+        render = super().frame
+        # Start the first transition earlier to settle on the receiving figures
+        # as the musical accent lands. Later shots trade places symmetrically.
+        for index, lead, tail in ((1, .23, .07), (2, .15, .15), (3, .15, .15)):
+            cut = scene.starts[index]
+            if cut-lead < t < cut+tail:
+                weight = kit.smooth(cut-lead, cut+tail, t)
+                try:
+                    if index > 1:
+                        scene.reading_transition = (index, weight)
+                    scene.forced_shot = index-1
+                    outgoing = render(scene, track, t, frame_index)
+                    scene.forced_shot = index
+                    incoming = render(scene, track, t, frame_index)
+                finally:
+                    scene.forced_shot = None
+                    scene.reading_transition = None
+                return self.dissolve(outgoing, incoming, weight)
+
+        # These bracts leave against the bright ridge. Dissolve the lit leaf
+        # into its own clean, moving background, so its depth never snaps from
+        # the fine letter strokes to the distant trees before the ink is gone.
+        for index in (19, 20):
+            end = PAGES[index][1]
+            if end-.29 < t < end:
+                try:
+                    scene.bracts.release = "hold"
+                    leaf = render(scene, track, t, frame_index)
+                    scene.bracts.release = "clear"
+                    garden = render(scene, track, t, frame_index)
+                finally:
+                    scene.bracts.release = None
+                return self.dissolve(leaf, garden, kit.smooth(end-.29, end, t))
+        return render(scene, track, t, frame_index)
+
+    def dissolve(self, outgoing, incoming, weight):
+        size = (self.W, self.H)
+        return Image.blend(Image.frombytes("RGB", size, outgoing),
+                           Image.frombytes("RGB", size, incoming), float(weight)).tobytes()
+
+
 if __name__ == "__main__":
-    from flight_path import directed
-    from s05_flight_score import ROUTES, PALETTE, HOLDS, PAGES, TRAVELING
-
-    class MeadowFlight(directed(Scene, ROUTES, PALETTE, 5, HOLDS)):
-        def draw(self, stage, lens, t, mirror):
-            super().draw(stage, lens, t, mirror)
-            self.bracts.draw(stage, lens, t, mirror)
-
-        def lens(self, t, aspect, jitter):
-            lens = super().lens(t, aspect, jitter)
-            for index,(start,end,_,_,meaning,_,_) in enumerate(PAGES):
-                if start-.28 < t < end+.28:
-                    opening = kit.smooth(start-.28,start+.35,t)
-                    closing = 1-kit.smooth(end-.25,end+.28,t)
-                    pull = opening*closing
-                    leaf_depth = 1.12 if index in TRAVELING else (2.7 if meaning else 2.)
-                    lens.focus += (leaf_depth-lens.focus)*pull
-                    lens.blur += (.28-lens.blur)*pull
-                    break
-            return lens
-
-    kit.render("s05", MeadowFlight)
+    kit.render("s05", MeadowFlight, MeadowStage)
