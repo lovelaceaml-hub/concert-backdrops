@@ -15,7 +15,7 @@ Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a fi
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
 | 8 Out of Heaven, Favor From God | Codex, its own machine | Enhanced full film, 3:44, and a smaller copy (December 4, 13:05 UTC) | delivered, waiting for review | #160 |
 | 9 Let's Save the World | Codex, its own machine | Enhanced full film, 4:50 (December 4, 11:35 UTC) | delivered, waiting for review | #156 |
-| 10 Our Mother Saves the World | none yet | none | not started | |
+| 10 Our Mother Saves the World | Codex, local concert renderer | [First Light · Spiral Homecoming](https://drive.google.com/file/d/1CGgGMq2g8u70mSvjI8NVVf-HQHezr-su/view?usp=drivesdk) | December 7. Full 3:47 master, viewing copy and editable source delivered. [Record](evidence/song10-spiral-homecoming-20261207.json). | [#267](https://github.com/lovelaceaml-hub/concert-backdrops/pull/267) |
 | 11 Almighty God Who Knows the Future | Claude | 4:35 comparison film | scene-by-scene interview; [next-cut plan](S11-NEXT-CUT.md) | |
 
 Each PR holds the newest Drive link, review frames and notes. Older status pages and handoffs are in [the archive](../archive).
