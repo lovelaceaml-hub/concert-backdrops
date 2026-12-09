@@ -8,19 +8,33 @@ import numpy as np
 from PIL import Image
 
 import kit
-import lettering
 from stars import NAMES, NINE, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
 from p3d import brand  # noqa: E402
+from s09_reading import verify
+from s09_people import Performances  # noqa: E402
 
 EXPRESSIONS = [
-    (0, "write", "wipe", ("How are you?",)),
-    (1, "rise", "up", ("Thank you.", "It's all thanks to you.", "You've worked hard.")),
-    (3, "gather", "leave", ("It's okay. I understand.",)),
-    (4, "drop", "wipe", ("Please, after you.",)),
+    (0, ("How are you?",), ("The first phrase to peace.",), (
+        "The neighbor you meet in the elevator, the friend you pass in the hallway,",
+        "the grateful people who take care of and protect the neighborhood…",
+        "Greet those you see every day or pass by casually with a hearfelt hello.")),
+    (1, ("Thank you.", "It's all thanks to you.", "You've worked hard."), (
+        "Express gratitude even for", "small efforts and acts of kindness."), (
+        "Express your gratitude for the hands that prepared a warm meal for you",
+        "and the kindness that drove you safely to your destination.",
+        "As warm hearts come and go, happiness blooms in your familiar daily life.")),
+    (3, ("It's okay. I understand.",), (
+        "A phrase of forgivness", "that embraces faults."), (
+        "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity.",)),
+    (4, ("Please, after you.",), (
+        "When feeling impatient,", "take a breath and yield to others."), (
+        "At the subway turnstile, supermarket checkout, or behind the wheel…",
+        "try yielding first in busy situations. A moment of patience brings peace to your day.")),
 ]
+CAMPAIGN_LINES = ("Today, achieve peace through the", "‘Words of Mother's Love.'")
 FACES = [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
 GRID = 3
 
@@ -81,6 +95,19 @@ def ear_triangles(poly):
     return poly[np.array(triangles+[loop])]
 
 
+def refine_profile(poly, steps):
+    """Add a rounded midpoint to each profile segment, retaining the four corners."""
+    before = np.roll(poly, 1, axis=0)
+    after = np.roll(poly, -1, axis=0)
+    tangent = .5*(after-before)
+    chord = after-poly
+    ends = np.arange(len(poly)) % steps == 0
+    outgoing = np.where(ends[:, None], chord, tangent)
+    incoming = np.where(np.roll(ends, -1)[:, None], chord, np.roll(tangent, -1, axis=0))
+    mid = .5*(poly+after)+.10*(outgoing-incoming)
+    return np.stack([poly, mid], axis=1).reshape(-1, 2)
+
+
 def bisect_loop(poly):
     return np.stack([poly, (poly+np.roll(poly, -1, axis=0))*.5], axis=1).reshape(-1, 2)
 
@@ -127,7 +154,11 @@ def globe_mesh(spec):
                 def cap(tri, poly, radius, material, sign):
                     nonlocal count
                     a, b, c = tri.transpose(1, 0, 2)
-                    ab, bc, ca = (a+b)*.5, (b+c)*.5, (c+a)*.5
+                    straight = bisect_loop(poly)[1::2]
+                    curved = refine_profile(poly, spec["face_steps"])[1::2]
+                    collar = dict(zip(map(tuple, straight), curved))
+                    ab, bc, ca = (np.array([collar.get(tuple(mid), mid) for mid in pair])
+                                  for pair in ((a+b)*.5, (b+c)*.5, (c+a)*.5))
                     mesh = np.stack([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], axis=1)
                     uv, indices = np.unique(mesh.reshape(-1, 2), axis=0, return_inverse=True)
                     seg = np.roll(poly, -1, axis=0)-poly
@@ -150,9 +181,9 @@ def globe_mesh(spec):
                 lip = wall + bevel / R * inward
                 face_tri = ear_triangles(lip)
                 cap(face_tri, lip, R, 0, 1)
-                lip = bisect_loop(lip)
-                shoulder = bisect_loop(wall+.25*bevel/R*inward)
-                wall = bisect_loop(wall)
+                lip = refine_profile(lip, spec["face_steps"])
+                shoulder = refine_profile(wall+.25*bevel/R*inward, spec["face_steps"])
+                wall = refine_profile(wall, spec["face_steps"])
                 bridge(ring(lip, R, (.99, .13), 1, 0, 1),
                        ring(shoulder, R-.20*bevel, (.68, .74), 1, .35, 1))
                 bridge(ring(shoulder, R-.20*bevel, (.68, .74), 1, .35, 1),
@@ -163,8 +194,13 @@ def globe_mesh(spec):
                        ring(lip, R-depth, (-.94, .36), 1, 1, 3))
                 cap(face_tri, lip[::2], R-depth, 4, -1)
 
-    return (np.concatenate(verts).astype("f4"), np.concatenate(faces).astype("i4"),
-            np.array(centres), np.concatenate(sources))
+    vertices = np.concatenate(verts).astype("f4")
+    indices = np.concatenate(faces).astype("i4")
+    xyz = vertices[indices, :3]
+    normals = vertices[indices, 3:6].sum(axis=1)
+    backwards = np.einsum("ij,ij->i", np.cross(xyz[:, 1]-xyz[:, 0], xyz[:, 2]-xyz[:, 0]), normals) < 0
+    indices[backwards] = indices[backwards, ::-1]
+    return vertices, indices, np.array(centres), np.concatenate(sources)
 
 
 PUZZLE_VERT = """#version 330
@@ -179,7 +215,8 @@ uniform mat4 vp;
 uniform sampler2D poses;
 uniform float spin, shrink, time, allLit, seamLevel, waveSpeed;
 uniform vec4 waves[12];
-uniform vec3 colours[4];
+uniform vec3 waveColours[12], colours[4];
+uniform int waveCount;
 uniform vec3 eye;
 
 vec3 yaw(vec3 v, float a) {
@@ -205,12 +242,12 @@ void main() {
     vec3 warm = vec3(1.,.46,.12);
     vec3 tone = mix(warm,colours[int(axis.w+.5)],.42);
     float strength = (.037 + .13*seamLevel + .40*allLit)*smoothstep(.55,.99,pivot.w);
-    for (int j=0;j<12;j++) {                             // three waves for each of the four colours, so a new one never cuts an older one off
+    for (int j=0;j<waveCount;j++) {
         vec4 wave = waves[j];
         float delay = (1.-clamp(dot(direction,wave.xyz),-1.,1.));
         float dt = time-wave.w-sqrt(2.*delay)/waveSpeed;
         float ripple = smoothstep(-.22,.32,dt)*(1.-smoothstep(.38,2.30,dt));
-        tone += colours[j/3]*ripple*.76;
+        tone += waveColours[j]*ripple*.76;
         strength += ripple*.54;
     }
     seamTone = tone;
@@ -226,9 +263,20 @@ in vec2 detail;
 in float seam;
 flat in int material;
 out vec4 o;
-uniform sampler2D earthDay, earthNight, earthLand, grainTex;
-uniform vec3 eye, sun, key;
-uniform float level, dawn, chamber, shellDim;
+uniform sampler2D earthColour, earthDetail, grainTex;
+uniform vec3 eye, sun, key, fill;
+uniform float level, dawn, chamber, shellDim, time;
+
+float specular(vec3 N, vec3 V, vec3 L, float roughness) {
+    vec3 H=normalize(V+L);
+    float nh=max(dot(N,H),0.);
+    float nl=max(dot(N,L),0.);
+    float nv=max(dot(N,V),.08);
+    float a2=pow(roughness,4.);
+    float d=nh*nh*(a2-1.)+1.;
+    float smith=mix(.28,1.,sqrt(nv));
+    return min(a2/max(.000006,d*d)*nl*smith,4.);
+}
 
 void main() {
     vec3 V=normalize(eye-surface);
@@ -237,49 +285,86 @@ void main() {
     // Longitude increases to the viewer's right on the outward-facing map.
     vec2 uv=vec2(fract(.1555556-atan(radial.z,radial.x)/6.2831853),
                   .5-asin(clamp(radial.y,-1.,1.))/3.14159265);
-    // Unwrap the longitude derivative across the international date line.
     vec2 ux=dFdx(uv), uy=dFdy(uv);
     ux.x-=round(ux.x); uy.x-=round(uy.x);
-    float grain=texture(grainTex,materialPoint.xz*.34+materialPoint.y*.19).r;
-    float L=max(dot(N,key),0.);
-    float rim=pow(clamp(1.-dot(N,V),0.,1.),3.3);
-    float warm=max(dot(N,sun),0.);
-    float spec=pow(max(dot(N,normalize(key+V)),0.),28.);
-    float hotSpec=pow(max(dot(N,normalize(sun+V)),0.),36.);
-    vec3 brass=vec3(.67,.34,.105);
+    vec2 stock=texture(grainTex,materialPoint.xz*.62+materialPoint.y*.23).rg;
+    float grain=texture(grainTex,materialPoint.zy*2.1+materialPoint.x*.47).r;
+    float brushed=.78+.22*grain;
+    float frontal=max(dot(N,key),0.);
+    float bounced=max(dot(N,fill)*.8+.2,0.);
+    float solar=max(dot(N,sun),0.);
+    float rim=pow(clamp(1.-dot(N,V),0.,1.),3.5);
+    vec3 cream=vec3(1.,.74,.45);
+    vec3 cold=vec3(.25,.45,.89);
     vec3 litSeam=seam*seamTone;
     vec3 c;
     if(material==0){
-        vec3 day=pow(textureGrad(earthDay,uv,ux,uy).rgb,vec3(1.85));
-        float land=textureGrad(earthLand,uv,ux,uy).r;
-        vec3 city=pow(textureGrad(earthNight,uv,ux,uy).rgb,vec3(2.25));
-        vec3 enamel=mix(day*vec3(.55,1.29,1.39)+vec3(.009,.034,.068),
-                        day*vec3(1.03,1.045,.96)+vec3(.030,.029,.021),land);
-        c=enamel*(.145+min(level,1.58)*(.37+.69*L)+dawn*warm*.60);
-        c+=vec3(.90,.56,.23)*(city.r*.55+city.g*.26)*(1.-smoothstep(.15,.84,L))*.46;
-        c+=vec3(.30,.55,.76)*rim*(.038+.13*level);
-        c+=vec3(.65,.76,.85)*spec*(.045+.07*(1.-land))*level;
-        c+=vec3(1.,.64,.26)*dawn*(rim*warm*.44+hotSpec*.13);
-        c*=mix(.84,1.14,grain);
+        vec4 colourSample=textureGrad(earthColour,uv,ux,uy);
+        vec3 day=pow(colourSample.rgb,vec3(1.8));
+        float land=colourSample.a;
+        // Geographic paint and relief are separate. The relief receives the
+        // same grazing key as the neighbouring tile's metal shoulder.
+        vec3 topo=textureGrad(earthDetail,uv,ux,uy).rgb;
+        topo.rg=(topo.rg-.5)*.64;
+        vec3 along=normalize(cross(vec3(0.,1.,0.),N)+vec3(.00001,0.,.00001));
+        vec3 towardPole=cross(N,along);
+        vec3 reliefN=normalize(N+(.25+.32*land)*(along*topo.r+towardPole*topo.g));
+        float reliefLit=max(dot(reliefN,key),0.);
+        float heights=dot(day,vec3(.29,.57,.14));
+        float geology=smoothstep(.025,.63,heights);
+        vec3 ocean=mix(vec3(.008,.023,.061),vec3(.024,.126,.191),smoothstep(.018,.24,day.b));
+        // Fine engraved curves appear at a raking angle, with an analytic
+        // footprint filter so they disappear smoothly before becoming subpixel.
+        float etchAt=materialPoint.y*66.5+8.3*stock.g+1.8*sin(materialPoint.x*2.4);
+        float etch=(.5+.5*cos(etchAt))*exp(-.52*pow(fwidth(etchAt),2.));
+        ocean*=(.75+.28*stock.r+.19*stock.g)*(1.-.11*etch);
+        vec3 continents=mix(vec3(.034,.099,.084),vec3(.47,.51,.36),geology);
+        continents=mix(continents,vec3(.64,.69,.64),smoothstep(.59,.94,heights)*.77);
+        continents=mix(continents,day,.23);
+        vec3 base=mix(ocean,continents,land);
+        float coast=clamp(4.*land*(1.-land),0.,1.);
+        float rough=mix(.24,.51,land)+.12*(stock.r-.5);
+        vec3 diff=vec3(.155,.193,.27)+level*(.58*reliefLit*vec3(.94,.83,.73)+.44*bounced*cold);
+        diff+=dawn*solar*cream*.72;
+        c=base*diff*(.84+.27*grain);
+        c+=vec3(1.,.53,.21)*topo.b*(1.-smoothstep(.24,.98,frontal))*.48;
+        c+=cold*(.012+.042*level)*rim;
+        c+=vec3(.57,.76,.89)*specular(reliefN,V,key,rough)*(.025+.045*(1.-land))*level;
+        c+=vec3(.24,.33,.48)*etch*rim*(1.-land)*.019;
+        c+=cream*(.018*specular(N,V,sun,rough)+.14*solar*rim)*dawn;
+        c+=coast*vec3(.17,.17,.10)*(.11+.19*level);
     } else if(material==1){
-        c=brass*((.034+.29*L+.32*spec)*level+.12*warm*dawn);
-        c+=litSeam*mix(.85,.27,detail.y)+vec3(1.,.65,.28)*dawn*hotSpec*.39;
-        c*=mix(.76,1.25,grain);
+        // Light catches a polished return, then a darker band under the inlay.
+        float band=(detail.y-.57)*13.;
+        float groove=exp(-band*band);
+        float edge=1.-smoothstep(.05,.39,detail.y);
+        vec3 metal=mix(vec3(.12,.032,.009),vec3(.61,.28,.064),brushed);
+        float rough=.28+.13*stock.r+.11*groove;
+        c=metal*(.105+.38*frontal*level+.28*bounced+.23*solar*dawn)*(1.-.62*groove);
+        c+=cream*specular(N,V,key,rough)*(.18+.21*edge)*level;
+        c+=cold*.14*specular(N,V,fill,.34)*level;
+        c+=cream*.40*specular(N,V,sun,.31)*dawn;
+        c+=litSeam*(.34+.59*edge+.64*groove);
     } else if(material==2){
-        float ply=.60+.40*smoothstep(-.8,.66,cos(31.4*detail.y+.21*grain));
-        c=vec3(.185,.087,.036)*ply*(.17+.42*level*L+.42*chamber);
-        c+=litSeam*.32*smoothstep(.2,.97,detail.y);
+        float ply=.55+.45*smoothstep(-.53,.71,cos(43.98*detail.y+.32*grain));
+        c=vec3(.127,.059,.025)*ply*(.20+.46*level*frontal+.33*chamber);
+        c+=vec3(.30,.14,.045)*specular(N,V,key,.49)*.30;
+        c+=litSeam*.37*smoothstep(.32,.99,detail.y);
     } else {
-        float angle=atan(materialPoint.x,materialPoint.y);
-        float bands=.5+.5*cos(116.*angle+.12*sin(materialPoint.z*17.));
-        float tooling=pow(bands,22.) * (.4+.6*grain);
-        float amber=(.12+.38*chamber)*(.72+.28*sin(materialPoint.y*1.3+.5));
-        float warmEdge=smoothstep(.74,1.,detail.x);
-        c=brass*(.10+.37*spec*level+amber)*(.62+.24*grain+.18*tooling);
-        c+=vec3(.68,.17,.036)*(.038+chamber*.24*warmEdge)*(1.+.2*tooling);
-        c+=litSeam*warmEdge*(material==3?.62:.27);
+        // A dark-backed lining with fine lathe incisions and a warm channel around the opening.
+        float concentric=cos(101.*materialPoint.y+13.*sin(materialPoint.z*.72));
+        float tooling=pow(.5+.5*concentric,16.)*(.54+.46*grain);
+        float rimInset=material==3?1.:0.;
+        float ir=.5+.5*sin(materialPoint.x*.87 + materialPoint.y*.99 - .11*time);
+        vec3 shell=mix(vec3(.079,.039,.023),vec3(.24,.107,.038),.42*ir+.25*stock.r);
+        float practical=chamber*(.27+.40*ir);
+        c=shell*(.21+.31*frontal*level+.28*bounced+practical)*(1.-.28*tooling);
+        c+=vec3(.80,.36,.098)*(.042+practical*.43)*tooling;
+        c+=cream*.16*specular(N,V,key,.48)*(.36+practical);
+        c+=vec3(.85,.38,.09)*rimInset*rimInset*(.047+practical*.28);
+        c+=litSeam*rimInset*(material==3?.68:.14);
     }
-    o=vec4(clamp(c*shellDim,0.,24.),length(eye-surface));      // a piece's side seen edge-on can give one sample a wild value
+    o=vec4(clamp(c*shellDim,0.,24.),max(length(eye-surface),.05));
 }
 """
 
@@ -287,39 +372,192 @@ SKY_FRAG = """#version 330
 in vec2 uv;
 out vec4 o;
 uniform sampler2D clouds;
-uniform vec3 eye, fw, rt, up, sun;
+uniform vec3 eye, fw, rt, up, sun, readPocket;
 uniform float tanfov, aspect, level, pastel, sunGain, t, radius, skyDist;
 void main(){
     vec3 ray=normalize(fw+(uv.x-.5)*2.*tanfov*aspect*rt+(uv.y-.5)*2.*tanfov*up);
-    vec2 sphere=vec2(atan(ray.z,ray.x)/6.2831853+.5,.5+asin(ray.y)/3.14159265);
-    vec2 f=texture(clouds,sphere*vec2(1.6,2.3)+vec2(.000022*t,0.)).rg;
-    vec2 g=texture(clouds,sphere*vec2(3.2,4.6)+vec2(.12,.42)).rg;
-    float beltAt=dot(ray,normalize(vec3(.45,1.,-.38)))*4.1;
-    float belt=exp(-beltAt*beltAt);
-    float nebula=belt*pow(clamp(.5*f.r+.5*g.g,0.,1.),2.4);
-    vec3 night=vec3(.0031,.0047,.014);
-    night+=vec3(.024,.023,.061)*nebula*(.46+.54*level);
-    night+=vec3(.041,.023,.034)*belt*smoothstep(.46,.74,f.g)*.40;
-    night+=vec3(.008,.014,.035)*pow(max(0.,ray.y+.39),2.);
+    // Two widely separated sky shells preserve parallax as the camera approaches the globe.
+    vec3 farDir=normalize(eye+ray*123.);
+    vec3 nearDir=normalize(eye+ray*52.);
+    vec2 farUV=vec2(atan(farDir.z,farDir.x)*.15915494,.5+asin(farDir.y)*.31830989);
+    vec2 nearUV=vec2(atan(nearDir.z,nearDir.x)*.15915494,.5+asin(nearDir.y)*.31830989);
+    vec2 f=texture(clouds,farUV*vec2(1.82,2.21)+vec2(.31,.027)).rg;
+    vec2 g=texture(clouds,nearUV*vec2(2.6,4.1)+.139*f+vec2(.004+t*.00005,.29)).rg;
+    float mid=dot(ray,normalize(vec3(.45,1.,-.38)))+.31*(f.r-.5);
+    float laneWidth=mid*3.8;
+    float belt=exp(-laneWidth*laneWidth);
+    float cloud=belt*pow(clamp(.54*f.g+.46*g.r,0.,1.),2.25);
+    float darkLane=smoothstep(.43,.73,g.g)*belt;
+    float climb=smoothstep(7.,225.,t);
+    vec3 morning=mix(vec3(.050,.084,.162),vec3(.145,.126,.221),climb);
+    vec3 night=morning+vec3(.078,.042,.023)*pow(1.-clamp(abs(ray.y),0.,1.),4.);
+    night+=cloud*(.63+.42*level)*mix(vec3(.009,.028,.069),vec3(.101,.036,.077),g.g);
+    night*=1.-.19*darkLane;
+    float lace=texture(clouds,nearUV*vec2(7.4,11.6)+g*.27).g;
+    float ribbon=exp(-pow((mid-.08+.17*g.g)*7.,2.));
+    night+=ribbon*(.045+.18*level)*pow(f.r*g.g,1.3)*mix(vec3(.038,.14,.23),vec3(.22,.082,.065),lace);
+    night+=vec3(.018,.010,.028)*pow(max(0.,ray.y+.33),2.);
     float sunDist=length(ray-sun);
-    vec3 corona=vec3(1.,.51,.20)*exp(-sunDist*8.)*.78;
-    corona+=vec3(1.,.78,.54)*exp(-sunDist*26.)*.74;
-    corona+=vec3(1.,.89,.70)*exp(-sunDist*220.)*.73;
+    vec3 corona=vec3(.62,.26,.10)*exp(-sunDist*6.3)*.69;
+    corona+=vec3(1.,.61,.31)*exp(-sunDist*22.)*.79;
+    corona+=vec3(1.,.87,.65)*exp(-sunDist*140.)*1.28;
     float impact=length(cross(eye,ray));
-    float rim=exp(-max(impact-radius,0.)*7.2)*
-              smoothstep(radius-.19,radius+.02,impact);
-    float outside=smoothstep(radius+.4,radius+1.5,length(eye));
-    night+=outside*rim*(vec3(.018,.050,.092)+vec3(.55,.24,.08)*sunGain*
-           exp(-sunDist*6.))*(.30+.70*level)*(1.-pastel);
-    night+=sunGain*corona;
-    // Broad layers of rose, cream and sky-blue take over smoothly at the coda.
-    float lift=clamp(.22+uv.y*.49+ray.y*.38,0.,1.);
-    vec3 day=mix(vec3(.64,.33,.38),vec3(.34,.48,.72),smoothstep(.12,.92,lift));
-    day=mix(day,vec3(.94,.73,.57),
-            exp(-((lift-.43)*2.7)*((lift-.43)*2.7))*(.30+.26*f.r));
-    float haze=pow(clamp(.62*f.g+.38*g.r,0.,1.),2.1);
-    day+=vec3(.22,.15,.16)*haze;
-    o=vec4(mix(night,day,pastel),skyDist);
+    float rim=smoothstep(radius-.07,radius+.032,impact);
+    float atmosphere=rim*(.12*exp(-max(impact-radius,0.)*4.0)+.35*exp(-max(impact-radius,0.)*15.));
+    float outside=smoothstep(radius+.30,radius+1.32,length(eye));
+    vec3 duskRim=vec3(.021,.097,.235)*( .47+.30*level);
+    vec3 sunRim=vec3(1.,.48,.15)*sunGain*exp(-sunDist*4.1);
+    night+=outside*atmosphere*(duskRim+sunRim)*(1.-pastel)+sunGain*corona;
+    vec2 pocket=(uv-readPocket.xy)*vec2(3.3,2.0);
+    night*=1.-.66*readPocket.z*exp(-dot(pocket,pocket));
+    vec2 cover=(uv-vec2(.5,.53))*vec2(2.65,1.7);
+    night*=1.-.48*(1.-smoothstep(15.,19.,t))*exp(-dot(cover,cover));
+    float altitude=clamp(.22+uv.y*.50+ray.y*.38,0.,1.);
+    vec3 day=mix(vec3(.73,.34,.39),vec3(.31,.43,.73),smoothstep(.10,.94,altitude));
+    float fold=(altitude-.45+.075*(g.r-.5))*3.0;
+    float veil=exp(-fold*fold);
+    day=mix(day,vec3(.96,.73,.52),veil*(.41+.44*f.r));
+    day+=vec3(.34,.16,.14)*cloud+vec3(.12,.13,.18)*smoothstep(.38,.7,g.g);
+    o=vec4(clamp(mix(night,day,pastel),0.,24.),max(skyDist,.05));
+}
+"""
+
+AIR_FRAG = """#version 330
+in vec2 uv;
+out vec4 o;
+uniform sampler2D src, cloudTex;
+uniform sampler3D vapour;
+uniform vec2 sunAt;
+uniform vec3 eye, fw, rt, up, source;
+uniform float tanfov, cloudLight, pastel;
+uniform float gain, skyDistance, aspect, t;
+void main() {
+    vec2 dir=(sunAt-uv);
+    vec2 scaled=dir*vec2(aspect,1.);
+    float d=length(scaled);
+    float shoulder=exp(-d*3.8);
+    float blocker=0.;
+    float scatter=0.;
+    for (int i=1; gain>.012 && i<=10; ++i) {
+        float k=float(i)/10.;
+        vec2 at=uv+dir*k*.92;
+        vec4 px=texture(src,at);
+        float sky=smoothstep(skyDistance*.65,skyDistance*.94,px.a);
+        float gold=clamp(px.r-.55*px.b,0.,1.);
+        scatter+=sky*(.12+.72*gold)*(1.-k*.45);
+        blocker+=1.-sky;
+    }
+    float lane=texture(cloudTex,uv*vec2(2.4,1.75)+vec2(t*.0008,.71)).r;
+    float beams=abs(sin(atan(scaled.y,scaled.x)*5.+.56))*lane;
+    float feather=.21+.60*beams;
+    vec3 light=vec3(1.,.61,.32)*scatter*.10*shoulder*feather;
+    light*=.68+.32*smoothstep(2.,7.,blocker);
+    // March emissive dust behind the sculpture. The shell and the moving pieces
+    // occlude it, so the view through a vacant socket reaches the same world.
+    float depth=texture(src,uv).a;
+    float farField=smoothstep(skyDistance*.54,skyDistance*.96,depth);
+    vec3 mist=vec3(0.);
+    if (farField>.01 && cloudLight>.03) {
+        vec3 view=normalize(fw+(uv.x-.5)*2.*tanfov*aspect*rt+(uv.y-.5)*2.*tanfov*up);
+        float tau=1.;
+        for (int i=0; i<10; i++) {
+            float stepDist=14.+float(i)*3.1;
+            vec3 p=eye+view*stepDist;
+            vec3 drift=vec3(.0035*t,.014*t,-.009*t);
+            vec3 q=(p+drift)*vec3(.086,.123,.091);
+            vec2 n=texture(vapour,q).rg;
+            vec2 f=texture(vapour,q*2.07+vec3(.13,.29,.4)).rg;
+            float band=exp(-abs(p.y+.27*p.x-.24*p.z+1.8+4.*(n.g-.5))*.27);
+            float density=smoothstep(.38,.73,n.r*.73+f.r*.27)*band;
+            float folds=smoothstep(.22,.72,n.g*.64+f.g*.36);
+            float solar=pow(max(dot(view,source),0.),9.0);
+            vec3 hue=mix(vec3(.033,.055,.146),vec3(.146,.049,.118),folds);
+            hue+=vec3(.40,.19,.072)*solar*gain;
+            hue=mix(hue,vec3(.34,.21,.34),pastel*.65);
+            mist+=hue*density*tau*.37;
+            tau*=1.-density*.26;
+        }
+    }
+    vec3 haze=light*gain+mist*farField*cloudLight;
+    if (any(isnan(haze)) || any(isinf(haze))) discard;
+    o=vec4(clamp(haze,0.,24.),0.);
+}
+"""
+
+STREAM_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 rt, up, fw, tint;
+uniform vec4 window;
+uniform float t, kind;
+out vec2 arc;
+out vec3 ink;
+out float strength;
+
+void main(){
+    int ring=gl_InstanceID/3;
+    int strand=gl_InstanceID%3;
+    float row=float(ring);
+    float braid=float(strand)-1.;
+    float side=gl_VertexID%2==0?-1.:1.;
+    float u=float(gl_VertexID/2)/192.;
+    float life=clamp((t-window.x)/(window.y-window.x),0.,1.);
+    float sweep=smoothstep(0.,.58,life);
+    float surge=smoothstep(0.,.55,life)*(1.-smoothstep(.52,1.,life));
+    vec3 p;
+    if (kind < .5) {
+        float seed=window.z+row*.407;
+        float phi=(u-.5)*mix(2.35,3.75,sweep)+seed+.18*life;
+        float turn=window.w+row*.29;
+        vec3 a=vec3(cos(turn),.27*sin(row*1.4),sin(turn));
+        vec3 b=normalize(cross(a,vec3(.11,.95,.30)));
+        a=normalize(a);
+        vec3 axis=normalize(cross(a,b));
+        float width=(.082+.21*surge)*sin(3.14159*u);
+        float spread=sin(2.*phi+row*.78-1.7*life);
+        float offset=(.09+.29*sweep)*sin(3.14159*u)+.19*spread;
+        float r=3.16+offset+.21*row+.064*braid*sin(14.*u+row);
+        p=(a*cos(phi)+b*sin(phi))*r +
+            axis*(.32*sin(phi-row)+.24*row + width*(side+braid*.58));
+        strength=surge*(.26+.74*sin(3.14159*u))/(1.+.42*row);
+        strength*=.76+.24*abs(braid);
+        ink=mix(tint,vec3(1.,.78,.52),.23+smoothstep(0.,1.,u)*.36);
+    } else {
+        float hand=ring==0?-1.:1.;
+        float theta=6.283185*u;
+        float x=16.*pow(abs(sin(theta)),3.)*sign(sin(theta))*.138;
+        float y=(13.*cos(theta)-5.*cos(2.*theta)-2.*cos(3.*theta)-cos(4.*theta)+2.2)*.178;
+        float slack=1.-smoothstep(0.,.72,life);
+        vec3 heart=vec3(x+hand*(2.28+.22*y+2.05*slack),
+                        .28+y+braid*.039*cos(theta*5.),
+                        .49-abs(x)*.38+braid*.058*sin(theta*3.));
+        float width=(.018+.028*surge)*(1.+.22*cos(theta*6.));
+        heart.z+=side*width;
+        p=rt*heart.x+up*(heart.y+side*width*.72)-fw*heart.z;
+        float draw=smoothstep(u-.14,u+.02,min(1.1,life*2.22-.09*row));
+        strength=(1.-smoothstep(.88,1.,life))*draw*(.34+.38*sin(theta*.5));
+        ink=mix(vec3(1.,.18,.31),vec3(1.,.60,.22),float(ring==1));
+    }
+    arc=vec2(u,side);
+    gl_Position=vp*vec4(p,1.);
+}
+"""
+
+STREAM_FRAG = """#version 330
+in vec2 arc;
+in vec3 ink;
+in float strength;
+out vec4 o;
+uniform float t;
+void main(){
+    float width=abs(arc.y);
+    float edge=1.-smoothstep(.54,1.,width);
+    float fold=arc.y-.16*sin(24.*arc.x-.47*t);
+    float veil=.23*exp(-fold*fold*5.4);
+    float filament=.60*exp(-fold*fold*105.);
+    float shimmer=.70+.30*pow(.5+.5*cos(32.*arc.x-.68*t+5.*arc.y),2.);
+    float tips=smoothstep(0.,.17,arc.x)*(1.-smoothstep(.83,1.,arc.x));
+    vec3 hue=mix(ink,vec3(1.,.89,.72),.26*filament);
+    o=vec4(hue*(veil+filament)*edge*strength*shimmer*tips,0.);
 }
 """
 
@@ -338,14 +576,14 @@ void main(){
     float d=length(p-eye);
     float alpha=smoothstep(1.65,3.8,d);
     gl_Position=vp*vec4(p,1.);
-    float physical=mix(.042,.022,isDust)*(1.+1.8*pow(s,6.0));
+    float physical=mix(.022,.019,isDust)*(1.+2.6*pow(s,10.0));
     float pixels=pxScale*physical/max(d,.5);
     gl_PointSize=clamp(pixels*4.0,1.,11.);
-    float pulse=.77+.23*sin(.50*t+100.*s+p.x);
-    intensity=alpha*min(1.,pow(pixels,1.2))*pulse*(.23+.26*level+.35*pow(s,9.));
+    float pulse=.91+.09*sin(.43*t+100.*s+p.x);
+    intensity=alpha*min(1.,pow(pixels,1.2))*pulse*(.17+.17*level+.33*pow(s,10.));
     intensity*=mix(1.,.12,pastel)*(1.-.35*isDust);
     tint=mix(vec3(.46,.69,.98),vec3(1.,.70,.45),smoothstep(.36,.72,s));
-    soft=.37+.32*isDust;
+    soft=.30+.40*isDust;
 }
 """
 
@@ -359,7 +597,7 @@ out vec3 tint;
 out float intensity, soft;
 uniform mat4 vp;
 uniform vec3 eye, right, up, forward;
-uniform float t, pxScale, spin, heartAt, heartEnd, emblemAt, emblemEnd, pastel, shell;
+uniform float t, pxScale, spin, heartAt, heartEnd, emblemAt, emblemEnd, pastel, shell, markBlend;
 void main(){
     float lag=setup.x, k=setup.y;
     float a=smoothstep(heartAt+1.6*lag,heartEnd+lag,t);
@@ -378,7 +616,7 @@ void main(){
     gl_PointSize=clamp(4.6*r,1.,12.);
     tint=mix(mix(vec3(1.,.19,.30),vec3(1.,.52,.13),step(0.,h.x)),colour,b);
     intensity=smoothstep(heartAt+lag,heartAt+2.4+lag,t)*(.28+.58*a)*(.62+.38*k);
-    intensity*=mix(.30,1.,min(1.,r))*(1.-pastel*.82);
+    intensity*=mix(.30,1.,min(1.,r))*(1.-pastel*.82)*(1.-markBlend);
     soft=.44;
 }
 """
@@ -396,6 +634,138 @@ void main(){
 """
 
 
+LETTER_THREAD_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 origin, tip, above;
+uniform float reach, weight;
+out float along;
+out float edge;
+void main() {
+    along=float(gl_VertexID/2)/48.;
+    edge=gl_VertexID%2==0?-1.:1.;
+    float u=along*reach, left=1.-u;
+    vec3 bow=mix(origin,tip,.53)-above*.61;
+    vec3 point=left*left*origin+2.*left*u*bow+u*u*tip;
+    point+=above*edge*weight*(.35+.65*u);
+    gl_Position=vp*vec4(point,1.);
+}
+"""
+
+LETTER_THREAD_FRAG = """#version 330
+in float along, edge;
+uniform vec3 accent;
+uniform float energy;
+out vec4 o;
+void main() {
+    float tail=.12*smoothstep(.04,.48,along);
+    float tip=.76*exp(-pow((1.-along)*13.,2.));
+    o=vec4(accent*(tail+tip)*(1.-smoothstep(.12,1.,abs(edge)))*energy,0.);
+}
+"""
+
+
+HEART_TIP_VERT = """#version 330
+uniform mat4 vp;
+uniform vec3 centre, across, above;
+out vec2 uv;
+void main() {
+    const vec2 quad[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),
+                                vec2(-1,1),vec2(1,-1),vec2(1,1));
+    uv=quad[gl_VertexID];
+    gl_Position=vp*vec4(centre+uv.x*across+uv.y*above,1.);
+}
+"""
+
+HEART_TIP_FRAG = """#version 330
+in vec2 uv;
+uniform vec3 accent;
+uniform float energy;
+out vec4 o;
+void main() {
+    vec2 p=uv*1.52-vec2(0.,.12);
+    float a=dot(p,p)-1.;
+    float h=a*a*a-p.x*p.x*p.y*p.y*p.y;
+    float heart=1.-smoothstep(-.09,.14,h);
+    float gleam=exp(-8.*dot(uv-vec2(-.24,.23),uv-vec2(-.24,.23)));
+    o=vec4(accent*(.60*heart+.24*exp(-2.*dot(uv,uv)))*energy
+           +vec3(1.,.85,.70)*gleam*heart*.52*energy,0.);
+}
+"""
+
+
+class ExpressionLight:
+    """In-world seam light. The lettering is composited in Remotion."""
+    def __init__(self, stage, track, seams):
+        seams = normalize(seams)
+        C = stage.ctx
+        self.trace = C.program(vertex_shader=LETTER_THREAD_VERT, fragment_shader=LETTER_THREAD_FRAG)
+        self.ribbon = C.vertex_array(self.trace, [])
+        self.heart = C.program(vertex_shader=HEART_TIP_VERT, fragment_shader=HEART_TIP_FRAG)
+        self.heart_quad = C.vertex_array(self.heart, [])
+        self.cues = []
+        for index,schedule in enumerate(verify(EXPRESSIONS)):
+            x,y=schedule["anchor"]
+            pages=schedule["pages"]
+            meaning=next(p for p in pages if p["kind"]=="meaning")
+            beat=meaning["beat"]
+            ref=kit.lens_at(track,beat[0],stage.W/stage.H)
+            side=-1 if x<960 else 1
+            directs=rotate_y(seams,math.radians(track("turn",beat[0])))
+            sight=kit.unit(ref.pos*.63+ref.r*side*5.4+ref.u*.28)
+            seam=seams[np.argmax(directs@sight)]
+            self.cues.append((index,x,y,580.,seam,pages,beat))
+
+    def dark_pocket(self, t):
+        for _, x, y, _, _, pages, _ in self.cues:
+            begin,end=pages[0]["beat"][0]-.65,pages[-1]["beat"][3]+.65
+            if begin<t<end:
+                fade=kit.smooth(begin,begin+.65,t)*(1.-kit.smooth(end-.65,end,t))
+                current=next((page for page in pages
+                              if page["beat"][0]<=t<=page["beat"][3]),None)
+                if current and current["anchor"]:
+                    px,py=current["anchor"]
+                    ease=kit.smooth(current["beat"][0],current["beat"][1],t)
+                    x,y=x+(px-x)*ease,y+(py-y)*ease
+                return x/1920,1-y/1080,fade
+        return .5,.5,0.
+
+    def draw(self, stage, lens, t, spin, radius, performers):
+        for index,x,y,width,seam,_,beat in self.cues:
+            enter,ready,fade,leave=beat
+            enter-=.84
+            if not enter<=t<ready+.55:
+                continue
+            accent = rgb(NINE[EXPRESSIONS[index][0]])
+            rise = kit.smooth(enter,ready,t)
+            flow = math.sin(math.pi*rise)**2
+            pitch = 2*lens.tan*lens.focus/1080
+            plane = lens.pos+lens.f*lens.focus+lens.r*((x-540*lens.aspect)*pitch)
+            plane += lens.u*((540-y)*pitch)
+            toward = 1 if x < 960 else -1
+            target = plane+lens.r*toward*(width*.5+21)*pitch-lens.u*.23
+            world_seam=performers.palm_origin(index,t)
+            if world_seam is None:
+                world_seam=rotate_y(seam*radius*1.018,spin)
+            reach = .13+.87*rise
+            elbow = (world_seam+target)*.5-lens.u*.61
+            leading = (1-reach)**2*world_seam+2*(1-reach)*reach*elbow+reach**2*target
+            C = stage.ctx
+            C.enable(gl.BLEND | gl.DEPTH_TEST)
+            C.blend_func = (gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
+            stage.ms.depth_mask = False
+            energy=(flow+.10*kit.smooth(.90,1.,rise))*(1.-kit.smooth(ready,ready+.55,t))
+            kit.put(self.trace,vp=lens.vp,origin=tuple(world_seam),tip=tuple(target),above=tuple(lens.u),
+                    reach=reach,weight=.037,accent=tuple(accent),energy=energy)
+            self.ribbon.render(gl.TRIANGLE_STRIP,vertices=98)
+            if flow > .003:
+                size = pitch*(21+9*flow)
+                kit.put(self.heart,vp=lens.vp,centre=tuple(leading),across=tuple(lens.r*size),
+                        above=tuple(lens.u*size),energy=flow,accent=tuple(accent))
+                self.heart_quad.render(gl.TRIANGLES,vertices=6)
+            stage.ms.depth_mask = True
+            C.disable(gl.BLEND)
+
+
 class Scene:
     blur_spin = 2.32
 
@@ -407,6 +777,12 @@ class Scene:
         self.shape = shape = cfg["shapes"]
         ctx = stage.ctx
         self.sky = stage.screen(SKY_FRAG)
+        self.scatter = stage.screen(AIR_FRAG)
+        # The broad optical volume can be sampled at quarter size. The mesh,
+        # engraved surfaces, lettering and final grade stay at the output size.
+        self.air_image, self.air_target = stage._target(stage.W//4, stage.H//4)
+        self.stream_p = ctx.program(vertex_shader=STREAM_VERT, fragment_shader=STREAM_FRAG)
+        self.stream = ctx.vertex_array(self.stream_p, [])
         self.puzzle = ctx.program(vertex_shader=PUZZLE_VERT, fragment_shader=PUZZLE_FRAG)
         v, tris, self.directions, seams = globe_mesh(spec)
         self.globe = ctx.vertex_array(
@@ -429,21 +805,29 @@ class Scene:
         for tile, when, approach, expression in spec["placements"]:
             self.placed[tile], self.approach[tile] = when, approach
             self.waves[expression].append((when, tile))
-        anchors = [5, 12, 4, 20]
+        tile, _, distance, side, below = spec["foreground"]
+        opening = kit.lens_at(self.track, 0., 16/9)
+        staging = opening.pos+distance*opening.f+side*opening.r-below*opening.u
+        self.foreground = (tile, staging, staging+np.array([.4, -1.02, -1.81]))
+        anchors = [7, 12, 4, 20]
         self.table[2, :, 3] = np.argmax(self.directions @ self.directions[anchors].T, axis=1)
         for tile, _, _, expression in spec["placements"]:
             self.table[2, tile, 3] = expression
-        self.puzzle["colours"].write(np.array([rgb(NINE[x[0]]) for x in EXPRESSIONS], "f4").tobytes())
+        self.palette = np.asarray([rgb(NINE[x[0]]) for x in EXPRESSIONS], "f4")
+        self.puzzle["colours"].write(self.palette.tobytes())
+        self.people = Performances(stage, self.track, spec.get("performances", ()), self.palette)
 
-        self.textures = [
-            self.map_texture(ctx, name, channels, spec["map_size"])
-            for name, channels in (("day_8192.jpg", 3), ("night_4096.jpg", 3), ("land_4096.png", 1))
-        ]
+        self.earth_colour, self.earth_detail = self.earth_maps(ctx, spec["map_size"])
         noise = np.stack([kit.fractal_noise((256, 512), 2.2, shape["seed"]),
                           kit.fractal_noise((256, 512), 2.5, shape["seed"]+1)], axis=-1)
         clouds = ctx.texture((512, 256), 2, (noise*255).astype("u1").tobytes(), dtype="f1")
         clouds.build_mipmaps()
-        self.textures.append(clouds)
+        self.clouds = clouds
+        cloud_shape = (64, 64, 64)
+        cloud_bands = np.stack([kit.fractal_noise(cloud_shape, slope, shape["seed"]+offset)
+                                for slope, offset in [(2.6, 9), (2.95, 10)]], axis=-1)
+        self.vapour = ctx.texture3d(cloud_shape, 2, (cloud_bands*255).astype("u1").tobytes())
+        self.vapour.filter = (gl.LINEAR, gl.LINEAR)
 
         self.stars_p = ctx.program(vertex_shader=POINT_VERT, fragment_shader=POINT_FRAG)
         n = shape["star_count"]
@@ -460,18 +844,37 @@ class Scene:
         phi = math.radians(shape["tilt"])
         self.right = (math.cos(phi), 0., -math.sin(phi))
         self.forward = (math.sin(phi), 0., math.cos(phi))
-        self.setup_words(stage)
+        self.expression_light = ExpressionLight(stage, self.track, seams)
         print(f"Song 9: {size} layered pieces, {len(tris):,} triangles", flush=True)
 
     @staticmethod
-    def map_texture(ctx, name, channels, width):
-        with Image.open(ROOT / "assets" / "earth" / name) as src:
-            src = src.convert("L" if channels == 1 else "RGB")
-            src.thumbnail((width, width//2), Image.Resampling.LANCZOS)
-            tex = ctx.texture(src.size, channels, src.tobytes(), alignment=1)
-        tex.repeat_y = False
-        tex.build_mipmaps()
-        return tex
+    def earth_maps(ctx, width):
+        size = (width, width//2)
+
+        def read(name, mode):
+            with Image.open(ROOT / "assets" / "earth" / name) as src:
+                return np.asarray(src.convert(mode).resize(size, Image.Resampling.LANCZOS))
+
+        day = read("day_8192.jpg", "RGB")
+        land = read("land_4096.png", "L")
+        packed = np.dstack([day, land])
+        colour = ctx.texture(size, 4, packed.tobytes(), dtype="f1")
+        lum = (day @ np.array([.27, .54, .19], "f4")) / 255.
+        east = .3*(np.roll(lum, -1, axis=1)-np.roll(lum, 1, axis=1))
+        east += .7*(np.roll(lum, -2, axis=1)-np.roll(lum, 2, axis=1))
+        rows = np.arange(size[1])
+        north = .5*(lum[np.maximum(rows-1, 0)]-lum[np.minimum(rows+1, rows[-1])])
+        north += .5*(lum[np.maximum(rows-2, 0)]-lum[np.minimum(rows+2, rows[-1])])
+        night = read("night_4096.jpg", "RGB")
+        city = .9*(night[..., 0].astype("f4")/255.)**2.35
+        city += .23*(night[..., 1].astype("f4")/255.)**2.35
+        encoded = np.dstack([.5+east/.64, .5+north/.64, city, np.zeros_like(city)])
+        encoded = np.round(np.clip(encoded, 0, 1)*255).astype("u1")
+        detail = ctx.texture(size, 4, encoded.tobytes(), dtype="f1")
+        for tex in (colour, detail):
+            tex.repeat_y = False
+            tex.build_mipmaps()
+        return colour, detail
 
     def make_actors(self, ctx, rng, seams):
         sh = self.shape
@@ -501,7 +904,7 @@ class Scene:
         return ctx.vertex_array(self.actors_p, [
             (ctx.buffer(buf.tobytes()), "3f 3f 3f 3f 2f", "source", "heart", "emblem", "colour", "setup")])
 
-    def update_pieces(self, t):
+    def update_pieces(self, t, spin):
         q = (t-self.placed+self.approach) / self.approach
         approach = np.clip(q, 0, 1)
         ease = approach**2 * (3-2*approach)
@@ -515,48 +918,54 @@ class Scene:
         self.table[0, :, :3] = self.directions*lift[:, None]+lateral
         self.table[0, :, 3] = until*(.21+.35*np.sin(self.phase+t*.33))
         self.table[1, :, 3] = appear
+        tile, staging, low_path = self.foreground
+        if t < self.placed[tile]:
+            first_move = self.spec["foreground"][1]
+            settle_in = kit.smooth(first_move, self.placed[tile], t)
+            pin = self.table[1, tile, :3]
+            start = rotate_y(staging+np.array([.14*math.sin(.21*t), .10*math.sin(.18*t), 0]), -spin)
+            control = rotate_y(low_path, -spin)
+            w = 1.-settle_in
+            position = w*w*start+2.*w*settle_in*control+settle_in**2*pin
+            self.table[0, tile, :3] = position-pin
+            self.table[0, tile, 3] = w*(.39+.18*math.sin(.19*t))
+            self.table[1, tile, 3] = .81+.19*settle_in
+        giving, move, aside, return_at, done, width = self.spec["concession_yield"]
+        if move < t < done:
+            open_space = kit.smooth(move,aside,t)*(1.-kit.smooth(return_at,done,t))
+            self.table[0,giving,:3] += width*open_space*self.lateral[giving]
+            self.table[0,giving,3] += .32*open_space
         self.poses.write(self.table.tobytes())
         waves = np.zeros((12, 4), "f4")
-        waves[:, 3] = -1000.
+        tones = np.zeros((12, 3), "f4")
+        count = 0
         for i, entries in enumerate(self.waves):
-            live = [(at, tile) for at, tile in entries if at-.22 <= t <= at+self.spec["wave_life"]][-3:]
-            for k, (at, tile) in enumerate(live):                  # each wave keeps running to its own end
-                waves[i*3+k, :3], waves[i*3+k, 3] = self.directions[tile], at
-        return waves
-
-    def setup_words(self, stage):
-        L = self.letters = lettering.Lettering(stage)
-        colours = dict(cream=(1., .94, .82), white=(1., .98, .95), gold=(1., .77, .39),
-                       ink=(.010, .021, .061))
-        rose = brand.logo_rgba(height=int(520*L.k))
-        self.emblem = L.picture(rose, 1.)
-        blocks = list(self.cfg["words"])
-        for expression, at, say, end, x, size in self.spec["expressions"]:
-            idx, enter, exit_, phrases = EXPRESSIONS[expression]
-            colour = NAMES[idx].lower()
-            tint = rgb(NINE[idx])
-            colours[colour] = tuple(.82*tint/max(tint)+.18)
-            blocks.append(dict(id=colour, at=[x, 490], enter=dict(style=enter, t=at, takes=1.4),
-                               exit=dict(style=exit_, t=say-.95, takes=.75), glint=colour,
-                               lines=[dict(text=NAMES[idx].upper(), font="sans-medium", track=.47,
-                                           size=34, colour=colour),
-                                      dict(rule=194, colour=colour, space=16)]))
-            span = (end-say)/len(phrases)
-            for i, phrase in enumerate(phrases):
-                blocks.append(dict(id=f"{colour}{i}", at=[x, 476], glint=colour, grains=5000,
-                                   enter=dict(style=enter, t=say+i*span, takes=1.55, swirl=35, far=26),
-                                   exit=dict(style=exit_, t=say+(i+1)*span-1., takes=.9),
-                                   lines=[dict(text=phrase, font="serif-italic", size=size, colour="cream")]))
-        self.blocks = {}
-        for spec in blocks:
-            b = lettering.Block(L, spec, colours, {"emblem": rose})
-            if "glint" in spec:
-                b.spec["_glint"] = colours[spec["glint"]]
-            self.blocks[spec["id"]] = b
+            for at, tile in entries:
+                if at-.22 <= t <= at+self.spec["wave_life"]:
+                    waves[count, :3], waves[count, 3] = self.directions[tile], at
+                    tones[count] = self.palette[i]
+                    count += 1
+        return waves, tones, count
 
     def lens(self, t, aspect, jitter):
         # Keep the coastline and foil pinstripes in place between shutter samples.
-        return kit.lens_at(self.track, t, aspect, jitter=(0, 0))
+        track = self.track
+        on_people = self.people.focus(t)
+        focus = (1. - on_people) * track("focus", t) + on_people * 4.36
+        pos, look = np.array(track("pos", t)), np.array(track("look", t))
+        if on_people > 0.:
+            i = self.people.active(t)
+            origin, across, facing = self.people.transforms[i]
+            beat = self.people.takes[i]
+            # A lateral dolly towards a two-shot. Pivot back towards the acting area
+            # as the lens closes so that the expression's half of the frame stays open.
+            time = np.clip((t-beat.start)/(beat.stop-beat.start),0.,1.)
+            slide = (.12-.24*time)*across
+            pos += on_people*(slide + kit.unit(look-pos)*.61)
+            look += on_people*(slide*.25+across*beat.side*.35 + np.array([0.,-.035,0.]))
+
+        return kit.Lens(pos, look, track("fov", t)-1.4*on_people, focus,
+                        track("blur", t), aspect, roll=track("roll", t))
 
     def draw(self, stage, lens, t, mirror):
         C = stage.ctx
@@ -567,70 +976,112 @@ class Scene:
         shell = 1.-.999*kit.smooth(sh["emblem"][0], sh["emblem"][1]+.2, t)
         radius = self.spec["radius"]
         theta = math.radians(self.track("turn", t))
-        # The source starts hidden and clears the upper left rim on the last chord build.
-        limb = kit.smooth(self.spec["sunrise"][0], self.spec["sunrise"][1], t)
-        sun = kit.unit(-lens.pos+lens.r*(-2.0-1.43*limb)+lens.u*(1.42+.42*limb))
-        gain = (.15*dawn + .97*rebuilt)*(1.-.88*kit.smooth(225., 246., t))*(1.-pastel)
+        # Hold the shell in the eclipse while the foreground title is in focus.
+        # The bevels return to full light as the song title leaves.
+        title_clear = .54+.46*kit.smooth(*self.spec["title_clear"], t)
+        sun, gain = self.sun(lens, t, rebuilt, dawn, pastel)
         entry, exit_ = self.spec["windows"]
         chamber = kit.smooth(entry-8.8, entry+2.2, t)*(1.-kit.smooth(exit_-6.7, exit_+5.3, t))
         camera = kit.lens_values(lens)
-        self.textures[3].use(3)
+        self.clouds.use(3)
         C.disable(gl.DEPTH_TEST)
         kit.put(self.sky[0], **camera, clouds=3, sun=tuple(sun), level=level,
-                pastel=pastel, sunGain=gain, t=t, radius=radius*shell, skyDist=lens.focus)
+                pastel=pastel, sunGain=gain, t=t, radius=radius*shell, skyDist=180.,
+                readPocket=self.expression_light.dark_pocket(t))
         self.sky[1].render(vertices=3)
         C.enable(gl.DEPTH_TEST)
         if shell > .003:
-            for i, tex in enumerate(self.textures[:3]):
-                tex.use(i)
+            self.earth_colour.use(0)
+            self.earth_detail.use(1)
             self.poses.use(4)
-            waves = self.update_pieces(t)
+            waves, tones, count = self.update_pieces(t, theta)
             self.puzzle["waves"].write(waves.tobytes())
-            key = kit.unit(lens.pos + 4.0*lens.u - 5.2*lens.r)
-            kit.put(self.puzzle, **camera, earthDay=0, earthNight=1, earthLand=2, grainTex=3,
+            self.puzzle["waveColours"].write(tones.tobytes())
+            key = kit.unit(.44*kit.unit(lens.pos) + np.array([-0.81, 0.63, .23]))
+            fill = kit.unit(.42*kit.unit(lens.pos) + np.array([.57, .17, -.81]))
+            kit.put(self.puzzle, **camera, earthColour=0, earthDetail=1, grainTex=3,
                     poses=4, time=t, spin=theta, shrink=shell, waveSpeed=self.spec["wave_speed"],
-                    level=level, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
-                    dawn=gain, sun=tuple(sun), key=tuple(key), chamber=chamber,
-                    shellDim=1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t))
+                    waveCount=count,
+                    level=level+.21, allLit=rebuilt*(.44+.56*gain), seamLevel=level,
+                    dawn=gain, sun=tuple(sun), key=tuple(key), fill=tuple(fill), chamber=chamber,
+                    shellDim=(1.-.44*self.people.focus(t))*title_clear*(1.-.58*kit.smooth(sh["emblem"][0], sh["emblem"][1], t)))
+            C.enable(gl.CULL_FACE)
             self.globe.render()
+            C.disable(gl.CULL_FACE)
+        self.people.draw(lens, t)
         C.enable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
         C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         stage.ms.depth_mask = False
         point = dict(**camera, t=t, pxScale=stage.H/(2*lens.tan), pastel=pastel, level=level)
         kit.put(self.stars_p, **point)
         self.stars.render(gl.POINTS)
+        self.draw_filaments(lens, t)
         if t > sh["heart"][0] and pastel < .9999:
             kit.put(self.actors_p, **{**point, "up": (0., 1., 0.)}, right=self.right,
                     forward=self.forward, heartAt=sh["heart"][0], heartEnd=sh["heart"][1],
-                    emblemAt=sh["emblem"][0], emblemEnd=sh["emblem"][1], spin=theta, shell=shell)
+                    emblemAt=sh["emblem"][0], emblemEnd=sh["emblem"][1], spin=theta, shell=shell,
+                    markBlend=kit.smooth(sh["mark"][0], sh["rise"][0]+.5, t))
             self.actors.render(gl.POINTS)
         stage.ms.depth_mask = True
         C.disable(gl.BLEND | gl.PROGRAM_POINT_SIZE)
+        self.expression_light.draw(stage, lens, t, theta, radius,self.people)
 
-    def over(self, stage, t):
-        L, sh = self.letters, self.shape
-        L.exposure = self.track("exposure", t)
-        show = kit.smooth(*sh["mark"], t)
-        if show > 0:
-            lens = kit.lens_at(self.track, t, L.aspect)
-            d = -lens.pos
-            z = d @ lens.f
-            x = (0.5 + .5*(d @ lens.r)/(z*lens.tan*lens.aspect))*1080*L.aspect
-            y = (0.5 - .5*(d @ lens.u)/(z*lens.tan))*1080
-            h = sh["height"]*1080/(2*z*lens.tan)
-            k = kit.smooth(*sh["rise"], t)
-            cx, cy, ch = sh["card"]
-            x, y, h = x+(cx-x)*k, y+(cy-y)*k, h+(ch-h)*k
-            w = h*self.emblem["w"]
-            L.put(self.emblem, x-w/2, y-h/2, colour=(1., 1., 1.), alpha=show, w=w, h=h)
-        for b in self.blocks.values():
-            b.draw(t, self.blocks)
+    def draw_filaments(self, lens, t):
+        # Arc sheets sit at different depths. The real shell occludes their far sides.
+        for start, end, hand, tilt, bands, expression in self.spec["filaments"]:
+            if start < t < end:
+                tone = rgb(NINE[EXPRESSIONS[expression][0]])
+                if expression == 3:
+                    tone = .72*np.array([1., .62, .29])+.28*tone
+                kit.put(self.stream_p, vp=lens.vp, tint=tuple(tone), t=t, kind=0.,
+                        window=(start, end, hand, tilt))
+                self.stream.render(gl.TRIANGLE_STRIP, vertices=386, instances=3*bands)
+        start, end = self.shape["heart"][0]+.6, self.shape["emblem"][0]+1.5
+        if start < t < end:
+            kit.put(self.stream_p, vp=lens.vp, rt=self.right, up=(0., 1., 0.),
+                    fw=tuple(-np.asarray(self.forward)), t=t, kind=1.,
+                    window=(start, end, 0., 0.))
+            self.stream.render(gl.TRIANGLE_STRIP, vertices=386, instances=6)
+
+    def sun(self, lens, t, rebuilt, dawn, pastel):
+        # Start behind the shell. At the last cue the visible photosphere clears its edge.
+        reach = 3.18 * rebuilt
+        direction = kit.unit(-lens.pos+lens.r*(-1.48-reach*.66)+lens.u*(1.06+reach*.35))
+        strength = (.13*dawn+1.28*rebuilt)*(1.-.93*kit.smooth(226., 250., t))*(1.-pastel)
+        return direction, strength
+
+    def air(self, stage, lens, t):
+        rebuilt = kit.smooth(*self.spec["sunrise"], t)
+        pastel = kit.smooth(self.shape["rise"][0]-.35, self.shape["rise"][1], t)
+        sun, gain = self.sun(lens, t, rebuilt, self.look("dawn", t), pastel)
+        level = self.look("level", t)
+        cloud_light = (.10+.33*min(level, 1.65))*(1.-.68*pastel)
+        z = max(.1, sun @ lens.f)
+        at = (.5+.5*(sun @ lens.r)/(z*lens.tan*lens.aspect),
+              .5+.5*(sun @ lens.u)/(z*lens.tan))
+        stage.hdr.use(0)
+        self.clouds.use(3)
+        self.vapour.use(5)
+        stage.run(self.scatter, self.air_target, src=0, cloudTex=3, vapour=5,
+                  sunAt=at, source=tuple(sun), gain=gain*.89, cloudLight=cloud_light,
+                  skyDistance=180., pastel=pastel, t=t, **kit.lens_values(lens))
+        self.air_image.use(0)
+        stage.ctx.enable(gl.BLEND)
+        stage.ctx.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
+        stage.run(stage.p_copy, stage.hdr_fbo, src=0)
+        stage.ctx.disable(gl.BLEND)
 
     def grade(self, t):
         dawn = kit.smooth(*self.shape["rise"], t)
+        noon = kit.smooth(*self.spec["sunrise"], t)*(1.-kit.smooth(226., 243., t))
         return {"exposure": self.track("exposure", t),
-                "glowAmount": self.cfg["grade"]["glow"]*(1.-.96*dawn)}
+                "glowAmount": self.cfg["grade"]["glow"]*(1.+.21*noon)*(1.-.96*dawn)}
 
 
 if __name__ == "__main__":
-    kit.render("s09", Scene)
+    if "--plate-only" in sys.argv:
+        sys.argv.remove("--plate-only")
+        kit.render("s09", Scene)
+    else:
+        from s09_composite import render
+        render(Scene, EXPRESSIONS, CAMPAIGN_LINES, NAMES, NINE, brand.logo_rgba)
