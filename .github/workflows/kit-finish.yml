@@ -36,7 +36,13 @@ jobs:
         with: { path: song, ref: "${{ inputs.branch }}", persist-credentials: false }
       - run: rm -rf song/tools/kit && cp -r kit/tools/kit song/tools/
       - run: cd song && bash tools/kit/setup.sh --no-blender
-      - run: cd song && bash tools/kit/finish.sh "${{ inputs.song }}"
+      - name: Finish the song
+        # the input reaches the shell as data, never as script text (render.yml does the same)
+        env:
+          KIT_FINISH_SONG: ${{ inputs.song }}
+        run: |
+          [[ "$KIT_FINISH_SONG" =~ ^[sS]?0*[0-9]{1,2}$ ]] || { echo "Song must be a number such as 6 or 06"; exit 1; }
+          cd song && bash tools/kit/finish.sh "$KIT_FINISH_SONG"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
