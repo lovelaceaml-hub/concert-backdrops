@@ -11,7 +11,7 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
 ## 2. Core rules
 
 1. **Real 3D.** Every frame comes from a moving 3D scene: no AI images or video, flat layers, panned stills or stock clips.
-2. **No people or hands in Songs 1 to 9.**
+2. **Sparkling people express the campaign words.** Anthony, December 5: “People must be sparkling figures like the attached photo.” In a campaign encounter, show who offers the greeting, kindness or encouragement and let the other person answer through a visible gesture. Keep their faces, hands and the space between them clear.
 3. **The camera keeps moving:** nearly still in the low moments, big eased moves at the builds and climaxes, no jitter. Cuts land on strong downbeats and shots last at least 4 seconds (Songs 10 and 11 can cut faster).
 4. **Nine expressions in their own colours**, carried through the whole film (`engine/p3d/words.py` holds the engine's copies):
 
@@ -29,7 +29,7 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
 
 5. **Bright but comfortable.** Peaks go warm gold and cream, with no white-out and no strobing (at most three flashes a second): the films play behind performers in a dark hall.
 6. **Music only.** No added sound effects.
-7. **1920 x 1080 at 60 frames a second** while a film is in progress; 3840 x 2160 at 60 once Anthony approves it.
+7. **Deliver all eleven films at native 3840 × 2160, 60 fps.** Anthony, December 5: “Make all 11 to the highest quality of design, depth, motion, typography and typographic app appearance and placement. Camera motion and course, depth, dramatic, climatic, effects etc. UHD60fps.” Use smaller motion comparisons for blocking and check the final shot at native resolution.
 
 ## 3. The emotional arc
 
@@ -86,6 +86,7 @@ The study was written before December 4 and leans calm; where it does, section 3
 ## 5. Words
 
 - **Lettering is made with `fx.Line`** (`write`, `rise`, `drop`, `leave`) rather than a plain fade. Give each expression its own entrance and each song its own treatment.
+- Anthony, December 5: “They don’t need to be shown all together at the same time.” Give the speaker a line, let it clear for the listener’s response, and bring the next thought into a quiet part of the new composition. Count four seconds from the last settled letter to the start of its exit. [Text and transition studies](../research/EFFECTS-AND-CAMPAIGN-REPORT.md#44-words-and-typography)
 - **One piece at a time:** the name, the phrase, part of the phrase or the meaning in a few words, in the campaign's exact wording, rather than the same name-over-phrase stack. Let the world write it in its own material: starlight, ripples, grain, petals, light through mist.
 - **Composed like the scene:** strong scale contrast, letters following a curve or the horizon, spaced-out names, the phrase in a lighter italic. Cormorant Garamond with Jost or Outfit, cream with the expression's colour. Small in the lows, large at the climaxes. Set on a dark patch beside the subject, not over it or on a bright reflection.
 - Other languages can echo a word as quiet accents (고마워요, Gracias, Merci).
