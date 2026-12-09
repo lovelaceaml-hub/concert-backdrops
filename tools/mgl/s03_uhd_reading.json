@@ -1,0 +1,204 @@
+[
+  {
+    "name": "Gratitude",
+    "colour": "#FFAF4C",
+    "side": 1,
+    "name_at": [
+      35.8,
+      42.8
+    ],
+    "quote": [
+      [
+        44.12,
+        50.3,
+        "Thank you."
+      ],
+      [
+        61.7,
+        67.57,
+        "It's all thanks to you."
+      ],
+      [
+        67.85,
+        73.7,
+        "You've worked hard."
+      ]
+    ],
+    "gesture": [
+      51.15,
+      61.6,
+      "letter"
+    ],
+    "meaning": [
+      74,
+      80.1,
+      "Express gratitude even for small efforts and acts of kindness."
+    ],
+    "vignette": [
+      92.8,
+      100,
+      "meal"
+    ],
+    "examples": [
+      [
+        80.65,
+        86.43,
+        "Express your gratitude for the hands that prepared a warm meal for you"
+      ],
+      [
+        86.68,
+        92.55,
+        "and the kindness that drove you safely to your destination."
+      ],
+      [
+        100.3,
+        106.1,
+        "As warm hearts come and go,"
+      ],
+      [
+        106.4,
+        112.45,
+        "happiness blooms in your familiar daily life."
+      ]
+    ]
+  },
+  {
+    "name": "Apology",
+    "colour": "#FFCD01",
+    "side": -1,
+    "name_at": [
+      113.3,
+      119.2
+    ],
+    "quote": [
+      [
+        119.5,
+        125.26,
+        "I'm sorry."
+      ],
+      [
+        125.5,
+        131.3,
+        "It must have been hard on you."
+      ]
+    ],
+    "gesture": [
+      137.35,
+      145.8,
+      "reach"
+    ],
+    "meaning": [
+      131.55,
+      137.3,
+      "A phrase that melts the heart by understanding the other's feelings first."
+    ],
+    "examples": [
+      [
+        146.15,
+        152.2,
+        "Do you need a peaceful relationship with someone?"
+      ],
+      [
+        152.5,
+        160.7,
+        "How about reflecting on your words and actions from the other person's perspective?"
+      ],
+      [
+        161,
+        167.4,
+        "Apologize for your mistakes and extend your hand first."
+      ],
+      [
+        167.7,
+        173.6,
+        "Peace comes with a humble heart."
+      ]
+    ]
+  },
+  {
+    "name": "Inclusiveness",
+    "colour": "#28BB4A",
+    "side": -1,
+    "name_at": [
+      174,
+      179.8
+    ],
+    "quote": [
+      [
+        180.1,
+        186.4,
+        "It's okay. I understand."
+      ]
+    ],
+    "gesture": [
+      195.5,
+      207.8,
+      "steady"
+    ],
+    "meaning": [
+      187,
+      194.2,
+      "A phrase of forgivness that embraces faults."
+    ],
+    "examples": [
+      [
+        210.8,
+        216.7,
+        "Anyone can make mistakes."
+      ],
+      [
+        220,
+        229.2,
+        "Kindly embrace those in awkward situations with generosity."
+      ]
+    ]
+  },
+  {
+    "name": "Consideration",
+    "colour": "#FF56AA",
+    "side": 1,
+    "name_at": [
+      270.5,
+      277.5
+    ],
+    "quote": [
+      [
+        280.4,
+        290.6,
+        "Can I give you a hand with anything?"
+      ]
+    ],
+    "gesture": [
+      292,
+      303.5,
+      "carry"
+    ],
+    "meaning": [
+      305,
+      312,
+      "Consideration begins with paying attention to those around you"
+    ],
+    "examples": [
+      [
+        312.35,
+        318.5,
+        "Offer a hand to an older adult carrying something heavy,"
+      ],
+      [
+        319,
+        325.2,
+        "a coworker struggling with a heavy workload,"
+      ],
+      [
+        325.5,
+        331.4,
+        "or a neighbor going through a difficult time."
+      ],
+      [
+        331.8,
+        339.2,
+        "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+      ]
+    ]
+  }
+]
