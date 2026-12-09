@@ -1,0 +1,25 @@
+name: Concert edition source checks
+on:
+  pull_request:
+    paths:
+      - 'production/**'
+      - 'outputs/**'
+      - 'tools/check_project.py'
+      - 'tests/**'
+      - 'Makefile'
+      - '.github/workflows/edition-source-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.9
+      - run: uv sync --frozen --no-install-project
+      - run: make check PYTHON=.venv/bin/python
