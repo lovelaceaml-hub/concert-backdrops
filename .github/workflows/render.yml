@@ -109,6 +109,7 @@ jobs:
           python tools/kit/font_sources.py /tmp/fs
           python tools/setup_fonts.py /tmp/fs fonts
       - name: Measure the music
+        shell: bash
         run: |
           mkdir -p "work/$SONG"
           ffmpeg -v error -y -i "$AUDIO" -ac 1 -ar 22050 "work/$SONG/audio.wav"
@@ -137,7 +138,7 @@ jobs:
           retention-days: 14
       - name: Quality check verdict (fails the run on a HIGH issue when qa is fail)
         if: inputs.mode == 'stills' && inputs.qa == 'fail'
-        run: python3 -c "import json,sys; d=json.load(open('out/${OUTNAME}-stills/qa.json')); sys.exit(1 if d['counts']['high'] else 0)"
+        run: python3 -c "import json,os,sys; from pathlib import Path; d=json.loads((Path('out')/(os.environ['OUTNAME']+'-stills')/'qa.json').read_text()); sys.exit(1 if d['counts']['high'] else 0)"
 
   finish:
     if: inputs.mode == 'video'
@@ -274,6 +275,7 @@ jobs:
           wait "$pip_job"
           python tools/setup_fonts.py /tmp/fs fonts
       - name: Measure the music
+        shell: bash
         run: |
           mkdir -p "work/$SONG"
           ffmpeg -v error -y -i "$AUDIO" -ac 1 -ar 22050 "work/$SONG/audio.wav"

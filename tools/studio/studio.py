@@ -55,13 +55,12 @@ def fetch_branch(branch, cwd=ROOT):
 
 
 def songs():
-    out = {k: v for k, v in json.loads((HERE / "songs.json").read_text()).items() if not k.startswith("_")}
-    kit = ROOT / "tools" / "kit" / "songs.json"
-    if kit.exists():
-        for k, v in json.loads(kit.read_text()).items():
-            if not k.startswith("_") and v.get("engine", "blender") == "blender":
-                out.setdefault(k, {}).update({x: v[x] for x in ("title", "branch", "film") if x in v})
-    return out
+    registry = json.loads((HERE / "songs.json").read_text())
+    return {
+        song: {key: info[key] for key in ("title", "branch", "film") if key in info}
+        for song, info in registry.items()
+        if not song.startswith("_") and info.get("engine", "blender") == "blender"
+    }
 
 
 def catalog(sid):
@@ -92,7 +91,7 @@ def place(a):
         film = base / (info["film"] if info else f"engine/blender/s{sid}_film.py")
     else:
         if not info:
-            sys.exit(f"Song {sid} has no film listed in tools/studio/songs.json. Add it, or use --here in its checkout.")
+            sys.exit(f"Song {sid} has no film listed in tools/kit/songs.json. Add it, or use --here in its checkout.")
         base = ROOT / "work" / "studio" / "songs" / f"s{sid}"
         ref = fetch_branch(info["branch"])
         if not base.exists():
