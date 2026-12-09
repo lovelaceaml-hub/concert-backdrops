@@ -11,7 +11,7 @@ Healing Concert, LV Zion, Las Vegas, December 6, 2026. This is the one guide for
 ## 2. Core rules
 
 1. **Real 3D.** Every frame comes from a moving 3D scene: no AI images or video, flat layers, panned stills or stock clips.
-2. **No people or hands in Songs 1 to 9.**
+2. **Show people living out the words in all eleven second-round films.** Anthony, December 5, asked for “people like models of lines and sparkls” and for the theme to be heavily based on the Words of Mother’s Love website. Stage a recognizable gesture between people in the song’s own world. Give the recipient time to respond. The guide and choir carry this idea through Song 11 without expression lettering.
 3. **The camera keeps moving:** nearly still in the low moments, big eased moves at the builds and climaxes, no jitter. Cuts land on strong downbeats and shots last at least 4 seconds (Songs 10 and 11 can cut faster).
 4. **Nine expressions in their own colours**, carried through the whole film (`engine/p3d/words.py` holds the engine's copies):
 
@@ -139,6 +139,8 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 9. **Second round, handed to Codex.** Anthony, December 5, once all eleven songs had a first-round film: "give me a hand off to give to codex to continue enhancing and fixing the versions". He chose all eleven songs, the name "NN Title - ModernGL second round - 1080p60" with the first-round films kept beside them, and for rendering: "can use codex renders and github". The handoff is [tools/mgl/SECOND-ROUND-HANDOFF.md](../../tools/mgl/SECOND-ROUND-HANDOFF.md): one Codex task for each song, weakest first (8, 11, 4, 7, 1, 6, 10, 2, 3, 5, 9), one draft and one full render each, his notes first, then wait for his review.
 10. **Versions:** finish the version Anthony asked for, then wait for his review before starting a newer one, even one that passes the film check. Anthony, December 4, when Song 4 started v4 while v3 was being finished: "No I don't want you to continue. I just wanted you to finish that last work." A render he has started keeps going until the film is in Drive (December 3 night: "Every single chat working on it must continue to finish it").
 
+11. **UHD concert films, December 5.** Anthony asked for all eleven existing films at 3840 × 2160, 60 fps. His references show people traced in gold against deep blue space and figures emerging above lavender clouds. Refine choreography, camera course, depth, typography and materials. Compare a passage against the last master, inspect the actual moving result and then render in the authorized cloud. Keep the new silent and scored films alongside earlier rounds. Retain attribution with every imported asset.
+
 ## 10. Shared setup
 
 - **Drive:** `tools/drive_sync.py` lists, gets and puts files with the `GOOGLE_DRIVE_OAUTH` secret (GitHub) or environment variable (Claude cloud "Church media"). A song's chosen recording in `project-docs/production-system/catalogs/songs.json` can be downloaded even when it is shared from another account.
@@ -146,3 +148,5 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 - **Playback** at the concert is not decided, so every film exports its section markers for show software (`cues.csv`) and the live engine (`cues.py`).
 - **Git:** commit as `lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>`, keeping secrets, lyric text and video out of commits and logs.
 - **Tools:** Blender, the Three.js preview, Remotion, Video Shotcraft and the Blender MCP stay set up and reusable. Build on the current engine rather than replacing it.
+
+For this UHD pass, Anthony specified “People must be sparkling figures like the attached photo” and asked for the research on “text and words and transitions.” Put the stars on the people, let the location show through their clothing and keep the hand movement legible when the camera travels. Time the build to the recording. Give one thought the frame at a time. Set the saying into the world, clear it for the receiver’s gesture, then introduce the concise meaning at its own depth. Keep the longer everyday examples in the action. Hold each complete reading for at least 240 frames at 60 fps. [Playlist study](../research/EFFECTS-AND-CAMPAIGN-REPORT.md#44-words-and-typography)
