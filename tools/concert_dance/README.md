@@ -125,13 +125,16 @@ Run the focused regressions after changing the performance or registration:
 
 After full assembly, run the independent native movie auditor:
 
+The auditor is retired to `project-docs/archive/tools/concert_review/`. It finds the repository from its own
+location, so restore it first with `cp -r project-docs/archive/tools/concert_review tools/`.
+
 ```bash
 env PYTHONHASHSEED=0 .venv/bin/python tools/concert_review/dance.py
 ```
 
 It checks the exact registered eighteen-second profile, all decoded frames and
 presentation timestamps, unchanged frozen sources, canonical audio alignment
-and available native reference frames. Read `tools/concert_review/README.md`
+and available native reference frames. Read its `README.md`
 for baseline handling and scoped results. This command does not validate the
 separate full 4K preset; that requires a matching completed 4K audit profile.
 

@@ -37,6 +37,9 @@ Inspect full-size silhouettes and a moving proof before freezing a new round. Th
   --baseline project-docs/production-system/evidence/fan-trio-frozen-inputs.json
 ```
 
+The `fan.py` auditor is retired to `project-docs/archive/tools/concert_review/`. It finds the repository from its own
+location, so restore it first with `cp -r project-docs/archive/tools/concert_review tools/`.
+
 The committed baseline belongs to the exact source round that produced its delivery. A changed picture needs a new separately recorded baseline before rendering; do not overwrite an old baseline to make an audit pass. The auditor never freezes or repairs inputs.
 
 Native 4K is supported by the same geometry and renderer:
