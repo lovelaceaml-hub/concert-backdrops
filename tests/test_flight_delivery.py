@@ -1,6 +1,8 @@
 import contextlib
 import io
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import unittest
@@ -407,3 +409,30 @@ class FinishEditTests(unittest.TestCase):
                     windows=[],
                     takes=self.folder,
                 )
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "requires FFmpeg")
+class SoundtrackTests(unittest.TestCase):
+    def test_shifted_presentation_changes_signature(self):
+        root = temporary_folder(self)
+        source, shifted = root / "source.m4a", root / "shifted.m4a"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=duration=0.2",
+                "-c:a",
+                "aac",
+                source,
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-itsoffset", "0.5", "-i", source, "-c", "copy", shifted],
+            check=True,
+        )
+        self.assertNotEqual(flight_delivery.audio(source), flight_delivery.audio(shifted))

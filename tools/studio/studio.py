@@ -41,10 +41,14 @@ def git(*a, cwd=ROOT, check=True):
     return subprocess.run(["git", *a], cwd=str(cwd), capture_output=True, text=True, check=check).stdout.strip()
 
 
+def local_ref(branch):
+    return branch if re.fullmatch(r"[0-9a-f]{40}", branch) else f"refs/remotes/origin/{branch}"
+
+
 def fetch_branch(branch, cwd=ROOT):
-    ref = f"refs/remotes/origin/{branch}"
+    ref = local_ref(branch)
     try:
-        git("fetch", "-q", "origin", f"refs/heads/{branch}:{ref}", cwd=cwd)
+        git("fetch", "-q", "origin", branch if ref == branch else f"refs/heads/{branch}:{ref}", cwd=cwd)
     except subprocess.CalledProcessError as error:
         sys.exit(f"Could not fetch {branch}: {error.stderr.strip()}")
     return ref
@@ -193,7 +197,7 @@ def cmd_doctor(a):
     row("This computer's load", True if load <= 50 else None,
         f"{load:.0f}" + (" (fine)" if load <= 50 else " (busy: the studio waits above 50; try later or add --force)"))
     for sid, info in sorted(songs().items()):
-        ref = f"refs/remotes/origin/{info['branch']}"
+        ref = local_ref(info["branch"])
         have_ref = subprocess.run(["git", "show-ref", "--verify", "--quiet", ref], cwd=ROOT).returncode == 0
         if not have_ref:
             row(f"Song {int(sid)} film script", None, f"{info['branch']} will be fetched when the song opens")
@@ -388,7 +392,7 @@ def main():
     q = sub.add_parser("new")
     q.add_argument("song")
     q.add_argument("title")
-    q.add_argument("--engine-from", default="claude/s04-film-v2", help="the branch to take the shared engine files from")
+    q.add_argument("--engine-from", default=songs()["04"]["branch"], help="the branch to take the shared engine files from")
     q.set_defaults(fn=cmd_new)
     q = sub.add_parser("fx")
     q.add_argument("--still", action="store_true")

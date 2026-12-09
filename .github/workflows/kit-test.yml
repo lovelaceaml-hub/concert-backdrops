@@ -98,7 +98,7 @@ jobs:
       matrix:
         include:
           # may_fail: the film's own checks may fail the preview (a real song's film); the stand-in scene must pass
-          - { song: "4", branch: "claude/s04-film-v2", range: "5400 5520", may_fail: true }
+          - { song: "4", branch: "d23a6cae328760b3aecc6fc401625d52a3b5404e", range: "5400 5520", may_fail: true }
           - { song: "98", branch: "", range: "1800 1920", may_fail: false }   # the stand-in ModernGL scene, from this branch
     env:
       GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}

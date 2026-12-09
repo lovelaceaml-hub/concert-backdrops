@@ -34,7 +34,8 @@ W=$ROOT/work/kit/s$KEY/part-$NN${KIT_RANGE:+-test-$A-$B}
 mkdir -p "$W"
 LOG=$W/progress.txt
 log() { kit_log "$LOG" "$@"; }
-log "Song $KEY part $NN of $PARTS: frames $A to $B ($((B - A)) frames), engine $ENGINE, on $(nproc) processors"
+trap kit_stop_jobs EXIT      # however this run ends, no worker's Blender or renderer is left drawing frames
+log "Song $KEY part $NN of $PARTS: frames $A to $B ($((B - A)) frames), engine $ENGINE, on $(kit_cpus) processors"
 
 if [ "$ENGINE" = blender ]; then
   [ -f "$FILM" ] || { log "$FILM is not in this checkout: check out the song's branch ($BRANCH)"; exit 1; }
@@ -68,28 +69,41 @@ elif [ "$ENGINE" != blender ]; then
   log "note: the film check reads Blender films only; this $ENGINE film renders without it"
 fi
 
+# ------------------------------------------------------------------ the recording, when the frames are drawn from it
+# Fetched before anything renders, so a recording that cannot be had stops the part here, not as a later ffmpeg
+# error: a ModernGL renderer that takes {audio}, or a composite Blender film whose music features are made here.
+AUDIO_SRC=""
+if { [ "$ENGINE" != blender ] && [[ "$RENDER" == *"{audio}"* ]]; } \
+    || { [ "$ENGINE" = blender ] && [ "$COMPOSITE" = 1 ] && [ -z "$FEATURES" ]; }; then
+  AUDIO_SRC=$(song_audio "$ID" "s$KEY") || { log "the recording is not here: nothing is rendered"; exit 1; }
+fi
+
 # ------------------------------------------------------------------ a fresh start when the film has changed
-# The pictures already made for this part are reused only if everything that draws them is unchanged: the Python
-# under engine/ and the film's own folder (or the ModernGL renderer's folder), the request, the music features, and
-# the settings below. Otherwise the part starts again, so a corrected film is never delivered with old frames.
+# The pictures already made for this part are reused only if everything that draws them is unchanged: every file
+# (code, data, pictures) under engine/ and the film's own folder (or the ModernGL renderer's folder), assets/, the
+# fonts, the request, the plan, the committed music features, the recording's own bytes when the frames are drawn
+# from it (from Drive or KIT_AUDIO alike), the Blender release, and the settings below (kit.py fingerprint).
+# Otherwise the part starts again, so a corrected film is never delivered with old frames. The same fingerprint is
+# written into the finished part, and finish.sh joins only parts that carry the same one. Frames left by a kit that
+# did not record every input (before 2026-12-09) are not trusted: the part starts again.
 SRC_DIR=$(dirname "$([ "$ENGINE" = blender ] && echo "$FILM" || echo "$script")")
 FEAT_SRC=${FEATURES:-}; [[ "$FEAT_SRC" == "$ROOT/work/"* ]] && FEAT_SRC=""   # made here from the music: not an input
-FP=$(KIT_FP="$ENGINE|$FLAGS|$RENDER|${W_OUT}x$H_OUT|$FPS|$BK|$ID|$S|$D|$AF|${KIT_BLENDER_EXTRA:-}|$FW0|$FW1" \
-  python3 - "$SRC_DIR" "$REQ" "$FEAT_SRC" "$KIT_DIR/songs.json" <<'PYFP'
-import hashlib, os, pathlib, sys
-h = hashlib.sha256(os.environ["KIT_FP"].encode())
-files = set(pathlib.Path("engine").rglob("*.py")) | set(pathlib.Path(sys.argv[1]).rglob("*.py"))
-files |= {pathlib.Path(x) for x in sys.argv[2:] if x and pathlib.Path(x).is_file()}
-for f in sorted(files):
-    h.update(str(f).encode() + b"\0" + f.read_bytes() + b"\0")
-print(h.hexdigest())
-PYFP
-)
-if [ -f "$W/inputs.sha256" ] && [ "$(cat "$W/inputs.sha256")" != "$FP" ]; then
-  log "the film or its settings changed since this part was last rendered: starting the part again"
-  rm -rf "$W/frames" "$W/exr" "$W/chunks" "$W/part.mp4" "$W/chunks.txt"
+BL_VER=""; [ "$ENGINE" = blender ] && BL_VER=$("$BLENDER" --version 2>/dev/null | head -1 || true)
+inputs_fp() {
+  python3 "$KIT_DIR/kit.py" fingerprint \
+    "$ENGINE|$FLAGS|$RENDER|${W_OUT}x$H_OUT|$FPS|$BK|$ID|$S|$D|$AF|${KIT_BLENDER_EXTRA:-}|$FW0|$FW1|$BL_VER" \
+    engine "$SRC_DIR" assets fonts "$REQ" "$PLAN" "$FEAT_SRC" "$KIT_DIR/songs.json" ${AUDIO_SRC:+--content "$AUDIO_SRC"}
+}
+FP=$(inputs_fp) || { log "the film's inputs could not be read: nothing is rendered"; exit 1; }
+made=$(find "$W/frames" "$W/exr" "$W/chunks" -type f 2>/dev/null | head -1 || true)
+if { [ -f "$W/inputs.sha256" ] && [ "$(cat "$W/inputs.sha256")" != "$FP" ]; } \
+    || { [ ! -f "$W/inputs.sha256" ] && [ -n "$made" ]; }; then
+  log "the film, its data, the recording or its settings changed since this part was last rendered (or the frames"
+  log "were made before the kit recorded every input): starting the part again"
+  rm -rf "$W/frames" "$W/exr" "$W/chunks" "$W/part.mp4" "$W/chunks.txt" "$W/s$KEY-part-$NN.mp4" "$W/s$KEY-part-$NN.sha256"
 fi
 echo "$FP" > "$W/inputs.sha256"
+TAG="concert-kit-inputs=$FP"     # written into part.mp4 (its comment), for finish.sh
 
 T0=$(date +%s)
 spf() { local n=$1 t=$(( $(date +%s) - $2 )); [ "$n" -gt 0 ] && python3 -c "print(f'{$t / $n:.1f}')" || echo "-"; }
@@ -101,7 +115,7 @@ blender_part() {
   if [ "$COMPOSITE" = 1 ]; then
     OCIO=$(kit_ocio); [ -f "$OCIO" ] || { log "no Blender colour config"; exit 1; }
     # the music's features for the titles and ending: made from the recording, per recording and settings
-    [ -n "$FEATURES" ] || FEATURES=$(song_features)
+    [ -n "$FEATURES" ] || FEATURES=$(song_features) || { log "the music features could not be made"; exit 1; }
     export SONG=$BK OUT_FPS=$FPS FEATURES
   fi
   done_in() { find "$W/frames" -name '*.png' | awk -F/ -v s="$1" -v e="$2" '{f=$NF+0; if (f>=s && f<e) c++} END {print c+0}'; }
@@ -141,19 +155,20 @@ blender_part() {
   }
   local pids=() j
   for ((j = 0; j < WORKERS; j++)); do worker "$j" & pids+=($!); done
-  for j in "${pids[@]}"; do wait "$j" || { log "a worker failed"; exit 1; }; done
+  kit_wait_all "${pids[@]}" || { log "a worker failed: the other workers were stopped"; exit 1; }
   [ "$(done_in "$A" "$B")" = $((B - A)) ] || { log "missing frames"; exit 1; }
   ffmpeg -v error -y -framerate "$FPS" -start_number "$A" -i "$W/frames/%06d.png" -frames:v $((B - A)) \
-    -vf "scale=$W_OUT:$H_OUT:flags=lanczos" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p "$W/part.mp4"
+    -vf "scale=$W_OUT:$H_OUT:flags=lanczos" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p \
+    -metadata "comment=$TAG" "$W/part.mp4"
 }
 
 # ------------------------------------------------------------------ ModernGL (p3d) films (each chunk is a video)
 p3d_part() {
-  local CHUNK=${KIT_CHUNK:-300} WORKERS=${KIT_WORKERS:-$(( $(nproc) < 8 ? $(nproc) : 8 ))}
+  local cpus; cpus=$(kit_cpus)
+  local CHUNK=${KIT_CHUNK:-300} WORKERS=${KIT_WORKERS:-$(( cpus < 8 ? cpus : 8 ))}
   export LP_NUM_THREADS=${LP_NUM_THREADS:-1} OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
   mkdir -p "$W/chunks"
-  local audio=""
-  [[ "$RENDER" == *"{audio}"* ]] && audio=$(song_audio "$ID" "s$KEY")
+  local audio=$AUDIO_SRC     # fetched and fingerprinted above when the renderer takes {audio}
   chunk() {
     local s=$1 e=$2 t out cmd; t=$(date +%s); out=$W/chunks/$(printf %06d "$s").mp4
     [ -s "$out" ] && [ "$(frames_in "$out")" = $((e - s)) ] && return 0
@@ -178,24 +193,32 @@ p3d_part() {
   }
   local pids=() j s
   for ((j = 0; j < WORKERS; j++)); do worker "$j" & pids+=($!); done
-  for j in "${pids[@]}"; do wait "$j" || { log "a worker failed"; exit 1; }; done
+  kit_wait_all "${pids[@]}" || { log "a worker failed: the other workers were stopped"; exit 1; }
   # join only this run's chunks (a chunk left from an earlier run with another KIT_CHUNK is not part of this one)
   : > "$W/chunks.txt"
   for ((s = A; s < B; s += CHUNK)); do echo "file '$W/chunks/$(printf %06d "$s").mp4'" >> "$W/chunks.txt"; done
-  ffmpeg -v error -y -f concat -safe 0 -i "$W/chunks.txt" -c copy "$W/part.mp4"
+  ffmpeg -v error -y -f concat -safe 0 -i "$W/chunks.txt" -c copy -metadata "comment=$TAG" "$W/part.mp4"
 }
 
 if [ "$ENGINE" = blender ]; then blender_part; else p3d_part; fi
 
 n=$(frames_in "$W/part.mp4")
 [ "$n" = $((B - A)) ] || { log "the part has $n frames, expected $((B - A))"; exit 1; }
+# the inputs must still be the ones the frames were made from (a checkout or a download that changed during the run
+# would leave a part made from two versions): such a part is not delivered, and the next run starts it again
+if [ "$(inputs_fp 2>/dev/null || echo unreadable)" != "$FP" ]; then
+  echo "changed during the render" > "$W/inputs.sha256"
+  log "the film's inputs changed while this part rendered: it is not delivered. Run it again to render it afresh."
+  exit 1
+fi
+[ "$(part_inputs "$W/part.mp4")" = "$FP" ] || { log "the part does not carry its inputs fingerprint"; exit 1; }
 log "PART CHECK PASS: $n frames, $(du -h "$W/part.mp4" | cut -f1), $(spf "$n" "$T0") s a finished frame overall"
 
 # ------------------------------------------------------------------ delivery
 [ -n "${KIT_NOPUSH:-}" ] || [ -n "${KIT_RANGE:-}" ] && { log "kept here (test): $W/part.mp4"; exit 0; }
 NAME_PART=s$KEY-part-$NN.mp4
 cp "$W/part.mp4" "$W/$NAME_PART"
-(cd "$W" && sha256sum "$NAME_PART" > "s$KEY-part-$NN.sha256")
+echo "$(kit_sha256 "$W/$NAME_PART")  $NAME_PART" > "$W/s$KEY-part-$NN.sha256"
 if has_drive; then
   drive put "$W/$NAME_PART" --path "$PARTS_FOLDER" >/dev/null
   drive put "$W/s$KEY-part-$NN.sha256" --path "$PARTS_FOLDER" >/dev/null
@@ -213,7 +236,7 @@ fi
 BR=$BRANCH_PREFIX$NN
 rm -rf "$W/push" && mkdir -p "$W/push"
 split -b 45m -d -a 3 "$W/part.mp4" "$W/push/part.mp4."
-(cd "$W" && sha256sum part.mp4) > "$W/push/sha256.txt"
+echo "$(kit_sha256 "$W/part.mp4")  part.mp4" > "$W/push/sha256.txt"
 echo "$A $B" > "$W/push/frames.txt"
 export GIT_INDEX_FILE=$W/index
 rm -f "$GIT_INDEX_FILE"

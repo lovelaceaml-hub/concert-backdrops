@@ -64,7 +64,7 @@ class PictureHashTests(unittest.TestCase):
             listing.append({"pos": str(pos), "size": str(len(body)), **meta})
             pos += len(body)
         reply = json.dumps({"streams": [{"time_base": time_base}], "packets": listing})
-        with mock.patch.object(hc.sp, "check_output", return_value=reply.encode()):
+        with mock.patch.object(ph.sp, "check_output", return_value=reply.encode()):
             return hc.pictures(Path(f.name))
 
     def test_presentation_order_skips_discarded(self):

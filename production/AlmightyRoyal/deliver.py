@@ -6,6 +6,7 @@ import hashlib, json, struct, subprocess as sp
 from tempfile import TemporaryDirectory
 
 from release_tools import publish, require
+from edition_audio import audio_signature as audio
 
 work = Path("/private/tmp/almighty-regal")
 folder = Path(__file__).resolve().parents[2] / "outputs/Almighty God Review"
@@ -52,10 +53,6 @@ def hashes(path, pkts):
             require(off == len(data), f"Malformed H.264 sample at byte {pkt['pos']} of {path}")
             out.append(digest.digest())
     return out
-
-
-def audio(path):
-    return ff("-i", path, "-map", "0:a", "-c", "copy", "-f", "hash", "-")
 
 
 def metadata(path, rate):

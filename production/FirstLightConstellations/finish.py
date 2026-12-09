@@ -17,7 +17,6 @@ _spec.loader.exec_module(deliver)
 
 out = here.parents[1] / "outputs"
 work = Path("/private/tmp/s10-constellations")
-work.mkdir(exist_ok=True)
 base = out / "First-Light-A-World-of-Awards-1080p60.mp4"
 flat = Path("/private/tmp/s10-awardflight/prior-storage.mp4")
 prefix = "First-Light-Constellations"
@@ -44,6 +43,7 @@ def stored_edits():
 
 
 def prepare():
+    work.mkdir(parents=True, exist_ok=True)
     if not flat.exists():
         ff(
             "-ignore_editlist",

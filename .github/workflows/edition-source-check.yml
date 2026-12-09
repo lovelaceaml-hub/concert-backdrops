@@ -4,6 +4,9 @@ on:
     paths:
       - 'production/**'
       - 'outputs/**'
+      - 'project-docs/production-system/evidence/song10-spiral-homecoming-20261207.json'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - 'tools/check_project.py'
       - 'tests/**'
       - 'Makefile'

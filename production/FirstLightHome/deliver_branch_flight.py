@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import os
 import shutil
-import subprocess as sp
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +13,7 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent / "FirstLightAwardFlight"))
 sys.path.append(str(here.parent))
+from edition_audio import audio_signature as audio_hash
 from release_publish import destination_key, publish
 from splice import ff, probe
 from picture_hash import pictures, require
@@ -135,12 +135,6 @@ def segment(entry, scratch):
         dest,
     )
     return dest
-
-
-def audio_hash(path):
-    return sp.check_output(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-c", "copy", "-f", "hash", "-"]
-    )
 
 
 def decode(path):
