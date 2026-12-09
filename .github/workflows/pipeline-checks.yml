@@ -41,7 +41,6 @@ jobs:
         run: python scripts/bootstrap.py --skip-integrations
       - name: Validate contracts
         run: |
-          uv run --frozen --extra legacy python -m tools.advanced_dance.prepare audio --mode all
           uv run --frozen --extra legacy --group test python -m pytest -q -rs
           npm run test:motion
           ./scripts/video validate pipeline-demo
