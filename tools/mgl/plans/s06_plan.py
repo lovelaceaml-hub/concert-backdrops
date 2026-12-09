@@ -7,6 +7,10 @@ Drive file 1YqFkD3lQprvotC32xRfC8Dqno0I24hqs, 134.85 s). Film: 135 s of music an
     python3 tools/mgl/plans/s06_plan.py tools/mgl/presets/s06.json
 """
 import bisect, json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from s06_reading import add_readings
+from s06_flight import kernel_position
 import numpy as np
 
 MUSIC, HOLD = 135.0, 15.0
@@ -41,17 +45,17 @@ def grain(t):
     return a + (b - a) * e
 
 # ---------------- the look of the sky and the field through the film
-NIGHT = dict(sun_height=-9, sun=0.0, night=1.0, dawn=0.07, haze=0.0015, mist=0.02, mist_colour=[0.03, 0.05, 0.13], sky_top=[0.005, 0.012, 0.05],
-             sky_low=[0.02, 0.045, 0.13], sun_colour=[1.0, 0.62, 0.3], rays=0.0, amb=1.0)
-FIRST = dict(NIGHT, sun_height=-7, night=0.75, dawn=0.46, haze=0.002, mist=0.02, mist_colour=[0.10, 0.11, 0.22], sky_top=[0.012, 0.028, 0.11], sky_low=[0.06, 0.09, 0.22])
+NIGHT = dict(sun_height=-9, sun=0.0, night=1.0, dawn=0.07, haze=0.0015, mist=0.02, mist_colour=[0.03, 0.05, 0.13], sky_top=[0.0035, 0.011, 0.044],
+             sky_low=[0.012, 0.032, 0.107], sun_colour=[1.0, 0.62, 0.3], rays=0.0, amb=1.0)
+FIRST = dict(NIGHT, sun_height=-7, night=0.75, dawn=0.35, haze=0.002, mist=0.02, mist_colour=[0.10, 0.11, 0.22], sky_top=[0.012, 0.028, 0.11], sky_low=[0.032, 0.068, 0.19])
 REST = dict(NIGHT, sun_height=-7, night=0.85, dawn=0.22, mist=0.02, mist_colour=[0.07, 0.09, 0.19], sky_top=[0.009, 0.018, 0.07], sky_low=[0.055, 0.065, 0.16])
 HUSH = dict(NIGHT, sun_height=-7, night=0.95, dawn=0.14, mist=0.03, mist_colour=[0.045, 0.055, 0.16], sky_top=[0.006, 0.011, 0.05], sky_low=[0.03, 0.04, 0.125])
 PRE = dict(NIGHT, sun_height=-2.6, night=0.4, dawn=0.85, mist=0.02, mist_colour=[0.30, 0.20, 0.24], sky_top=[0.03, 0.05, 0.17], sky_low=[0.26, 0.17, 0.22])
 SUNUP = dict(sun_height=2.6, sun=1.0, night=0.08, dawn=1.0, haze=0.0018, mist=0.02, mist_colour=[0.75, 0.42, 0.22], sky_top=[0.07, 0.13, 0.36],
              sky_low=[0.56, 0.42, 0.42], sun_colour=[1.0, 0.62, 0.3], rays=0.12, amb=0.8)
 GOLD = dict(SUNUP, sun_height=4.2, rays=0.12)
-PASTEL = dict(sun_height=6.0, sun=0.9, night=0.0, dawn=0.42, haze=0.0017, mist=0.02, mist_colour=[0.9, 0.74, 0.6], sky_top=[0.22, 0.46, 0.82],
-              sky_low=[0.90, 0.76, 0.66], sun_colour=[1.0, 0.84, 0.62], rays=0.06, amb=0.42)
+PASTEL = dict(sun_height=6.0, sun=0.9, night=0.0, dawn=0.70, haze=0.0013, mist=0.012, mist_colour=[0.48, 0.32, 0.27], sky_top=[0.050, 0.13, 0.34],
+              sky_low=[0.51, 0.31, 0.28], sun_colour=[1.0, 0.84, 0.62], rays=0.06, amb=0.42)
 skies = [(0, NIGHT), (FIELD, NIGHT), (CLIMAX1, FIRST), (66.0, FIRST), (74.0, REST), (88.0, REST), (LOW2[0], HUSH), (LOW2[1], HUSH), (112.0, PRE),
          (117.2, PRE), (SUNRISE + 0.8, SUNUP), (LIFT, GOLD), (131.0, PASTEL), (END, PASTEL)]
 
@@ -109,15 +113,22 @@ def K(t, pos, look_, fov, focus, blur, exposure, roll=0):
     if focus is None: focus = float(np.linalg.norm(np.array(pos) - np.array(look_)))
     return dict(t=t, pos=[round(float(v), 4) for v in pos], look=[round(float(v), 4) for v in look_], fov=fov, focus=round(focus, 3), blur=blur, roll=roll, exposure=exposure)
 def with_grain(t, off, aim, fov, blur, exposure):
-    g = grain(t); pos = g + np.array(off); return K(t, pos, g + np.array(aim), fov, float(np.linalg.norm(pos - g)), blur, exposure)
+    g=grain(t)
+    pos=g+np.array(off)
+    target=g+np.array(aim)
+    # The illuminated kernel stays to the right of the centre title during the arc.
+    right=np.cross(target-pos,[0.,1.,0.]); right/=np.linalg.norm(right)
+    shift=float(np.interp(t,[0.,3.5,7.1,10.5],[.145,.105,.060,0.]))
+    target-=right*shift
+    return K(t,pos,target,fov,float(np.linalg.norm(pos-g)),blur,exposure)
 cam = [
- # falling with the grain, the dark land turning slowly behind it
- with_grain(0.0, [-0.05, 0.015, 0.40], [-0.115, -0.004, 0], 30, 2.2, 1.25),
- with_grain(3.5, [-0.07, 0.02, 0.385], [-0.110, -0.004, 0], 30, 2.2, 1.25),
- with_grain(7.1, [-0.095, 0.03, 0.365], [-0.105, -0.004, 0], 30, 2.2, 1.25),
- with_grain(10.5, [-0.115, 0.04, 0.35], [-0.100, -0.005, 0], 30, 2.2, 1.25),
- with_grain(14.0, [-0.13, 0.055, 0.34], [-0.090, -0.008, 0], 30, 2.2, 1.2),
- with_grain(16.4, [-0.135, 0.068, 0.335], [-0.080, -0.010, 0], 30, 2.2, 1.2),
+ # Begin beside the falling seed. The lens describes an arc and dips beneath the awn.
+ with_grain(0., [.42,.14,.46], [-.19,.025,.04], 40,1.6,1.22),
+ with_grain(3.5, [.36,.095,.40], [-.16,-.016,.037], 39,1.9,1.22),
+ with_grain(7.1, [.17,.028,.35], [-.095,-.012,.028], 35,2.1,1.23),
+ with_grain(10.5, [-.08,-.036,.32], [-.099,.018,-.018], 34,2.0,1.22),
+ with_grain(14., [-.21,.028,.32], [-.108,-.002,-.045], 34,1.8,1.18),
+ with_grain(16.4, [-.21,.074,.35], [-.095,-.010,-.031], 33,2.0,1.18),
  K(LAND, [-0.135, 0.082, 0.335], [-0.072, 0.000, 0.0], 30, 0.345, 2.2, 1.15),
  K(SPROUT, [-0.12, 0.092, 0.36], [-0.060, 0.022, 0.0], 30, 0.36, 2.2, 1.15),
  K(27.0, [-0.05, 0.10, 0.36], [-0.050, 0.050, 0.0], 31, 0.36, 2.2, 1.15),
@@ -125,26 +136,43 @@ cam = [
  K(38.0, [0.142, 0.193, 0.495], [-0.075, 0.156, 0.0], 32, 0.525, 2.0, 1.15),
  K(LOW1[1], [0.155, 0.197, 0.49], [-0.074, 0.164, 0.0], 32, 0.52, 2.0, 1.15),
  K(SURGE, [0.17, 0.215, 0.505], [-0.070, 0.19, 0.0], 32, 0.535, 2.0, 1.15),
- K(EAR, [0.25, 1.27, 0.62], [-0.06, 1.23, 0.0], 34, 0.69, 1.9, 1.1, 1),
- K(50.0, [0.5, 1.33, 1.25], [-0.05, 1.21, -0.2], 36, 1.4, 1.6, 1.1),
- K(54.0, [0.95, 1.5, 2.9], [0.0, 1.08, -2.0], 38, 3.0, 1.1, 1.08),
- K(CLIMAX1, [1.4, 1.75, 5.2], [0.0, 1.1, -9.0], 40, 5.4, 0.8, 1.05),
- K(61.0, [2.4, 3.2, 9.0], [0.0, 1.6, -22.0], 43, 10.0, 0.5, 1.2, -2),
- K(64.8, [3.3, 4.3, 12.6], [0.0, 2.0, -28.0], 44, 14.0, 0.45, 1.2, -1),
- K(RELEASE, [2.5, 4.5, 13.6], [-0.4, 2.0, -28.0], 44, 15.0, 0.45, 1.08),
- K(74.0, [-3.2, 3.4, 10.4], [0.0, 1.3, -12.0], 42, 11.5, 0.55, 1.03, 1),
- K(VERSE2, [-4.3, 2.1, 6.5], [0.0, 1.05, -2.0], 40, 7.0, 0.8, 1.06),
- K(87.0, [-3.0, 1.62, 3.9], [0.0, 1.20, 0.0], 38, 4.9, 1.0, 1.1),
+ # Approach below the awns, then take the weight from the worker's far side.
+ K(44.85, [.39,.80,.65], [.03,.80,-1.22], 37,1.78,1.3,1.09,1.1),
+ K(47.0, [1.23,1.05,.20], [.01,.90,-2.42], 40,2.65,.95,1.12,1.3),
+ K(49.0, [.72,1.20,-.17], [.05,.99,-2.42], 38,2.29,.91,1.12,.3),
+ K(51.4, [.20,1.32,-.54], [.12,1.09,-2.43], 39,1.93,.88,1.13,-.8),
+ K(52.45, [-.02,1.30,-.94], [.35,1.14,-2.50], 39,1.60,.95,1.15,-1),
+ # A low tracking lens flies with the kernel. Crossing the watercourses exposes new planes.
+ *[K(t,kernel_position(t)+off,kernel_position(t)+aim,fov,None,blur,exp,roll)
+   for t,off,aim,fov,blur,exp,roll in [
+    (53.2,[-.25,.10,.90],[-.11,.035,-.2],38,.86,1.14,-1.6),
+    (54.3,[-.19,.08,.65],[-.105,.055,-.28],40,.68,1.16,-2.4),
+    (55.9,[-.14,.055,.58],[-.11,.084,-.32],42,.61,1.19,-3.8),
+    (57.7,[.09,.058,.67],[-.21,.09,-.35],44,.56,1.20,2.2),
+    (59.45,[.27,.08,.79],[-.31,.09,-.39],45,.56,1.17,4.4),
+    (61.35,[.24,.12,.94],[-.32,.09,-.41],45,.61,1.19,2.8),
+    (63.2,[.11,.21,1.16],[-.31,.11,-.60],46,.53,1.14,1.2),
+    (65.1,[-.18,.34,1.57],[-.29,.11,-1.21],47,.45,1.13,-3.4),
+    (66.7,[-.53,.76,2.40],[-.25,.16,-2.6],49,.42,1.17,-3.0),
+    (68.9,[-1.4,2.30,4.3],[-.35,-.75,-7.1],52,.34,1.18,-2),
+    (71.2,[-2.2,3.10,6.4],[-1.0,-2.8,-11.4],50,.36,1.16,-.6)]],
+ K(74.5, [8.0,14.20,-52.0], [-3.3,3.9,-83.],49,36,.34,1.10,.4),
+ K(78.5, [4.3,13.0,-45.0], [-5.1,3.4,-73.],47,33.,.37,1.10,.2),
+ K(82.0, [-1.9,10.9,-34.0], [-7.3,2.6,-61.],45,30.,.40,1.07,-1),
+ K(85.2, [-5.8,7.2,-23.5], [-7.0,1.9,-47.],45,28.,.42,1.08,-1.8),
+ K(88.2, [-5.4,4.4,-12.1], [-4.1,1.2,-31.],43,17.,.58,1.10,-.8),
+ K(90.3, [-3.3,2.4,-3.8], [-2.,1.2,-19.],40,13.,.75,1.10,-.3),
  K(92.0, [-1.9, 1.5, 2.55], [0.0, 1.22, 0.0], 36, 3.2, 1.2, 1.12),
  K(LOW2[0], [-1.26, 1.43, 1.76], [0.0, 1.23, 0.0], 34, 2.17, 1.3, 1.0),
  K(100.4, [-1.235, 1.425, 1.74], [0.0, 1.23, 0.0], 34, 2.14, 1.3, 1.0),
  K(LOW2[1], [-1.20, 1.42, 1.715], [0.0, 1.23, 0.0], 34, 2.10, 1.3, 1.0),
  K(108.0, [-1.0, 1.44, 1.95], [0.05, 1.22, -0.4], 35, 2.2, 1.3, 1.1),
- K(112.0, [-0.5, 1.5, 2.3], [0.25, 1.22, -2.0], 36, 2.4, 1.2, 0.95, -1),
- K(SUNRISE, [0.02, 1.42, 1.66], [0.42, 1.28, -3.0], 36, 1.68, 1.2, 0.66),
- K(RING, [0.10, 1.41, 1.60], [0.46, 1.29, -3.0], 36, 1.62, 1.2, 0.62),
- K(LIFT, [0.45, 1.62, 2.6], [0.3, 1.8, -8.0], 38, 4.0, 0.8, 0.6, 1),
- K(125.0, [0.5, 3.0, 6.2], [0.0, 6.0, -40.0], 40, 30.0, 0.4, 0.6, 1),
+ K(112.0, [-.51,1.39,.92], [.23,1.23,-2.75],37,2.1,.81,.94,-1.15),
+ K(115.1, [-1.8,1.48,-3.4],[-.95,1.21,-11.3],40,5.8,.89,.83,-2.2),
+ K(SUNRISE, [-2.0,1.67,-9.4], [.16,1.41,-18.],42,7.5,.74,.70,-1.4),
+ K(RING, [-1.52,2.25,-15.0], [.27,1.97,-25.],45,9.4,.56,.65,1.0),
+ K(LIFT, [-.4,3.4,-19.9], [.25,4.4,-38.],44,15.6,.42,.62,1.6),
+ K(125.0, [1.1,4.4,-15.2], [.1,10.4,-40.],43,25.8,.38,.61,1.3),
  K(127.4, [0.3, 4.0, 8.6], [0.0, 8.6, -40.0], 40, 45.0, 0.35, 0.64),
  K(CARD, [0.0, 3.6, 9.8], [0.0, 9.6, -40.0], 40, 48.0, 0.35, 0.68),
  K(134.0, [0.0, 1.95, 10.9], [0.0, 14.1, -40.0], 40, 50.0, 0.35, 0.72),
@@ -155,54 +183,31 @@ cam = [
 # ---------------- the words
 W = "The Words of Mother’s Love That Bring Peace"
 TITLE = "Heavenly Mother Tells Us to Be Grains"
-def corner(i, t0, t1):
-    return [dict(id=f"corner{i}a", at=[70, 890], align="left", shadow=0.0, grow=0.0, enter=dict(style="write", t=t0, takes=1.2), exit=dict(style="wipe", t=t1, takes=1.0),
-                 lines=[dict(picture="emblem", height=110)]),
-            dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
-                 lines=[dict(text=TITLE, font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-def name(id_, text, at, align, enter, exit_, width):
-    return dict(id=id_, at=at, align=align, enter=enter, exit=exit_, glint=text.lower(), grains=5000,
-                lines=[dict(text=text.upper(), font="sans-medium", size=32, track=0.46, colour=text.lower()), dict(rule=width, colour=text.lower(), space=12)])
 words = [
- dict(id="concert", at=[700, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
+ dict(id="concert", at=[960, 262], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.1, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
              dict(text="The Words of Mother’s Love", font="serif", size=74, colour="cream", space=22), dict(text="That Bring Peace", font="serif-italic", size=74, colour="cream"),
              dict(rule=300, colour="gold", space=18), dict(text="LAS VEGAS", font="sans", size=24, track=0.6, colour="cream", space=20)]),
- dict(id="title", at=[700, 360], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=15.6, takes=2.4),
+ dict(id="title", at=[960, 360], grains=14000, enter=dict(style="gather", t=7.1, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=15.6, takes=2.4),
       lines=[dict(text="Heavenly Mother Tells Us", font="serif-bold", size=104, colour="cream"), dict(text="to Be Grains", font="serif-bold-italic", size=132, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- # Consideration: small, in the low passage with the sprout; written, then the phrase rises
- name("consid", "Consideration", [300, 330], "left", dict(style="write", t=24.84, takes=1.5), dict(style="wipe", t=28.9, takes=0.8), 380),
- dict(id="consid1", at=[560, 400], enter=dict(style="rise", t=30.4, takes=2.4), exit=dict(style="up", t=40.0, takes=1.6),
-      lines=[dict(text="“Can I give you a hand", font="serif-italic", size=80, colour="cream"), dict(text="with anything?”", font="serif-italic", size=80, colour="cream")]),
- # Concession: the largest, at the first climax; the name drops in, the phrase is written as the light passes
- name("conc", "Concession", [1560, 200], "right", dict(style="drop", t=54.2, takes=1.6), dict(style="up", t=58.0, takes=1.0), 300),
- dict(id="conc1", at=[960, 150], enter=dict(style="write", t=60.5, takes=2.6, pen=1.4), exit=dict(style="leave", t=67.6, takes=2.2), glint="concession", grains=14000,
-      lines=[dict(text="“Please, after you.”", font="serif-bold-italic", size=156, colour="cream")]),
- # Respect: gathered from grains; the second half small in the hush
- name("resp", "Respect", [1560, 190], "right", dict(style="gather", t=82.62, takes=2.2, swirl=60, spread=0.5), dict(style="leave", t=86.2, takes=1.4), 210),
- dict(id="resp1", at=[1330, 150], grains=9000, enter=dict(style="gather", t=87.06, takes=2.6, swirl=80, spread=0.7), exit=dict(style="leave", t=93.6, takes=2.2),
-      lines=[dict(text="“I’d love to hear more", font="serif-italic", size=96, colour="cream")]),
- dict(id="resp2", at=[1400, 380], grains=7000, enter=dict(style="gather", t=96.3, takes=2.6, swirl=60, spread=0.6), exit=dict(style="leave", t=102.9, takes=2.0),
-      lines=[dict(text="about your thoughts.”", font="serif-italic", size=72, colour="cream")]),
- *corner(1, 48.4, 53.2), *corner(2, 71.6, 78.2), *corner(3, 106.4, 112.6),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=CARDWORDS, takes=2.6, far=30), exit=dict(style="up", t=400, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="cream"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="gold", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
 ]
 
 HERO_EAR = [0.0, 1.24, 0.0]
 cfg = dict(
  about="Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
- output=dict(size=[1920, 1080], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
+ output=dict(size=[3840, 2160], fps=60, seconds=END, subframes=2, shutter=0.5, samples=4, hold=HOLD),
  # rings of the field: inner radius, outer radius, plants a square metre, 1 where each place is a clump of three
- field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[80, 1300, 5000],
-            lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=38.0, motes=7000),
+ field=dict(seed=11, rings=[[0, 9, 46, 0], [9, 22, 13, 0], [22, 52, 2.6, 1]], clear=0.11, row=0.16, hero_turn=0.6, lod=[60, 850, 3500],
+            lod_reach=[2.4, 13.0, 36.0], hero_size=1.28, clear_path=0.42, clear_below=1.2, thin_from=82.0, motes=7000),
  sky=dict(sun_turn=24, wind_turn=100, warm_colour=[1.0, 0.50, 0.13], glow_colour=[1.0, 0.56, 0.17], sheen=0.9),
  motes=[[0.9, 0.0005, 0.6], [5.0, 0.003, 0.7], [22.0, 0.016, 0.6]],
  grain=GRAIN,
- grow=dict(t=FIELD, speed=0.54, curve=0.55, takes=4.6, scatter=1.6),
+ grow=dict(t=FIELD, speed=0.73, curve=0.55, takes=4.6, scatter=1.6),
  glow=dict(t=CLIMAX1, speed=16.0, hero=EAR - 0.6),
  lane=dict(t=PASS - 3.0, takes=6.0, width=2.0, colour=BLUE, height=1.12, reach=3.2, light=3.2, gain=1.3, head=0.55, spread=0.9, life=2.6,
            **{"from": [-22.0, -3.4]}, to=[22.0, -1.6]),
@@ -223,8 +228,12 @@ cfg = dict(
        [114.24, .8], [116.63, .8], [SUNRISE, 1.2], [RING, .8], [LIFT, 1], [124.8, .7]],
  shapes=dict(centre=[0, 9.4, -40], count=2400, emblem_height=9.0, ahead_of=-5.0, from_z=-24.0, wide=1.5, spread=1.7, emblem_at=LIFT, emblem_takes=3.8,
              grain0=0.03, grain1=0.25, glow=1.3, mark_at=MARK, mark_takes=2.0, mark_glow=0.5, card_at=CARD, card_takes=4.4, card=[960, 392, 320]),
- words=words,
- grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
+ harvest_times=[43.8, 49.1, 51.7, 52.1, 53.8, 57.6],
+ word_planes=dict(consideration=dict(metres=.74, blocks=["consid", "consid1", "considMeaning"]),
+                  concession=dict(metres=14., blocks=["conc", "conc1", "concMeaning"]),
+                  respect=dict(metres=4.2, blocks=["resp", "resp1", "respMeaning"])),
+ card_solid=CARDWORDS, words=words,
+ grade=dict(glow=0.075, glow_from=1.15, glow_spread=0.8, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
-json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
+json.dump(add_readings(cfg), open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 print("keys:", len(cam), "camera,", len(look), "look,", len(words), "word blocks")

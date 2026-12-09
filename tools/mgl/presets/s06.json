@@ -2,8 +2,8 @@
  "about": "Heavenly Mother Tells Us to Be Grains (Song 6), 150 seconds: 135 of music and the 15 second hold. Every number here can be changed and the film re-rendered.",
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 150.0,
@@ -38,9 +38,9 @@
   "row": 0.16,
   "hero_turn": 0.6,
   "lod": [
-   80,
-   1300,
-   5000
+   60,
+   850,
+   3500
   ],
   "lod_reach": [
    2.4,
@@ -50,7 +50,7 @@
   "hero_size": 1.28,
   "clear_path": 0.42,
   "clear_below": 1.2,
-  "thin_from": 38.0,
+  "thin_from": 82.0,
   "motes": 7000
  },
  "sky": {
@@ -125,7 +125,7 @@
  },
  "grow": {
   "t": 44.84,
-  "speed": 0.54,
+  "speed": 0.73,
   "curve": 0.55,
   "takes": 4.6,
   "scatter": 1.6
@@ -424,11 +424,52 @@
    320
   ]
  },
+ "harvest_times": [
+  43.8,
+  49.1,
+  51.7,
+  52.1,
+  53.8,
+  57.6
+ ],
+ "word_planes": {
+  "consideration": {
+   "metres": 0.74,
+   "blocks": [
+    "consideration-0",
+    "consideration-1",
+    "consideration-2",
+    "consideration-3",
+    "consideration-4"
+   ]
+  },
+  "concession": {
+   "metres": 14.0,
+   "blocks": [
+    "concession-0",
+    "concession-1",
+    "concession-2",
+    "concession-3",
+    "concession-4"
+   ]
+  },
+  "respect": {
+   "metres": 4.2,
+   "blocks": [
+    "respect-0",
+    "respect-1",
+    "respect-2",
+    "respect-3",
+    "respect-4"
+   ]
+  }
+ },
+ "card_solid": 131.4,
  "words": [
   {
    "id": "concert",
    "at": [
-    700,
+    960,
     262
    ],
    "grow": 0.02,
@@ -488,7 +529,7 @@
   {
    "id": "title",
    "at": [
-    700,
+    960,
     360
    ],
    "grains": 14000,
@@ -527,405 +568,6 @@
    ]
   },
   {
-   "id": "consid",
-   "at": [
-    300,
-    330
-   ],
-   "align": "left",
-   "enter": {
-    "style": "write",
-    "t": 24.84,
-    "takes": 1.5
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 28.9,
-    "takes": 0.8
-   },
-   "glint": "consideration",
-   "grains": 5000,
-   "lines": [
-    {
-     "text": "CONSIDERATION",
-     "font": "sans-medium",
-     "size": 32,
-     "track": 0.46,
-     "colour": "consideration"
-    },
-    {
-     "rule": 380,
-     "colour": "consideration",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "consid1",
-   "at": [
-    560,
-    400
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 30.4,
-    "takes": 2.4
-   },
-   "exit": {
-    "style": "up",
-    "t": 40.0,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "“Can I give you a hand",
-     "font": "serif-italic",
-     "size": 80,
-     "colour": "cream"
-    },
-    {
-     "text": "with anything?”",
-     "font": "serif-italic",
-     "size": 80,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "conc",
-   "at": [
-    1560,
-    200
-   ],
-   "align": "right",
-   "enter": {
-    "style": "drop",
-    "t": 54.2,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 58.0,
-    "takes": 1.0
-   },
-   "glint": "concession",
-   "grains": 5000,
-   "lines": [
-    {
-     "text": "CONCESSION",
-     "font": "sans-medium",
-     "size": 32,
-     "track": 0.46,
-     "colour": "concession"
-    },
-    {
-     "rule": 300,
-     "colour": "concession",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "conc1",
-   "at": [
-    960,
-    150
-   ],
-   "enter": {
-    "style": "write",
-    "t": 60.5,
-    "takes": 2.6,
-    "pen": 1.4
-   },
-   "exit": {
-    "style": "leave",
-    "t": 67.6,
-    "takes": 2.2
-   },
-   "glint": "concession",
-   "grains": 14000,
-   "lines": [
-    {
-     "text": "“Please, after you.”",
-     "font": "serif-bold-italic",
-     "size": 156,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "resp",
-   "at": [
-    1560,
-    190
-   ],
-   "align": "right",
-   "enter": {
-    "style": "gather",
-    "t": 82.62,
-    "takes": 2.2,
-    "swirl": 60,
-    "spread": 0.5
-   },
-   "exit": {
-    "style": "leave",
-    "t": 86.2,
-    "takes": 1.4
-   },
-   "glint": "respect",
-   "grains": 5000,
-   "lines": [
-    {
-     "text": "RESPECT",
-     "font": "sans-medium",
-     "size": 32,
-     "track": 0.46,
-     "colour": "respect"
-    },
-    {
-     "rule": 210,
-     "colour": "respect",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "resp1",
-   "at": [
-    1330,
-    150
-   ],
-   "grains": 9000,
-   "enter": {
-    "style": "gather",
-    "t": 87.06,
-    "takes": 2.6,
-    "swirl": 80,
-    "spread": 0.7
-   },
-   "exit": {
-    "style": "leave",
-    "t": 93.6,
-    "takes": 2.2
-   },
-   "lines": [
-    {
-     "text": "“I’d love to hear more",
-     "font": "serif-italic",
-     "size": 96,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "resp2",
-   "at": [
-    1400,
-    380
-   ],
-   "grains": 7000,
-   "enter": {
-    "style": "gather",
-    "t": 96.3,
-    "takes": 2.6,
-    "swirl": 60,
-    "spread": 0.6
-   },
-   "exit": {
-    "style": "leave",
-    "t": 102.9,
-    "takes": 2.0
-   },
-   "lines": [
-    {
-     "text": "about your thoughts.”",
-     "font": "serif-italic",
-     "size": 72,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "corner1a",
-   "at": [
-    70,
-    890
-   ],
-   "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 48.4,
-    "takes": 1.2
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 53.2,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "picture": "emblem",
-     "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner1b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 48.699999999999996,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 53.2,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "Heavenly Mother Tells Us to Be Grains",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
-    }
-   ]
-  },
-  {
-   "id": "corner2a",
-   "at": [
-    70,
-    890
-   ],
-   "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 71.6,
-    "takes": 1.2
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 78.2,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "picture": "emblem",
-     "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner2b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 71.89999999999999,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 78.2,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "Heavenly Mother Tells Us to Be Grains",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
-    }
-   ]
-  },
-  {
-   "id": "corner3a",
-   "at": [
-    70,
-    890
-   ],
-   "align": "left",
-   "shadow": 0.0,
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 106.4,
-    "takes": 1.2
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 112.6,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "picture": "emblem",
-     "height": 110
-    }
-   ]
-  },
-  {
-   "id": "corner3b",
-   "at": [
-    258,
-    908
-   ],
-   "align": "left",
-   "grow": 0.0,
-   "enter": {
-    "style": "write",
-    "t": 106.7,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 112.6,
-    "takes": 1.0
-   },
-   "lines": [
-    {
-     "text": "Heavenly Mother Tells Us to Be Grains",
-     "font": "serif",
-     "size": 44,
-     "colour": "white"
-    },
-    {
-     "text": "The Words of Mother’s Love That Bring Peace",
-     "font": "serif-italic",
-     "size": 25,
-     "colour": "white",
-     "space": 2
-    }
-   ]
-  },
-  {
    "id": "card",
    "at": [
     960,
@@ -950,24 +592,24 @@
      "font": "sans-medium",
      "size": 42,
      "track": 0.36,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "text": "The Words of Mother’s Love",
      "font": "serif-bold",
      "size": 78,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     },
     {
      "text": "That Bring Peace",
      "font": "serif-bold-italic",
      "size": 78,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "rule": 320,
-     "colour": "ink",
+     "colour": "gold",
      "space": 18
     },
     {
@@ -975,8 +617,554 @@
      "font": "sans-medium",
      "size": 25,
      "track": 0.6,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
+    }
+   ]
+  },
+  {
+   "id": "consideration-0",
+   "at": [
+    565,
+    128
+   ],
+   "glint": "consideration",
+   "outlined": false,
+   "settle": true,
+   "enter": {
+    "style": "rise",
+    "t": 20.3,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 25.61,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "CONSIDERATION",
+     "role": "name",
+     "font": "sans-medium",
+     "size": 27,
+     "track": 0.36,
+     "colour": "consideration",
+     "leading": 1.23
+    },
+    {
+     "text": "Can I give you a hand",
+     "font": "serif-bold-italic",
+     "size": 109,
+     "space": 10,
+     "colour": "cream"
+    },
+    {
+     "text": "with anything?",
+     "font": "serif-bold-italic",
+     "size": 109,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "consideration-1",
+   "at": [
+    1095,
+    111
+   ],
+   "glint": "consideration",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 26.4,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 32.11,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "Consideration begins with paying",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "attention to those around you",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "consideration-2",
+   "at": [
+    703,
+    143
+   ],
+   "glint": "consideration",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 32.9,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 38.51,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "Offer a hand to an older adult",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "carrying something heavy,",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "consideration-3",
+   "at": [
+    958,
+    99
+   ],
+   "glint": "consideration",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 39.3,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 45.36,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "a coworker struggling with a heavy workload,",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "or a neighbor going through a difficult time.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "consideration-4",
+   "at": [
+    824,
+    82
+   ],
+   "glint": "consideration",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 54.35,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 59.96,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "Sometimes the smallest act of kindness",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "becomes someone’s greatest encouragement.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "concession-0",
+   "at": [
+    784,
+    97
+   ],
+   "glint": "concession",
+   "outlined": false,
+   "settle": true,
+   "enter": {
+    "style": "write",
+    "t": 60.85,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 66.06,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "CONCESSION",
+     "role": "name",
+     "font": "sans-medium",
+     "size": 27,
+     "track": 0.36,
+     "colour": "concession",
+     "leading": 1.23
+    },
+    {
+     "text": "Please, after you.",
+     "font": "serif-bold-italic",
+     "size": 109,
+     "space": 10,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "concession-1",
+   "at": [
+    1055,
+    130
+   ],
+   "glint": "concession",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 71.65,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 76.96,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "When feeling impatient, take a breath",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "and yield to others.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "concession-2",
+   "at": [
+    965,
+    108
+   ],
+   "glint": "concession",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 77.75,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 83.51,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "At the subway turnstile, supermarket checkout,",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "or behind the wheel…",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "concession-3",
+   "at": [
+    760,
+    157
+   ],
+   "glint": "concession",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 84.3,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 89.21,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "try yielding first in busy situations.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "concession-4",
+   "at": [
+    1085,
+    105
+   ],
+   "glint": "concession",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 90,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 95.11,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "A moment of patience",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "brings peace to your day.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "respect-0",
+   "at": [
+    1060,
+    127
+   ],
+   "glint": "respect",
+   "outlined": false,
+   "settle": true,
+   "enter": {
+    "style": "gather",
+    "t": 95.95,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 101.16,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "RESPECT",
+     "role": "name",
+     "font": "sans-medium",
+     "size": 27,
+     "track": 0.36,
+     "colour": "respect",
+     "leading": 1.23
+    },
+    {
+     "text": "I'd love to hear more",
+     "font": "serif-bold-italic",
+     "size": 109,
+     "space": 10,
+     "colour": "cream"
+    },
+    {
+     "text": "about your thoughts.",
+     "font": "serif-bold-italic",
+     "size": 109,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "respect-1",
+   "at": [
+    745,
+    112
+   ],
+   "glint": "respect",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 104.1,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 109.06,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "When opinions differ,",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "listen carefully to others.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "respect-2",
+   "at": [
+    930,
+    95
+   ],
+   "glint": "respect",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 109.9,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 115.61,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "In a situation where opinions differ",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "and each person asserts their own,",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "respect-3",
+   "at": [
+    1105,
+    122
+   ],
+   "glint": "respect",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 116.4,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 121.31,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "please pause for a moment and listen.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    }
+   ]
+  },
+  {
+   "id": "respect-4",
+   "at": [
+    650,
+    116
+   ],
+   "glint": "respect",
+   "outlined": false,
+   "settle": false,
+   "enter": {
+    "style": "rise",
+    "t": 122.1,
+    "takes": 0.8
+   },
+   "exit": {
+    "style": "up",
+    "t": 127.96,
+    "takes": 0.49
+   },
+   "lines": [
+    {
+     "text": "Respect and consideration for others",
+     "font": "serif-bold",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
+    },
+    {
+     "text": "are the keys to effective communication.",
+     "font": "serif-italic",
+     "size": 57,
+     "space": 0,
+     "colour": "cream"
     }
    ]
   }
@@ -984,7 +1172,7 @@
  "grade": {
   "glow": 0.075,
   "glow_from": 1.15,
-  "glow_spread": 0.85,
+  "glow_spread": 0.8,
   "vignette": 0.26,
   "grain": 0.006,
   "contrast": 0.2,
@@ -1014,14 +1202,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1071,14 +1259,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1128,14 +1316,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1185,14 +1373,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1242,14 +1430,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1299,14 +1487,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1356,14 +1544,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1413,14 +1601,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1470,14 +1658,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1527,14 +1715,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1584,14 +1772,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1641,14 +1829,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1698,14 +1886,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1755,14 +1943,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1812,14 +2000,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1869,14 +2057,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1926,14 +2114,14 @@
     0.13
    ],
    "sky_top": [
-    0.005,
-    0.012,
-    0.05
+    0.0035,
+    0.011,
+    0.044
    ],
    "sky_low": [
-    0.02,
-    0.045,
-    0.13
+    0.012,
+    0.032,
+    0.107
    ],
    "sun_colour": [
     1.0,
@@ -1974,7 +2162,7 @@
    "sun_height": -8.8779,
    "sun": 0.0,
    "night": 0.9847,
-   "dawn": 0.0938,
+   "dawn": 0.0871,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -1983,14 +2171,14 @@
     0.1355
    ],
    "sky_top": [
-    0.0054,
-    0.013,
-    0.0537
+    0.004,
+    0.012,
+    0.048
    ],
    "sky_low": [
-    0.0224,
-    0.0477,
-    0.1355
+    0.0132,
+    0.0342,
+    0.1121
    ],
    "sun_colour": [
     1.0,
@@ -2031,7 +2219,7 @@
    "sun_height": -8.8489,
    "sun": 0.0,
    "night": 0.9811,
-   "dawn": 0.0995,
+   "dawn": 0.0912,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -2040,14 +2228,14 @@
     0.1368
    ],
    "sky_top": [
-    0.0055,
-    0.0132,
-    0.0545
+    0.0041,
+    0.0123,
+    0.049
    ],
    "sky_low": [
-    0.023,
-    0.0484,
-    0.1368
+    0.0135,
+    0.0347,
+    0.1133
    ],
    "sun_colour": [
     1.0,
@@ -2088,7 +2276,7 @@
    "sun_height": -8.3305,
    "sun": 0.0,
    "night": 0.9163,
-   "dawn": 0.2006,
+   "dawn": 0.1637,
    "haze": 0.0017,
    "mist": 0.02,
    "mist_colour": [
@@ -2097,14 +2285,14 @@
     0.1601
    ],
    "sky_top": [
-    0.0073,
-    0.0174,
-    0.0701
+    0.0063,
+    0.0167,
+    0.0661
    ],
    "sky_low": [
-    0.0334,
-    0.0601,
-    0.1601
+    0.0187,
+    0.0441,
+    0.1348
    ],
    "sun_colour": [
     1.0,
@@ -2145,7 +2333,7 @@
    "sun_height": -7.4607,
    "sun": 0.0,
    "night": 0.8076,
-   "dawn": 0.3702,
+   "dawn": 0.2855,
    "haze": 0.0019,
    "mist": 0.02,
    "mist_colour": [
@@ -2154,14 +2342,14 @@
     0.1993
    ],
    "sky_top": [
-    0.0104,
-    0.0243,
-    0.0962
+    0.01,
+    0.0241,
+    0.0948
    ],
    "sky_low": [
-    0.0508,
-    0.0796,
-    0.1993
+    0.0274,
+    0.0597,
+    0.1709
    ],
    "sun_colour": [
     1.0,
@@ -2202,7 +2390,7 @@
    "sun_height": -7.0459,
    "sun": 0.0,
    "night": 0.7557,
-   "dawn": 0.451,
+   "dawn": 0.3436,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2213,12 +2401,12 @@
    "sky_top": [
     0.0118,
     0.0276,
-    0.1086
+    0.1085
    ],
    "sky_low": [
-    0.0591,
-    0.089,
-    0.2179
+    0.0315,
+    0.0672,
+    0.1881
    ],
    "sun_colour": [
     1.0,
@@ -2259,7 +2447,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2273,9 +2461,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2316,7 +2504,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2330,9 +2518,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2373,7 +2561,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2387,9 +2575,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2430,7 +2618,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2444,9 +2632,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2487,7 +2675,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.75,
-   "dawn": 0.46,
+   "dawn": 0.35,
    "haze": 0.002,
    "mist": 0.02,
    "mist_colour": [
@@ -2501,9 +2689,9 @@
     0.11
    ],
    "sky_low": [
-    0.06,
-    0.09,
-    0.22
+    0.032,
+    0.068,
+    0.19
    ],
    "sun_colour": [
     1.0,
@@ -2544,7 +2732,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.7863,
-   "dawn": 0.3729,
+   "dawn": 0.3028,
    "haze": 0.0018,
    "mist": 0.02,
    "mist_colour": [
@@ -2558,9 +2746,9 @@
     0.0955
    ],
    "sky_low": [
-    0.0582,
-    0.0809,
-    0.1982
+    0.0403,
+    0.0669,
+    0.1791
    ],
    "sun_colour": [
     1.0,
@@ -2601,7 +2789,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8228,
-   "dawn": 0.2852,
+   "dawn": 0.2553,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2615,9 +2803,9 @@
     0.0809
    ],
    "sky_low": [
-    0.0564,
-    0.0718,
-    0.1763
+    0.0488,
+    0.0658,
+    0.1681
    ],
    "sun_colour": [
     1.0,
@@ -2658,7 +2846,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8268,
-   "dawn": 0.2757,
+   "dawn": 0.2502,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2672,9 +2860,9 @@
     0.0793
    ],
    "sky_low": [
-    0.0562,
-    0.0708,
-    0.1739
+    0.0497,
+    0.0657,
+    0.167
    ],
    "sun_colour": [
     1.0,
@@ -2715,7 +2903,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8379,
-   "dawn": 0.2491,
+   "dawn": 0.2358,
    "haze": 0.0016,
    "mist": 0.02,
    "mist_colour": [
@@ -2729,9 +2917,9 @@
     0.0749
    ],
    "sky_low": [
-    0.0556,
-    0.068,
-    0.1673
+    0.0522,
+    0.0654,
+    0.1636
    ],
    "sun_colour": [
     1.0,
@@ -2772,7 +2960,7 @@
    "sun_height": -7.0,
    "sun": 0.0,
    "night": 0.8476,
-   "dawn": 0.2258,
+   "dawn": 0.2231,
    "haze": 0.0015,
    "mist": 0.02,
    "mist_colour": [
@@ -2786,9 +2974,9 @@
     0.071
    ],
    "sky_low": [
-    0.0551,
-    0.0656,
-    0.1614
+    0.0544,
+    0.0651,
+    0.1607
    ],
    "sun_colour": [
     1.0,
@@ -4140,23 +4328,23 @@
    "sun_height": 4.4575,
    "sun": 0.9857,
    "night": 0.0686,
-   "dawn": 0.917,
-   "haze": 0.0018,
-   "mist": 0.02,
+   "dawn": 0.9571,
+   "haze": 0.0017,
+   "mist": 0.0189,
    "mist_colour": [
-    0.7715,
-    0.4658,
-    0.2744
+    0.7114,
+    0.4057,
+    0.2272
    ],
    "sky_top": [
-    0.0915,
-    0.1772,
-    0.4258
+    0.0671,
+    0.13,
+    0.3571
    ],
    "sky_low": [
-    0.6086,
-    0.4686,
-    0.4543
+    0.5528,
+    0.4043,
+    0.4
    ],
    "sun_colour": [
     1.0,
@@ -4197,23 +4385,23 @@
    "sun_height": 4.5569,
    "sun": 0.9802,
    "night": 0.0641,
-   "dawn": 0.885,
-   "haze": 0.0018,
-   "mist": 0.02,
+   "dawn": 0.9405,
+   "haze": 0.0017,
+   "mist": 0.0184,
    "mist_colour": [
-    0.7797,
-    0.4834,
-    0.2953
+    0.6965,
+    0.4002,
+    0.2299
    ],
    "sky_top": [
-    0.0997,
-    0.1954,
-    0.4512
+    0.066,
+    0.13,
+    0.356
    ],
    "sky_low": [
-    0.6274,
-    0.4874,
-    0.4676
+    0.5501,
+    0.3982,
+    0.3922
    ],
    "sun_colour": [
     1.0,
@@ -4254,23 +4442,23 @@
    "sun_height": 4.7248,
    "sun": 0.9708,
    "night": 0.0567,
-   "dawn": 0.8309,
-   "haze": 0.0018,
-   "mist": 0.02,
+   "dawn": 0.9125,
+   "haze": 0.0017,
+   "mist": 0.0177,
    "mist_colour": [
-    0.7937,
-    0.5133,
-    0.3308
+    0.6713,
+    0.3908,
+    0.2346
    ],
    "sky_top": [
-    0.1137,
-    0.2262,
-    0.4941
+    0.0642,
+    0.13,
+    0.3542
    ],
    "sky_low": [
-    0.6591,
-    0.5191,
-    0.49
+    0.5454,
+    0.3879,
+    0.3792
    ],
    "sun_colour": [
     1.0,
@@ -4311,23 +4499,23 @@
    "sun_height": 5.0358,
    "sun": 0.9536,
    "night": 0.0429,
-   "dawn": 0.7307,
-   "haze": 0.0018,
-   "mist": 0.02,
+   "dawn": 0.8607,
+   "haze": 0.0016,
+   "mist": 0.0163,
    "mist_colour": [
-    0.8196,
-    0.5686,
-    0.3964
+    0.6246,
+    0.3736,
+    0.2432
    ],
    "sky_top": [
-    0.1396,
-    0.2832,
-    0.5736
+    0.0607,
+    0.13,
+    0.3507
    ],
    "sky_low": [
-    0.7179,
-    0.5779,
-    0.5314
+    0.5368,
+    0.3689,
+    0.355
    ],
    "sun_colour": [
     1.0,
@@ -4368,23 +4556,23 @@
    "sun_height": 5.1642,
    "sun": 0.9464,
    "night": 0.0371,
-   "dawn": 0.6893,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.8393,
+   "haze": 0.0015,
+   "mist": 0.0157,
    "mist_colour": [
-    0.8304,
-    0.5914,
-    0.4236
+    0.6054,
+    0.3664,
+    0.2468
    ],
    "sky_top": [
-    0.1504,
-    0.3068,
-    0.6064
+    0.0593,
+    0.13,
+    0.3493
    ],
    "sky_low": [
-    0.7421,
-    0.6021,
-    0.5486
+    0.5332,
+    0.3611,
+    0.345
    ],
    "sun_colour": [
     1.0,
@@ -4425,23 +4613,23 @@
    "sun_height": 5.4752,
    "sun": 0.9292,
    "night": 0.0233,
-   "dawn": 0.5891,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7875,
+   "haze": 0.0014,
+   "mist": 0.0143,
    "mist_colour": [
-    0.8563,
-    0.6467,
-    0.4892
+    0.5587,
+    0.3492,
+    0.2554
    ],
    "sky_top": [
-    0.1763,
-    0.3638,
-    0.6859
+    0.0558,
+    0.13,
+    0.3458
    ],
    "sky_low": [
-    0.8009,
-    0.6609,
-    0.59
+    0.5246,
+    0.3421,
+    0.3208
    ],
    "sun_colour": [
     1.0,
@@ -4482,23 +4670,23 @@
    "sun_height": 5.7425,
    "sun": 0.9143,
    "night": 0.0114,
-   "dawn": 0.503,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7429,
+   "haze": 0.0014,
+   "mist": 0.0131,
    "mist_colour": [
-    0.8785,
-    0.6942,
-    0.5456
+    0.5186,
+    0.3343,
+    0.2628
    ],
    "sky_top": [
-    0.1985,
-    0.4128,
-    0.7542
+    0.0529,
+    0.13,
+    0.3429
    ],
    "sky_low": [
-    0.8514,
-    0.7114,
-    0.6257
+    0.5172,
+    0.3257,
+    0.3
    ],
    "sun_colour": [
     1.0,
@@ -4539,23 +4727,23 @@
    "sun_height": 5.9295,
    "sun": 0.9039,
    "night": 0.0031,
-   "dawn": 0.4427,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7117,
+   "haze": 0.0013,
+   "mist": 0.0123,
    "mist_colour": [
-    0.8941,
-    0.7275,
-    0.5851
+    0.4906,
+    0.3239,
+    0.268
    ],
    "sky_top": [
-    0.2141,
-    0.4471,
-    0.802
+    0.0508,
+    0.13,
+    0.3408
    ],
    "sky_low": [
-    0.8867,
-    0.7467,
-    0.6506
+    0.512,
+    0.3143,
+    0.2855
    ],
    "sun_colour": [
     1.0,
@@ -4596,23 +4784,23 @@
    "sun_height": 6.0,
    "sun": 0.9,
    "night": 0.0,
-   "dawn": 0.42,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7,
+   "haze": 0.0013,
+   "mist": 0.012,
    "mist_colour": [
-    0.9,
-    0.74,
-    0.6
+    0.48,
+    0.32,
+    0.27
    ],
    "sky_top": [
-    0.22,
-    0.46,
-    0.82
+    0.05,
+    0.13,
+    0.34
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.51,
+    0.31,
+    0.28
    ],
    "sun_colour": [
     1.0,
@@ -4653,23 +4841,23 @@
    "sun_height": 6.0,
    "sun": 0.9,
    "night": 0.0,
-   "dawn": 0.42,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7,
+   "haze": 0.0013,
+   "mist": 0.012,
    "mist_colour": [
-    0.9,
-    0.74,
-    0.6
+    0.48,
+    0.32,
+    0.27
    ],
    "sky_top": [
-    0.22,
-    0.46,
-    0.82
+    0.05,
+    0.13,
+    0.34
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.51,
+    0.31,
+    0.28
    ],
    "sun_colour": [
     1.0,
@@ -4710,23 +4898,23 @@
    "sun_height": 6.0,
    "sun": 0.9,
    "night": 0.0,
-   "dawn": 0.42,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7,
+   "haze": 0.0013,
+   "mist": 0.012,
    "mist_colour": [
-    0.9,
-    0.74,
-    0.6
+    0.48,
+    0.32,
+    0.27
    ],
    "sky_top": [
-    0.22,
-    0.46,
-    0.82
+    0.05,
+    0.13,
+    0.34
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.51,
+    0.31,
+    0.28
    ],
    "sun_colour": [
     1.0,
@@ -4767,23 +4955,23 @@
    "sun_height": 6.0,
    "sun": 0.9,
    "night": 0.0,
-   "dawn": 0.42,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7,
+   "haze": 0.0013,
+   "mist": 0.012,
    "mist_colour": [
-    0.9,
-    0.74,
-    0.6
+    0.48,
+    0.32,
+    0.27
    ],
    "sky_top": [
-    0.22,
-    0.46,
-    0.82
+    0.05,
+    0.13,
+    0.34
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.51,
+    0.31,
+    0.28
    ],
    "sun_colour": [
     1.0,
@@ -4824,23 +5012,23 @@
    "sun_height": 6.0,
    "sun": 0.9,
    "night": 0.0,
-   "dawn": 0.42,
-   "haze": 0.0017,
-   "mist": 0.02,
+   "dawn": 0.7,
+   "haze": 0.0013,
+   "mist": 0.012,
    "mist_colour": [
-    0.9,
-    0.74,
-    0.6
+    0.48,
+    0.32,
+    0.27
    ],
    "sky_top": [
-    0.22,
-    0.46,
-    0.82
+    0.05,
+    0.13,
+    0.34
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.51,
+    0.31,
+    0.28
    ],
    "sun_colour": [
     1.0,
@@ -4882,110 +5070,110 @@
   {
    "t": 0.0,
    "pos": [
-    0.5024,
-    2.9985,
-    0.003
+    0.9724,
+    3.1235,
+    0.063
    ],
    "look": [
-    0.4374,
-    2.9795,
-    -0.397
+    0.2802,
+    3.0085,
+    -0.2376
    ],
-   "fov": 30,
-   "focus": 0.403,
-   "blur": 2.2,
+   "fov": 40,
+   "focus": 0.638,
+   "blur": 1.6,
    "roll": 0,
-   "exposure": 1.25
+   "exposure": 1.22
   },
   {
    "t": 3.5,
    "pos": [
-    0.2871,
-    2.05,
-    0.242
+    0.7171,
+    2.125,
+    0.257
    ],
    "look": [
-    0.2471,
-    2.026,
-    -0.143
+    0.137,
+    2.014,
+    -0.0199
    ],
-   "fov": 30,
-   "focus": 0.392,
-   "blur": 2.2,
+   "fov": 39,
+   "focus": 0.546,
+   "blur": 1.9,
    "roll": 0,
-   "exposure": 1.25
+   "exposure": 1.22
   },
   {
    "t": 7.1,
    "pos": [
-    0.117,
-    1.2998,
-    0.3514
+    0.382,
+    1.2978,
+    0.3364
    ],
    "look": [
-    0.107,
-    1.2658,
-    -0.0136
+    0.0707,
+    1.2578,
+    0.0525
    ],
-   "fov": 30,
-   "focus": 0.378,
-   "blur": 2.2,
+   "fov": 35,
+   "focus": 0.39,
+   "blur": 2.1,
    "roll": 0,
-   "exposure": 1.25
+   "exposure": 1.23
   },
   {
    "t": 10.5,
    "pos": [
-    0.0006,
-    0.7658,
-    0.3784
+    0.0356,
+    0.6898,
+    0.3484
    ],
    "look": [
-    0.0156,
-    0.7208,
-    0.0284
+    0.0166,
+    0.7438,
+    0.0104
    ],
-   "fov": 30,
-   "focus": 0.371,
-   "blur": 2.2,
+   "fov": 34,
+   "focus": 0.332,
+   "blur": 2.0,
    "roll": 0,
-   "exposure": 1.25
+   "exposure": 1.22
   },
   {
    "t": 14.0,
    "pos": [
-    -0.082,
-    0.3712,
-    0.3657
+    -0.162,
+    0.3442,
+    0.3457
    ],
    "look": [
-    -0.042,
-    0.3082,
-    0.0257
+    -0.06,
+    0.3142,
+    -0.0193
    ],
-   "fov": 30,
-   "focus": 0.368,
-   "blur": 2.2,
+   "fov": 34,
+   "focus": 0.384,
+   "blur": 1.8,
    "roll": 0,
-   "exposure": 1.2
+   "exposure": 1.18
   },
   {
    "t": 16.4,
    "pos": [
-    -0.1187,
-    0.1808,
-    0.3465
+    -0.1937,
+    0.1868,
+    0.3615
    ],
    "look": [
-    -0.0637,
+    -0.0787,
     0.1028,
-    0.0115
+    -0.0195
    ],
-   "fov": 30,
-   "focus": 0.368,
-   "blur": 2.2,
+   "fov": 33,
+   "focus": 0.415,
+   "blur": 2.0,
    "roll": 0,
-   "exposure": 1.2
+   "exposure": 1.18
   },
   {
    "t": 18.08,
@@ -5114,183 +5302,399 @@
    "exposure": 1.15
   },
   {
-   "t": 47.08,
+   "t": 44.85,
    "pos": [
-    0.25,
-    1.27,
-    0.62
+    0.39,
+    0.8,
+    0.65
    ],
    "look": [
-    -0.06,
+    0.03,
+    0.8,
+    -1.22
+   ],
+   "fov": 37,
+   "focus": 1.78,
+   "blur": 1.3,
+   "roll": 1.1,
+   "exposure": 1.09
+  },
+  {
+   "t": 47.0,
+   "pos": [
     1.23,
-    0.0
-   ],
-   "fov": 34,
-   "focus": 0.69,
-   "blur": 1.9,
-   "roll": 1,
-   "exposure": 1.1
-  },
-  {
-   "t": 50.0,
-   "pos": [
-    0.5,
-    1.33,
-    1.25
+    1.05,
+    0.2
    ],
    "look": [
-    -0.05,
-    1.21,
-    -0.2
-   ],
-   "fov": 36,
-   "focus": 1.4,
-   "blur": 1.6,
-   "roll": 0,
-   "exposure": 1.1
-  },
-  {
-   "t": 54.0,
-   "pos": [
-    0.95,
-    1.5,
-    2.9
-   ],
-   "look": [
-    0.0,
-    1.08,
-    -2.0
-   ],
-   "fov": 38,
-   "focus": 3.0,
-   "blur": 1.1,
-   "roll": 0,
-   "exposure": 1.08
-  },
-  {
-   "t": 58.14,
-   "pos": [
-    1.4,
-    1.75,
-    5.2
-   ],
-   "look": [
-    0.0,
-    1.1,
-    -9.0
+    0.01,
+    0.9,
+    -2.42
    ],
    "fov": 40,
-   "focus": 5.4,
-   "blur": 0.8,
-   "roll": 0,
-   "exposure": 1.05
+   "focus": 2.65,
+   "blur": 0.95,
+   "roll": 1.3,
+   "exposure": 1.12
   },
   {
-   "t": 61.0,
+   "t": 49.0,
    "pos": [
-    2.4,
-    3.2,
-    9.0
+    0.72,
+    1.2,
+    -0.17
    ],
    "look": [
-    0.0,
-    1.6,
-    -22.0
+    0.05,
+    0.99,
+    -2.42
    ],
-   "fov": 43,
-   "focus": 10.0,
-   "blur": 0.5,
-   "roll": -2,
-   "exposure": 1.2
+   "fov": 38,
+   "focus": 2.29,
+   "blur": 0.91,
+   "roll": 0.3,
+   "exposure": 1.12
   },
   {
-   "t": 64.8,
+   "t": 51.4,
    "pos": [
-    3.3,
-    4.3,
-    12.6
+    0.2,
+    1.32,
+    -0.54
    ],
    "look": [
-    0.0,
-    2.0,
-    -28.0
+    0.12,
+    1.09,
+    -2.43
    ],
-   "fov": 44,
-   "focus": 14.0,
-   "blur": 0.45,
-   "roll": -1,
-   "exposure": 1.2
+   "fov": 39,
+   "focus": 1.93,
+   "blur": 0.88,
+   "roll": -0.8,
+   "exposure": 1.13
   },
   {
-   "t": 69.26,
+   "t": 52.45,
    "pos": [
-    2.5,
-    4.5,
-    13.6
-   ],
-   "look": [
-    -0.4,
-    2.0,
-    -28.0
-   ],
-   "fov": 44,
-   "focus": 15.0,
-   "blur": 0.45,
-   "roll": 0,
-   "exposure": 1.08
-  },
-  {
-   "t": 74.0,
-   "pos": [
-    -3.2,
-    3.4,
-    10.4
-   ],
-   "look": [
-    0.0,
+    -0.02,
     1.3,
-    -12.0
+    -0.94
+   ],
+   "look": [
+    0.35,
+    1.14,
+    -2.5
+   ],
+   "fov": 39,
+   "focus": 1.6,
+   "blur": 0.95,
+   "roll": -1,
+   "exposure": 1.15
+  },
+  {
+   "t": 53.2,
+   "pos": [
+    0.407,
+    1.4155,
+    -2.0173
+   ],
+   "look": [
+    0.547,
+    1.3505,
+    -3.1173
+   ],
+   "fov": 38,
+   "focus": 1.111,
+   "blur": 0.86,
+   "roll": -1.6,
+   "exposure": 1.14
+  },
+  {
+   "t": 54.3,
+   "pos": [
+    0.72,
+    1.48,
+    -3.37
+   ],
+   "look": [
+    0.805,
+    1.455,
+    -4.3
+   ],
+   "fov": 40,
+   "focus": 0.934,
+   "blur": 0.68,
+   "roll": -2.4,
+   "exposure": 1.16
+  },
+  {
+   "t": 55.9,
+   "pos": [
+    1.21,
+    1.295,
+    -6.92
+   ],
+   "look": [
+    1.24,
+    1.324,
+    -7.82
    ],
    "fov": 42,
-   "focus": 11.5,
-   "blur": 0.55,
-   "roll": 1,
-   "exposure": 1.03
+   "focus": 0.901,
+   "blur": 0.61,
+   "roll": -3.8,
+   "exposure": 1.19
   },
   {
-   "t": 80.38,
+   "t": 57.7,
    "pos": [
-    -4.3,
-    2.1,
-    6.5
+    0.96,
+    1.348,
+    -13.23
    ],
    "look": [
-    0.0,
-    1.05,
-    -2.0
+    0.66,
+    1.38,
+    -14.25
+   ],
+   "fov": 44,
+   "focus": 1.064,
+   "blur": 0.56,
+   "roll": 2.2,
+   "exposure": 1.2
+  },
+  {
+   "t": 59.45,
+   "pos": [
+    -0.55,
+    2.2,
+    -19.01
+   ],
+   "look": [
+    -1.13,
+    2.21,
+    -20.19
+   ],
+   "fov": 45,
+   "focus": 1.315,
+   "blur": 0.56,
+   "roll": 4.4,
+   "exposure": 1.17
+  },
+  {
+   "t": 61.35,
+   "pos": [
+    -2.76,
+    2.43,
+    -24.56
+   ],
+   "look": [
+    -3.32,
+    2.4,
+    -25.91
+   ],
+   "fov": 45,
+   "focus": 1.462,
+   "blur": 0.61,
+   "roll": 2.8,
+   "exposure": 1.19
+  },
+  {
+   "t": 63.2,
+   "pos": [
+    -3.67,
+    3.36,
+    -30.74
+   ],
+   "look": [
+    -4.09,
+    3.26,
+    -32.5
+   ],
+   "fov": 46,
+   "focus": 1.812,
+   "blur": 0.53,
+   "roll": 1.2,
+   "exposure": 1.14
+  },
+  {
+   "t": 65.1,
+   "pos": [
+    -2.93,
+    4.02,
+    -35.93
+   ],
+   "look": [
+    -3.04,
+    3.79,
+    -38.71
+   ],
+   "fov": 47,
+   "focus": 2.792,
+   "blur": 0.45,
+   "roll": -3.4,
+   "exposure": 1.13
+  },
+  {
+   "t": 66.7,
+   "pos": [
+    -1.11,
+    5.18,
+    -42.0
+   ],
+   "look": [
+    -0.83,
+    4.58,
+    -47.0
+   ],
+   "fov": 49,
+   "focus": 5.044,
+   "blur": 0.42,
+   "roll": -3.0,
+   "exposure": 1.17
+  },
+  {
+   "t": 68.9,
+   "pos": [
+    2.3,
+    9.92,
+    -48.0
+   ],
+   "look": [
+    3.35,
+    6.87,
+    -59.4
+   ],
+   "fov": 52,
+   "focus": 11.848,
+   "blur": 0.34,
+   "roll": -2,
+   "exposure": 1.18
+  },
+  {
+   "t": 71.2,
+   "pos": [
+    6.3,
+    14.4,
+    -53.7
+   ],
+   "look": [
+    7.5,
+    8.5,
+    -71.5
+   ],
+   "fov": 50,
+   "focus": 18.791,
+   "blur": 0.36,
+   "roll": -0.6,
+   "exposure": 1.16
+  },
+  {
+   "t": 74.5,
+   "pos": [
+    8.0,
+    14.2,
+    -52.0
+   ],
+   "look": [
+    -3.3,
+    3.9,
+    -83.0
+   ],
+   "fov": 49,
+   "focus": 36,
+   "blur": 0.34,
+   "roll": 0.4,
+   "exposure": 1.1
+  },
+  {
+   "t": 78.5,
+   "pos": [
+    4.3,
+    13.0,
+    -45.0
+   ],
+   "look": [
+    -5.1,
+    3.4,
+    -73.0
+   ],
+   "fov": 47,
+   "focus": 33.0,
+   "blur": 0.37,
+   "roll": 0.2,
+   "exposure": 1.1
+  },
+  {
+   "t": 82.0,
+   "pos": [
+    -1.9,
+    10.9,
+    -34.0
+   ],
+   "look": [
+    -7.3,
+    2.6,
+    -61.0
+   ],
+   "fov": 45,
+   "focus": 30.0,
+   "blur": 0.4,
+   "roll": -1,
+   "exposure": 1.07
+  },
+  {
+   "t": 85.2,
+   "pos": [
+    -5.8,
+    7.2,
+    -23.5
+   ],
+   "look": [
+    -7.0,
+    1.9,
+    -47.0
+   ],
+   "fov": 45,
+   "focus": 28.0,
+   "blur": 0.42,
+   "roll": -1.8,
+   "exposure": 1.08
+  },
+  {
+   "t": 88.2,
+   "pos": [
+    -5.4,
+    4.4,
+    -12.1
+   ],
+   "look": [
+    -4.1,
+    1.2,
+    -31.0
+   ],
+   "fov": 43,
+   "focus": 17.0,
+   "blur": 0.58,
+   "roll": -0.8,
+   "exposure": 1.1
+  },
+  {
+   "t": 90.3,
+   "pos": [
+    -3.3,
+    2.4,
+    -3.8
+   ],
+   "look": [
+    -2.0,
+    1.2,
+    -19.0
    ],
    "fov": 40,
-   "focus": 7.0,
-   "blur": 0.8,
-   "roll": 0,
-   "exposure": 1.06
-  },
-  {
-   "t": 87.0,
-   "pos": [
-    -3.0,
-    1.62,
-    3.9
-   ],
-   "look": [
-    0.0,
-    1.2,
-    0.0
-   ],
-   "fov": 38,
-   "focus": 4.9,
-   "blur": 1.0,
-   "roll": 0,
+   "focus": 13.0,
+   "blur": 0.75,
+   "roll": -0.3,
    "exposure": 1.1
   },
   {
@@ -5386,92 +5790,110 @@
   {
    "t": 112.0,
    "pos": [
-    -0.5,
-    1.5,
-    2.3
+    -0.51,
+    1.39,
+    0.92
    ],
    "look": [
-    0.25,
-    1.22,
-    -2.0
+    0.23,
+    1.23,
+    -2.75
    ],
-   "fov": 36,
-   "focus": 2.4,
-   "blur": 1.2,
-   "roll": -1,
-   "exposure": 0.95
+   "fov": 37,
+   "focus": 2.1,
+   "blur": 0.81,
+   "roll": -1.15,
+   "exposure": 0.94
+  },
+  {
+   "t": 115.1,
+   "pos": [
+    -1.8,
+    1.48,
+    -3.4
+   ],
+   "look": [
+    -0.95,
+    1.21,
+    -11.3
+   ],
+   "fov": 40,
+   "focus": 5.8,
+   "blur": 0.89,
+   "roll": -2.2,
+   "exposure": 0.83
   },
   {
    "t": 118.16,
    "pos": [
-    0.02,
-    1.42,
-    1.66
+    -2.0,
+    1.67,
+    -9.4
    ],
    "look": [
-    0.42,
-    1.28,
-    -3.0
+    0.16,
+    1.41,
+    -18.0
    ],
-   "fov": 36,
-   "focus": 1.68,
-   "blur": 1.2,
-   "roll": 0,
-   "exposure": 0.66
+   "fov": 42,
+   "focus": 7.5,
+   "blur": 0.74,
+   "roll": -1.4,
+   "exposure": 0.7
   },
   {
    "t": 120.36,
    "pos": [
-    0.1,
-    1.41,
-    1.6
+    -1.52,
+    2.25,
+    -15.0
    ],
    "look": [
-    0.46,
-    1.29,
-    -3.0
+    0.27,
+    1.97,
+    -25.0
    ],
-   "fov": 36,
-   "focus": 1.62,
-   "blur": 1.2,
-   "roll": 0,
-   "exposure": 0.62
+   "fov": 45,
+   "focus": 9.4,
+   "blur": 0.56,
+   "roll": 1.0,
+   "exposure": 0.65
   },
   {
    "t": 122.6,
    "pos": [
-    0.45,
-    1.62,
-    2.6
+    -0.4,
+    3.4,
+    -19.9
    ],
    "look": [
-    0.3,
-    1.8,
-    -8.0
+    0.25,
+    4.4,
+    -38.0
    ],
-   "fov": 38,
-   "focus": 4.0,
-   "blur": 0.8,
-   "roll": 1,
-   "exposure": 0.6
+   "fov": 44,
+   "focus": 15.6,
+   "blur": 0.42,
+   "roll": 1.6,
+   "exposure": 0.62
   },
   {
    "t": 125.0,
    "pos": [
-    0.5,
-    3.0,
-    6.2
+    1.1,
+    4.4,
+    -15.2
    ],
    "look": [
-    0.0,
-    6.0,
+    0.1,
+    10.4,
     -40.0
    ],
-   "fov": 40,
-   "focus": 30.0,
-   "blur": 0.4,
-   "roll": 1,
-   "exposure": 0.6
+   "fov": 43,
+   "focus": 25.8,
+   "blur": 0.38,
+   "roll": 1.3,
+   "exposure": 0.61
   },
   {
    "t": 127.4,
