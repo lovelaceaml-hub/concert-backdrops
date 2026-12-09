@@ -126,7 +126,7 @@ class KitWorkerTests(unittest.TestCase):
         module = kit.scene_module(REPOSITORY, kit.REVISION_SCENE)
         received = []
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             renderer = SimpleNamespace(w=64, h=36)
             def pixels(renderer, index, fps):
                 received.append((index, fps))

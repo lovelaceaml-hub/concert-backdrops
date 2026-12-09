@@ -11,12 +11,17 @@
     kit.py scan SONG               no people or hands (Songs 1 to 9) and no long dashes in the film's on-screen text
     kit.py people DIR              a person detector over the stills in DIR (asks for a look; the scan is the rule)
     kit.py sheet OUT TITLE IMG...  a labelled contact sheet
+    kit.py fingerprint TEXT [--content FILE]... [PATH]...
+                                   one hash of TEXT, every file under each PATH (named from the repository root, so it is
+                                   the same on every machine) and the bytes of each --content FILE (name not counted)
 
 SONG is a number (7, 07, s07). Settings come from tools/kit/songs.json, then the song's request JSON on its branch,
 then the request's own "kit" block. Nothing here reads or prints a secret.
 """
 from __future__ import annotations
 
+import ast
+import hashlib
 import io
 import json
 import math
@@ -76,7 +81,16 @@ def parts(v: dict) -> list[tuple[int, int]]:
     ("film_window", "part_seconds", measured seconds per frame in "cost"); then "film_parts" equal parts."""
     total = v["total"]
     if v.get("slices") and not isinstance(v["slices"], str):
-        return [tuple(map(int, s)) for s in v["slices"]]
+        out = [tuple(map(int, s)) for s in v["slices"]]
+        # the slices must cover frames 0 to total once, without gaps or overlaps (in any order): a list left from an
+        # earlier length would otherwise only show up at the final frame count, after every part had rendered
+        edges = sorted(out)
+        ok = all(b > a for a, b in edges) and edges[0][0] == 0 and edges[-1][1] == total \
+            and all(edges[i][1] == edges[i + 1][0] for i in range(len(edges) - 1))
+        if not ok:
+            sys.exit(f"Song {v['key']}: \"slices\" {v['slices']} do not cover frames 0 to {total} exactly once "
+                     f"({v['seconds']} s at {v['fps']} fps); correct them in {v['request']}")
+        return out
     if "part_seconds" in v or "film_window" in v:
         f0, f1 = v.get("film_window", [0, total])
         inside, outside = v.get("cost", [42.0, 6.0])
@@ -192,16 +206,42 @@ def cmd_moments(song: str) -> None:
     print("CLIMAX=" + shlex.quote(",".join(f"{t:.2f}" for t in sorted(climax))))
 
 
+class DecodeError(RuntimeError):
+    """ffmpeg could not read the whole file: a check over what it did read would pass a broken video or recording."""
+
+
+def decode(cmd: list[str], block: int):
+    """Yield the raw output of an ffmpeg decode in blocks of `block` bytes (the last may be shorter). Raises
+    DecodeError when ffmpeg fails or reports a decoding error, so a check never passes on part of a file."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    import threading
+    err: list[bytes] = []
+    t = threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True)   # never blocks on a full pipe
+    t.start()
+    try:
+        while True:
+            b = p.stdout.read(block)
+            if not b:
+                break
+            yield b
+    finally:
+        p.stdout.close()
+        rc = p.wait()
+        t.join()
+        p.stderr.close()
+    msg = b"".join(err).decode(errors="replace").strip()
+    if rc != 0 or msg:
+        raise DecodeError(f"ffmpeg could not decode {Path(cmd[cmd.index('-i') + 1]).name} (exit {rc}): "
+                          + (msg.splitlines()[-1] if msg else "no message"))
+
+
 def gray_frames(video: str, w: int = 320, h: int = 180):
     import numpy as np
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video, "-vf", f"scale={w}:{h}", "-f", "rawvideo",
-                          "-pix_fmt", "gray", "-"], stdout=subprocess.PIPE)
-    while True:
-        b = p.stdout.read(w * h)
+    for b in decode(["ffmpeg", "-nostdin", "-v", "error", "-i", video, "-vf", f"scale={w}:{h}", "-f", "rawvideo",
+                     "-pix_fmt", "gray", "-"], w * h):
         if len(b) < w * h:
-            break
+            raise DecodeError(f"{Path(video).name} ends inside a frame")
         yield np.frombuffer(b, np.uint8).astype(np.int16)
-    p.wait()
 
 
 def end_hold(v: dict) -> float | None:
@@ -223,11 +263,16 @@ def cmd_frames(video: str, fps: str, joins: str = "", hold: str = "") -> int:
     import numpy as np
     fps = int(fps)
     prev, diffs, means = None, [], []
-    for a in gray_frames(video):
-        means.append(float(a.mean()))
-        if prev is not None:
-            diffs.append(float(np.abs(a - prev).mean()))
-        prev = a
+    try:
+        for a in gray_frames(video):
+            means.append(float(a.mean()))
+            if prev is not None:
+                diffs.append(float(np.abs(a - prev).mean()))
+            prev = a
+    except DecodeError as e:
+        print(f"FRAMES FAIL: {e} (after {len(means)} frames); a cut-off or damaged picture is never passed")
+        print("SEAMS FAIL (not decoded) FROZEN FAIL (not decoded) FLASH FAIL (not decoded)")
+        return 1
     n, d = len(means), np.array(diffs)
     if n < 3:
         print("FRAMES FAIL: fewer than 3 frames decoded")
@@ -296,7 +341,11 @@ def cmd_audio(video: str, d: str, source: str = "") -> int:
     peak = float(peak.group(1)) if peak and peak.group(1) != "-inf" else -999.0
     a = [s for s in probe(video)["streams"] if s["codec_type"] == "audio"]
     dur = float(a[0].get("duration") or 0) if a else 0.0
-    runs = clipped_runs(source or video)
+    try:
+        runs = clipped_runs(source or video)
+    except DecodeError as e:
+        print(f"AUDIO FAIL: {e}; clipping cannot be judged on part of the music")
+        return 1
     ok = mean > -45 and peak <= 0.0 and runs <= CLIP_RUNS_ALLOWED and abs(dur - d) < 0.15
     print(f"AUDIO {'PASS' if ok else 'FAIL'}: mean {mean:.1f} dB, peak {peak:.1f} dB, "
           f"{runs} clipped stretches (allowed {CLIP_RUNS_ALLOWED}), {dur:.2f} s of sound (want {d:.2f})")
@@ -310,13 +359,11 @@ def clipped_runs(video: str, level: float = 0.998, length: int = 4) -> int:
     """Stretches where a channel stays at full scale (|sample| >= level) for `length` samples or more in a row: the
     flat tops that clipping leaves. A peak reading cannot show them, since clipped audio peaks at exactly 0 dB."""
     import numpy as np
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video, "-map", "0:a:0", "-ac", "2", "-f", "f32le", "-"],
-                         stdout=subprocess.PIPE)
     runs, carry = 0, np.zeros(2, dtype=np.int64)
-    while True:
-        b = p.stdout.read(2 * 4 * 48000)
+    for b in decode(["ffmpeg", "-nostdin", "-v", "error", "-i", video, "-map", "0:a:0", "-ac", "2", "-f", "f32le",
+                     "-"], 2 * 4 * 48000):
         if len(b) < 8:
-            break
+            continue          # the last few bytes; the loop still runs to the end so a decode failure is seen
         x = np.abs(np.frombuffer(b[: len(b) // 8 * 8], np.float32).reshape(-1, 2)) >= level
         for c in range(2):
             col = x[:, c].astype(np.int8)
@@ -331,13 +378,12 @@ def clipped_runs(video: str, level: float = 0.998, length: int = 4) -> int:
             open_end = len(lens) and ends[-1] == len(col)
             runs += int(((lens[:-1] if open_end else lens) >= length).sum())
             carry[c] = lens[-1] if open_end else 0
-    p.wait()
     runs += int((carry >= length).sum())
     return runs
 
 
-PEOPLE_MODULES = re.compile(r"^\s*(from|import)\s+[\w.]*\b(figures?|actor|body|crowd|pairs|gestures|acting|people|"
-                            r"advanced_dance|concert_dance|concert_fan)\b", re.M)
+PEOPLE_MODULES = {"figure", "figures", "actor", "body", "crowd", "pairs", "gestures", "acting", "people",
+                  "advanced_dance", "concert_dance", "concert_fan"}
 PEOPLE_WORDS = re.compile(r"\b(person|people|figure|figures|hand|hands|human|man|woman|child|children|arm|arms|"
                           r"finger|fingers|face|faces|silhouette)\b", re.I)
 DASHES = ("\u2013", "\u2014")   # en and em dash
@@ -353,6 +399,52 @@ def strings_in(path: Path):
         return
 
 
+def imports_in(text: str) -> list[tuple[int, str, int]]:
+    """(line, dotted name, relative level) of everything a Python file imports, anywhere in it (inside functions
+    too), not in comments or docstrings. `from p3d import pairs, acting` gives "p3d", "p3d.pairs" and "p3d.acting",
+    so a module brought in by name is seen as well as one named in the `from` part."""
+    out: list[tuple[int, str, int]] = []
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        tree = None
+    if tree is not None:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                out += [(node.lineno, a.name, 0) for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module or ""
+                if base:
+                    out.append((node.lineno, base, node.level))
+                out += [(node.lineno, f"{base}.{a.name}" if base else a.name, node.level)
+                        for a in node.names if a.name != "*"]
+        return sorted(set(out))
+    # a file Python cannot read (a fragment, another version's syntax): the import lines by pattern
+    for m in re.finditer(r"^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+\(?([^)#\n]*(?:\n[^)#]*)?)", text, re.M):
+        line, base = text[:m.start()].count("\n") + 1, m.group(2)
+        if base:
+            out.append((line, base, len(m.group(1))))
+        for name in re.split(r"[,\s]+", re.sub(r"\bas\s+\w+", "", m.group(3))):
+            if re.fullmatch(r"\w+", name):
+                out.append((line, f"{base}.{name}" if base else name, len(m.group(1))))
+    for m in re.finditer(r"^[ \t]*import[ \t]+([\w.,\t ]+)", text, re.M):
+        line = text[:m.start()].count("\n") + 1
+        for name in re.split(r"\s*,\s*", re.sub(r"\bas\s+\w+", "", m.group(1)).strip()):
+            if re.fullmatch(r"[\w.]+", name):
+                out.append((line, name, 0))
+    return sorted(set(out))
+
+
+def module_files(f: Path, dotted: str, level: int) -> list[Path]:
+    """Where an import in file f can come from in this checkout: beside f, under engine/, or (relative) above f;
+    a module file or a package's __init__.py."""
+    rel = dotted.replace(".", "/")
+    if level > len(f.parents):
+        return []
+    bases = [f.parents[level - 1]] if level else [f.parent, ROOT / "engine"]
+    return [p for b in bases for p in (b / f"{rel}.py", b / rel / "__init__.py") if p.is_file()]
+
+
 def cmd_scan(song: str) -> int:
     v = settings(song)
     files = [ROOT / v["film"]] if v["engine"] == "blender" else []
@@ -364,12 +456,13 @@ def cmd_scan(song: str) -> int:
     if not files:
         print(f"SCAN FAIL: none of the film's source files are in this checkout (is this the song's branch, {v.get('branch')}?)")
         return 1
-    # follow the film's own local imports one level (kit.py, the song's kit folder)
+    # follow the film's own local imports one level (kit.py, the song's kit folder, engine modules and packages,
+    # including the modules named in `from p3d import pairs`)
     more = []
     for f in files:
-        for m in re.finditer(r"^\s*(?:from|import)\s+([\w.]+)", f.read_text(), re.M):
-            for cand in (f.parent / (m.group(1).replace(".", "/") + ".py"), ROOT / "engine" / (m.group(1).replace(".", "/") + ".py")):
-                if cand.is_file() and cand not in files and cand not in more:
+        for _, dotted, level in imports_in(f.read_text()):
+            for cand in module_files(f, dotted, level):
+                if cand not in files and cand not in more:
                     more.append(cand)
     files += more
     fails, looks = [], []
@@ -378,9 +471,12 @@ def cmd_scan(song: str) -> int:
         rel = f.relative_to(ROOT)
         text = f.read_text()
         if people_rule:
-            for m in PEOPLE_MODULES.finditer(text):
-                line = text[:m.start()].count("\n") + 1
-                fails.append(f"{rel}:{line} loads a people module ({m.group(2)}): Songs 1 to 9 have no people or hands")
+            seen = set()
+            for line, dotted, _ in imports_in(text):
+                for part in dotted.split("."):
+                    if part in PEOPLE_MODULES and (line, part) not in seen:
+                        seen.add((line, part))
+                        fails.append(f"{rel}:{line} loads a people module ({part}): Songs 1 to 9 have no people or hands")
         for line, s in strings_in(f):
             if any(c in s for c in DASHES):
                 fails.append(f"{rel}:{line} a long dash in text that can reach the screen: use a comma or a plain hyphen")
@@ -453,13 +549,93 @@ def cmd_sheet(out: str, title: str, *images: str) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------------------------- input fingerprints
+# What a film's frames are made from, as one hash: render_part.sh keeps a part's frames only while it is unchanged,
+# stamps it into every finished part, and finish.sh joins only parts with the same one; lib.sh film_check keeps a
+# pass under it. Every file counts (data, pictures, fonts, not only Python), named from the repository root so the
+# same inputs give the same hash on every machine. Version 2 (2026-12-09): a part or a film-check pass recorded under
+# the older Python-only hash no longer matches, so it is made again rather than trusted.
+FINGERPRINT_VERSION = "concert-kit-inputs-2"
+FINGERPRINT_SKIP_DIRS = {"__pycache__", "node_modules"}
+FINGERPRINT_SKIP_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp", ".part"}
+
+
+def input_files(path: Path) -> list[Path]:
+    """Every file under path (or path itself), leaving out caches and hidden files that running a film creates."""
+    if path.is_file():
+        return [path]
+    if not path.is_dir():
+        return []
+    out = []
+    for f in path.rglob("*"):
+        parts = f.relative_to(path).parts
+        if any(p in FINGERPRINT_SKIP_DIRS or p.startswith(".") for p in parts):
+            continue
+        if f.suffix in FINGERPRINT_SKIP_SUFFIXES or not f.is_file():
+            continue
+        out.append(f)
+    return out
+
+
+def file_digest(f: Path) -> bytes:
+    h = hashlib.sha256()
+    with f.open("rb") as s:
+        for block in iter(lambda: s.read(1 << 20), b""):
+            h.update(block)
+    return h.digest()
+
+
+def input_name(f: Path) -> str:
+    try:
+        return f.resolve().relative_to(ROOT.resolve()).as_posix() if f.is_absolute() else f.as_posix()
+    except ValueError:
+        return f"outside/{f.name}"       # a file outside the checkout: its place differs between machines
+
+
+def fingerprint(text: str, paths: list[str] = (), content: list[str] = ()) -> str:
+    """The hash of TEXT, every file under each of `paths` (by repository name and bytes; a missing path counts as
+    missing), and the bytes alone of each `content` file (for a recording that is a Drive download on one machine
+    and KIT_AUDIO on another). A content file that cannot be read is an error, never a silent gap."""
+    h = hashlib.sha256(f"{FINGERPRINT_VERSION}\0{text}\0".encode())
+    found: dict[str, Path] = {}
+    for p in [Path(x) for x in paths if x]:
+        a = p if p.is_absolute() else ROOT / p
+        files = input_files(a)
+        if not files:
+            h.update(b"missing\0" + input_name(a).encode() + b"\0")
+        for f in files:
+            found[input_name(f)] = f
+    for name in sorted(found):
+        h.update(name.encode() + b"\0" + file_digest(found[name]) + b"\0")
+    for i, c in enumerate(x for x in content if x):
+        if not Path(c).is_file() or Path(c).stat().st_size == 0:
+            raise FileNotFoundError(f"{c} is missing or empty")
+        h.update(f"content {i}\0".encode() + file_digest(Path(c)) + b"\0")
+    return h.hexdigest()
+
+
+def cmd_fingerprint(text: str, *args: str) -> int:
+    paths, content, it = [], [], iter(args)
+    for a in it:
+        if a == "--content":
+            content.append(next(it, ""))
+        else:
+            paths.append(a)
+    try:
+        print(fingerprint(text, paths, content))
+    except (FileNotFoundError, OSError) as e:
+        print(f"fingerprint: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
     fn = {"vars": cmd_vars, "parts": cmd_parts, "joins": cmd_joins, "moments": cmd_moments, "frames": cmd_frames,
           "final": cmd_final, "audio": cmd_audio, "scan": cmd_scan, "people": cmd_people,
-          "sheet": cmd_sheet}.get(cmd)
+          "sheet": cmd_sheet, "fingerprint": cmd_fingerprint}.get(cmd)
     if fn is None:
         sys.exit(__doc__)
     sys.exit(fn(*args) or 0)

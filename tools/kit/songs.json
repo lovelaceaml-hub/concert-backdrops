@@ -16,7 +16,7 @@
   "04": {
     "title": "I'm Sorry, Please Forgive Me",
     "route": "GitHub Actions",
-    "branch": "claude/s04-film-v2",
+    "branch": "d23a6cae328760b3aecc6fc401625d52a3b5404e",
     "engine": "blender",
     "request": "style_tests/blender/s04_film.json",
     "film": "engine/blender/s04_film.py",

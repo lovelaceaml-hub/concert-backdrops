@@ -74,7 +74,8 @@ class LedgerEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        # Resolve once: macOS temp folders sit behind the /var -> /private/var link.
+        self.root = Path(self.temporary.name).resolve()
         self.frozen = self.root / "frozen.json"
         record = write_json(self.frozen, {"source_sha256": FROZEN_SOURCES})
         self.ledger = {"picture_source": {"commit": PICTURE_COMMIT},
@@ -127,7 +128,7 @@ class ReportEmbeddingTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.path = Path(self.temporary.name) / "review.json"
+        self.path = Path(self.temporary.name).resolve() / "review.json"
 
     def read(self, record, label="solo_review", snapshots=None):
         write_json(self.path, record)

@@ -1,0 +1,1279 @@
+{
+  "fps": 60,
+  "total_seconds": 227,
+  "award_seconds": 154.9,
+  "main_awards": [
+    {
+      "record": "UK",
+      "title": "The Queen’s Award for Voluntary Service",
+      "caption": "UNITED KINGDOM   /   2016",
+      "url": "https://ukzion.watv.org/queens-award/"
+    },
+    {
+      "record": "H19",
+      "title": "Presidential Citation",
+      "caption": "REPUBLIC OF KOREA   /   2003",
+      "url": "https://award.watv.org/en/award/19"
+    },
+    {
+      "record": "H63",
+      "title": "Medal of Merit",
+      "caption": "REPUBLIC OF KOREA   /   2004",
+      "url": "https://award.watv.org/en/award/63"
+    },
+    {
+      "record": "H745",
+      "title": "Presidential Group Citation",
+      "caption": "REPUBLIC OF KOREA   /   2015",
+      "url": "https://award.watv.org/en/award/745"
+    },
+    {
+      "record": "H758",
+      "title": "President’s Volunteer Service Award",
+      "caption": "UNITED STATES   /   2015",
+      "url": "https://award.watv.org/en/award/758"
+    },
+    {
+      "record": "H2177",
+      "title": "President’s Volunteer Service Award",
+      "caption": "UNITED STATES   /   2023",
+      "url": "https://award.watv.org/en/award/2177"
+    },
+    {
+      "record": "H2184",
+      "title": "President’s Volunteer Service Award",
+      "caption": "UNITED STATES   /   2022",
+      "url": "https://award.watv.org/en/award/2184"
+    },
+    {
+      "record": "H2268",
+      "title": "President’s Volunteer Service Award",
+      "caption": "UNITED STATES   /   2023",
+      "url": "https://award.watv.org/en/award/2268"
+    },
+    {
+      "record": "H2246",
+      "title": "President’s Lifetime Achievement Award",
+      "caption": "UNITED STATES   /   2023",
+      "url": "https://award.watv.org/en/award/2246"
+    },
+    {
+      "record": "H1612",
+      "title": "Legislative Merit Medal",
+      "caption": "BRAZIL   /   2022",
+      "url": "https://award.watv.org/en/award/1612"
+    },
+    {
+      "record": "H2573",
+      "title": "Congressional Medal of Honor",
+      "caption": "REPUBLIC OF PERU   /   2024",
+      "url": "https://award.watv.org/en/award/2573"
+    },
+    {
+      "record": "H2655",
+      "title": "Antonio Brack Egg National Environmental Award",
+      "caption": "REPUBLIC OF PERU   /   2024 EDITION",
+      "url": "https://award.watv.org/en/award/2655"
+    }
+  ],
+  "gallery_awards": [
+    {
+      "record": "A1415",
+      "country": "Argentina",
+      "date": "2020-01-16",
+      "title": "루한 시장 레오나르도 보토",
+      "url": "https://english.watv.org/awards/content.asp?idx=1415&page=2&id=2",
+      "hash": "62a0cabcab3479e2018b963b640acd9dbc92fe33609fd9876acab32583f18db9"
+    },
+    {
+      "record": "A1479",
+      "country": "Mexico",
+      "date": "2016-06-14",
+      "title": "할리스코 주 보건부",
+      "url": "https://english.watv.org/awards/content.asp?idx=1479&page=5&id=2",
+      "hash": "829c1d82c72a158fb54a410e2a68f4e2171d0e87d12548639da5a415427e18a7"
+    },
+    {
+      "record": "A555",
+      "country": "South Korea",
+      "date": "2014-04-28",
+      "title": "President of Korean Red Cross Jeonbuk Blood Center, Park Jae-wan",
+      "url": "https://english.watv.org/awards/content.asp?idx=555&page=8&id=2",
+      "hash": "dde91a58f0db79458b953da6d71f0e6651f73e69704f6f9592a2dac09a6bae6f"
+    },
+    {
+      "record": "A458",
+      "country": "Chile",
+      "date": "2013-10-18",
+      "title": "Mayor of La Cisterna, Santiago",
+      "url": "https://english.watv.org/awards/content.asp?idx=458&page=10&id=2",
+      "hash": "8f130419c891bfa88d38f9541e6123c1619026321cffad9fd5b986262378c174"
+    },
+    {
+      "record": "A364",
+      "country": "South Korea",
+      "date": "2013-05-01",
+      "title": "<em>Mayor of Seogwipo,</em> Kim Jae-bong",
+      "url": "https://english.watv.org/awards/content.asp?idx=364&page=11&id=2",
+      "hash": "25d6de64b16eec526ca1fd425165fc3d8b24ae6fb158b7cc7141a5468c58eb33"
+    },
+    {
+      "record": "A338",
+      "country": "South Korea",
+      "date": "2013-04-01",
+      "title": "<em>Mayor of Gwangju,</em> Gang Woon-tae",
+      "url": "https://english.watv.org/awards/content.asp?idx=338&page=12&id=2",
+      "hash": "027718609824c4652b8db0c126431f4fc6add9073d6a802137376aee617806d1"
+    },
+    {
+      "record": "A223",
+      "country": "South Korea",
+      "date": "2012-12-21",
+      "title": "동래구청장 조길우",
+      "url": "https://english.watv.org/awards/content.asp?idx=223&page=13&id=2",
+      "hash": "b37b14c9b59ac8b5e1d1fb0892f39b6c4df22fa99969124dd82b8a6cab18ba67"
+    },
+    {
+      "record": "A155",
+      "country": "South Korea",
+      "date": "2011-06-11",
+      "title": "<em>Head of the Korea Red Cross Blood Center, </em>Park Kyu-eun",
+      "url": "https://english.watv.org/awards/content.asp?idx=155&page=14&id=2",
+      "hash": "6a914f5ac6c8e1a13843bfe66ec7c384f36c70d6a8b5beaec7b2939076e0ee9d"
+    },
+    {
+      "record": "A89",
+      "country": "South Korea",
+      "date": "2007-06-25",
+      "title": "<em>Head of Okcheon County,</em> Han Yong-taek",
+      "url": "https://english.watv.org/awards/content.asp?idx=89&page=15&id=2",
+      "hash": "434a41a4564d9c098a939b3024c966692b3b3dd02b1da05d5293410e57b5f34f"
+    },
+    {
+      "record": "A27",
+      "country": "South Korea",
+      "date": "2003-04-01",
+      "title": "<em>Mayor of Kimcheon,</em> Park Pal-yong",
+      "url": "https://english.watv.org/awards/content.asp?idx=27&page=16&id=2",
+      "hash": "f2372e41a7f5aed558c689985fb5b8dad51a92e70d35400fc2bd03796011121a"
+    },
+    {
+      "record": "A587",
+      "country": "South Korea",
+      "date": "2014-05-04",
+      "title": "Chairman of Paju City Council , Park Chan-il",
+      "url": "https://english.watv.org/awards/content.asp?idx=587&page=41&id=1",
+      "hash": "53e18de503740db0a59fa1a148d243935f89b09fe89c58c04ab14850f78726e7"
+    },
+    {
+      "record": "A631",
+      "country": "Japan",
+      "date": "2014-04-10",
+      "title": "Japan Association for Refugees",
+      "url": "https://english.watv.org/awards/content.asp?idx=631&page=35&id=3",
+      "hash": "7d633ea24a9e62c5a36785b96dcec64c9291946b6b8aa169c0b6f4cd203c2a82"
+    },
+    {
+      "record": "A222",
+      "country": "Philippines",
+      "date": "2012-11-20",
+      "title": "<em>Mayor of City of Pasig,</em> Robert C. Eusebio",
+      "url": "https://english.watv.org/awards/content.asp?idx=222&page=45&id=3",
+      "hash": "e11763812d5300885ff2035232f4850336cb1d48d759cd6afa5ec68be1430c51"
+    },
+    {
+      "record": "A1139",
+      "country": "South Korea",
+      "date": "2018-10-11",
+      "title": "수원시의회 의장 조 명 자",
+      "url": "https://english.watv.org/awards/content.asp?idx=1139&page=18&id=1",
+      "hash": "6547721e94e972366ddc1e387ae9db6abf294812a1a1de3f21734f5b2d2258cc"
+    },
+    {
+      "record": "A1566",
+      "country": "India",
+      "date": "2019-08-11",
+      "title": "바사이 비라르 시장 루페쉬 수담 자다브",
+      "url": "https://english.watv.org/awards/content.asp?idx=1566&page=2&id=2",
+      "hash": "7cd22389f93b31427b760213ab926c734aa5b12c863d07a95ed415fa51279390"
+    },
+    {
+      "record": "A1513",
+      "country": "India",
+      "date": "2016-04-10",
+      "title": "국립B.J.의과대학 & 사순종합병원 아제이 찬단웨일, 아제이 타와레",
+      "url": "https://english.watv.org/awards/content.asp?idx=1513&page=5&id=2",
+      "hash": "9d481be8d75963463cad630d8ce283d3d1a252319cac9cae75c05f29d43a64e7"
+    },
+    {
+      "record": "A714",
+      "country": "Brazil",
+      "date": "2014-04-23",
+      "title": "Legislative Assembly of Amazonas",
+      "url": "https://english.watv.org/awards/content.asp?idx=714&page=8&id=2",
+      "hash": "d1db08eef6ddeb705daf9609f645598888e117bf2d0f62e1436b1f4391b9af03"
+    },
+    {
+      "record": "A431",
+      "country": "South Korea",
+      "date": "2013-10-15",
+      "title": "Mayor of the City of Geoje, Gwon Min-ho",
+      "url": "https://english.watv.org/awards/content.asp?idx=431&page=10&id=2",
+      "hash": "8b4fd449d3a0b11c502086aad758c962e0e802fa67f59fa6ea83819ee9496df7"
+    },
+    {
+      "record": "A356",
+      "country": "South Korea",
+      "date": "2013-04-30",
+      "title": "<em>Head of Welfare Environment Committee of the City Council of Jeonju,</em> Nam Gwan-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=356&page=11&id=2",
+      "hash": "12964d491363e559bedc93cceb678dd547ae4839a87c924c29b26c86aa6d5fd8"
+    },
+    {
+      "record": "A334",
+      "country": "South Korea",
+      "date": "2013-04-01",
+      "title": "<em>Head of Gwangsan Borough, Gwangju,</em> Min Hyeong-bae",
+      "url": "https://english.watv.org/awards/content.asp?idx=334&page=12&id=2",
+      "hash": "94e8df874e5d322c3d15ecc21b726fb20955f85c06620c6bb3aee1ab0a826bf0"
+    },
+    {
+      "record": "A201",
+      "country": "South Korea",
+      "date": "2012-11-06",
+      "title": "<em>The Head of the Korea National Red Cross Chungcheongbuk Prov. Chapter,</em> Sung Yeong-yong",
+      "url": "https://english.watv.org/awards/content.asp?idx=201&page=13&id=2",
+      "hash": "ec66cb2662cc6edb31fb439cf83d8ff262d6772608cbee51cc4e46eb85b98a95"
+    },
+    {
+      "record": "A162",
+      "country": "South Korea",
+      "date": "2011-06-03",
+      "title": "<em>The Governor of North Gyeongsang Province, </em>Kim Kwan-yong",
+      "url": "https://english.watv.org/awards/content.asp?idx=162&page=14&id=2",
+      "hash": "b2ce2296271bf629758d92f88e414db4ced69f9a578be028bfe6c4fad981833f"
+    },
+    {
+      "record": "A88",
+      "country": "South Korea",
+      "date": "2006-12-21",
+      "title": "<em>Chairman of the 87th National Sports Festival Organizing Committee / The Governor of North Gyeongsang Province,</em> Kim Gwan-yong",
+      "url": "https://english.watv.org/awards/content.asp?idx=88&page=15&id=2",
+      "hash": "bb8e2127aa9b9b3c6f1dbae5edf6d529b550aab5750069a04f2b97ed653032d7"
+    },
+    {
+      "record": "A25",
+      "country": "South Korea",
+      "date": "2003-03-03",
+      "title": "<em>Assembly Man,</em> Park Jong-wung <em>/ Health & Welfare Committee of the National Assembly of the Republic of Korea</em>",
+      "url": "https://english.watv.org/awards/content.asp?idx=25&page=16&id=2",
+      "hash": "3aa73e8f465b039ec53c6dbd6274b28aae07e90281f87103b80df369ddc8362a"
+    },
+    {
+      "record": "A1141",
+      "country": "New Zealand",
+      "date": "2014-05-02",
+      "title": "Labour MP, Poto Williams",
+      "url": "https://english.watv.org/awards/content.asp?idx=1141&page=41&id=1",
+      "hash": "588e447c7a7c090903f1bd37330dd8933ebdd776d5130252b4ae6b7a66ee9b08"
+    },
+    {
+      "record": "A511",
+      "country": "United States",
+      "date": "2014-04-09",
+      "title": "Mayor of the City of Marietta, Georgia",
+      "url": "https://english.watv.org/awards/content.asp?idx=511&page=35&id=3",
+      "hash": "b3319643eb42c4fc189bfc6b395b7bca74a61b788bf06b10d8fb5a08f14bfe8d"
+    },
+    {
+      "record": "A208",
+      "country": "Philippines",
+      "date": "2012-11-14",
+      "title": "<em>Mayor of City of Mandaluyong,</em> Benjamin C. Abalos, JR.",
+      "url": "https://english.watv.org/awards/content.asp?idx=208&page=45&id=3",
+      "hash": "9678de1a19affe82798ca3593560f80a008ee2a828f8ec1bf04c34e19b53fa55"
+    },
+    {
+      "record": "A1138",
+      "country": "South Korea",
+      "date": "2018-09-06",
+      "title": "국회의원 강 효 상",
+      "url": "https://english.watv.org/awards/content.asp?idx=1138&page=18&id=1",
+      "hash": "a1f6c4db3df5fd73c0ac70a7fb44174d0adc88ddf490e4313c8b26cfcc9e7253"
+    },
+    {
+      "record": "A1522",
+      "country": "India",
+      "date": "2019-08-11",
+      "title": "바사이 비라르 시장 루페쉬 수담 자다브",
+      "url": "https://english.watv.org/awards/content.asp?idx=1522&page=2&id=2",
+      "hash": "3439ec3359e0562bdaaa8848d6eb5405a6ae67e2a5c2efbf1d017036b72aa352"
+    },
+    {
+      "record": "A1265",
+      "country": "Philippines",
+      "date": "2016-01-26",
+      "title": "Davao City Administrator, Jesus Melchor V. Quitain",
+      "url": "https://english.watv.org/awards/content.asp?idx=1265&page=5&id=2",
+      "hash": "5dc29f4704e1a6cd58059763d05d628e8a241bf3675c5b3ec753f36f8b6fbffc"
+    },
+    {
+      "record": "A713",
+      "country": "United States",
+      "date": "2014-04-23",
+      "title": "The Mayor’s Office on Volunteerism",
+      "url": "https://english.watv.org/awards/content.asp?idx=713&page=8&id=2",
+      "hash": "d1e1f56b48f7a9ace73ebf736db822b10a67928b6f57d33f4a9670965df3ed3f"
+    },
+    {
+      "record": "A426",
+      "country": "South Korea",
+      "date": "2013-10-01",
+      "title": "Mayor of the City of Wonju, Won Chang-muk",
+      "url": "https://english.watv.org/awards/content.asp?idx=426&page=10&id=2",
+      "hash": "b83fda074c64b0d0761198b2c3a472a6e673a074a4500eaed20df492439b7e7d"
+    },
+    {
+      "record": "A355",
+      "country": "South Korea",
+      "date": "2013-04-30",
+      "title": "<em>Head of Welfare Environment Committee of the City Council of Jeonju,</em> Nam Gwan-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=355&page=11&id=2",
+      "hash": "25c35d9db865189d4c2cea36d14359b05e206e4bffc54a59b32727912f924779"
+    },
+    {
+      "record": "A324",
+      "country": "South Korea",
+      "date": "2013-04-01",
+      "title": "<em>Chairman of the Borough Council of Gwangjin,</em> Seoul, Choi Geum-son",
+      "url": "https://english.watv.org/awards/content.asp?idx=324&page=12&id=2",
+      "hash": "11bfc9bb235ca79c6dd716963bbb6d7bb26efec9cbb22794acfe1e9f3d646039"
+    },
+    {
+      "record": "A195",
+      "country": "South Korea",
+      "date": "2012-08-06",
+      "title": "<em>The Head of the Korea National Red Cross Gyeongsangnam Prov. Chapter,</em>Kim Hyung-sung",
+      "url": "https://english.watv.org/awards/content.asp?idx=195&page=13&id=2",
+      "hash": "94336522ea5a59dfe23e6cc599d36bcb32b201caec60aa69fc11a0fe76cb2491"
+    },
+    {
+      "record": "A160",
+      "country": "Cambodia",
+      "date": "2011-04-07",
+      "title": "President of the National Olympic Committee of Cambodia",
+      "url": "https://english.watv.org/awards/content.asp?idx=160&page=14&id=2",
+      "hash": "3d15e2633486e4826a5b633e062af958f8019d8c30d1439ba009bcb446dc61b8"
+    },
+    {
+      "record": "A73",
+      "country": "South Korea",
+      "date": "2004-10-01",
+      "title": "<em>Head of Chilgok County,</em> Bae Sang-do",
+      "url": "https://english.watv.org/awards/content.asp?idx=73&page=15&id=2",
+      "hash": "f5f5b21e80c682e43811c79ef612b4998d2699d3d649c7a8de50484b66ba1ea4"
+    },
+    {
+      "record": "A20",
+      "country": "South Korea",
+      "date": "2003-02-04",
+      "title": "<em>Mayor of Gimhae,</em> Song Eun-bok",
+      "url": "https://english.watv.org/awards/content.asp?idx=20&page=16&id=2",
+      "hash": "d9093bb37b78b891f00a088f1e9fdade7ca830794c8bf3d0f9006b36eb275ca1"
+    },
+    {
+      "record": "A556",
+      "country": "South Korea",
+      "date": "2014-04-29",
+      "title": "Chairman of Seoul Gwanak District Council, Cheon Beom-ryong",
+      "url": "https://english.watv.org/awards/content.asp?idx=556&page=41&id=1",
+      "hash": "e6d9c08dceb9e5974b252ec4c3368b0f32347a1c7598e1ebad1f60778a1ad95f"
+    },
+    {
+      "record": "A510",
+      "country": "Colombia",
+      "date": "2014-04-08",
+      "title": "Central Military Hospital",
+      "url": "https://english.watv.org/awards/content.asp?idx=510&page=35&id=3",
+      "hash": "babb05abe3d0acbf3ddf55974d1d7bbd3eeae02813d45696d2dbe425235097cf"
+    },
+    {
+      "record": "A522",
+      "country": "Panama",
+      "date": "2012-09-30",
+      "title": "Executive Director of Ancón",
+      "url": "https://english.watv.org/awards/content.asp?idx=522&page=45&id=3",
+      "hash": "5e53ae4cc1d76cf7a8b0d9bbcfe67c124e4ff45268b5e83067ac04d2a40cc2a4"
+    },
+    {
+      "record": "A1137",
+      "country": "South Korea",
+      "date": "2018-08-30",
+      "title": "국회의원 윤 재 옥",
+      "url": "https://english.watv.org/awards/content.asp?idx=1137&page=18&id=1",
+      "hash": "c38c8dba8c8a90f3d440f0d040245b4e776a27a420e0327c0bb3866788641371"
+    },
+    {
+      "record": "A1453",
+      "country": "Philippines",
+      "date": "2019-07-30",
+      "title": "재난위험감소 및 관리위원장 다닐로 D. 림",
+      "url": "https://english.watv.org/awards/content.asp?idx=1453&page=2&id=2",
+      "hash": "050a188e87e5ccaf3c5aeb6db5af3790bce46457cd9a15c4527cf1f4e82c8585"
+    },
+    {
+      "record": "A870",
+      "country": "South Korea",
+      "date": "2015-12-11",
+      "title": "Chief of Haeundae-gu Office, Baek Seon-gi",
+      "url": "https://english.watv.org/awards/content.asp?idx=870&page=5&id=2",
+      "hash": "14e0d514f9cec705b24faf8bf0f3b6523b9619a30d776f7df3c383b93f949c4d"
+    },
+    {
+      "record": "A551",
+      "country": "South Korea",
+      "date": "2014-04-18",
+      "title": "President of Association for the Physically Disabled in Gyeongnam Province,..",
+      "url": "https://english.watv.org/awards/content.asp?idx=551&page=8&id=2",
+      "hash": "90c88f915446e15407b270a7ebce43d612d0b508657f9a35886450016eda3b64"
+    },
+    {
+      "record": "A427",
+      "country": "South Korea",
+      "date": "2013-09-06",
+      "title": "<em>Chairman of the Provincial Assembly of Gyeongsangbuk-do,</em> Song Pil-gak",
+      "url": "https://english.watv.org/awards/content.asp?idx=427&page=10&id=2",
+      "hash": "c08c72c423c9cf5ec71be2f66d6e1e54da3d3f3e175b1dbb3747e9b04a9219b1"
+    },
+    {
+      "record": "A354",
+      "country": "South Korea",
+      "date": "2013-04-30",
+      "title": "<em>Head of Welfare Environment Committee of the City Council of Jeonju,</em> Nam Gwan-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=354&page=11&id=2",
+      "hash": "01bfe4559edf062c146bd8a23efb8e121626d08cb26db0058842de997fb0ca51"
+    },
+    {
+      "record": "A319",
+      "country": "South Korea",
+      "date": "2013-03-25",
+      "title": "<em>Head of the Fire Department of Jungnang Borough,</em> Lim Jong-soo",
+      "url": "https://english.watv.org/awards/content.asp?idx=319&page=12&id=2",
+      "hash": "2ba62dcb0afa7cee94a31d1105d210f57bc22198147e79c6d5f0db7c8c170782"
+    },
+    {
+      "record": "A190",
+      "country": "South Korea",
+      "date": "2012-06-14",
+      "title": "<em>Head of the Korea National Red Cross Blood Center, </em>Cho Nam-seon",
+      "url": "https://english.watv.org/awards/content.asp?idx=190&page=13&id=2",
+      "hash": "84a4cdd9599aec88d7cc694a81962df7fedc207d5d4959ba6bbc4da4580b1b68"
+    },
+    {
+      "record": "A143",
+      "country": "South Korea",
+      "date": "2011-03-10",
+      "title": "<em>Chairman of Seoul Social Welfare Community Chest,</em> Lee Yeon-bae",
+      "url": "https://english.watv.org/awards/content.asp?idx=143&page=14&id=2",
+      "hash": "ff0a9d7fff7edcbbde7c69f7cf6a13045e5e6b220b4a0bbabbe52db7144d08bd"
+    },
+    {
+      "record": "A57",
+      "country": "South Korea",
+      "date": "2004-05-01",
+      "title": "<em>Mayor of Cheongju,</em> Han Dae-su",
+      "url": "https://english.watv.org/awards/content.asp?idx=57&page=15&id=2",
+      "hash": "c5780b9516fc1a8b394ddb30752bdaa8b61c56faf62f583e03b226b652d81cce"
+    },
+    {
+      "record": "A19",
+      "country": "South Korea",
+      "date": "2002-12-31",
+      "title": "<em>Head of Bongwha County,</em> Ryu In-hee",
+      "url": "https://english.watv.org/awards/content.asp?idx=19&page=16&id=2",
+      "hash": "028911b9684880efb66467f2b402a976cda82f987da8fd07831f45e0d94c3fc4"
+    },
+    {
+      "record": "A707",
+      "country": "South Korea",
+      "date": "2014-04-28",
+      "title": "President of the Korean Red Cross, Yoo Jung-geun",
+      "url": "https://english.watv.org/awards/content.asp?idx=707&page=41&id=1",
+      "hash": "dfd9d5144d0823beac58c9ceb5aa08b05874bfc409cf1290add4ca7238f3101d"
+    },
+    {
+      "record": "A702",
+      "country": "United States",
+      "date": "2014-03-28",
+      "title": "City of Los Angeles, California",
+      "url": "https://english.watv.org/awards/content.asp?idx=702&page=35&id=3",
+      "hash": "2b7c288520bcc7fd25d9e3e61e859e7c931b1dc7870210222542d6d7e1134c66"
+    },
+    {
+      "record": "A521",
+      "country": "United States",
+      "date": "2012-07-09",
+      "title": "California State Senator",
+      "url": "https://english.watv.org/awards/content.asp?idx=521&page=45&id=3",
+      "hash": "686629d03a33f546de3bbfd217fcf0d08701c999447dc2a6fe9e275d5587c75f"
+    },
+    {
+      "record": "A1258",
+      "country": "Peru",
+      "date": "2018-08-21",
+      "title": "아레키파 시 미라플로레스 구청장 헤르만 토레스 참비",
+      "url": "https://english.watv.org/awards/content.asp?idx=1258&page=18&id=1",
+      "hash": "078de69ab0d1f889ab7f96ceded63972c7677c21a6185455abf62d640cab12fc"
+    },
+    {
+      "record": "A1499",
+      "country": "United States",
+      "date": "2019-06-08",
+      "title": "시더시나이 혈액원",
+      "url": "https://english.watv.org/awards/content.asp?idx=1499&page=2&id=2",
+      "hash": "bb50672c1cbdf3ef935b3e1544f5cd182175419f1cb4d91d79bd6632d00f1585"
+    },
+    {
+      "record": "A858",
+      "country": "South Korea",
+      "date": "2015-10-27",
+      "title": "President of Korean Red Cross Society, Kim Seong-ju",
+      "url": "https://english.watv.org/awards/content.asp?idx=858&page=5&id=2",
+      "hash": "a5a9e4892d19d5b1a620c6dd69baa60302e74b5335bdfa3bb811efc37c64ab28"
+    },
+    {
+      "record": "A533",
+      "country": "South Korea",
+      "date": "2014-03-17",
+      "title": "Governor of Namhae County",
+      "url": "https://english.watv.org/awards/content.asp?idx=533&page=8&id=2",
+      "hash": "6876f8ec5e629cd1f0bf1ba05efcdc193e14d9f631e14c4188e8c5d2613287aa"
+    },
+    {
+      "record": "A419",
+      "country": "South Korea",
+      "date": "2013-08-14",
+      "title": "Mayor of the City of Changwon, Park Wan-su",
+      "url": "https://english.watv.org/awards/content.asp?idx=419&page=10&id=2",
+      "hash": "a6be4e931c3340cdb6a0109fef264ac7e464f46a848af0088a81421bd8a124c4"
+    },
+    {
+      "record": "A353",
+      "country": "South Korea",
+      "date": "2013-04-30",
+      "title": "<em>Head of Welfare Environment Committee of the City Council of Jeonju,</em> Nam Gwan-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=353&page=11&id=2",
+      "hash": "d80db80e47f18c00ab9e64d1dd2ce7e858079925c85a6104d25f3ae318f8cb0b"
+    },
+    {
+      "record": "A314",
+      "country": "South Korea",
+      "date": "2013-03-15",
+      "title": "<em>Chairman of the Provincial Assembly of Chungcheongnam-do,</em> Lee Jun-woo",
+      "url": "https://english.watv.org/awards/content.asp?idx=314&page=12&id=2",
+      "hash": "aeb2aee0821ed192309b328356b5f01c7e2bc4405ed3f6e34bdd3a30dca128ec"
+    },
+    {
+      "record": "A187",
+      "country": "South Korea",
+      "date": "2012-04-27",
+      "title": "<em>Head and the Whole Officials of Masanhappo Borough,</em> Changwon City",
+      "url": "https://english.watv.org/awards/content.asp?idx=187&page=13&id=2",
+      "hash": "efc2efaf0f30daefb1c2b716ec7bc9e01c872d6c79c4f1b51339f53fbaab9235"
+    },
+    {
+      "record": "A139",
+      "country": "South Korea",
+      "date": "2010-06-04",
+      "title": "<em>Mayor of Cheongju,</em> Nam Sang-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=139&page=14&id=2",
+      "hash": "b6dc755bffc266b45e17ff4dc9bb8cadc53ef277ee8dbb7ea436d9ba4c2d7236"
+    },
+    {
+      "record": "A56",
+      "country": "South Korea",
+      "date": "2004-03-22",
+      "title": "<em>Governor of North Gyeongsang Province,</em> Lee Eui-geun",
+      "url": "https://english.watv.org/awards/content.asp?idx=56&page=15&id=2",
+      "hash": "4ef8e0843c13f7d8f2d247a093a1118df1451c65171cddb83020006dd812c4bb"
+    },
+    {
+      "record": "A10",
+      "country": "South Korea",
+      "date": "2002-11-01",
+      "title": "<em>Head of Haman County,</em> Jin Seok-gyu",
+      "url": "https://english.watv.org/awards/content.asp?idx=10&page=16&id=2",
+      "hash": "88e903adaccab9494cd1bfc173af988f673961354c2c83f37647fef34775d9e3"
+    },
+    {
+      "record": "A554",
+      "country": "South Korea",
+      "date": "2014-04-27",
+      "title": "Member of the National Assembly, Lee Chan-yeol",
+      "url": "https://english.watv.org/awards/content.asp?idx=554&page=41&id=1",
+      "hash": "de73ff5cfe2f1f80079ec01ce390957539bfb8d3e0cd340385b6dd77846e7304"
+    },
+    {
+      "record": "A509",
+      "country": "United States",
+      "date": "2014-03-27",
+      "title": "House of Representatives, State of Tennessee",
+      "url": "https://english.watv.org/awards/content.asp?idx=509&page=35&id=3",
+      "hash": "2ee60abfd3d2de9201c689a3c681fbc25bf22ecc9b61c33769469bb42aac68b4"
+    },
+    {
+      "record": "A206",
+      "country": "Mexico",
+      "date": "2012-07-08",
+      "title": "City Council of Chilpancingo, Guerrero",
+      "url": "https://english.watv.org/awards/content.asp?idx=206&page=45&id=3",
+      "hash": "d48d0c127494e9aa6c4f771fa5b00822bf0da0eb9156a6a132351cf01a00d095"
+    },
+    {
+      "record": "A1201",
+      "country": "South Korea",
+      "date": "2018-08-17",
+      "title": "대한적십자사 대구경북혈액원 원장 김 동 석",
+      "url": "https://english.watv.org/awards/content.asp?idx=1201&page=18&id=1",
+      "hash": "39098a30dcc25c0b3f3445c16f54129a2c3c99fa4366797a77a089f283ef8c85"
+    },
+    {
+      "record": "A1328",
+      "country": "United States",
+      "date": "2019-03-03",
+      "title": "Atlanta City Council",
+      "url": "https://english.watv.org/awards/content.asp?idx=1328&page=2&id=2",
+      "hash": "6224d55717a24bb1e21b59bb691b404e70e0e22c6452d6f84a6c31a1524f2cb3"
+    },
+    {
+      "record": "A891",
+      "country": "South Korea",
+      "date": "2015-07-14",
+      "title": "Governor of North Chungcheong Province, Lele Si-jong & Chairman of the Chun..",
+      "url": "https://english.watv.org/awards/content.asp?idx=891&page=5&id=2",
+      "hash": "260abbc862b33da4189f72d4bf9f6625469e2376823aef615c7995217a7699c9"
+    },
+    {
+      "record": "A586",
+      "country": "South Korea",
+      "date": "2014-03-10",
+      "title": "Chairman of Seoul Social Welfare Community Chest, Lee Yeon-bae",
+      "url": "https://english.watv.org/awards/content.asp?idx=586&page=8&id=2",
+      "hash": "6143e30daeaa8c7e623be7e8f006acdf373bde2623daf17242b174c5628c5761"
+    },
+    {
+      "record": "A410",
+      "country": "South Korea",
+      "date": "2013-07-24",
+      "title": "<em>Chairman of the Committee for Green Environment Award 2013,</em> Ryu Jae-geun",
+      "url": "https://english.watv.org/awards/content.asp?idx=410&page=10&id=2",
+      "hash": "3221891f43eba127bcf0a585f42e7105264fc4d06b8f7021c95a8aa4298997b1"
+    },
+    {
+      "record": "A352",
+      "country": "South Korea",
+      "date": "2013-04-30",
+      "title": "<em>Head of Welfare Environment Committee of the City Council of Jeonju,</em> Nam Gwan-wu",
+      "url": "https://english.watv.org/awards/content.asp?idx=352&page=11&id=2",
+      "hash": "b0e248420e5ab6af7101d4e21e62db075031d41e4ada133008ad3051277632a4"
+    },
+    {
+      "record": "A278",
+      "country": "South Korea",
+      "date": "2013-02-28",
+      "title": "<em>Head of the Korea National Red Cross Jeonnam Gwangju Blood Center,</em> Oh Jang-hyeon",
+      "url": "https://english.watv.org/awards/content.asp?idx=278&page=12&id=2",
+      "hash": "be6e53a8718afc9fddc94cd9d1b7df7620c4041df0aefaa5eef5c07199899664"
+    },
+    {
+      "record": "A186",
+      "country": "South Korea",
+      "date": "2012-04-23",
+      "title": "<em>Head of the MasanHoiwon Borough, Changwon City,</em> Kim Deok-yong",
+      "url": "https://english.watv.org/awards/content.asp?idx=186&page=13&id=2",
+      "hash": "b9f184d1a6a07425c95beaab018bf69e6b63e218379a3706cb9939778930d1de"
+    },
+    {
+      "record": "A136",
+      "country": "South Korea",
+      "date": "2010-03-26",
+      "title": "<em>Head of Dongjak Borough,</em> Kim Wu-jung",
+      "url": "https://english.watv.org/awards/content.asp?idx=136&page=14&id=2",
+      "hash": "d33bdb90ba34d05a3cfcbb8fd3cb19164079d21b6dfa810659c1333558ec54cb"
+    },
+    {
+      "record": "A51",
+      "country": "South Korea",
+      "date": "2003-12-23",
+      "title": "<em>Chairman of 2003 Daegu Universiade Organization Committee,</em> Cho Hae-nyeong",
+      "url": "https://english.watv.org/awards/content.asp?idx=51&page=15&id=2",
+      "hash": "90a222a80bcdd93562c95b024e83b90dc41399f041759150880139ccf7fbefa8"
+    },
+    {
+      "record": "A553",
+      "country": "South Korea",
+      "date": "2014-04-24",
+      "title": "Chairman of Yeoju City Council, Kim Gyu-chang",
+      "url": "https://english.watv.org/awards/content.asp?idx=553&page=41&id=1",
+      "hash": "df46f5dc3b6d3cddbe6a6ff343ffe7232283e8c07b77354ae795b7b57887757c"
+    },
+    {
+      "record": "A701",
+      "country": "Australia",
+      "date": "2014-03-26",
+      "title": "Hume City Council",
+      "url": "https://english.watv.org/awards/content.asp?idx=701&page=35&id=3",
+      "hash": "5fbaa35692f3203e1451e3b1053a373fb2478cb0e81f58d941d97a5f7337d743"
+    },
+    {
+      "record": "A196",
+      "country": "Mongolia",
+      "date": "2012-06-14",
+      "title": "Head of the Blood Center in Mongolia",
+      "url": "https://english.watv.org/awards/content.asp?idx=196&page=45&id=3",
+      "hash": "202c69d6ce2e397837b9b95412fefb7e87e46e391b6cb160b9ba06bb05f7af12"
+    },
+    {
+      "record": "A1166",
+      "country": "South Korea",
+      "date": "2018-08-17",
+      "title": "대한적십자사 대구경북혈액원 원장 김 동 석",
+      "url": "https://english.watv.org/awards/content.asp?idx=1166&page=18&id=1",
+      "hash": "603a8dc67d8acaa5cbffc9b4fb5b35faa228e147dc7d8f726e58dbfdf54201a3"
+    },
+    {
+      "record": "A1306",
+      "country": "Philippines",
+      "date": "2019-01-25",
+      "title": "보건부장관 프란시스코 T. 두케 3세",
+      "url": "https://english.watv.org/awards/content.asp?idx=1306&page=2&id=2",
+      "hash": "996af7e7be3d4904d6f67c1ca029cc798e50d2c6167d2a47111341000ba8a0f6"
+    },
+    {
+      "record": "A826",
+      "country": "Mexico",
+      "date": "2015-06-14",
+      "title": "Ministry of Health of the Government of Jalisco",
+      "url": "https://english.watv.org/awards/content.asp?idx=826&page=5&id=2",
+      "hash": "1627bb865996bebee9e540baeffc819698d933b6337b7ff75453102b1971976e"
+    },
+    {
+      "record": "A526",
+      "country": "South Korea",
+      "date": "2014-03-09",
+      "title": "Head of Masanhoewon District Office, Kim Heung-soo",
+      "url": "https://english.watv.org/awards/content.asp?idx=526&page=8&id=2",
+      "hash": "3308e6299fd20df0a79112f87565b7e3d5aaa058381a38ccaffd877cd6943bf0"
+    },
+    {
+      "record": "A408",
+      "country": "South Korea",
+      "date": "2013-07-17",
+      "title": "<em>Mayor of Chungju,</em> Lee Jong-bae",
+      "url": "https://english.watv.org/awards/content.asp?idx=408&page=10&id=2",
+      "hash": "ac19e3e856c7ec375e622acf5784ca15922ce9e19625dec7eaa8469fcd4d2c0e"
+    },
+    {
+      "record": "A340",
+      "country": "South Korea",
+      "date": "2013-04-15",
+      "title": "<em>Chairman of the  Borough Council of Seogu, Gwangju,</em> Jang Jae-sung",
+      "url": "https://english.watv.org/awards/content.asp?idx=340&page=11&id=2",
+      "hash": "ba187dfb8070a00196b9f4ac14e6d98475df0b70ce82d0941bf89ad75a72612b"
+    },
+    {
+      "record": "A275",
+      "country": "South Korea",
+      "date": "2013-02-20",
+      "title": "<em>Head of the Korea National Red Cross Gangwon Blood Center,</em> Gang Hyo-jeong",
+      "url": "https://english.watv.org/awards/content.asp?idx=275&page=12&id=2",
+      "hash": "a18b99cff9d7d0358bea6b3e94c2204a5ca1cb4edec76bcd6e469b448dca1326"
+    },
+    {
+      "record": "A185",
+      "country": "South Korea",
+      "date": "2012-04-04",
+      "title": "<em>Chungbuk Prov. Governor,</em> Lee Si-jong, <em>Chairperson of the Community Chest of Korea Chunbuk Prov. Chapter, </em>Song Ok-soon",
+      "url": "https://english.watv.org/awards/content.asp?idx=185&page=13&id=2",
+      "hash": "158f0be6bb50479a34f11c38085006d42a84262d7058cb5697bac7093c2401c7"
+    },
+    {
+      "record": "A138",
+      "country": "South Korea",
+      "date": "2010-03-05",
+      "title": "<em>Chairman of Seoul Social Welfare Community Chest,</em> Kim Dong-su",
+      "url": "https://english.watv.org/awards/content.asp?idx=138&page=14&id=2",
+      "hash": "cd803fc0bea4336aa269bfbb93bee5b1f7ea0ce028795874306c88eb22a564d7"
+    },
+    {
+      "record": "A44",
+      "country": "South Korea",
+      "date": "2003-09-06",
+      "title": "<em>Mayor of Andong,</em> Kim Hui-dong",
+      "url": "https://english.watv.org/awards/content.asp?idx=44&page=15&id=2",
+      "hash": "4ad21b40384f55b87a5893d45d27e13734d4cb1c73b29728595febf6b149eb1e"
+    },
+    {
+      "record": "A552",
+      "country": "South Korea",
+      "date": "2014-04-22",
+      "title": "Mayor of Daegu Metropolitan City, Kim Beom-il",
+      "url": "https://english.watv.org/awards/content.asp?idx=552&page=41&id=1",
+      "hash": "e20869e51aa9e96e6b318e07425cd204ef0850df405b62533c036dab168616be"
+    },
+    {
+      "record": "A699",
+      "country": "Cambodia",
+      "date": "2014-03-25",
+      "title": "Angkor University in Siem Reap",
+      "url": "https://english.watv.org/awards/content.asp?idx=699&page=35&id=3",
+      "hash": "8463c28a1d65778506ddcd3c04e01d526806c558d41592f01c5647ac1d2cf406"
+    },
+    {
+      "record": "A203",
+      "country": "Mexico",
+      "date": "2012-06-10",
+      "title": "District of Iztapalapa",
+      "url": "https://english.watv.org/awards/content.asp?idx=203&page=45&id=3",
+      "hash": "1abf985510dded5e2925b80f9b9bc29edd95a93068db6746d7db357b3f726366"
+    },
+    {
+      "record": "A1136",
+      "country": "South Korea",
+      "date": "2018-08-17",
+      "title": "대한적십자사 대구경북혈액원 원장 김 동 석",
+      "url": "https://english.watv.org/awards/content.asp?idx=1136&page=18&id=1",
+      "hash": "248e7df0d086de9a7c2271dfaf70757eb16b936d55fbf485692a3ca9e7e6919a"
+    },
+    {
+      "record": "A1246",
+      "country": "South Korea",
+      "date": "2018-12-31",
+      "title": "영덕군수 이 희 진",
+      "url": "https://english.watv.org/awards/content.asp?idx=1246&page=2&id=2",
+      "hash": "fb45ffce50e9ee50206f97ce60c5dbefe02cc3269a05ae1e085121c47d7c18b8"
+    },
+    {
+      "record": "A819",
+      "country": "South Korea",
+      "date": "2015-06-14",
+      "title": "Director of Korean Red Cross Incheon Blood Center, Hong Du-hwa",
+      "url": "https://english.watv.org/awards/content.asp?idx=819&page=5&id=2",
+      "hash": "f3a91ee57bcce9b2e095f4978cea34802829c6b7d76834a0a01427fcc534a973"
+    },
+    {
+      "record": "A525",
+      "country": "South Korea",
+      "date": "2014-03-09",
+      "title": "Head of Masanhappo District Office, Jeong Su-hun",
+      "url": "https://english.watv.org/awards/content.asp?idx=525&page=8&id=2",
+      "hash": "1123f76e5c788aa09b1b92bf6eefddb6fbfaa80c36fe095faad61532c51e5910"
+    },
+    {
+      "record": "A407",
+      "country": "South Korea",
+      "date": "2013-07-09",
+      "title": "<em>Chairman of the City Council of Suwon,</em> Noh Young-gwan",
+      "url": "https://english.watv.org/awards/content.asp?idx=407&page=10&id=2",
+      "hash": "4b6387f79e025df080e9a1bf6f521673be0067b7077d6bb2c582d7a82ae5908f"
+    },
+    {
+      "record": "A335",
+      "country": "South Korea",
+      "date": "2013-04-03",
+      "title": "<em>Head of the Korea National Red Cross Jeonnam Gwangju Blood Center,</em> Oh Jang-hyeon",
+      "url": "https://english.watv.org/awards/content.asp?idx=335&page=11&id=2",
+      "hash": "a060220f8643310592cbe227a124ef305be58f2eeb37f5e8a1483e94e244151f"
+    },
+    {
+      "record": "A260",
+      "country": "South Korea",
+      "date": "2013-02-01",
+      "title": "<em>Mayor of Anseong,</em> Hwang Eun-sung",
+      "url": "https://english.watv.org/awards/content.asp?idx=260&page=12&id=2",
+      "hash": "520606bd28840d8b3574f32fc6a74e5265ea99a7d452ae79ae832153e1a2a344"
+    },
+    {
+      "record": "A184",
+      "country": "South Korea",
+      "date": "2012-04-02",
+      "title": "<em>Mayor of Boryeong,</em> Lee Si-woo",
+      "url": "https://english.watv.org/awards/content.asp?idx=184&page=13&id=2",
+      "hash": "d5e74738870989976dac0614c3bd874a3c40aaf2de0272004f0f76fa4a77ff55"
+    },
+    {
+      "record": "A134",
+      "country": "South Korea",
+      "date": "2009-12-31",
+      "title": "<em>Mayor of Jecheon,</em> Eom Tae-yeong",
+      "url": "https://english.watv.org/awards/content.asp?idx=134&page=14&id=2",
+      "hash": "e1a26fc5653d9bc8adf5a549f5e127c6b8dcc56a8139602dce34b94413655ec4"
+    },
+    {
+      "record": "A42",
+      "country": "Afghanistan",
+      "date": "2003-09-02",
+      "title": "<em>Head of the Kabul University Sports Team, Afghanistan,</em> Abdul Hakim",
+      "url": "https://english.watv.org/awards/content.asp?idx=42&page=15&id=2",
+      "hash": "3bdf59bed48572f1f439979ce28c1860e53a82b222a4934c969773084c5d1f1a"
+    },
+    {
+      "record": "A550",
+      "country": "South Korea",
+      "date": "2014-04-17",
+      "title": "Member of the National Assembly, Cho Hae-jin",
+      "url": "https://english.watv.org/awards/content.asp?idx=550&page=41&id=1",
+      "hash": "9dab33f78451f51a1fa9faf0be7f08e1bc27bcf4f841b578834aa822850611e6"
+    },
+    {
+      "record": "A692",
+      "country": "United States",
+      "date": "2014-03-17",
+      "title": "Governor of North Carolina",
+      "url": "https://english.watv.org/awards/content.asp?idx=692&page=35&id=3",
+      "hash": "167f6e4617e49ed6311c03b73c4514e94a65720c17a8e27e2ae9864f031449b3"
+    },
+    {
+      "record": "A189",
+      "country": "United States",
+      "date": "2012-06-04",
+      "title": "Atlanta City Council",
+      "url": "https://english.watv.org/awards/content.asp?idx=189&page=45&id=3",
+      "hash": "f1fa56b14bbb3aa7e7d502a71a794f99c9658e0af1f2826ff710252304351af7"
+    },
+    {
+      "record": "A1176",
+      "country": "Philippines",
+      "date": "2018-08-15",
+      "title": "발렌수엘라 경찰서장 데이빗 니콜라스 포클레이",
+      "url": "https://english.watv.org/awards/content.asp?idx=1176&page=18&id=1",
+      "hash": "d53e609f9893a5d2617c8f5b598600486e6d560c66126f3ccdf84d5971eabc01"
+    },
+    {
+      "record": "A1290",
+      "country": "India",
+      "date": "2018-12-30",
+      "title": "국회의원 프라바카르 라울",
+      "url": "https://english.watv.org/awards/content.asp?idx=1290&page=2&id=2",
+      "hash": "7602de93f082395042baca6d9fbfbd3bf1e906ddb306519b7a02a728d0db4955"
+    },
+    {
+      "record": "A817",
+      "country": "South Korea",
+      "date": "2015-06-12",
+      "title": "Director of Korean Red Cross Gwangju-Jeonnam Blood Center, Choi Seok-hwan",
+      "url": "https://english.watv.org/awards/content.asp?idx=817&page=5&id=2",
+      "hash": "55e83614da19b7340fa3e1b1fda12b479cff2e68b3f2138a2203b53c3a8f5631"
+    },
+    {
+      "record": "A779",
+      "country": "United States",
+      "date": "2014-03-04",
+      "title": "Governor of Georgia, Nathan Deal",
+      "url": "https://english.watv.org/awards/content.asp?idx=779&page=8&id=2",
+      "hash": "163d9471fa34fc1e9828813fb6ea3cb9ab3ca91e033fdc9163525e1cc9fa91a0"
+    }
+  ],
+  "shots": [
+    {
+      "first_frame": 717,
+      "end_frame": 1019,
+      "focus": "gallery",
+      "gallery_records": [
+        "A1415",
+        "A1479",
+        "A555",
+        "A458",
+        "A364",
+        "A338",
+        "A223",
+        "A155"
+      ]
+    },
+    {
+      "first_frame": 1019,
+      "end_frame": 1395,
+      "focus": "H19",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 1395,
+      "end_frame": 1712,
+      "focus": "gallery",
+      "gallery_records": [
+        "A89",
+        "A27",
+        "A587",
+        "A631",
+        "A222",
+        "A1139",
+        "A1566",
+        "A1513"
+      ]
+    },
+    {
+      "first_frame": 2026,
+      "end_frame": 2324,
+      "focus": "H63",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 2324,
+      "end_frame": 2600,
+      "focus": "gallery",
+      "gallery_records": [
+        "A714",
+        "A431",
+        "A356",
+        "A334",
+        "A201",
+        "A162",
+        "A88",
+        "A25"
+      ]
+    },
+    {
+      "first_frame": 2600,
+      "end_frame": 2908,
+      "focus": "H745",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 2908,
+      "end_frame": 3187,
+      "focus": "gallery",
+      "gallery_records": [
+        "A1141",
+        "A511",
+        "A208",
+        "A1138",
+        "A1522",
+        "A1265",
+        "A713",
+        "A426"
+      ]
+    },
+    {
+      "first_frame": 3476,
+      "end_frame": 3893,
+      "focus": "UK",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 3893,
+      "end_frame": 4283,
+      "focus": "gallery",
+      "gallery_records": [
+        "A355",
+        "A324",
+        "A195",
+        "A160",
+        "A73",
+        "A20",
+        "A556",
+        "A510"
+      ]
+    },
+    {
+      "first_frame": 4503,
+      "end_frame": 4794,
+      "focus": "H758",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 4794,
+      "end_frame": 5050,
+      "focus": "gallery",
+      "gallery_records": [
+        "A522",
+        "A1137",
+        "A1453",
+        "A870",
+        "A551",
+        "A427",
+        "A354",
+        "A319"
+      ]
+    },
+    {
+      "first_frame": 5050,
+      "end_frame": 5328,
+      "focus": "H2177",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 5661,
+      "end_frame": 5951,
+      "focus": "gallery",
+      "gallery_records": [
+        "A190",
+        "A143",
+        "A57",
+        "A19",
+        "A707",
+        "A702",
+        "A521",
+        "A1258"
+      ]
+    },
+    {
+      "first_frame": 5951,
+      "end_frame": 6274,
+      "focus": "H2184",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 6274,
+      "end_frame": 6559,
+      "focus": "gallery",
+      "gallery_records": [
+        "A1499",
+        "A858",
+        "A533",
+        "A419",
+        "A353",
+        "A314",
+        "A187",
+        "A139"
+      ]
+    },
+    {
+      "first_frame": 6559,
+      "end_frame": 6897,
+      "focus": "H2246",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 6897,
+      "end_frame": 7178,
+      "focus": "gallery",
+      "gallery_records": [
+        "A56",
+        "A10",
+        "A554",
+        "A509",
+        "A206",
+        "A1201",
+        "A1328",
+        "A891"
+      ]
+    },
+    {
+      "first_frame": 7178,
+      "end_frame": 7494,
+      "focus": "H2268",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 7750,
+      "end_frame": 7941,
+      "focus": "gallery",
+      "gallery_records": [
+        "A586",
+        "A410",
+        "A352",
+        "A278",
+        "A186",
+        "A136",
+        "A51",
+        "A553"
+      ]
+    },
+    {
+      "first_frame": 8118,
+      "end_frame": 8499,
+      "focus": "H1612",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 8499,
+      "end_frame": 8856,
+      "focus": "gallery",
+      "gallery_records": [
+        "A701",
+        "A196",
+        "A1166",
+        "A1306",
+        "A826",
+        "A526",
+        "A408",
+        "A340"
+      ]
+    },
+    {
+      "first_frame": 8856,
+      "end_frame": 9238,
+      "focus": "H2573",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 9507,
+      "end_frame": 9805,
+      "focus": "gallery",
+      "gallery_records": [
+        "A275",
+        "A185",
+        "A138",
+        "A44",
+        "A552",
+        "A699",
+        "A203",
+        "A1136"
+      ]
+    },
+    {
+      "first_frame": 9805,
+      "end_frame": 10121,
+      "focus": "H2655",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 10121,
+      "end_frame": 10438,
+      "focus": "gallery",
+      "gallery_records": [
+        "A1246",
+        "A819",
+        "A525",
+        "A407",
+        "A335",
+        "A260",
+        "A184",
+        "A134"
+      ]
+    },
+    {
+      "first_frame": 10438,
+      "end_frame": 10766,
+      "focus": "UK",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 10766,
+      "end_frame": 11039,
+      "focus": "gallery",
+      "gallery_records": [
+        "A42",
+        "A550",
+        "A692",
+        "A189",
+        "A1176",
+        "A1290",
+        "A817",
+        "A779"
+      ]
+    },
+    {
+      "first_frame": 11039,
+      "end_frame": 11382,
+      "focus": "H2573",
+      "gallery_records": []
+    },
+    {
+      "first_frame": 11382,
+      "end_frame": 11869,
+      "focus": "finale",
+      "gallery_records": []
+    }
+  ]
+}

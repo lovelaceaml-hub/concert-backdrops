@@ -3,6 +3,10 @@ name: Video tool proofs (cloud CPU)
 # Proves each video tool on a GitHub cloud runner, where browser sockets,
 # Xvfb and Docker work (they are blocked in chat sandboxes).
 # Runs only when dispatched by hand or pushed to a proof branch. No test suites.
+# Every tool step runs even when an earlier one fails (continue-on-error), so each gets its own log; the last step,
+# "Required proofs passed", then fails the job unless every required proof succeeded. Optional: the live Blender MCP
+# GUI check (documented as optional in docs/VIDEO-PIPELINE-VALIDATION.md) and, only when the GOOGLE_DRIVE_OAUTH
+# secret is absent, the two Drive downloads (they are skipped and reported as such, never counted as passed).
 on:
   workflow_dispatch:
   push:
@@ -25,6 +29,8 @@ jobs:
   tools:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      HAS_DRIVE: ${{ secrets.GOOGLE_DRIVE_OAUTH != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,6 +92,7 @@ jobs:
         run: PYTHONHASHSEED=0 ./scripts/video preview song-scene-demo --quality review 2>&1 | tee work/proofs/08-song-scene.log
       - name: Any-song draft from Drive (Song 7, 10 seconds, 1080p)
         id: songdraft
+        if: env.HAS_DRIVE == 'true'
         continue-on-error: true
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -96,6 +103,7 @@ jobs:
           ./scripts/video song-draft 7 2>&1 | tee work/proofs/11-song-draft.log
       - name: Shared recordings download (Songs 2, 5, 6, 10)
         id: shared
+        if: env.HAS_DRIVE == 'true'
         continue-on-error: true
         env:
           GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
@@ -103,21 +111,29 @@ jobs:
           export DRIVE_PYTHON="$(command -v python)"
           for song in 2 5 6 10; do ./scripts/video song-draft $song --no-render; done 2>&1 | tee work/proofs/12-shared-recordings.log
           for f in work/song-sources/s02.m4a work/song-sources/s05.m4a work/song-sources/s06.m4a work/song-sources/s10.m4a; do
-            echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")" | tee -a work/proofs/12-shared-recordings.log
+            # a missing or unreadable recording must fail this proof, not print an empty length
+            d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+            echo "$f $d" | tee -a work/proofs/12-shared-recordings.log
+            python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) > 30 else 1)" "$d" \
+              || { echo "$f: no usable recording (length '$d')" | tee -a work/proofs/12-shared-recordings.log; exit 1; }
           done
-      - name: Blender MCP (stdio and live GUI)
+      - name: Blender MCP (stdio)
         id: mcp
         continue-on-error: true
+        run: python3 integrations/blender/smoke.py 2>&1 | tee work/proofs/07-mcp.log
+      - name: Blender MCP (live GUI, optional)
+        id: mcplive
+        continue-on-error: true
         run: |
-          python3 integrations/blender/smoke.py 2>&1 | tee work/proofs/07-mcp.log
           Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
           export DISPLAY=:99
           python3 integrations/blender/launch_blender.py > work/proofs/07-blender-gui.log 2>&1 &
           for i in $(seq 1 90); do (echo > /dev/tcp/127.0.0.1/9876) >/dev/null 2>&1 && break; sleep 2; done
           echo "--- live ---" | tee -a work/proofs/07-mcp.log
-          python3 integrations/blender/smoke.py --live 2>&1 | tee -a work/proofs/07-mcp.log
+          rc=0; python3 integrations/blender/smoke.py --live 2>&1 | tee -a work/proofs/07-mcp.log || rc=$?
           pkill -f blender || true
           pkill Xvfb || true
+          exit $rc
       - name: Summary
         if: always()
         run: |
@@ -129,10 +145,12 @@ jobs:
             echo "remotion=${{ steps.remotion.outcome }}"
             echo "blender_render=${{ steps.blender.outcome }}"
             echo "blender_mcp=${{ steps.mcp.outcome }}"
+            echo "blender_mcp_live=${{ steps.mcplive.outcome }} (optional)"
             echo "song_scene=${{ steps.songscene.outcome }}"
             echo "workbench=${{ steps.workbench.outcome }}"
             echo "song_draft=${{ steps.songdraft.outcome }}"
             echo "shared_recordings=${{ steps.shared.outcome }}"
+            echo "drive_signin=${{ env.HAS_DRIVE }}"
           } | tee work/proofs/summary.txt
       # The repository is public, so its artifacts are too: logs, JSON and stills only. No recording and no
       # video (drafts carry the song's music) is ever uploaded here; renders go to the private Drive folder.
@@ -150,6 +168,35 @@ jobs:
             work/pipeline/**/*.png
           if-no-files-found: ignore
           retention-days: 14
+      - name: Required proofs passed
+        if: always()
+        env:
+          REQUIRED: >-
+            setup=${{ steps.setup.outcome }}
+            browser_doctor=${{ steps.doctor.outcome }}
+            threejs_capture=${{ steps.threejs.outcome }}
+            preview_render=${{ steps.preview.outcome }}
+            remotion=${{ steps.remotion.outcome }}
+            workbench=${{ steps.workbench.outcome }}
+            blender_render=${{ steps.blender.outcome }}
+            song_scene=${{ steps.songscene.outcome }}
+            blender_mcp=${{ steps.mcp.outcome }}
+          DRIVE: >-
+            song_draft=${{ steps.songdraft.outcome }}
+            shared_recordings=${{ steps.shared.outcome }}
+        run: |
+          bad=()
+          for kv in $REQUIRED; do [ "${kv#*=}" = success ] || bad+=("$kv"); done
+          for kv in $DRIVE; do
+            # with the Drive sign-in these must pass; without it they are skipped, and said so in the summary
+            if [ "$HAS_DRIVE" = true ]; then [ "${kv#*=}" = success ] || bad+=("$kv")
+            else [ "${kv#*=}" = skipped ] || bad+=("$kv (no Drive sign-in)"); echo "::warning::${kv%%=*} not proved: no GOOGLE_DRIVE_OAUTH"; fi
+          done
+          if [ ${#bad[@]} -gt 0 ]; then
+            echo "::error::required proofs failed: ${bad[*]}"
+            exit 1
+          fi
+          echo "every required proof succeeded"
 
   docker:
     runs-on: ubuntu-24.04

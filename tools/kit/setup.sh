@@ -62,20 +62,21 @@ blender_install() {
   local spec url sha archive
   spec=$(python3 -c "import json; b=json.load(open('$ROOT/infra/toolchain.lock.json'))['blender']; print(b['url'], b['sha256'], b['archive'])")
   read -r url sha archive <<< "$spec"
-  local file=$KIT_CACHE/downloads/$archive rel=${url#https://download.blender.org/release/}
-  # the official site first, then two of its listed mirrors (the official site sometimes refuses cloud machines)
-  local m mirrors="$url https://mirrors.ocf.berkeley.edu/blender/release/$rel https://ftp.nluug.nl/pub/graphics/blender/release/$rel"
-  if [ ! -s "$file" ] || ! echo "$sha  $file" | sha256sum -c --status; then
-    for m in $mirrors; do
+  local file=$KIT_CACHE/downloads/$archive m
+  # the lock's address first, then the official site and two of its listed mirrors (the official site sometimes
+  # refuses cloud machines), each built from the release folder and archive name (lib.sh kit_blender_urls)
+  if [ ! -s "$file" ] || [ "$(kit_sha256 "$file")" != "$sha" ]; then
+    for m in $(kit_blender_urls "$url" "$archive" "$BLENDER_VERSION"); do
       echo "downloading Blender $BLENDER_VERSION from ${m%%/release*}"
       if retry 3 900 curl -fsSL --connect-timeout 20 --speed-limit 200000 --speed-time 60 -C - -o "$file.part" "$m" \
-          && echo "$sha  $file.part" | sha256sum -c --status; then
+          && [ "$(kit_sha256 "$file.part")" = "$sha" ]; then
         mv "$file.part" "$file"; break
       fi
       rm -f "$file.part"
     done
   fi
-  echo "$sha  $file" | sha256sum -c --status || { echo "Blender download failed or its checksum does not match"; return 1; }
+  [ -s "$file" ] && [ "$(kit_sha256 "$file")" = "$sha" ] \
+    || { echo "Blender download failed or its checksum does not match"; return 1; }
   rm -rf "$KIT_CACHE/$BLENDER_DIRNAME.tmp" && mkdir -p "$KIT_CACHE/$BLENDER_DIRNAME.tmp"
   tar -xf "$file" -C "$KIT_CACHE/$BLENDER_DIRNAME.tmp" || return 1
   rm -rf "$KIT_CACHE/$BLENDER_DIRNAME" && mv "$KIT_CACHE/$BLENDER_DIRNAME.tmp/$BLENDER_DIRNAME" "$KIT_CACHE/$BLENDER_DIRNAME" \
@@ -87,7 +88,7 @@ blender_install() {
 
 # ---- 3. Python packages -------------------------------------------------------------------------------------------
 python_install() {
-  local want; want=$(sha256sum "$KIT_DIR/requirements.txt" | cut -c1-16)
+  local want; want=$(kit_sha256 "$KIT_DIR/requirements.txt" | cut -c1-16)
   [ -x "$KIT_PY" ] && [ "$(cat "$KIT_VENV/.kit-req" 2>/dev/null)" = "$want" ] && { echo "Python packages present"; return 0; }
   export PIP_CACHE_DIR=$KIT_CACHE/pip UV_CACHE_DIR=$KIT_CACHE/uv
   if [ ! -x "$KIT_PY" ]; then
@@ -109,21 +110,21 @@ python_install() {
 
 # ---- 4. fonts: the pinned Fontsource families, converted by tools/setup_fonts.py ----------------------------------
 fonts_install() {
-  [ -f "$ROOT/fonts/jost-latin-500-normal.ttf" ] && [ -f "$ROOT/fonts/cormorant-garamond-latin-700-normal.ttf" ] \
-    && { echo "fonts present"; return 0; }
-  if [ ! -f "$KIT_CACHE/fonts/jost-latin-500-normal.ttf" ]; then
-    local src=$KIT_CACHE/fonts-src fam url
-    rm -rf "$src" && mkdir -p "$src"
-    for fam in cormorant-garamond jost outfit; do
-      url=$(retry 3 60 curl -fsSL --connect-timeout 15 "https://registry.npmjs.org/@fontsource/$fam/latest" \
-        | python3 -c "import json,sys; print(json.load(sys.stdin)['dist']['tarball'])") || return 1
-      retry 3 300 curl -fsSL --connect-timeout 15 -o "$src/$fam.tgz" "$url" || return 1
-      mkdir -p "$src/$fam" && tar xzf "$src/$fam.tgz" -C "$src/$fam" || return 1
-    done
-    "$KIT_PY" "$ROOT/tools/setup_fonts.py" "$src" "$KIT_CACHE/fonts" >/dev/null || return 1
+  local pin cache
+  pin=$(kit_sha256 "$KIT_DIR/font_sources.py") || return 1
+  cache="$KIT_CACHE/fonts-$pin"
+  if [ ! -f "$cache/complete" ]; then
+    local tmp
+    tmp=$(mktemp -d "$KIT_CACHE/.fonts.XXXXXX") || return 1
+    if python3 "$KIT_DIR/font_sources.py" "$tmp/src" && "$KIT_PY" "$ROOT/tools/setup_fonts.py" "$tmp/src" "$tmp/ttf"; then
+      mkdir -p "$cache" && cp "$tmp/ttf/"*.ttf "$cache/" && touch "$cache/complete" || return 1
+    else
+      rm -rf "$tmp"; return 1
+    fi
+    rm -rf "$tmp"
   fi
   mkdir -p "$ROOT/fonts"
-  cp "$KIT_CACHE/fonts/"*.ttf "$ROOT/fonts/" || return 1
+  cp "$cache/"*.ttf "$ROOT/fonts/" || return 1
   echo "fonts installed"
 }
 
@@ -146,7 +147,8 @@ if [ "$CHECK_ONLY" = 0 ]; then
 fi
 
 # ---- 5. the self-check --------------------------------------------------------------------------------------------
-rm -f "$KIT_CACHE/READY"
+if [ "$NO_BLENDER" = 0 ]; then rm -f "$KIT_CACHE/READY"; fi
+rm -f "$KIT_CACHE/FINISH_READY"
 fail=()
 bv="no Blender (finishing machine)"
 [ "$NO_BLENDER" = 1 ] || bv=$("$BLENDER" --version 2>/dev/null | head -1 || true)
@@ -164,7 +166,8 @@ else
 fi
 py=$("$KIT_PY" - 2>&1 <<'PY' || true
 import moderngl, numpy, scipy, PIL, OpenEXR, PyOpenColorIO, librosa, soundfile, fontTools, cv2, googleapiclient, sys
-with moderngl.create_standalone_context(backend="egl") as ctx:
+# headless EGL on Linux; a Mac has no EGL and makes its standalone context with its own OpenGL
+with moderngl.create_standalone_context(**({"backend": "egl"} if sys.platform.startswith("linux") else {})) as ctx:
     print("KIT-PY-OK", sys.version.split()[0], ctx.info["GL_RENDERER"])
 PY
 )
@@ -175,6 +178,7 @@ done
 SECS=$(( $(date +%s) - START ))
 if [ ${#fail[@]} = 0 ]; then
   info=$(echo "$py" | grep KIT-PY-OK | sed 's/KIT-PY-OK //')
+  date -u +%FT%TZ > "$KIT_CACHE/FINISH_READY"
   [ "$NO_BLENDER" = 1 ] || date -u +%FT%TZ > "$KIT_CACHE/READY"
   echo "KIT READY: $bv, $(ffmpeg -version | head -1 | cut -d' ' -f1-3), Python and OpenGL ${info}, fonts; ${SECS} s"
   exit 0

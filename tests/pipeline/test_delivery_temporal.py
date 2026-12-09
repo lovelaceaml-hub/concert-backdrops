@@ -12,10 +12,11 @@ from PIL import Image
 
 from pipeline.delivery import PROFILES, video_encoding_args
 from pipeline.temporal import scan_motion
-from test_contract import project_fixture
+from test_contract import project_fixture, requires_zscale
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required for temporal decoding tests")
+@requires_zscale
 class TemporalDeliveryTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()

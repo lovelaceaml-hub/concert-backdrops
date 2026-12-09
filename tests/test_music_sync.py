@@ -7,8 +7,14 @@ import json
 from pathlib import Path
 import types
 
+import unittest
+
 import numpy as np
-import pytest
+
+try:
+    import pytest
+except ImportError as exc:  # pytest-style module; the runtime proof runs it with pytest.
+    raise unittest.SkipTest("tests/test_music_sync.py uses pytest fixtures; run it with pytest.") from exc
 
 from tools.music_sync.align import (
     align_audio_arrays,

@@ -94,7 +94,7 @@ class GalleryTests(unittest.TestCase):
                 Image.new("RGB", (32, 18), (frame, 50, 100)).save(Path(job["out_dir"]) / f"frame_{frame:06d}.png")
         patch("pipeline.render.run", side_effect=worker).start()
         with contextlib.redirect_stdout(io.StringIO()):
-            render(self.project, "draft")
+            render(self.project, "draft", allow_local=True)
 
     def test_current_frame_is_visible_but_changed_scene_hides_its_old_pixels(self):
         self.assertIn('src="shots/a/frames/frame_000000.png"', storyboard(self.project, "draft").read_text())
@@ -130,7 +130,7 @@ class GalleryTests(unittest.TestCase):
         self.project.shots[0]["end_frame_exclusive"] = 60
         self.project.shots[1].update(start_frame=60, end_frame_exclusive=120)
         with contextlib.redirect_stdout(io.StringIO()):
-            render(self.project, "draft", selected=[17])
+            render(self.project, "draft", selected=[17], allow_local=True)
         page = storyboard(self.project, "draft").read_text()
         self.assertIn('src="shots/a/frames/frame_000017.png"', page)
 
@@ -163,7 +163,7 @@ class ProduceTests(unittest.TestCase):
                 patch("pipeline.production.assemble", side_effect=stage("assemble", self.root / "master.mp4")), \
                 patch("pipeline.production.qa", side_effect=stage("qa", {"technical_passed": True})), \
                 patch("pipeline.production.storyboard", side_effect=stage("gallery", self.root / "review.html")):
-            result = produce(self.project, "draft")
+            result = produce(self.project, "draft", allow_local=True)
         self.assertEqual(calls, ["prepare", "render", "assemble", "qa", "gallery"])
         self.assertTrue(result["complete"])
         self.assertFalse((self.project.output("draft") / "approval.json").exists())
@@ -173,7 +173,7 @@ class ProduceTests(unittest.TestCase):
         (self.project.output("draft") / "STOP").touch()
         with patch("pipeline.production.prepare") as prepare:
             with self.assertRaisesRegex(PipelineError, "STOP"):
-                produce(self.project, "draft")
+                produce(self.project, "draft", allow_local=True)
         prepare.assert_not_called()
 
 

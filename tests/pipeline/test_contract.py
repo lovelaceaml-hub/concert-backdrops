@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +13,22 @@ from unittest.mock import patch
 from pipeline.cli import frame_list
 from pipeline.project import PipelineError, Project, load_project, safe_path, validate
 from pipeline.render import guard_render
+
+
+def ffmpeg_has_zscale() -> bool:
+    if not shutil.which("ffmpeg"):
+        return False
+    from pipeline.delivery import encoder_capabilities
+    try:
+        return bool(encoder_capabilities()["zscale"])
+    except PipelineError:
+        return False
+
+
+# Real sRGB encodes need FFmpeg's zscale filter. Some local builds (Homebrew's
+# default ffmpeg) omit it; skip there, but never in CI, where it must exist.
+requires_zscale = unittest.skipUnless(os.environ.get("CI") or ffmpeg_has_zscale(),
+                                      "This FFmpeg build lacks zscale, required for real sRGB to Rec.709 encodes")
 
 
 def project_fixture(root: Path) -> Project:

@@ -75,7 +75,7 @@ def act_curve(t, t0, t1, e_in, e_out, antic=0.05, over=0.04):
 CORE = ("spine05", "spine04", "spine03", "spine02", "spine01", "neck01", "neck02", "neck03", "head")
 
 
-def _keys(v, default_name=None):
+def _keys(v):
     if isinstance(v, str):
         return [(-1e9, v, {})]
     out = []
