@@ -7,7 +7,7 @@ the first soft entry at 13.68, the voices at 26.02, the first lift at 52.9, a so
 """
 import bisect, json, sys
 
-# ---------------- the look of the lake through the film: dusk, blue hour, night, and at the end a pastel day
+# ---------------- the look of the lake through the film: dusk, blue hour, night, and at the end a peach and lapis dawn
 DUSK = dict(sky_top=[0.010, 0.024, 0.10], sky_low=[0.045, 0.048, 0.12], glow=[1.0, 0.50, 0.14], glow_amount=0.9, cloud=[0.045, 0.036, 0.085],
             hill=[0.012, 0.012, 0.030], haze_colour=[0.15, 0.095, 0.085], haze=0.0045, water=[0.006, 0.012, 0.028], night=0.35, ambient=1.0,
             pool=1.0, ripple=0.62, far=1.0, globe=0.0)
@@ -18,15 +18,18 @@ NIGHT = dict(BLUE, sky_top=[0.004, 0.010, 0.050], sky_low=[0.014, 0.024, 0.075],
 HUSH = dict(NIGHT, glow_amount=0.12, ambient=0.7, sky_low=[0.010, 0.018, 0.060], haze_colour=[0.011, 0.016, 0.042], water=[0.0025, 0.006, 0.016])
 FIRST = dict(NIGHT, sky_top=[0.02, 0.04, 0.13], sky_low=[0.12, 0.10, 0.17], glow=[1.0, 0.55, 0.36], glow_amount=0.5, cloud=[0.08, 0.07, 0.14],
              hill=[0.03, 0.035, 0.08], haze_colour=[0.12, 0.10, 0.15], water=[0.012, 0.022, 0.05], night=0.6, ambient=1.0)
-PASTEL = dict(sky_top=[0.15, 0.38, 0.82], sky_low=[0.78, 0.62, 0.60], glow=[1.0, 0.70, 0.46], glow_amount=0.85, cloud=[0.95, 0.72, 0.70],
-              hill=[0.32, 0.34, 0.62], haze_colour=[0.84, 0.70, 0.66], haze=0.0030, water=[0.20, 0.34, 0.56], night=0.0, ambient=1.0,
-              pool=0.35, ripple=1.0, far=0.8, globe=0.0)
-skies = [(0, DUSK), (30, DUSK), (62, BLUE), (100, BLUE), (128, NIGHT), (138, HUSH), (156, HUSH), (178, NIGHT), (224.5, NIGHT), (230, FIRST),
-         (239, PASTEL), (262, PASTEL)]
+PEAK = dict(NIGHT, water=[0.024, 0.065, 0.132], pool=2.60, far=1.14, ambient=1.08,
+            sky_low=[0.092, 0.045, 0.098], glow=[1.0, 0.45, 0.22], glow_amount=0.48)
+DAWN = dict(FIRST, sky_top=[0.050, 0.185, 0.42], sky_low=[0.55, 0.245, 0.18],
+            cloud=[0.55, 0.29, 0.29], hill=[0.042, 0.060, 0.145], haze_colour=[0.235, 0.13, 0.17],
+            haze=0.0028, water=[0.042, 0.115, 0.205], night=0.04, ambient=1.16,
+            pool=0.68, ripple=0.84, far=0.56, glow_amount=0.78)
+skies = [(0, DUSK), (30, DUSK), (62, BLUE), (100, BLUE), (128, NIGHT), (138, HUSH), (156, HUSH), (178, NIGHT), (208, PEAK), (224.5, PEAK), (230, FIRST),
+         (239, DAWN), (262, DAWN)]
 # how strongly the flames burn: low in the hushes, full at the lifts, most at the last
 levels = [(0, .50), (13.7, .55), (25.5, .62), (26.3, .85), (44, .8), (52.9, .85), (54.5, 1.0), (72, 1.0), (78, .55), (84.5, .5), (100, .6),
           (109, .7), (112.2, 1.0), (133, 1.0), (138, .34), (141, .26), (149, .26), (156, .36), (164.5, .55), (176.8, .8), (183, 1.0), (208, 1.0),
-          (217.4, 1.1), (224, 1.0), (232, .9), (240, .62), (262, .55)]
+          (217.4, 1.42), (224, 1.0), (232, .9), (240, .62), (262, .55)]
 globes = [(0, 0.0), (229, 0.0), (233.5, 0.9), (237.5, 0.8), (242, 0.0), (262, 0.0)]
 
 def at(table, t):
@@ -163,9 +166,22 @@ def corner(i, t0, t1):
                  lines=[dict(picture="emblem", height=110)]),
             dict(id=f"corner{i}b", at=[258, 908], align="left", grow=0.0, enter=dict(style="write", t=t0 + 0.3, takes=1.6), exit=dict(style="wipe", t=t1, takes=1.0),
                  lines=[dict(text="May No One Ever Feel Lonely", font="serif", size=44, colour="white"), dict(text=W, font="serif-italic", size=25, colour="white", space=2)])]
-def name(id, text, at, colour, enter, exit, align="left", rule=250):
-    return dict(id=id, at=at, align=align, enter=enter, exit=exit, glint=colour,
-                lines=[dict(text=text, font="sans-medium", size=32, track=0.46, colour=colour), dict(rule=rule, colour=colour, space=12)])
+# Each long strip carries a salutation, its meaning and, on a second breath, its everyday example.
+# The ink finishes forming 2.1 s after the start. The explanation then holds until the next cue.
+inscriptions = [
+    dict(name="Greeting", colour="#FF4B5A", start=26.7, turn=36.1, end=49.0, side=-1, source="first",
+         phrase="How are you?", meaning="The first phrase to peace.",
+         example="The neighbor you meet in the elevator, the friend you pass in the hallway, the grateful people who take care of and protect the neighborhood… Greet those you see every day or pass by casually with a heartfelt hello."),
+    dict(name="Consideration", colour="#FF56AA", start=50.9, turn=65.4, end=83.6, side=1, source="dark",
+         phrase="Can I give you a hand with anything?", meaning="Consideration begins with paying attention to those around you.",
+         example="Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time. Sometimes the smallest act of kindness becomes someone’s greatest encouragement."),
+    dict(name="Respect", colour="#637AFF", start=85.4, turn=110.8, end=129.8, side=-1, source="heard",
+         phrase="I'd love to hear more about your thoughts.", meaning="When opinions differ, listen carefully to others.",
+         example="In a situation where opinions differ and each person asserts their own, please pause for a moment and listen. Respect and consideration for others are the keys to effective communication."),
+    dict(name="Concession", colour="#3DB4FF", start=139.9, turn=154.8, end=173.6, side=1, source="yields",
+         phrase="Please, after you.", meaning="When feeling impatient, take a breath and yield to others.",
+         example="At the subway turnstile, supermarket checkout, or behind the wheel… try yielding first in busy situations. A moment of patience brings peace to your day."),
+]
 words = [
  dict(id="concert", at=[640, 350], grow=0.02, enter=dict(style="write", t=0.5, takes=2.2, step=0.35), exit=dict(style="to", t=7.44, takes=0.8), glint="gold",
       lines=[dict(picture="emblem", height=176), dict(text="HEALING CONCERT", font="sans-medium", size=40, track=0.36, colour="gold", space=30),
@@ -174,32 +190,21 @@ words = [
  dict(id="title", at=[640, 410], grains=14000, enter=dict(style="gather", t=7.44, takes=3.3, **{"from": "concert"}, swirl=150), exit=dict(style="leave", t=18.6, takes=2.4),
       lines=[dict(text="May No One Ever", font="serif-bold", size=132, colour="cream"), dict(text="Feel Lonely", font="serif-bold-italic", size=132, colour="cream", leading=1.05),
              dict(rule=460, colour="gold", space=26, thick=2.0)]),
- # Greeting: written, as the two find each other
- name("greet", "GREETING", [150, 470], "greeting", dict(style="write", t=28.2, takes=1.5), dict(style="wipe", t=32.0, takes=0.8)),
- dict(id="greet1", at=[520, 520], enter=dict(style="write", t=33.6, takes=3.0, pen=1.3), exit=dict(style="up", t=44.0, takes=1.6), glint="greeting",
-      lines=[dict(text="“How are you?”", font="serif-italic", size=124, colour="cream")]),
- # Consideration: dropped in, then the phrase rises large with the first lift
- name("cons", "CONSIDERATION", [1770, 120], "consideration", dict(style="drop", t=48.2, takes=1.5), dict(style="up", t=52.4, takes=1.0), align="right", rule=330),
- dict(id="cons1", at=[1180, 270], shadow=0.85, enter=dict(style="rise", t=54.6, takes=1.9), exit=dict(style="up", t=70.2, takes=1.6),
-      lines=[dict(text="“Can I give you a hand", font="serif-italic", size=112, colour="cream")]),
- dict(id="cons2", at=[1260, 400], shadow=0.85, enter=dict(style="rise", t=59.6, takes=1.6, far=70), exit=dict(style="up", t=70.5, takes=1.6),
-      lines=[dict(text="with anything?”", font="serif-bold-italic", size=140, colour="cream")]),
- # Respect: gathered from grains, small in the soft stretch, large with the second lift
- dict(id="resp", at=[1420, 80], grains=5000, enter=dict(style="gather", t=85.4, takes=2.2, swirl=60, spread=0.5), exit=dict(style="leave", t=90.0, takes=1.6), glint="respect",
-      lines=[dict(text="RESPECT", font="sans-medium", size=32, track=0.46, colour="respect"), dict(rule=230, colour="respect", space=12)]),
- dict(id="resp1", at=[1380, 110], grains=9000, enter=dict(style="gather", t=92.0, takes=2.6, swirl=80, spread=0.7), exit=dict(style="leave", t=104.0, takes=2.6),
-      lines=[dict(text="“I’d love to hear more", font="serif-italic", size=88, colour="cream")]),
- dict(id="resp2", at=[960, 300], shadow=0.85, grains=16000, enter=dict(style="gather", t=113.2, takes=2.8, swirl=150), exit=dict(style="leave", t=125.6, takes=2.8),
-      lines=[dict(text="about your thoughts.”", font="serif-bold-italic", size=150, colour="cream")]),
- # Concession: small and quiet in the hush
- name("conc", "CONCESSION", [1180, 130], "concession", dict(style="write", t=139.9, takes=1.6), dict(style="wipe", t=144.4, takes=0.9), rule=270),
- dict(id="conc1", at=[1180, 118], align="left", enter=dict(style="rise", t=146.2, takes=2.2, far=28), exit=dict(style="up", t=156.0, takes=1.8), glint="concession",
-      lines=[dict(text="“Please, after you.”", font="serif-italic", size=78, colour="cream")]),
- *corner(1, 40.6, 46.0), *corner(2, 78.4, 83.6), *corner(3, 96.6, 102.4),
+ *corner(1, 16.8, 25.4), *corner(2, 130.9, 139.0), *corner(3, 199.0, 207.3),
  dict(id="card", at=[960, 612], shadow=0.0, grow=0.01, enter=dict(style="rise", t=242.0, takes=2.6, far=30), exit=dict(style="up", t=500, takes=1),
-      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="ink"),
-             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="ink", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="ink"),
-             dict(rule=320, colour="ink", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="ink", space=20)]),
+      lines=[dict(text="HEALING CONCERT", font="sans-medium", size=42, track=0.36, colour="gold"),
+             dict(text="The Words of Mother’s Love", font="serif-bold", size=78, colour="cream", space=20), dict(text="That Bring Peace", font="serif-bold-italic", size=78, colour="cream"),
+             dict(rule=320, colour="cream", space=18), dict(text="LAS VEGAS", font="sans-medium", size=25, track=0.6, colour="cream", space=20)]),
+]
+
+# Six companions appear in pairs: welcome, sharing a flame, then making room in the passage.
+companions = [
+    dict(lamp="first", start=0, end=180, size=1.16, colour="#FFB972", gesture=20.3, yaw=.15, turn=1.10, hand=1),
+    dict(lamp="second", start=13.0, end=180, size=1.09, colour="#FF727B", gesture=23.0, yaw=-.36, turn=-.72, hand=-1),
+    dict(lamp="giver", start=31, end=160, size=1.15, colour="#F88EC6", gesture=49.8, yaw=-.42, turn=-.75, hand=-1),
+    dict(lamp="dark", start=29, end=160, size=1.02, colour="#FFC47E", gesture=52.7, yaw=.12, turn=.87, hand=1),
+    dict(lamp="yields", start=104, end=210, size=1.13, colour="#7BCFFF", gesture=145.2, yaw=.65, turn=-.8, hand=1),
+    dict(lamp="passes", start=104, end=210, size=1.07, colour="#F6B18E", gesture=148.6, yaw=-.72, turn=.9, hand=-1),
 ]
 
 cfg = dict(
@@ -212,8 +217,8 @@ cfg = dict(
  shapes=dict(centre=[0, -292], count=520, from_among=1.7, heart_height=58, heart_stretch=1.22, heart_at=184.0, heart_takes=18.0, heart_spread=6.0, heart_tint=0.6,
              heart_lantern=0.9, emblem_lantern=0.62, emblem_frac=0.47, emblem_at=226.0, emblem_takes=6.0, emblem_spread=1.6, globe_size=1.0,
              card_clear=[400, 560, 1520, 1010], mark_at=234.6, mark_takes=2.4, mark_glow=0.5, card_at=237.6, card_takes=6.4, card=[960, 392, 320]),
- heroes=heroes, placed=ring, keep_out=keep_out, waves=waves, comets=comets, bursts=bursts, hits=hits, reeds=reeds, rocks=rocks, words=words,
- grade=dict(glow=0.075, glow_from=1.2, glow_spread=0.85, vignette=0.26, grain=0.006, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
+ heroes=heroes, placed=ring, keep_out=keep_out, waves=waves, comets=comets, bursts=bursts, hits=hits, reeds=reeds, rocks=rocks, words=words, inscriptions=inscriptions, companions=companions,
+ grade=dict(glow=0.062, glow_from=1.2, glow_spread=0.85, vignette=0.26, grain=0.003, contrast=0.2, saturation=1.08, tint=[1, 1, 1], peak=[1.0, 0.95, 0.86]),
  look=look, camera=cam)
 json.dump(cfg, open(sys.argv[1], "w"), indent=1, ensure_ascii=False)
 print("keys:", len(cam), "camera,", len(look), "look,", len(words), "word blocks,", len(heroes), "lanterns with a part")
