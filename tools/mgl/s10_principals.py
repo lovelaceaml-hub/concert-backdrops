@@ -1,0 +1,174 @@
+"""Satin, carved amber and spun-metal contours underneath the string players' light."""
+
+import numpy as np
+import kit
+
+
+def shell(rings, material, centre=(0, 0, 0), sides=32):
+    """Stack elliptical sections. Each ring gives height, two radii and chin offset."""
+    theta = np.linspace(0, 2 * np.pi, sides + 1)
+    rows = [[(rx*np.cos(a), y, z+rz*np.sin(a)) for a in theta] for y, rx, rz, z in rings]
+    return kit.sheet(np.array(rows) + centre, material)
+
+
+def ellipsoid(centre, radii, material, direction=None):
+    latitude = np.linspace(-np.pi/2 + .002, np.pi/2 - .002, 17)
+    rx, ry, rz = radii
+    mesh, triangles = shell([(ry*np.sin(a), rx*np.cos(a), rz*np.cos(a), 0)
+                             for a in latitude], material)
+    if direction is not None:
+        y = kit.unit(direction)
+        x = kit.unit(np.cross(y, [0, 0, 1] if abs(y[2]) < .9 else [1, 0, 0]))
+        basis = np.column_stack((x, y, np.cross(x, y)))
+        mesh[:, :3] = mesh[:, :3] @ basis.T
+        mesh[:, 3:6] = mesh[:, 3:6] @ basis.T
+    mesh[:, :3] += centre
+    return mesh, triangles
+
+
+def seated_player():
+    coat, silk, head, hair, cuffs, hand, violin = range(7)
+    elements = [shell([(.48,.16,.12,-.02),(.56,.18,.12,-.03),(.74,.15,.105,-.018),
+                       (.91,.19,.12,-.01),(1.01,.203,.13,0),(1.07,.16,.093,0),
+                       (1.093,.055,.05,0)], coat),
+                shell([(1.087,.042,.040,0),(1.13,.053,.050,.005),(1.146,.065,.062,.012)], silk),
+                shell([(1.115,.018,.024,.042),(1.126,.048,.055,.032),(1.155,.072,.077,.016),
+                       (1.2,.087,.091,.005),(1.247,.088,.096,.001),(1.284,.071,.077,-.003),
+                       (1.309,.043,.048,-.008),(1.318,.003,.004,0)], head),
+
+                ellipsoid((0,1.198,.099),(.017,.025,.023),head)]
+    # Strands follow the skull from the temples to the nape, tapering into the coat.
+    for angle in np.linspace(-3.45,.45,23):
+        path=[]
+        for u in np.linspace(.03,1.,16):
+            polar=.09+u*(1.48+.48*max(0.,-np.sin(angle)))
+            twist=angle-.23*(1.-u)**2
+            path.append((.091*np.sin(polar)*np.cos(twist),
+                         1.214+.106*np.cos(polar),
+                         .003+.093*np.sin(polar)*np.sin(twist)))
+        elements.append(kit.tube(path,.0042,6,hair))
+    def link(a, b, width, depth, material):
+        a, b = np.array(a), np.array(b)
+        elements.append(ellipsoid((a+b)/2, (width, np.linalg.norm(b-a)*.54, depth), material, b-a))
+    for sign in (-1, 1):
+        hip, knee, ankle = (sign*.10,.53,0),(sign*.125,.50,.42),(sign*.125,.05,.45)
+        link(hip,knee,.083,.082,coat)
+        link(knee,ankle,.054,.063,coat)
+        elements.append(ellipsoid((sign*.125,.04,.50),(.05,.038,.108),hair))
+        brow = [(sign*x,y,z) for x,y,z in [(.017,1.233,.093),(.041,1.236,.086),(.067,1.229,.070)]]
+        elements.append(kit.tube(brow,.0028,7,hair))
+        lapel = [(sign*.065,1.083,.029),(sign*.110,1.02,.099),(sign*.048,.90,.115),(0,.83,.103)]
+        elements.append(kit.tube(lapel,.004,8,silk))
+    for sign, elbow, wrist in [(-1,(-.36,.84,.22),(-.38,.99,.47)),
+                               (1,(.37,.86,.20),(.13,1.06,.36))]:
+        link((sign*.194,1.035,0),elbow,.066,.06,coat)
+        link(elbow,wrist,.055,.05,cuffs if sign == 1 else coat)
+        elements.append(ellipsoid(wrist,(.035,.043,.032),hand if sign==1 else silk))
+    axis = kit.unit((-.52,-.10,.85))
+    centre = np.array([-.16,1.07,.16]) + axis*.19
+    across = kit.unit((.85,0,.52))
+    normal = kit.unit(np.cross(axis,across))
+    u = np.linspace(-1,1,33)
+    outline = .095*np.sqrt(np.maximum(.0001,1-u*u))*(1-.38*np.exp(-(u/.24)**2))
+    theta = np.linspace(0,2*np.pi,49)
+    belly = (centre + u[:,None,None]*.184*axis
+             + outline[:,None,None]*np.cos(theta)[None,:,None]*across
+             + np.sqrt(np.maximum(.0001,1-u*u))[:,None,None]*.025*np.sin(theta)[None,:,None]*normal)
+    elements.append(kit.sheet(belly,violin))
+    elements.append(kit.tube([centre+axis*.13,centre+axis*.46],.011,12,violin))
+    return kit.join(elements)
+
+
+VERT = """#version 330
+in vec3 pos,nrm; in float mat; in vec4 fa,fb,fc;
+uniform mat4 vp; uniform float t,mirror;
+out vec3 normal,world; flat out float surface,colour,role; out vec3 local;
+mat3 yaw(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}
+mat3 pitch(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}
+void main(){
+ vec3 q=pos,n=nrm; role=fc.y; surface=mat; colour=fb.z; local=pos;
+ float cue=smoothstep(19.4,21.8,t)*(1.-smoothstep(25.9,28.,t));
+ float ans=smoothstep(21.9,23.7,t)*(1.-smoothstep(26.4,28.5,t));
+ if(abs(role)>.5 && mat>1.5 && mat<3.5 && pos.y>1.10){
+   float nod=smoothstep(23.5,24.1,t)*(1.-smoothstep(24.2,25.1,t));
+   mat3 R=pitch(role<0.?.32*nod:0.)*yaw(role*.89*(role>0.?cue:ans));
+   vec3 pivot=vec3(0,1.115,.005);q=pivot+R*(q-pivot);n=R*n;
+ }
+ if(abs(role)>.5 && (mat==4.||mat==5.)){
+   vec3 pivot=vec3(.37,.86,.20);mat3 R=pitch(role>0.?-.92*cue:-.30*ans);
+   q=pivot+R*(q-pivot);n=R*n;
+ }
+ world=fa.xyz+yaw(fa.w)*q*fb.x;normal=yaw(fa.w)*n;
+ gl_Position=vp*vec4(world.x,world.y*mirror,world.z,1);
+}"""
+FRAG = """#version 330
+uniform vec3 eye,nine[10];uniform float level,fade,t;
+in vec3 normal,world,local; flat in float surface,colour,role; out vec4 pixel;
+void main(){
+ vec3 v=normalize(eye-world),n=normalize(normal);
+ if(dot(n,v)<0.)n=-n;
+ vec3 key=normalize(vec3(-.48,.76,.38));
+ float diffuse=.12+.88*max(0.,dot(n,key));
+ float rim=pow(1.-abs(dot(n,v)),2.5);
+ vec3 dye=nine[int(colour+.5)];
+ vec3 base=mix(vec3(.016,.035,.065),dye,.26);
+ if(surface==1.||surface==5.)base=vec3(.45,.28,.125);
+ if(surface==2.)base=mix(vec3(.095,.08,.083),dye,.19);
+ if(surface==3.)base=vec3(.17,.106,.062);
+ if(surface==6.)base=mix(vec3(.22,.049,.009),vec3(.54,.19,.033),.5+.5*sin(92.*local.z+8.*sin(15.*local.x)));
+ vec3 h=normalize(v+key);float spec=pow(max(dot(h,n),0.),surface==6.?42.:18.);
+ vec3 lit=base*diffuse*(.91+level*.7) + vec3(.63,.46,.28)*spec*.26 + (dye*.37+vec3(.21,.14,.08))*rim;
+ // Fine metal threads wrap the shadow side too. fwidth fades fine
+ // engraving into the surface when it is smaller than a screen pixel.
+ float around=atan(local.z-.004,local.x)*1.91;
+ float strand=around+.7*sin(4.*local.y)+local.y*7.;
+ float aa=max(.04,fwidth(strand));
+ float line=(1.-smoothstep(.035,.035+aa,abs(fract(strand+.5)-.5)))/(1.+3.*aa);
+ lit+=mix(dye,vec3(.95,.76,.50),.40)*line*(.34+.45*rim);
+ pixel=vec4(lit*fade,length(eye-world));
+}"""
+
+
+class ForgedHearts:
+    """Two cambered metal shells, using the campaign mark's actual outer curves."""
+
+    def __init__(self, stage, centre, right, up, forward, height):
+        from p3d import brand
+        pieces = []
+        for index, (tip, lobes) in enumerate([(.5, (False, True)), (-.5, (True, False))]):
+            edge = brand.to_logo_units(brand.heart_outline((tip, 0), lobes=lobes))
+            hub = brand.to_logo_units((tip, 1.0))
+            tilt = .003 if index else .012
+            sections = []
+            coords = []
+            for u in np.linspace(.001, 1., 19):
+                xy = hub + (edge - hub) * u
+                relief = (.025 * u**4 + tilt) * height
+                sections.append(centre + (xy[:, :1] * right + xy[:, 1:] * up) * height + relief * forward)
+                coords.append(xy)
+            pieces.append(kit.sheet(sections, index, uv=np.asarray(coords)))
+        self.program = stage.ctx.program(vertex_shader="""#version 330
+            in vec3 pos,nrm; in vec2 st; in float mat; uniform mat4 vp; uniform float mirror;
+            out vec2 brandXY; out vec3 normal; flat out float side;
+            void main(){brandXY=st; normal=nrm; side=mat;
+                gl_Position=vp*vec4(pos.x,pos.y*mirror,pos.z,1.);}""",
+            fragment_shader="""#version 330
+            in vec2 brandXY; in vec3 normal; flat in float side;
+            uniform float front,fade; out vec4 pixel;
+            void main(){
+                float coverage=1.-smoothstep(front-.065,front+.025,brandXY.y+.5);
+                float a=coverage*fade;
+                vec3 rose=mix(vec3(.34,.024,.071),vec3(.83,.095,.17),brandXY.y+.5);
+                vec3 gold=mix(vec3(.55,.16,.018),vec3(.97,.61,.14),brandXY.y+.5);
+                vec3 dye=mix(rose,gold,side);
+                float reflectance=.76+.24*abs(dot(normalize(normal),normalize(vec3(-.4,.55,.8))));
+                pixel=vec4(dye*reflectance*a,a);}""")
+        self.mesh = stage.mesh(self.program, kit.join(pieces))
+
+    def draw(self, lens_values, t, shapes):
+        progress = float(kit.smooth(shapes['heart_at']+shapes['heart_takes']-.6,
+                                    shapes['heart_at']+shapes['heart_takes']+shapes['heart_spread']+1.1, t))
+        fade = 1. - float(kit.smooth(shapes['mark_at'], shapes['card_at']+1.1, t))
+        if progress > 0 and fade > 0:
+            kit.put(self.program, **lens_values, front=progress*1.14-.065, fade=fade)
+            self.mesh.render()
