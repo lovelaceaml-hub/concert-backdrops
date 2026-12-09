@@ -1,0 +1,94 @@
+name: Song 09 cinematic UHD
+on:
+  push:
+    branches: [codex/uhd-s09]
+    paths: [tools/mgl/s09_uhd_request.json]
+permissions:
+  contents: read
+env:
+  PYTHONHASHSEED: "0"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  LP_NUM_THREADS: "4"
+  OPENBLAS_NUM_THREADS: "1"
+  REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
+      - id: plan
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+        run: python tools/mgl/s09_uhd_render.py plan
+  render:
+    if: needs.plan.outputs.mode != 'assemble'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 285
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/mgl/s09-remotion/package-lock.json
+      - name: Install Mesa, FFmpeg and the pinned compositing software
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libegl1 libgles2 libgl1-mesa-dri libegl-mesa0 libgbm1 libnss3 libasound2t64 fonts-dejavu-core
+          python -m pip install --quiet -r tools/mgl/requirements.txt google-api-python-client==2.187.0 google-auth==2.43.0
+          npm ci --prefix tools/mgl/s09-remotion --no-audit --no-fund
+      - name: Render and verify this part
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          INDEX: ${{ matrix.index }}
+        run: python tools/mgl/s09_uhd_render.py render "$MODE" "$INDEX"
+  finish:
+    if: always() && needs.plan.result == 'success' && (needs.render.result == 'success' || (needs.plan.outputs.mode == 'assemble' && needs.render.result == 'skipped'))
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg with bounded decoding threads
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --quiet numpy==2.5.5 google-api-python-client==2.187.0 google-auth==2.43.0
+          mkdir -p "$RUNNER_TEMP/s09-bin"
+          cat > "$RUNNER_TEMP/s09-bin/ffmpeg" <<'SH'
+          #!/bin/sh
+          exec /usr/bin/ffmpeg -threads 2 -filter_threads 2 -filter_complex_threads 2 "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/s09-bin/ffmpeg"
+          echo "$RUNNER_TEMP/s09-bin" >> "$GITHUB_PATH"
+      - name: Join, inspect and verify private upload against local SHA-256
+        env:
+          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: python tools/mgl/s09_uhd_render.py finish "$MODE"
