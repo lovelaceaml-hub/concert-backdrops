@@ -22,10 +22,14 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from measured_sky import SKY_PROBE, load_probe
+from s07_boats import Companions
+from s07_mist import Inscriptions
+from s07_flight import Trails, flight, near_lanterns
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
 
-PAPER, WOOD, GOLD, WAX, FLAME, RAFT = range(6)
+PAPER, WOOD, GOLD, WAX, FLAME, RAFT, SILK = range(7)
 HB, HT, Y0, Y1 = 0.40, 0.48, 0.16, 1.12        # the shade: half width at foot and top, foot and top heights
 FL0, FLY = 0.385, 0.50                         # where the flame starts, and its middle
 NAMES = ["Greeting", "Consideration", "Respect", "Concession"]
@@ -69,6 +73,46 @@ def lantern():
     parts.append(kit.lathe([fl], 6, FLAME))
     return kit.join(parts)
 
+def dress_lantern():
+    """Crown, arched bail, valance and knotted corner tassels carried by the seven principal lights."""
+    pieces = []
+    # A bamboo bail bound in gilt thread, with a real air gap above the wick.
+    theta = np.linspace(0, np.pi, 51)
+    bail = np.stack([.49*np.cos(theta), Y1+.036+.37*np.sin(theta), .075*np.sin(2*theta)], axis=-1)
+    pieces.append(kit.tube(bail, .018, 8, WOOD))
+    for side in (-1, 1):
+        bound = bail[:15] if side == 1 else bail[-15:]
+        pieces.append(kit.tube(bound+[0,.007,.004], .010, 7, GOLD))
+    rng = np.random.default_rng(31)
+    for quarter in range(4):
+        # The silk scallops have fluted depth and a fine, continuous rolled edge.
+        u = np.linspace(-1, 1, 48)
+        tuck = (.5+.5*np.cos(u*5*np.pi))**.70
+        layers = []
+        for height in np.linspace(0., 1., 5):
+            layers.append(np.stack([u*.492, Y1+.035-height*(.072+.081*tuck),
+                                    .485+.022*tuck*height+.012*np.sin(u*10*np.pi)*height], axis=-1))
+        silk = kit.sheet(layers, SILK, facing=(0,1,5))
+        hem = kit.tube(layers[-1], .0065, 5, GOLD)
+        pieces.extend(kit.move(mesh, turn=90*quarter) for mesh in (silk, hem))
+        # True filaments surround a spindle. Mass and oscillation taper toward the knot.
+        corner = np.array([.511, Y1+.045, .511])
+        cord = np.array([[0.,0.,0.],[.025,-.035,.025],[.041,-.090,.041],[.042,-.12,.042]])+corner
+        details = [kit.tube(cord,.009,7,GOLD)]
+        spindle = kit.lathe([np.array([(.008,-.07),(.030,-.049),(.035,-.022),(.018,0.)])],12,GOLD)
+        details.append(kit.move(spindle, offset=cord[-1]))
+        v = np.linspace(0.,1.,8)
+        for strand in range(16):
+            a = strand*2*np.pi/16
+            radius = .009+.026*np.sin(np.pi*v*.7)+.007*v
+            length = .164+rng.uniform(0.,.054)
+            hair = cord[-1] + np.stack([radius*np.cos(a)-.018*v*v, -.061-length*v,
+                                        radius*np.sin(a)+.023*v*v],axis=-1)
+            details.append(kit.tube(hair,.0055*(1.-.70*v),4,SILK))
+        pieces.extend(kit.move(mesh, turn=90*quarter) for mesh in details)
+    return kit.join(pieces)
+
+
 def reed():
     """One blade a metre tall (it is stretched to its own height), and the head a reed mace carries."""
     y = np.linspace(0, 1, 7); w = 0.030 * (1 - y ** 1.6) + 0.003
@@ -93,14 +137,20 @@ def rocks(specs, seed=3):
 
 # ------------------------------------------------------------------ shaders
 
-SKY = kit.NOISE + """
-uniform float t, night, glowAmt, cloudAmt;
+SKY = SKY_PROBE + kit.NOISE + """
+uniform float t, night, glowAmt, cloudAmt, readingAir;
 uniform vec3 skyTop, skyLow, glowCol, glowDir, cloudCol, hillCol, hazeCol;
-float ridge(float x,float k){return noise2(vec2(x,k))*.55+noise2(vec2(x*2.11,k+13.))*.26+noise2(vec2(x*5.35,k+31.))*.12+noise2(vec2(x*11.1,k+17.))*.07;}
+// Sample a periodic domain so either side of the stern sees the same ridge at due south.
+float ridge(float az,float frequency,float seed){
+ vec2 p=vec2(cos(az),sin(az))*frequency;
+ return .55*noise2(p+vec2(seed,3.7))+.26*noise2(p*2.11+seed+13.)
+       +.12*noise2(p*5.35+seed+31.)+.07*noise2(p*11.1+seed+17.);
+}
 // the dusk sky: gold where the sun went down, deep blue above, streaks of cloud lit from below, the first stars, three ranges of hills
 vec3 sky(vec3 r){
  float h=max(r.y,0.); vec2 fl=normalize(r.xz+vec2(1e-5)); float tg=max(dot(fl,glowDir.xz),0.);
  vec3 c=mix(skyLow,skyTop,pow(h,.36));
+ c+=measuredSky(r,glowDir,0.)*(.009+.083*glowAmt)*mix(vec3(1.,.87,.94),vec3(.42,.53,.93),night);
  float lobe=.10+.90*pow(tg,3.);
  c=mix(c,glowCol*vec3(.9,.42,.5),clamp(exp(-h*3.6)*lobe*glowAmt*.30,0.,1.));
  c=mix(c,glowCol,clamp(exp(-h*11.)*lobe*glowAmt,0.,1.));
@@ -121,17 +171,45 @@ vec3 sky(vec3 r){
    }
   }
  }
+ // The dusk deepens towards the zenith; it remains rosy just above the far shore.
+ float dusk=readingAir*smoothstep(.012,.32,h);
+ c=mix(c,c*vec3(.38,.31,.60)+vec3(.018,.011,.067),dusk*.82);
  float az=atan(r.x,-r.z);
- float left=smoothstep(-.2,-1.5,az);
- float m1=.030+.060*ridge(az*4.+3.,9.)+.045*left;
- float m2=.014+.050*ridge(az*7.+13.,21.)+.020*left;
- float m3=.004+.030*ridge(az*11.-3.,41.);
+ float left=smoothstep(.06,.95,-fl.x);
+ float m1=.039+.085*ridge(az,4.,9.)+.045*left;
+ float m2=.014+.050*ridge(az,7.,21.)+.020*left;
+ float m3=.004+.030*ridge(az,11.,41.);
  float e=.0012;
- c=mix(mix(hillCol,hazeCol,.72),c,smoothstep(m1-e,m1+e,r.y));
- c=mix(mix(hillCol,hazeCol,.50),c,smoothstep(m2-e,m2+e,r.y));
+ // Oblique bands of rock and forest cast cool shadows down the distant hillsides.
+ float shoulder=ridge(az+r.y*2.3,16.,4.);
+ float ravine=smoothstep(.24,.77,shoulder+.10*sin(az*63.+r.y*42.));
+ float slope=clamp((m1-r.y)/max(m1-m2,.016),0.,1.);
+ float spines=fbm2(vec2(sin(az)*30.+r.y*81.,cos(az)*22.+r.y*55.));
+ float breakLight=smoothstep(.30,.74,spines+.18*ravine)*(.65+.35*max(dot(fl,glowDir.xz),0.));
+ vec3 farHill=mix(hillCol,hazeCol,.42+.21*slope)+glowCol*(.018+.099*glowAmt)*breakLight*(1.-.58*slope);
+ c=mix(farHill,c,smoothstep(m1-e,m1+e,r.y));
+ float foothill=ridge(az+r.y*.47,32.,22.);
+ float clefts=fbm2(vec2(sin(az)*53.+r.y*101.,cos(az)*34.+r.y*72.+3.9));
+ vec3 foothillColor=mix(hillCol,hazeCol,.13+.35*foothill+.16*clefts)+glowCol*.022*clefts*glowAmt;
+ c=mix(foothillColor,c,smoothstep(m2-e,m2+e,r.y));
  c=mix(mix(hillCol,hazeCol,.30),c,smoothstep(m3-e,m3+e,r.y));
  c=mix(c,hazeCol,exp(-abs(r.y)*70.)*.40);
  return c;
+}
+"""
+
+# The ivory centre settles under the final lettering. Moving lake colours remain at the edges.
+CARD_FRAG = """#version 330
+in vec2 uv; out vec4 o; uniform float arrive;
+void main(){
+ vec2 p=(uv-.5)*vec2(1.45,1.);
+ float d=length(p*vec2(.94,.82));
+ float feather=1.-smoothstep(.39,.94,d);
+ float a=arrive*(.68+.32*feather);
+ vec3 warm=vec3(.53,.19,.105), lavender=vec3(.07,.11,.31);
+ vec3 c=mix(lavender,warm,clamp(.42+.58*uv.x-.31*uv.y,0.,1.));
+ c=mix(c,vec3(.034,.052,.13),feather*.9);
+ o=vec4(c*a,a);
 }
 """
 
@@ -168,7 +246,7 @@ void main(){
  vec2 g=slope(wp.xz,0.)*ripple; vec2 g2=slope(wp.xz*2.3+11.,2.)*ripple;
  float calm=1./(1.+dist*.02);
  vec3 n=normalize(vec3(-(g.x+g2.x*.5)*3.*calm,1.,-(g.y+g2.y*.5)*3.*calm));
- float cosv=max(dot(n,v),0.);
+ float cosv=clamp(dot(n,v),0.,1.);
  float F=.025+.975*pow(1.-cosv,5.);
  vec2 suv=gl_FragCoord.xy/res;
  float amp=mix(1.,.35,smoothstep(6.,140.,dist));
@@ -181,12 +259,12 @@ void main(){
  vec3 body=waterCol*relief+L*poolGain*glit;
  if(globeGain>.002){
   vec2 q=(suv-globe.xy)*vec2(aspect,1.)/globe.z; float gr=length(q);
-  body+=globeCol*globeGain*(exp(-gr*gr*1.6)*.55+exp(-pow((gr-1.)*7.,2.))*1.1)*glit;
+  body+=globeCol*globeGain*(exp(-gr*gr*1.6)*.55+exp(-49.*(gr-1.)*(gr-1.))*1.1)*glit;
  }
  vec3 c=body*(1.-F*.7)+R*F*reflGain;
  c=mix(hazeCol,c,exp(-dist*haze));
  if(any(isnan(c))||any(isinf(c))) c=hazeCol;
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -247,6 +325,11 @@ void main(){
   q.z+=cos(t*7.3+ia.w*31.)*.10*h;
   q.y=FL0+h*(1.+.10*sin(t*13.+ia.w*50.)+.06*sin(t*31.+ia.w*9.));
  }
+ if(mat>5.5){
+  float drop=max(1.13-q.y,0.);
+  float amplitude=drop*drop*step(.49,max(abs(q.x),abs(q.z)));
+  q.x+=amplitude*.30*sin(t*1.41+ib.z+drop*3.); q.z+=amplitude*.19*cos(t*1.17+ib.z);
+ }
  vec3 r=q; vec3 n=nrm;
  r.x-=r.y*.020*sin(t*.73+ib.z*5.); r.z-=r.y*.020*sin(t*.90+ib.z*3.);      // it rocks a little on the water
  float cy=cos(yaw), sy=sin(yaw);
@@ -260,7 +343,7 @@ void main(){
 }
 """
 
-LANT_FRAG = "#version 330\n" + kit.NOISE + f"""
+LANT_FRAG = "#version 330\n" + SKY_PROBE + kit.NOISE + f"""
 #define FL0 {FL0}
 const vec3 F=vec3(0.,{FLY},0.);
 """ + """
@@ -276,6 +359,7 @@ void main(){
  vec3 nv=dot(n,v)<0.?-n:n;
  vec3 near=texture(lightTex,(wp.xz-lightRect.xy)*lightRect.zw).rgb*lightGain;     // light from the lanterns round it
  vec3 amb=mix(skyLow,skyTop,.5+.5*nv.y)*ambGain+glowCol*glowAmt*.22*max(dot(nv,glowDir),0.)*ambGain;
+ amb+=measuredSky(nv,glowDir,5.0)*(.049+.035*glowAmt)*ambGain;
  vec3 toF=F-lp; float d2=dot(toF,toF); vec3 lf=toF*inversesqrt(d2);
  vec3 c;
  if(part<.5){
@@ -292,13 +376,21 @@ void main(){
   c=outside*(1.-.6*inner)+inside*(1.+.35*inner);
   // a heart of gold leaf on each panel and a gold band at its foot and top
   vec2 q=(uv-vec2(.5,.47))/.15; q.x=abs(q.x);
-  float hf=pow(q.x*q.x+q.y*q.y-1.,3.)-q.x*q.x*q.y*q.y*q.y;
+  float h=dot(q,q)-1.; float hf=h*h*h-q.x*q.x*q.y*q.y*q.y;
   float leaf=(1.-smoothstep(-.06,.06,hf))*step(length(q),1.6);
   leaf=max(leaf,max(step(uv.y,.055),step(.945,uv.y)));
   float tooth=noise3(lp*vec3(260.,260.,90.));
   vec3 hv=normalize(v+glowDir);
   vec3 gold=vec3(1.,.72,.30)*(.72+.5*tooth)*(amb*1.7+near*.9+glowCol*glowAmt*pow(max(dot(nv,hv),0.),24.)*1.5+glowc*g*(.10+.5*inner));
   c=mix(c,gold,leaf);
+ }else if(part>5.5){
+  float ribs=.5+.5*cos(uv.x*101.+uv.y*9.);
+  vec3 dye=mix(vec3(.48,.095,.029),vec3(.80,.23,.095),paper*.16);
+  float direct=abs(dot(nl,lf))/(1.+d2);
+  vec3 reflected=measuredSky(reflect(-v,nv),glowDir,4.5);
+  float sheen=pow(1.-abs(dot(v,nv)),2.5);
+  c=dye*(.14+amb*1.5+near*.9+glowc*g*(.25+direct*.9))*(.88+.19*ribs)
+     +vec3(1.,.65,.36)*(.05+sheen*.38)*(reflected*.16+glowc*g*.32);
  }else if(part<1.5||part>4.5){
   // cedar: the frame and lattice are dark against the paper, lit warm where they face the flame; the raft catches the shade's glow
   float grain=noise3(lp*vec3(9.,95.,9.)+seed*5.)*.6+noise3(lp*44.)*.4;
@@ -309,7 +401,7 @@ void main(){
  }else if(part<2.5){
   // gold leaf round the top: it mirrors the sky and the flame below it
   vec3 r=reflect(-v,nv); float tooth=noise3(lp*130.);
-  vec3 env=mix(skyLow,skyTop,smoothstep(-.2,.8,r.y))*ambGain+glowCol*glowAmt*pow(max(dot(r,glowDir),0.),6.)*ambGain;
+  vec3 env=measuredSky(r,glowDir,2.0)*ambGain*.11+mix(skyLow,skyTop,smoothstep(-.2,.8,r.y))*ambGain+glowCol*glowAmt*pow(max(dot(r,glowDir),0.),6.)*ambGain;
   float leafy=.8+.4*hash3(floor(lp*vec3(9.,40.,9.)+seed*7.));                          // the squares the leaf was laid in
   c=vec3(1.,.70,.28)*(.62+.45*tooth)*leafy*(env*1.5+amb+near*.6+glowc*g*(.07+.45*max(-nl.y,0.)+.2*inner));
  }else if(part<3.5){
@@ -320,7 +412,7 @@ void main(){
  }
  c=mix(hazeCol,c,exp(-dist*haze));
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -417,7 +509,7 @@ void main(){
  }
  vec3 c=alb*(amb+L*(.25+.75*exp(-wp.y*.6))*1.2)+alb*glowCol*back*.9*ambGain;
  c=mix(hazeCol,c,exp(-dist*haze));
- color=vec4(c,dist);
+ color=vec4(clamp(c,0.,24.),max(dist,.05));
 }
 """
 
@@ -518,12 +610,18 @@ def spread_points(cands, m, d0, rng):
     """Choose m of the candidate places, no two closer than a distance that is lowered until m fit."""
     d = d0
     while True:
-        keep = []
+        keep, cells = [], {}
         for p in cands:
-            if not keep or np.min(np.sum((np.asarray(keep) - p) ** 2, axis=1)) >= d * d:
-                keep.append(p)
-                if len(keep) == m:
-                    return np.asarray(keep), d
+            x, y = p
+            ix, iy = math.floor(x / d), math.floor(y / d)
+            neighbours = (q for du in (-1, 0, 1) for dv in (-1, 0, 1)
+                          for q in cells.get((ix + du, iy + dv), ()))
+            if any((x - q[0])**2 + (y - q[1])**2 < d*d for q in neighbours):
+                continue
+            keep.append(p)
+            cells.setdefault((ix, iy), []).append(p)
+            if len(keep) == m:
+                return np.asarray(keep), d
         d *= 0.93
 
 def pair_up(a, b):
@@ -541,9 +639,12 @@ def pair_up(a, b):
 
 class Lake:
     mirrored = True
+    # A steady aperture keeps the far lantern rims from blinking together above the water.
+    blur_spin = 2.32
 
     def __init__(self, stage, cfg):
         self.cfg = cfg; C = stage.ctx; self.f = cfg["field"]; self.stage = stage
+        self.sky_probe,self.source_key=load_probe(C,"s07")
         self.track = kit.Track(cfg["camera"]); self.look = kit.Track(cfg["look"])
         self.aspect = stage.W / stage.H
         self.p_sky = stage.screen(SKY_FRAG)
@@ -556,12 +657,19 @@ class Lake:
         self.p_far = C.program(vertex_shader=FAR_VERT, fragment_shader=FAR_FRAG)
         self.p_dust = C.program(vertex_shader=DUST_VERT, fragment_shader=DUST_FRAG)
         self.p_spark = C.program(vertex_shader=SPARK_VERT, fragment_shader=SPARK_FRAG)
-        self.water = stage.mesh(self.p_water, kit.quad((-4500, 0, 4500), (4500, 0, 4500), (4500, 0, -4500), (-4500, 0, -4500)))
+        # A single nine-kilometre quad loses depth precision against the feet of the moving
+        # lanterns. Subdivide where the lens sees the nearest water and widen towards the horizon.
+        water_axis = np.array([-4500, -1500, -500, -180, -64, -24, -8, 0, 8, 24, 64, 180, 500, 1500, 4500])
+        x, z = np.meshgrid(water_axis, water_axis)
+        self.water = stage.mesh(self.p_water, kit.sheet(np.stack([x, np.zeros_like(x), z], axis=-1)))
         self.heroes = [dict(h, track=kit.Track(h["keys"])) for h in cfg["heroes"]]
         self.names = {h["name"]: i for i, h in enumerate(self.heroes)}
         self.build_field()
         inst = self.inst.astype("f4"); names = ("ia", "ib", "ic", "id", "ie", "ig", "ih"); fmt = "4f 4f 4f 4f 4f 4f 4f"
         self.lanterns = stage.mesh(self.p_lant, lantern(), (inst, fmt, *names))
+        hero_rows = inst[inst[:,23] >= 0.]
+        self.fittings = stage.mesh(self.p_lant, dress_lantern(), (hero_rows, fmt, *names))
+        self.fitting_count = len(hero_rows)
         ibuf = C.buffer(inst.tobytes())
         self.halos = C.vertex_array(self.p_halo, [(ibuf, fmt + "/i", *names)], skip_errors=True)
         self.splats = C.vertex_array(self.p_map, [(ibuf, fmt + "/i", *names)], skip_errors=True)
@@ -583,6 +691,10 @@ class Lake:
         for p in (self.p_lant, self.p_halo, self.p_map):
             if "tints" in p: p["tints"].write(np.array(self.papers, "f4").tobytes())
             if "glows" in p: p["glows"].write(np.array(self.glows, "f4").tobytes())
+        self.trails=Trails(stage)
+        self.inscriptions = Inscriptions(stage, cfg["inscriptions"])
+        self.companions = Companions(stage, cfg["companions"])
+        self.card_field = stage.screen(CARD_FRAG)
         self.setup_words(stage)
         print(f"lake: {len(self.inst)} lanterns ({len(self.actors)} in the heart), {len(self.farpts)} far lights, {self.n_reeds} reeds", flush=True)
 
@@ -655,7 +767,7 @@ class Lake:
         lit[dark & (wlit < 1e5)] = wlit[dark & (wlit < 1e5)]
         inst[:, 19] = lit
         self.shape(inst, rng, n0)
-        self.inst = inst
+        self.inst = np.concatenate([inst,near_lanterns()])
         # small lights far across the lake
         m = f["far_count"]
         fx = rng.uniform(-f["far_half_width"], f["far_half_width"], m); fz = rng.uniform(f["far_z"], f["z_near"], m)
@@ -765,11 +877,22 @@ class Lake:
     def pulse(self, t):
         return float(sum(h[1] * math.exp(-(t - h[0]) / 0.30) for h in self.cfg.get("hits", []) if 0 <= t - h[0] < 2.0))
 
+    def reading(self,t):
+        # Keep the reading composition through the silent breath, including the moment
+        # one boat gives the other room. The action itself moves across that settled lens.
+        for cue in self.cfg["inscriptions"]:
+            start,end=cue["start"],cue["end"]
+            release=5.35 if cue["name"] in ("Greeting","Consideration") else 3.2
+            if start-3. < t < end+release:
+                k=kit.smooth(start-3.,start+.05,t)*(1.-kit.smooth(end-.05,end+release,t))
+                return cue,k
+        return None,0.
+
     def values(self, t):
         L, k, sh = self.look, self.cfg["lake"], self.cfg["shapes"]
         a = math.radians(k["glow_turn"])
-        return {"t": t, "night": L("night", t), "glowAmt": L("glow_amount", t), "cloudAmt": k["cloud"],
-                "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "glowCol": tuple(L("glow", t)),
+        return {"t": t, "readingAir": self.reading(t)[1], "night": L("night", t), "glowAmt": L("glow_amount", t), "cloudAmt": k["cloud"],
+                "skyProbe": 11, "sourceKey": self.source_key, "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)), "glowCol": tuple(L("glow", t)),
                 "glowDir": (math.sin(a), 0.0, -math.cos(a)), "cloudCol": tuple(L("cloud", t)), "hillCol": tuple(L("hill", t)),
                 "hazeCol": tuple(L("haze_colour", t)), "haze": L("haze", t), "waterCol": tuple(L("water", t)),
                 "ambGain": L("ambient", t), "lightGain": k["near_light"], "poolGain": k["pool"] * L("pool", t), "reflGain": k["mirror"],
@@ -780,14 +903,82 @@ class Lake:
 
     def lens(self, t, aspect, jitter):
         tr = self.track
-        return kit.Lens(tr("pos", t), tr("look", t), tr("fov", t), tr("focus", t), tr("blur", t), aspect,
-                        roll=tr("roll", t), near=0.15, far=4000.0, jitter=jitter)
+        pos = np.asarray(tr("pos", t))
+        look = np.asarray(tr("look", t))
+        # At the first greeting, drift round to the stern to see the hands above the gunwale.
+        # Travel back to the score camera before the lettering settles over the lake.
+        encounter=kit.smooth(13.8,18.3,t)*(1.-kit.smooth(26.3,29.7,t))
+        first=self.hero_at(self.names["first"],t)
+        facing=first[2]
+        person=np.array([first[0]-.90*np.sin(facing),1.23,first[1]-.90*np.cos(facing)])
+        turn=-1.84-.72*kit.smooth(19.,26.4,t)
+        distance=3.28+1.10*kit.smooth(21.4,26.4,t)
+        close_eye=person+np.array([distance*np.sin(turn),.34+.23*kit.smooth(18.,24.,t),distance*np.cos(turn)])
+        blend=lambda start,end: start+(end-start)*encounter
+        arrival=self.hero_at(self.names["second"],t)
+        friend=np.array([arrival[0]-.90*np.sin(arrival[2]),1.06,arrival[1]-.90*np.cos(arrival[2])])
+        two_shot=.39*kit.smooth(22.9,26.0,t)
+        close_look=person+(friend-person)*two_shot
+        pos=blend(pos,close_eye); look=blend(look,close_look)
+        fov=blend(tr("fov",t),37.)
+        focus=blend(tr("focus",t),np.linalg.norm(close_eye-close_look))
+        blur=blend(tr("blur",t),.52)
+        roll=tr("roll",t)*(1.-encounter)
+        cue,read=self.reading(t)
+        if cue:
+            here=self.place(cue["source"],t)
+            other=self.place(cue["other"],t) if "other" in cue else here+[-2.4,-.4]
+            mid=.53*here+.47*other
+            settings={"Greeting":(-2.64,9.0), "Consideration":(-.56,11.),
+                      "Respect":(-.38,12.8), "Concession":(.16,13.5)}
+            azimuth,distance=settings[cue["name"]]
+            azimuth+=.08*np.sin((t-cue["start"])*.089)
+            distance+=.51*np.sin((t-cue["start"])*.099)
+            distance=max(distance,1.32*np.linalg.norm(here-other)+3.)
+            height=1.88
+            eye=np.array([mid[0]+np.sin(azimuth)*distance,height,mid[1]+np.cos(azimuth)*distance])
+            # Aim just over the far shore to leave the upper third to the writing.
+            target=np.array([mid[0],height+.010*distance,mid[1]])
+            if cue["name"]=="Concession":
+                # Hold the lens back while the two hulls pass. Only after the turn do
+                # we travel with the companion who went through the opening.
+                follow=kit.smooth(150.,159.,t)
+                shore_eye=np.array([2.2+.07*np.sin(t*.16),1.88,-175.8])
+                shore_target=np.array([-.4,2.01,-191.4])
+                eye=shore_eye+(eye-shore_eye)*follow
+                target=shore_target+(target-shore_target)*follow
+                distance=np.linalg.norm(eye-target)
+            travel_arc=(cue["name"]=="Greeting" and t>cue["end"]-.05) or cue["name"]=="Consideration"
+            if travel_arc and 0.<read<1.:
+                # Orbit the actor instead of taking a chord through their lantern when
+                # changing the side of the lake. Keep a finite focus distance throughout.
+                a=pos-look
+                b=eye-target
+                angle_a=np.arctan2(a[0],a[2])
+                angle_b=np.arctan2(b[0],b[2])
+                angle_change=np.arctan2(np.sin(angle_b-angle_a),np.cos(angle_b-angle_a))
+                angle=angle_a+angle_change*read
+                radius=(1.-read)*np.hypot(a[0],a[2])+read*np.hypot(b[0],b[2])
+                lift=.52*np.sin(np.pi*read)*abs(angle_change)
+                look=look+(target-look)*read
+                pos=look+[np.sin(angle)*radius,(1.-read)*a[1]+read*b[1]+lift,np.cos(angle)*radius]
+            else:
+                pos=pos+(eye-pos)*read
+                look=look+(target-look)*read
+            fov+=(39.-fov)*read
+            focus+=(distance-focus)*read
+            blur+=(.46-blur)*read
+            roll*=1.-read
+        pos,look,fov,focus,blur,roll=flight(self,t,pos,look,fov,focus,blur,roll)
+        return kit.Lens(pos,look,fov,focus,blur,aspect,roll=roll,
+                        near=.15,far=4000.,jitter=(0.,0.))
 
     def project(self, lens, xz):
         c = np.array([xz[0], 0.0, xz[1]]) - lens.pos; z = c @ lens.f
         return np.array([0.5 + 0.5 * (c @ lens.r) / (z * lens.tan * lens.aspect), 0.5 + 0.5 * (c @ lens.u) / (z * lens.tan)])
 
     def draw(self, stage, lens, t, mirror):
+        self.sky_probe.use(11)
         C = stage.ctx; v = self.values(t); lv = kit.lens_values(lens, mirror); target = C.fbo
         hp = np.zeros((10, 4), "f4"); hs = np.zeros(10, "f4")
         for i in range(len(self.heroes)):
@@ -817,12 +1008,17 @@ class Lake:
             self.water.render()
         kit.put(self.p_lant, **v, **lv)
         self.lanterns.render(instances=n)
+        if t < self.cfg["shapes"]["heart_at"]:
+            self.fittings.render(instances=self.fitting_count)
         for prog, vao, count in ((self.p_reed, self.reeds, self.n_reeds), (self.p_rock, self.rocks, 0)):
             if vao is not None:
                 kit.put(prog, **v, **lv)
                 vao.render(instances=count) if count else vao.render()
+        self.companions.draw(self, lens, t, mirror)
+        self.trails.draw(lens,t,mirror)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target.depth_mask = False
+        self.trails.glow(lens,t,mirror)
         k = self.cfg["lake"]
         kit.put(self.p_halo, haloGain=k["halo"], **v, **lv)
         self.halos.render(gl.TRIANGLES, vertices=6, instances=n)
@@ -849,6 +1045,8 @@ class Lake:
                         spread=b.get("speed", 2.0) * (1.0 if mirror > 0 else 1.0), pxScale=px, tone=tuple(self.glows[b.get("paper", 0)] * b.get("gain", 1.0)), **v, **lv)
                 if mirror > 0:
                     self.sparks.render(gl.POINTS, vertices=int(self.n_sparks * b.get("share", 1.0)))
+        C.blend_func = (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+        self.inscriptions.draw(self, lens, t, mirror)
         target.depth_mask = True; C.disable(gl.BLEND)
 
     def over(self, stage, t):
@@ -856,6 +1054,9 @@ class Lake:
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
+        if t > 237.8:
+            kit.put(self.card_field[0], arrive=kit.smooth(237.8,241.9,t))
+            self.card_field[1].render(vertices=3)
         if show > 0:
             # the emblem lies where the lanterns made it, then rises to its place on the end card
             lens = self.lens(min(t, sh["card_at"]), L.aspect, (0, 0))
