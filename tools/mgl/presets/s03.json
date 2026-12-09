@@ -2436,415 +2436,6 @@
    ]
   },
   {
-   "id": "grat",
-   "at": [
-    660,
-    150
-   ],
-   "align": "left",
-   "enter": {
-    "t": 54.8,
-    "style": "write",
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 61.6,
-    "takes": 0.9
-   },
-   "glint": "gratitude",
-   "lines": [
-    {
-     "text": "GRATITUDE",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "gratitude"
-    },
-    {
-     "rule": 250,
-     "colour": "gratitude",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "grat1",
-   "at": [
-    1400,
-    300
-   ],
-   "align": "center",
-   "enter": {
-    "t": 74.6,
-    "style": "write",
-    "takes": 2.6,
-    "pen": 1.2
-   },
-   "exit": {
-    "t": 83.6,
-    "style": "wipe",
-    "takes": 1.2
-   },
-   "lines": [
-    {
-     "text": "“Thank you.",
-     "font": "serif-italic",
-     "size": 104,
-     "colour": "cream"
-    }
-   ],
-   "glint": "gratitude"
-  },
-  {
-   "id": "grat2",
-   "at": [
-    1300,
-    810
-   ],
-   "align": "center",
-   "enter": {
-    "t": 87.8,
-    "style": "write",
-    "takes": 3.0,
-    "pen": 1.2
-   },
-   "exit": {
-    "t": 96.6,
-    "style": "wipe",
-    "takes": 1.2
-   },
-   "lines": [
-    {
-     "text": "It’s all thanks to you.",
-     "font": "serif-italic",
-     "size": 104,
-     "colour": "cream"
-    }
-   ],
-   "glint": "gratitude"
-  },
-  {
-   "id": "grat3",
-   "at": [
-    1260,
-    800
-   ],
-   "align": "center",
-   "enter": {
-    "t": 103.2,
-    "style": "write",
-    "takes": 3.0,
-    "pen": 1.4
-   },
-   "exit": {
-    "t": 113.6,
-    "style": "wipe",
-    "takes": 1.4
-   },
-   "lines": [
-    {
-     "text": "You’ve worked hard.”",
-     "font": "serif-bold-italic",
-     "size": 136,
-     "colour": "cream"
-    }
-   ],
-   "glint": "gratitude"
-  },
-  {
-   "id": "apol",
-   "at": [
-    1640,
-    800
-   ],
-   "align": "right",
-   "enter": {
-    "t": 117.8,
-    "style": "drop",
-    "takes": 1.5
-   },
-   "exit": {
-    "style": "up",
-    "t": 122.9,
-    "takes": 0.9
-   },
-   "glint": "apology",
-   "lines": [
-    {
-     "text": "APOLOGY",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "apology"
-    },
-    {
-     "rule": 220,
-     "colour": "apology",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "apol1",
-   "at": [
-    1330,
-    800
-   ],
-   "align": "center",
-   "enter": {
-    "t": 124.0,
-    "style": "drop",
-    "takes": 2.0,
-    "far": 60
-   },
-   "exit": {
-    "t": 135.4,
-    "style": "up",
-    "takes": 1.5
-   },
-   "lines": [
-    {
-     "text": "“I’m sorry.",
-     "font": "serif-italic",
-     "size": 144,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "apol2",
-   "at": [
-    1320,
-    820
-   ],
-   "align": "center",
-   "enter": {
-    "t": 138.9,
-    "style": "drop",
-    "takes": 1.8
-   },
-   "exit": {
-    "t": 146.6,
-    "style": "up",
-    "takes": 1.2
-   },
-   "lines": [
-    {
-     "text": "It must have been",
-     "font": "serif-italic",
-     "size": 112,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "apol3",
-   "at": [
-    1320,
-    800
-   ],
-   "align": "center",
-   "enter": {
-    "t": 147.9,
-    "style": "drop",
-    "takes": 1.7,
-    "far": 70
-   },
-   "exit": {
-    "t": 155.6,
-    "style": "up",
-    "takes": 1.2
-   },
-   "lines": [
-    {
-     "text": "hard on you.”",
-     "font": "serif-bold-italic",
-     "size": 156,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "incl",
-   "at": [
-    1180,
-    150
-   ],
-   "align": "left",
-   "enter": {
-    "t": 178.6,
-    "style": "rise",
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 184.8,
-    "takes": 0.9
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "INCLUSIVENESS",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "inclusiveness"
-    },
-    {
-     "rule": 360,
-     "colour": "inclusiveness",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "incl1",
-   "at": [
-    1420,
-    170
-   ],
-   "align": "center",
-   "enter": {
-    "t": 187.2,
-    "style": "rise",
-    "takes": 2.0
-   },
-   "exit": {
-    "t": 197.2,
-    "style": "up",
-    "takes": 1.5
-   },
-   "lines": [
-    {
-     "text": "“It’s okay.",
-     "font": "serif-italic",
-     "size": 88,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "incl2",
-   "at": [
-    1300,
-    800
-   ],
-   "align": "center",
-   "enter": {
-    "t": 222.8,
-    "style": "rise",
-    "takes": 2.2,
-    "far": 70
-   },
-   "exit": {
-    "t": 235.6,
-    "style": "up",
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "I understand.”",
-     "font": "serif-bold-italic",
-     "size": 146,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "cons",
-   "at": [
-    1060,
-    880
-   ],
-   "align": "left",
-   "enter": {
-    "t": 280.6,
-    "style": "gather",
-    "takes": 2.0,
-    "swirl": 60,
-    "spread": 0.5
-   },
-   "exit": {
-    "style": "leave",
-    "t": 286.6,
-    "takes": 1.6
-   },
-   "glint": "consideration",
-   "lines": [
-    {
-     "text": "CONSIDERATION",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "consideration"
-    },
-    {
-     "rule": 370,
-     "colour": "consideration",
-     "space": 12
-    }
-   ],
-   "grains": 5000
-  },
-  {
-   "id": "cons1",
-   "at": [
-    1270,
-    820
-   ],
-   "align": "center",
-   "enter": {
-    "t": 289.4,
-    "style": "gather",
-    "takes": 2.6,
-    "swirl": 110,
-    "spread": 0.8
-   },
-   "exit": {
-    "t": 299.4,
-    "style": "leave",
-    "takes": 2.2
-   },
-   "lines": [
-    {
-     "text": "“Can I give you a hand",
-     "font": "serif-italic",
-     "size": 120,
-     "colour": "cream"
-    }
-   ],
-   "grains": 14000
-  },
-  {
-   "id": "cons2",
-   "at": [
-    1240,
-    790
-   ],
-   "align": "center",
-   "enter": {
-    "t": 301.4,
-    "style": "gather",
-    "takes": 2.8,
-    "swirl": 150
-   },
-   "exit": {
-    "t": 316.4,
-    "style": "leave",
-    "takes": 2.8
-   },
-   "lines": [
-    {
-     "text": "with anything?”",
-     "font": "serif-bold-italic",
-     "size": 172,
-     "colour": "cream"
-    }
-   ],
-   "grains": 16000
-  },
-  {
    "id": "corner1a",
    "at": [
     70,
@@ -2915,12 +2506,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 198.2,
+    "t": 201.2,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 203.8,
+    "t": 209.0,
     "takes": 1.0
    },
    "lines": [
@@ -2940,12 +2531,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 198.5,
+    "t": 201.5,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 203.8,
+    "t": 209.0,
     "takes": 1.0
    },
    "lines": [
@@ -2975,12 +2566,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 262.2,
+    "t": 266.2,
     "takes": 1.2
    },
    "exit": {
     "style": "wipe",
-    "t": 268.4,
+    "t": 274.4,
     "takes": 1.0
    },
    "lines": [
@@ -3000,12 +2591,12 @@
    "grow": 0.0,
    "enter": {
     "style": "write",
-    "t": 262.5,
+    "t": 266.5,
     "takes": 1.6
    },
    "exit": {
     "style": "wipe",
-    "t": 268.4,
+    "t": 274.4,
     "takes": 1.0
    },
    "lines": [
@@ -3049,24 +2640,24 @@
      "font": "sans-medium",
      "size": 42,
      "track": 0.36,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "text": "The Words of Mother’s Love",
      "font": "serif-bold",
      "size": 78,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     },
     {
      "text": "That Bring Peace",
      "font": "serif-bold-italic",
      "size": 78,
-     "colour": "ink"
+     "colour": "cream"
     },
     {
      "rule": 320,
-     "colour": "ink",
+     "colour": "cream",
      "space": 18
     },
     {
@@ -3074,12 +2665,121 @@
      "font": "sans-medium",
      "size": 25,
      "track": 0.6,
-     "colour": "ink",
+     "colour": "cream",
      "space": 20
     }
    ]
   }
  ],
+ "correspondence": [
+  {
+   "name": "Gratitude",
+   "colour": "#FFAF4C",
+   "side": 1,
+   "pages": [
+    [
+     62.0,
+     71.6,
+     [
+      "Thank you. It’s all thanks to you. You’ve worked hard.",
+      "Express gratitude even for small efforts and acts of kindness."
+     ]
+    ],
+    [
+     78.9,
+     95.4,
+     "Express your gratitude for the hands that prepared a warm meal for you and the kindness that drove you safely to your destination."
+    ],
+    [
+     98.0,
+     113.6,
+     "As warm hearts come and go, happiness blooms in your familiar daily life."
+    ]
+   ]
+  },
+  {
+   "name": "Apology",
+   "colour": "#FFCD01",
+   "side": 1,
+   "pages": [
+    [
+     117.8,
+     134.8,
+     [
+      "I’m sorry. It must have been hard on you.",
+      "A phrase that melts the heart by understanding the other’s feelings first."
+     ]
+    ],
+    [
+     135.2,
+     147.4,
+     "Do you need a peaceful relationship with someone? How about reflecting on your words and actions from the other person’s perspective?"
+    ],
+    [
+     148.0,
+     158.0,
+     "Apologize for your mistakes and extend your hand first. Peace comes with a humble heart."
+    ]
+   ]
+  },
+  {
+   "name": "Inclusiveness",
+   "colour": "#28BB4A",
+   "side": -1,
+   "pages": [
+    [
+     178.6,
+     198.6,
+     [
+      "It’s okay. I understand.",
+      "A phrase of forgiveness that embraces faults."
+     ]
+    ],
+    [
+     210.8,
+     234.6,
+     "Anyone can make mistakes. Kindly embrace those in awkward situations with generosity."
+    ]
+   ]
+  },
+  {
+   "name": "Consideration",
+   "colour": "#FF56AA",
+   "side": 1,
+   "pages": [
+    [
+     280.6,
+     296.0,
+     [
+      "Can I give you a hand with anything?",
+      "Consideration begins with paying attention to those around you."
+     ]
+    ],
+    [
+     296.6,
+     308.0,
+     "Offer a hand to an older adult carrying something heavy, a coworker struggling with a heavy workload, or a neighbor going through a difficult time."
+    ],
+    [
+     308.6,
+     318.0,
+     "Sometimes the smallest act of kindness becomes someone’s greatest encouragement."
+    ]
+   ]
+  }
+ ],
+ "performance": {
+  "anchor": [
+   -0.145,
+   0.001,
+   0.14
+  ],
+  "scale": 0.119,
+  "present": [
+   38.0,
+   81.0
+  ]
+ },
  "grade": {
   "glow": 0.075,
   "glow_from": 1.2,
@@ -5915,19 +5615,19 @@
     0.3085819390581716
    ],
    "sky_top": [
-    0.1033876075229625,
-    0.1870010555474558,
-    0.44948530106429496
+    0.09959348709724451,
+    0.18056460125382706,
+    0.4406775215045925
    ],
    "sky_low": [
-    0.6067752150459249,
-    0.44722689604898663,
-    0.42542017203674
+    0.5988707974923458,
+    0.4377415949846917,
+    0.4166123924770375
    ],
    "cloud": [
-    0.7058718530398016,
-    0.46903362006123334,
-    0.42948530106429494
+    0.6981932759877533,
+    0.46,
+    0.4206775215045925
    ],
    "amb": [
     0.46767857705204835,
@@ -5965,19 +5665,19 @@
     0.3434349030470914
    ],
    "sky_top": [
-    0.11714535646595714,
-    0.21543373669631138,
-    0.48800699810467996
+    0.09794255722408515,
+    0.18285755941099285,
+    0.4434290712931914
    ],
    "sky_low": [
-    0.6342907129319142,
-    0.47657676046070857,
-    0.4474325703455314
+    0.5942848811780143,
+    0.42856976235602856,
+    0.4028546435340429
    ],
    "cloud": [
-    0.7297186178743257,
-    0.5057209505758857,
-    0.46800699810467994
+    0.6908558098848229,
+    0.46,
+    0.4234290712931914
    ],
    "amb": [
     0.4988628079895029,
@@ -6015,19 +5715,19 @@
     0.5346260387811634
    ],
    "sky_top": [
-    0.19261554162414346,
-    0.37140545268989644,
-    0.6993235165476017
+    0.08888613500510278,
+    0.1954359236040239,
+    0.4585231083248287
    ],
    "sky_low": [
-    0.7852310832482869,
-    0.6375798221315061,
-    0.5681848665986295
+    0.5691281527919522,
+    0.3782563055839044,
+    0.32738445837585656
    ],
    "cloud": [
-    0.8605336054818487,
-    0.7069747776643825,
-    0.6793235165476017
+    0.6506050444671234,
+    0.46,
+    0.4385231083248287
    ],
    "amb": [
     0.6699285610147252,
@@ -6065,19 +5765,19 @@
     0.5519738504155132
    ],
    "sky_top": [
-    0.1994633620061236,
-    0.38555761481265544,
-    0.718497413617146
+    0.08806439655926518,
+    0.1965772270010206,
+    0.4598926724012247
    ],
    "sky_low": [
-    0.7989267240122472,
-    0.6521885056130636,
-    0.5791413792097978
+    0.5668455459979588,
+    0.3736910919959176,
+    0.32053663799387644
    ],
    "cloud": [
-    0.8724031608106142,
-    0.7252356320163296,
-    0.698497413617146
+    0.646952873596734,
+    0.46,
+    0.4398926724012247
    ],
    "amb": [
     0.6854502872138802,
@@ -6115,19 +5815,19 @@
     0.5850180609418286
    ],
    "sky_top": [
-    0.21250712931914284,
-    0.41251473392622856,
-    0.7550199620936
+    0.08649914448170286,
+    0.19875118821985713,
+    0.46250142586382853
    ],
    "sky_low": [
-    0.8250142586382857,
-    0.6800152092141715,
-    0.6000114069106286
+    0.5624976235602858,
+    0.36499524712057146,
+    0.3074928706808572
    ],
    "cloud": [
-    0.8950123574865143,
-    0.7600190115177143,
-    0.7350199620936
+    0.6399961976964571,
+    0.46,
+    0.44250142586382857
    ],
    "amb": [
     0.7150161597900572,
@@ -6165,19 +5865,19 @@
     0.6149030470914127
    ],
    "sky_top": [
-    0.22430383437818924,
-    0.43689459104825773,
-    0.7880507362589297
+    0.0850835398746173,
+    0.2007173057296982,
+    0.4648607668756378
    ],
    "sky_low": [
-    0.8486076687563785,
-    0.705181513340137,
-    0.6188861350051028
+    0.5585653885406037,
+    0.3571307770812072,
+    0.2956961656218108
    ],
    "cloud": [
-    0.9154599795888613,
-    0.7914768916751713,
-    0.7680507362589297
+    0.6337046216649658,
+    0.46,
+    0.44486076687563786
    ],
    "amb": [
     0.7417553579238956,
@@ -6215,19 +5915,19 @@
     0.6545706371191136
    ],
    "sky_top": [
-    0.2399620935996501,
-    0.46925499343927685,
-    0.8318938620790202
+    0.083204548768042,
+    0.20332701559994168,
+    0.46799241871992997
    ],
    "sky_low": [
-    0.8799241871993002,
-    0.7385857996792535,
-    0.6439393497594401
+    0.5533459688001167,
+    0.3466919376002333,
+    0.2800379064003499
    ],
    "cloud": [
-    0.9426009622393934,
-    0.8332322495990669,
-    0.8118938620790201
+    0.6253535500801866,
+    0.46,
+    0.44799241871993
    ],
    "amb": [
     0.7772474121592069,
@@ -6265,19 +5965,19 @@
     0.68
    ],
    "sky_top": [
-    0.25,
-    0.49,
-    0.86
+    0.082,
+    0.205,
+    0.47
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.55,
+    0.34,
+    0.27
    ],
    "cloud": [
-    0.96,
-    0.86,
-    0.84
+    0.62,
+    0.46,
+    0.45
    ],
    "amb": [
     0.8,
@@ -6315,19 +6015,19 @@
     0.68
    ],
    "sky_top": [
-    0.25,
-    0.49,
-    0.86
+    0.082,
+    0.205,
+    0.47
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.55,
+    0.34,
+    0.27
    ],
    "cloud": [
-    0.96,
-    0.86,
-    0.84
+    0.62,
+    0.46,
+    0.45
    ],
    "amb": [
     0.8,
@@ -6365,19 +6065,19 @@
     0.68
    ],
    "sky_top": [
-    0.25,
-    0.49,
-    0.86
+    0.082,
+    0.205,
+    0.47
    ],
    "sky_low": [
-    0.9,
-    0.76,
-    0.66
+    0.55,
+    0.34,
+    0.27
    ],
    "cloud": [
-    0.96,
-    0.86,
-    0.84
+    0.62,
+    0.46,
+    0.45
    ],
    "amb": [
     0.8,
@@ -6513,14 +6213,14 @@
   {
    "t": 48.8,
    "pos": [
-    -0.335,
-    0.195,
-    0.725
+    -0.26,
+    0.186,
+    0.72
    ],
    "look": [
-    -0.16,
-    0.03,
-    0.22
+    -0.13,
+    0.121,
+    0.15
    ],
    "fov": 30.5,
    "focus": 0.55,
@@ -6531,14 +6231,14 @@
   {
    "t": 60.8,
    "pos": [
-    -0.3,
+    -0.22,
     0.185,
-    0.705
+    0.71
    ],
    "look": [
-    -0.155,
-    0.028,
-    0.215
+    -0.1,
+    0.111,
+    0.14
    ],
    "fov": 30,
    "focus": 0.53,
