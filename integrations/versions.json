@@ -2,7 +2,7 @@
   "schema_version": 1,
   "blender_mcp": {
     "package": "mcp-for-blender",
-    "version": "2.3.1",
+    "version": "2.5.0",
     "repository": "https://github.com/ahujasid/mcp-for-blender",
     "license": "MIT",
     "host": "localhost",
@@ -10,7 +10,7 @@
   },
   "video_shotcraft": {
     "repository": "https://github.com/Vincentwei1021/video-shotcraft.git",
-    "commit": "075b548c2405a07b77129eb448b0b504fc60dea3",
+    "commit": "c358f0c84e17d731fd4b16a96b4389675c8dc4bd",
     "remotion_version": "4.0.484",
     "license": "Apache-2.0"
   }

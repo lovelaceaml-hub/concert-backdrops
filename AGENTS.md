@@ -10,6 +10,8 @@ Films for the Healing Concert, *The Words of Mother's Love That Bring Peace*, LV
 
 Anthony's notes and the newest stills are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Google Drive folder **Concert Backdrops - Songs**.
 
+**Concert kit: set up and render the same way on every machine (2026-12-04).** `bash tools/kit/setup.sh` (ends with KIT READY), `tools/kit/preview.sh SONG` before any full render, `tools/kit/render_part.sh SONG PART`, `tools/kit/finish.sh SONG`. Where each song renders, the Claude cloud setup line and copy-paste briefs for every role: [project-docs/concert-kit/README.md](project-docs/concert-kit/README.md).
+
 ## Working with Anthony
 
 - When a choice changes what he gets, pick the recommended option and state it.
@@ -26,5 +28,5 @@ Anthony's notes and the newest stills are on the [concert planner](https://claud
 | `project-docs/archive/` | superseded pages and retired tools, for history only |
 | `engine/blender/` | `fx.py` and `FX.md`, the learned effects and lettering; each song's film script and the shared film kit are on that song's branch |
 | `engine/` | the particle engine (`p3d`), the live engine and the particle songs |
-| `tools/` | the studio, film check, `drive_sync.py`, `music_sync`, the Song 11 tools and the render tools |
+| `tools/` | the studio, film check, the concert kit (`tools/kit`), `drive_sync.py`, `music_sync`, the Song 11 tools and the render tools |
 | `.github/workflows/` | the cloud render, sync and check jobs |

@@ -115,7 +115,7 @@ Limits to keep in mind:
 | Part | Role | Project location |
 | --- | --- | --- |
 | Existing Python p3d engine | Preserve and reuse procedural worlds, particles, music response and existing scene code | `engine/`, with adapter in `pipeline/legacy.py` |
-| Blender 5.2.4 LTS | Model and animate detailed 3D assets; render via background Python | `.tools/blender-5.2.4-linux-x64`, `scenes/blender/` |
+| Blender LTS | Model and animate detailed 3D assets; render via background Python | Version and archive in `infra/toolchain.lock.json`, installed under `.tools/`. Scenes in `scenes/blender/`. |
 | Three.js, React Three Fiber, React Postprocessing | Interactive scene preview and frame-driven light, particle and camera animation | `apps/scene-preview/` |
 | Remotion 4.0.484 | Frame-accurate assembly with optional captions and typography | `apps/editor/` |
 | FFmpeg and FFprobe | Browser-independent encoding, audio muxing and media inspection | Host executables, called by `pipeline/media.py` |
@@ -317,7 +317,7 @@ Shotcraft's Workbench imports the example editor manifest. Its visual edits must
 
 To check that the Workbench plays and exports, run `node scripts/prove-workbench.mjs [--out work/proofs/workbench]`. It starts the Workbench, opens it in headless Chromium, presses Play, presses the Workbench's own "Render the current project to MP4" button, and checks the MP4 with ffprobe. Output goes to `work/proofs/workbench` unless `--out` says otherwise.
 
-For live assistant editing in Blender, use the project MCP configuration and start `python3 integrations/blender/launch_blender.py` on a cloud desktop. The upstream add-on requires Blender's GUI event loop. Background Blender rendering is independent of that connection and already works in the current workspace. The current session cannot host the GUI bridge because local Unix sockets are restricted.
+For live assistant editing, run `python3 integrations/blender/launch_blender.py` on a Cloud desktop or Xvfb display, then verify with `python3 integrations/blender/smoke.py --live`.
 
 These project files configure supported Claude Code and Codex clients when opened at the repository root. They do not install a new callable MCP tool into an already-running ChatGPT conversation. No global client settings or Mac applications are modified.
 
@@ -326,7 +326,7 @@ These project files configure supported Claude Code and Codex clients when opene
 | Symptom | Action |
 | --- | --- |
 | Browser installed but launch blocked | Run `video doctor --probe-browser`, inspect its error, and use an approved cloud CPU environment with normal browser IPC. The Blender/FFmpeg path remains available. |
-| Playwright download denied | Preserve the error. Use an explicitly approved installed browser or a workspace whose policy permits the official download. Do not change network policy or use a bypass. |
+| Playwright download denied | Bootstrap can use Linux system Chromium. Set `CHROMIUM_PATH` to a different compatible executable when needed, then verify browser capture and Workbench export. |
 | MCP tools listed but Blender unreachable | Start the isolated Blender GUI on a desktop-capable worker and run `python3 integrations/blender/smoke.py --live`. Installing the server is not a live connection. |
 | Missing legacy font or Python package | Rerun bootstrap or use `scripts/video`, which retains the locked `legacy` dependencies. |
 | Stale frame receipt | Rerun `video render` for the relevant project and quality. Do not edit checksums manually. |

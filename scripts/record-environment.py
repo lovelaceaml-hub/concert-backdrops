@@ -21,7 +21,9 @@ def version(command):
 
 
 def main():
-    blender = os.environ.get("BLENDER_BIN") or str(ROOT / ".tools/blender-5.2.4-linux-x64/blender")
+    spec = json.loads((ROOT / "infra/toolchain.lock.json").read_text())["blender"]
+    bundled = ROOT / ".tools" / spec["archive"].removesuffix(".tar.xz") / "blender"
+    blender = os.environ.get("BLENDER_BIN") or str(bundled)
     if not Path(blender).exists():
         blender = shutil.which("blender") or "blender"
     data = {"platform": platform.platform(), "python": platform.python_version(), "cloud_gpu_provider": None, "tools": {}}

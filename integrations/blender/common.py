@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -39,7 +40,8 @@ def blender_executable(explicit: str | None = None) -> Path:
         if not executable.is_file():
             raise FileNotFoundError(f"Blender executable does not exist: {executable}")
         return executable
-    pinned = TOOLS / "blender-5.2.4-linux-x64" / "blender"
+    spec = json.loads((ROOT / "infra/toolchain.lock.json").read_text())["blender"]
+    pinned = TOOLS / spec["archive"].removesuffix(".tar.xz") / "blender"
     if pinned.is_file():
         return pinned
     detected = shutil.which("blender")

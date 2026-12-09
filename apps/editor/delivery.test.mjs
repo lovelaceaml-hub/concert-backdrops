@@ -16,9 +16,13 @@ test('unexpected encoder or filter layout fails before silent mis-conversion', (
   assert.throws(() => deliveryFfmpegArgs({args: ['-c:v', 'libx264', 'output.mp4']}), /Unexpected Remotion filter/);
 });
 
-const ffmpegReady = spawnSync('ffmpeg', ['-version'], {encoding: 'utf8'}).status === 0 && spawnSync('ffprobe', ['-version'], {encoding: 'utf8'}).status === 0;
+const filters = spawnSync('ffmpeg', ['-hide_banner', '-filters'], {encoding: 'utf8'});
+const hasColorTools = filters.status === 0 && /\bzscale\b/.test(filters.stdout)
+  && spawnSync('ffprobe', ['-version']).status === 0;
 
-test('browser delivery converts actual RGB pixels and produces Rec.709 High profile metadata', {skip: !ffmpegReady}, async () => {
+test('browser delivery converts actual RGB pixels and produces Rec.709 High profile metadata', {
+  skip: !process.env.CI && !hasColorTools && 'requires ffprobe and FFmpeg with zscale',
+}, async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'browser-color-check-'));
   try {
     // A neutral RGB128 source has a known sRGB transfer value. PPM is a

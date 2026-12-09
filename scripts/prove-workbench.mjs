@@ -34,7 +34,7 @@ const up = async () => {
 
 let server = null;
 if (!(await up())) {
-  server = spawn(process.execPath, ['scripts/launch-workbench.mjs'], {cwd: root, stdio: 'ignore'});
+  server = spawn(process.execPath, ['scripts/launch-workbench.mjs', '--port', String(port)], {cwd: root, stdio: 'ignore'});
   for (let i = 0; i < 120 && !(await up()); i++) await sleep(1000);
   if (!(await up())) throw new Error('Workbench server did not answer within 120 seconds');
 }
@@ -91,7 +91,7 @@ try {
 } finally {
   if (browser) await browser.close().catch(() => {});
   if (server && !args.includes('--keep-server')) {
-    execFileSync(process.execPath, ['scripts/launch-workbench.mjs', '--stop'], {cwd: root, stdio: 'ignore'});
+    execFileSync(process.execPath, ['scripts/launch-workbench.mjs', '--stop', '--port', String(port)], {cwd: root, stdio: 'ignore'});
     server.kill();
   }
 }

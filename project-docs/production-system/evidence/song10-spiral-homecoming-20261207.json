@@ -1,0 +1,56 @@
+{
+  "song": 10,
+  "title": "Our Mother Saves the World",
+  "edit": "First Light / Spiral Homecoming",
+  "delivery_date_local": "2026-12-07",
+  "pull_request": "https://github.com/lovelaceaml-hub/concert-backdrops/pull/267",
+  "duration_seconds": 227,
+  "audio": "Original Procession AAC stream, packet hash matched",
+  "restore_check": "Rebuilt the full master from the archived takes and parent cuts. Its SHA-256 matched the delivered master.",
+  "files": [
+    {
+      "role": "master",
+      "local_filename": "First-Light-Spiral-Homecoming-1080p60.mp4",
+      "drive_name": "10 - Our Mother Saves the World - First Light Spiral Homecoming - 1080p60.mp4",
+      "drive_url": "https://drive.google.com/file/d/1CGgGMq2g8u70mSvjI8NVVf-HQHezr-su/view?usp=drivesdk",
+      "drive_id": "1CGgGMq2g8u70mSvjI8NVVf-HQHezr-su",
+      "bytes": 679583846,
+      "md5": "8ed6234c19d7f03e5e818ec708479d57",
+      "sha256": "34413d70b2435738035a1c33fcb96a2f40c1a3253923b57f6fbd587bd4a9fdce",
+      "video": {
+        "codec": "H.264",
+        "width": 1920,
+        "height": 1080,
+        "frames_per_second": 60,
+        "frames": 13620
+      }
+    },
+    {
+      "role": "viewing copy",
+      "local_filename": "First-Light-Spiral-Homecoming.mp4",
+      "drive_name": "10 - Our Mother Saves the World - First Light Spiral Homecoming - Viewing Copy.mp4",
+      "drive_url": "https://drive.google.com/file/d/1JntTXh4I7dtJHocZkTQlfiLEKbUUTe0d/view?usp=drivesdk",
+      "drive_id": "1JntTXh4I7dtJHocZkTQlfiLEKbUUTe0d",
+      "bytes": 61874975,
+      "md5": "8ca3857baa7b5554fffe9ecba61fc4b3",
+      "sha256": "ccebc3200d90bcbef2434ee0cf377f600cc809e4648b16262982858f7c4b02fb",
+      "video": {
+        "codec": "H.264",
+        "width": 1280,
+        "height": 720,
+        "frames_per_second": 30,
+        "frames": 6810
+      }
+    },
+    {
+      "role": "editable source archive",
+      "local_filename": "First-Light-Spiral-Homecoming-Source.zip",
+      "drive_name": "First-Light-Spiral-Homecoming-Source.zip",
+      "drive_url": "https://drive.google.com/file/d/1HvCy59drPzQ35K1e77v-11iwDq0MjgAO/view?usp=drivesdk",
+      "drive_id": "1HvCy59drPzQ35K1e77v-11iwDq0MjgAO",
+      "bytes": 1523086097,
+      "md5": "703eeeb92857a223ead8815d28764402",
+      "sha256": "95d3239be7bc4efdb4e448c944a26be584745ad639311cc4ea1fc1bb1db3c56c"
+    }
+  ]
+}

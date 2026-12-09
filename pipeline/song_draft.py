@@ -84,15 +84,22 @@ def recording(root: Path, song: dict) -> Path:
     if probe.returncode:
         raise PipelineError(f"{helper} cannot import the Google Drive client. Install google-api-python-client "
                             f"and google-auth there, or set DRIVE_PYTHON to an interpreter that has them.")
-    subprocess.run([helper, str(root / "tools/drive_sync.py"), "get-id", source["file_id"], "--as", str(path)],
-                   cwd=root, check=True)
+    fetched = subprocess.run([helper, str(root / "tools/drive_sync.py"), "get-id", source["file_id"], "--as", str(path)],
+                             cwd=root)
+    if fetched.returncode != 0 or not path.is_file():
+        raise PipelineError(f"Fetching {local} from Drive failed (exit {fetched.returncode}). See the output above.")
     return path
 
 
 def audio_seconds(path: Path) -> float:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                         capture_output=True, text=True, check=True).stdout
-    return float(out.strip())
+    probed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                            capture_output=True, text=True)
+    try:
+        if probed.returncode != 0:
+            raise ValueError(probed.stderr.strip() or f"ffprobe exit {probed.returncode}")
+        return float(probed.stdout.strip())
+    except ValueError as exc:
+        raise PipelineError(f"Cannot read the length of {path}: {exc}") from exc
 
 
 def write_project(root: Path, song: dict, module: str, audio: Path, start: float, seconds: float) -> Path:
@@ -152,6 +159,9 @@ def song_draft(root: Path, query: str, *, start: float = 30, seconds: float = 10
         command = [sys.executable, "-m", "pipeline.cli", "preview", report["project"], "--quality", quality]
         if allow_local:
             command.append("--allow-local-render")
-        subprocess.run(command, cwd=root, check=True, env={**os.environ, "PYTHONHASHSEED": "0"})
+        previewed = subprocess.run(command, cwd=root, env={**os.environ, "PYTHONHASHSEED": "0"})
+        if previewed.returncode != 0:
+            raise PipelineError(f"The draft preview for {song['id']} failed (exit {previewed.returncode}). "
+                                f"See the output above; the project was kept at {report['project']}.")
         report.update(rendered=True, output=f"work/pipeline/song-draft-{song['id']}/{quality}/")
     return report

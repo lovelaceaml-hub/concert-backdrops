@@ -111,7 +111,8 @@ def prepare_audio(mode, *, root=ROOT, update_manifest=False):
         actual = _digest(temporary)
         pinned = manifest.get("audio", {}).get("source_sha256")
         if pinned and pinned != actual and not update_manifest:
-            raise ValueError("Prepared bytes differ from the manifest pin. Review the changed tool or recipe before using --update-manifest.")
+            raise ValueError(f"Prepared {mode} audio SHA-256 {actual} differs from the manifest pin {pinned}. "
+                             "Review the encoder and recipe before updating the pin.")
         temporary.replace(output)
     finally:
         temporary.unlink(missing_ok=True)

@@ -1,21 +1,21 @@
 # Project status
 
-Updated December 4, 2026, 12:20 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
+Updated December 4, 2026, 15:33 UTC. The concert is December 6. How to make a film is in the [concert bible](../concert-bible/CONCERT-BIBLE.md); Anthony's notes are on the [concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj); finished videos are at the top of the Drive folder **Concert Backdrops - Songs**.
 
-**What changed today:** Anthony found the newest films "really boring". The bible now asks every film for an emotional arc, the effects from his playlist study and the lettering library, and the film check fails a film without real drama. No film in progress meets it yet (Song 4 v3 was tested: camera 1.9 times, light 1.7 times, no library lettering), so each song's next version is built to the new bible.
+**What changed today:** Anthony found the newest films "really boring". The bible now asks every film for an emotional arc, the effects from his playlist study and the lettering library, and the film check fails a film without real drama. No film in progress meets it yet (Song 4 v3 was tested: camera 1.9 times, light 1.7 times, no library lettering), so each song's next version is built to the new bible. Anthony stopped the Song 6 render ("You can stop them"); Song 4 v3, at 79 of 81 parts, is being finished on his word.
 
 | Song | Builder and machines | Newest film in Drive | Now | PR |
 | --- | --- | --- | --- | --- |
-| 1 All You Stars of Zion | Codex, its own machine | Amber Across the Clouds, full enhanced | waiting for review | #157 |
-| 2 The Rose | Codex, its own machine | 30-second sample | waiting for review | #163 |
-| 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | The Keepsake Table v4 | full film rendering on Codex Cloud | #176 |
-| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 rendering, run 47302673391 (58 of 81 parts at 12:17 UTC) | #188 |
-| 5 God Bless You! | Codex, its own machine | 30-second sample | waiting for review | #164 |
-| 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | 30-second sample | full film rendering in 72 parts, about 18:00 UTC | #182 |
+| 1 All You Stars of Zion | Codex, its own machine | Amber Across the Clouds, full enhanced (December 4, 08:40 UTC) | delivered, waiting for review | #157 |
+| 2 The Rose | Codex, its own machine | Enhanced full film (December 4, 14:43 UTC) | delivered, waiting for review | #163 |
+| 3 I Reminisce About Your Love | Codex Cloud (Render upgrades chat) | v2 full film, 6:10 (December 4, 11:37 UTC) | delivered, waiting for review | #176 |
+| 4 I'm Sorry, Please Forgive Me | Claude, GitHub Actions | v2 (December 4, 01:08 UTC) | v3 finishing on Anthony's word ("Finish doing 4 since it's 79/81"): parts 53 and 67 and the film rendering in run 47360204555 (its own queue, started 15:02 UTC); v4 code passed the film check (camera 19.3x, light 3.87x) and stays on the branch; no v4 render (Anthony: "I just wanted you to finish that last work") | #188 |
+| 5 God Bless You! | Codex, its own machine | Enhanced full film (December 4, 08:09 UTC) | delivered, waiting for review | #164 |
+| 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | 30-second sample | full render stopped on Anthony's word, finished parts kept in Drive; next version built to the new bible | #182 (closed; Song 6 reports there) |
 | 7 May No One Ever Feel Lonely | Claude cloud | v2 full film (December 4, 10:32 UTC) | delivered, waiting for review | #179 |
-| 8 Out of Heaven, Favor From God | Codex, its own machine | 30-second sample v2 | waiting for review | #160 |
-| 9 Let's Save the World | Codex, its own machine | Puzzle Earth review | waiting for review | #156 |
-| 10 Our Mother Saves the World | none yet | none | not started | |
+| 8 Out of Heaven, Favor From God | Codex, its own machine | Enhanced full film, 3:44, and a smaller copy (December 4, 13:05 UTC) | delivered, waiting for review | #160 |
+| 9 Let's Save the World | Codex, its own machine | Enhanced full film, 4:50 (December 4, 11:35 UTC) | delivered, waiting for review | #156 |
+| 10 Our Mother Saves the World | Codex, local concert renderer | [First Light · Spiral Homecoming](https://drive.google.com/file/d/1CGgGMq2g8u70mSvjI8NVVf-HQHezr-su/view?usp=drivesdk) | December 7. Full 3:47 master, viewing copy and editable source delivered. [Record](evidence/song10-spiral-homecoming-20261207.json). | [#267](https://github.com/lovelaceaml-hub/concert-backdrops/pull/267) |
 | 11 Almighty God Who Knows the Future | Claude | 4:35 comparison film | scene-by-scene interview; [next-cut plan](S11-NEXT-CUT.md) | |
 
 Each PR holds the newest Drive link, review frames and notes. Older status pages and handoffs are in [the archive](../archive).

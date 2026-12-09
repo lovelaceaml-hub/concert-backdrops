@@ -1,0 +1,1866 @@
+{
+ "source_edit": "First-Light-A-World-of-Awards-1080p60.mp4",
+ "featured": [
+  {
+   "record": "UK",
+   "title": "The Queen’s Award for Voluntary Service",
+   "caption": "UNITED KINGDOM   /   2016",
+   "url": "https://ukzion.watv.org/queens-award/"
+  },
+  {
+   "record": "H19",
+   "title": "Presidential Citation",
+   "caption": "REPUBLIC OF KOREA   /   2003",
+   "url": "https://award.watv.org/en/award/19"
+  },
+  {
+   "record": "H63",
+   "title": "Medal of Merit",
+   "caption": "REPUBLIC OF KOREA   /   2004",
+   "url": "https://award.watv.org/en/award/63"
+  },
+  {
+   "record": "H745",
+   "title": "Presidential Group Citation",
+   "caption": "REPUBLIC OF KOREA   /   2015",
+   "url": "https://award.watv.org/en/award/745"
+  },
+  {
+   "record": "H758",
+   "title": "President’s Volunteer Service Award",
+   "caption": "UNITED STATES   /   2015",
+   "url": "https://award.watv.org/en/award/758"
+  },
+  {
+   "record": "H2177",
+   "title": "President’s Volunteer Service Award",
+   "caption": "UNITED STATES   /   2023",
+   "url": "https://award.watv.org/en/award/2177"
+  },
+  {
+   "record": "H2184",
+   "title": "President’s Volunteer Service Award",
+   "caption": "UNITED STATES   /   2022",
+   "url": "https://award.watv.org/en/award/2184"
+  },
+  {
+   "record": "H2268",
+   "title": "President’s Volunteer Service Award",
+   "caption": "UNITED STATES   /   2023",
+   "url": "https://award.watv.org/en/award/2268"
+  },
+  {
+   "record": "H2246",
+   "title": "President’s Lifetime Achievement Award",
+   "caption": "UNITED STATES   /   2023",
+   "url": "https://award.watv.org/en/award/2246"
+  },
+  {
+   "record": "H1612",
+   "title": "Legislative Merit Medal",
+   "caption": "BRAZIL   /   2022",
+   "url": "https://award.watv.org/en/award/1612"
+  },
+  {
+   "record": "H2573",
+   "title": "Congressional Medal of Honor",
+   "caption": "REPUBLIC OF PERU   /   2024",
+   "url": "https://award.watv.org/en/award/2573"
+  },
+  {
+   "record": "H2655",
+   "title": "Antonio Brack Egg National Environmental Award",
+   "caption": "REPUBLIC OF PERU   /   2024 EDITION",
+   "url": "https://award.watv.org/en/award/2655"
+  }
+ ],
+ "star_to_material_shots": [
+  1,
+  5,
+  7,
+  15,
+  19,
+  21,
+  23,
+  25,
+  27
+ ],
+ "flight_sections": [
+  [
+   {
+    "record": "A1603",
+    "source": "https://english.watv.org/awards/content.asp?idx=1603&page=5&id=1",
+    "reference_sha256": "49fea56ba35b1f70343dcadf5ada18d9916aff78e8d292ae5d1f2aafe2c60b3e"
+   },
+   {
+    "record": "A1657",
+    "source": "https://english.watv.org/awards/content.asp?idx=1657&page=3&id=1",
+    "reference_sha256": "3e53ec013780913d3a6f82b538bd37884d0eda9f4bcb102820e7c4501a5fc0d0"
+   },
+   {
+    "record": "A1453",
+    "source": "https://english.watv.org/awards/content.asp?idx=1453&page=2&id=2",
+    "reference_sha256": "050a188e87e5ccaf3c5aeb6db5af3790bce46457cd9a15c4527cf1f4e82c8585"
+   },
+   {
+    "record": "A511",
+    "source": "https://english.watv.org/awards/content.asp?idx=511&page=35&id=3",
+    "reference_sha256": "b3319643eb42c4fc189bfc6b395b7bca74a61b788bf06b10d8fb5a08f14bfe8d"
+   },
+   {
+    "record": "A522",
+    "source": "https://english.watv.org/awards/content.asp?idx=522&page=45&id=3",
+    "reference_sha256": "5e53ae4cc1d76cf7a8b0d9bbcfe67c124e4ff45268b5e83067ac04d2a40cc2a4"
+   },
+   {
+    "record": "A779",
+    "source": "https://english.watv.org/awards/content.asp?idx=779&page=8&id=2",
+    "reference_sha256": "163d9471fa34fc1e9828813fb6ea3cb9ab3ca91e033fdc9163525e1cc9fa91a0"
+   },
+   {
+    "record": "A1469",
+    "source": "https://english.watv.org/awards/content.asp?idx=1469&page=9&id=1",
+    "reference_sha256": "096ae79a1461978f64e2f84cbed779a619a0409e82e885f9a1eb74c118633922"
+   },
+   {
+    "record": "A389",
+    "source": "https://english.watv.org/awards/content.asp?idx=389&page=11&id=2",
+    "reference_sha256": "44741d480d90e7b791c65c2a6d6fad2c83ad15b77e53acfcaea47fcc24f89eca"
+   },
+   {
+    "record": "A1338",
+    "source": "https://english.watv.org/awards/content.asp?idx=1338&page=13&id=1",
+    "reference_sha256": "ecde89331300a265c9d5cb2158fd2a5655a0448e560a69f6928b166f007d24c5"
+   },
+   {
+    "record": "A1522",
+    "source": "https://english.watv.org/awards/content.asp?idx=1522&page=2&id=2",
+    "reference_sha256": "3439ec3359e0562bdaaa8848d6eb5405a6ae67e2a5c2efbf1d017036b72aa352"
+   },
+   {
+    "record": "A682",
+    "source": "https://english.watv.org/awards/content.asp?idx=682&page=8&id=2",
+    "reference_sha256": "a1efc1b679a545ed142b15741b8d2750931ed1637319a29ea57d0c293653f7fd"
+   },
+   {
+    "record": "A1511",
+    "source": "https://english.watv.org/awards/content.asp?idx=1511&page=9&id=1",
+    "reference_sha256": "664657b98cbb94242f1f0d6fc394fb303f281383f16e7b63ec94463cab73c8ea"
+   },
+   {
+    "record": "A355",
+    "source": "https://english.watv.org/awards/content.asp?idx=355&page=11&id=2",
+    "reference_sha256": "25c35d9db865189d4c2cea36d14359b05e206e4bffc54a59b32727912f924779"
+   },
+   {
+    "record": "A253",
+    "source": "https://english.watv.org/awards/content.asp?idx=253&page=12&id=2",
+    "reference_sha256": "ed2e941566cd8c2b23a22324a5b125c11aa7abe2cadabc9693619037b3984767"
+   },
+   {
+    "record": "A1440",
+    "source": "https://english.watv.org/awards/content.asp?idx=1440&page=14&id=3",
+    "reference_sha256": "b5892b995c2fe52c1ca4114adacf37793a6632f9b204382ccd77c906664cdccf"
+   },
+   {
+    "record": "A1434",
+    "source": "https://english.watv.org/awards/content.asp?idx=1434&page=8&id=3",
+    "reference_sha256": "165156e3091d7b64698f4f43875376cd2a60dc111d82ef98b27161cff9dcac0d"
+   },
+   {
+    "record": "A1138",
+    "source": "https://english.watv.org/awards/content.asp?idx=1138&page=18&id=1",
+    "reference_sha256": "a1f6c4db3df5fd73c0ac70a7fb44174d0adc88ddf490e4313c8b26cfcc9e7253"
+   },
+   {
+    "record": "A1159",
+    "source": "https://english.watv.org/awards/content.asp?idx=1159&page=19&id=1",
+    "reference_sha256": "c9c6276c7b50e6b9c5d4f14caeaa090a92bb1248ea906f0fcdf64316f8cd9362"
+   },
+   {
+    "record": "A1109",
+    "source": "https://english.watv.org/awards/content.asp?idx=1109&page=19&id=1",
+    "reference_sha256": "b5ada3602fa9e196c7d13d88c74e543dd992a5e8cb4b73d2336d239835b224f1"
+   },
+   {
+    "record": "A364",
+    "source": "https://english.watv.org/awards/content.asp?idx=364&page=11&id=2",
+    "reference_sha256": "25d6de64b16eec526ca1fd425165fc3d8b24ae6fb158b7cc7141a5468c58eb33"
+   },
+   {
+    "record": "A1465",
+    "source": "https://english.watv.org/awards/content.asp?idx=1465&page=11&id=1",
+    "reference_sha256": "6a715f21f732eb4e6530ea9849f8d41a25af25b68a942015d7087c5aabab1e20"
+   },
+   {
+    "record": "A20",
+    "source": "https://english.watv.org/awards/content.asp?idx=20&page=16&id=2",
+    "reference_sha256": "d9093bb37b78b891f00a088f1e9fdade7ca830794c8bf3d0f9006b36eb275ca1"
+   },
+   {
+    "record": "A1667",
+    "source": "https://english.watv.org/awards/content.asp?idx=1667&page=3&id=1",
+    "reference_sha256": "a8322eb73352a2b1c2d21a4e58f963432992b13c39c336ab6ebd58362e994af2"
+   },
+   {
+    "record": "A1249",
+    "source": "https://english.watv.org/awards/content.asp?idx=1249&page=15&id=1",
+    "reference_sha256": "1c18171159c12ea2f5dcd1104f134360aa9bc4eb5ae55add1f322eaaa78a61d8"
+   },
+   {
+    "record": "A1508",
+    "source": "https://english.watv.org/awards/content.asp?idx=1508&page=9&id=1",
+    "reference_sha256": "dbaf4b90dc64677e8051a69aa4c152f56a5860f60b11ea3df45df0a69d20813d"
+   },
+   {
+    "record": "A1075",
+    "source": "https://english.watv.org/awards/content.asp?idx=1075&page=21&id=1",
+    "reference_sha256": "9e6ac237008a16eb8c1fe5b46e1c93c0e76dab724ee01c1d97039f218af62437"
+   },
+   {
+    "record": "A1464",
+    "source": "https://english.watv.org/awards/content.asp?idx=1464&page=11&id=1",
+    "reference_sha256": "aff73498a42dd1a9d2234d6324005d4bfa05e3c1ae43c8a20340aa8b48134598"
+   },
+   {
+    "record": "A526",
+    "source": "https://english.watv.org/awards/content.asp?idx=526&page=8&id=2",
+    "reference_sha256": "3308e6299fd20df0a79112f87565b7e3d5aaa058381a38ccaffd877cd6943bf0"
+   },
+   {
+    "record": "A555",
+    "source": "https://english.watv.org/awards/content.asp?idx=555&page=8&id=2",
+    "reference_sha256": "dde91a58f0db79458b953da6d71f0e6651f73e69704f6f9592a2dac09a6bae6f"
+   },
+   {
+    "record": "A1040",
+    "source": "https://english.watv.org/awards/content.asp?idx=1040&page=23&id=1",
+    "reference_sha256": "7ccfa9ec46f85455e91f4e50fcddc8825b3caa4412409dc7d9aeafd460c2791b"
+   },
+   {
+    "record": "A139",
+    "source": "https://english.watv.org/awards/content.asp?idx=139&page=14&id=2",
+    "reference_sha256": "b6dc755bffc266b45e17ff4dc9bb8cadc53ef277ee8dbb7ea436d9ba4c2d7236"
+   },
+   {
+    "record": "A1178",
+    "source": "https://english.watv.org/awards/content.asp?idx=1178&page=15&id=1",
+    "reference_sha256": "77f814b586a85a5a5625dd24a18959a8f2c2e88b8fc5136fcbdfd063deb0bb9d"
+   },
+   {
+    "record": "A1513",
+    "source": "https://english.watv.org/awards/content.asp?idx=1513&page=5&id=2",
+    "reference_sha256": "9d481be8d75963463cad630d8ce283d3d1a252319cac9cae75c05f29d43a64e7"
+   },
+   {
+    "record": "A222",
+    "source": "https://english.watv.org/awards/content.asp?idx=222&page=45&id=3",
+    "reference_sha256": "e11763812d5300885ff2035232f4850336cb1d48d759cd6afa5ec68be1430c51"
+   },
+   {
+    "record": "A19",
+    "source": "https://english.watv.org/awards/content.asp?idx=19&page=16&id=2",
+    "reference_sha256": "028911b9684880efb66467f2b402a976cda82f987da8fd07831f45e0d94c3fc4"
+   },
+   {
+    "record": "A314",
+    "source": "https://english.watv.org/awards/content.asp?idx=314&page=12&id=2",
+    "reference_sha256": "aeb2aee0821ed192309b328356b5f01c7e2bc4405ed3f6e34bdd3a30dca128ec"
+   },
+   {
+    "record": "A699",
+    "source": "https://english.watv.org/awards/content.asp?idx=699&page=35&id=3",
+    "reference_sha256": "8463c28a1d65778506ddcd3c04e01d526806c558d41592f01c5647ac1d2cf406"
+   },
+   {
+    "record": "A1308",
+    "source": "https://english.watv.org/awards/content.asp?idx=1308&page=14&id=3",
+    "reference_sha256": "1084a900e12403d3bbf9dae7268e631b3f7d8b1b8d73cda80cb33b94c33d07cb"
+   },
+   {
+    "record": "A1353",
+    "source": "https://english.watv.org/awards/content.asp?idx=1353&page=11&id=3",
+    "reference_sha256": "7677e21ac372b2ab63d84e975c9a7f1fef70d891550376c868d6e312ef55d264"
+   },
+   {
+    "record": "A1665",
+    "source": "https://english.watv.org/awards/content.asp?idx=1665&page=3&id=1",
+    "reference_sha256": "73aa2fcc70e7fb7fb658e8aae0e1b15eff993b415b9864b2c02924b833d07c30"
+   },
+   {
+    "record": "A1034",
+    "source": "https://english.watv.org/awards/content.asp?idx=1034&page=23&id=1",
+    "reference_sha256": "6b99f00eeff01f15e2317530d5bf6492d2d321f1fb0803476a827ca63802dc57"
+   },
+   {
+    "record": "A550",
+    "source": "https://english.watv.org/awards/content.asp?idx=550&page=41&id=1",
+    "reference_sha256": "9dab33f78451f51a1fa9faf0be7f08e1bc27bcf4f841b578834aa822850611e6"
+   },
+   {
+    "record": "A1456",
+    "source": "https://english.watv.org/awards/content.asp?idx=1456&page=9&id=1",
+    "reference_sha256": "2073d27f30b4819a735f76dac2154a410145c4f919fa4d7416fde703680e4f7b"
+   },
+   {
+    "record": "A1326",
+    "source": "https://english.watv.org/awards/content.asp?idx=1326&page=14&id=3",
+    "reference_sha256": "fee0dcbf77d6ae6a700bdb56c47b76e6ab9f11c263008dd4a7e0bbbe195d3545"
+   }
+  ],
+  [
+   {
+    "record": "A410",
+    "source": "https://english.watv.org/awards/content.asp?idx=410&page=10&id=2",
+    "reference_sha256": "3221891f43eba127bcf0a585f42e7105264fc4d06b8f7021c95a8aa4298997b1"
+   },
+   {
+    "record": "A1136",
+    "source": "https://english.watv.org/awards/content.asp?idx=1136&page=18&id=1",
+    "reference_sha256": "248e7df0d086de9a7c2271dfaf70757eb16b936d55fbf485692a3ca9e7e6919a"
+   },
+   {
+    "record": "A1542",
+    "source": "https://english.watv.org/awards/content.asp?idx=1542&page=5&id=3",
+    "reference_sha256": "5f3fc819a1fff3b46e3b4cc56ae7baa2d51ac1f68bd0cd38e455a94d87f43f51"
+   },
+   {
+    "record": "A324",
+    "source": "https://english.watv.org/awards/content.asp?idx=324&page=12&id=2",
+    "reference_sha256": "11bfc9bb235ca79c6dd716963bbb6d7bb26efec9cbb22794acfe1e9f3d646039"
+   },
+   {
+    "record": "A1204",
+    "source": "https://english.watv.org/awards/content.asp?idx=1204&page=15&id=1",
+    "reference_sha256": "6a75cd078ab16fc08e340f2936c08a9116fbe575a5e099169da3179f20fa93e9"
+   },
+   {
+    "record": "A1479",
+    "source": "https://english.watv.org/awards/content.asp?idx=1479&page=5&id=2",
+    "reference_sha256": "829c1d82c72a158fb54a410e2a68f4e2171d0e87d12548639da5a415427e18a7"
+   },
+   {
+    "record": "A533",
+    "source": "https://english.watv.org/awards/content.asp?idx=533&page=8&id=2",
+    "reference_sha256": "6876f8ec5e629cd1f0bf1ba05efcdc193e14d9f631e14c4188e8c5d2613287aa"
+   },
+   {
+    "record": "A1610",
+    "source": "https://english.watv.org/awards/content.asp?idx=1610&page=5&id=1",
+    "reference_sha256": "324f45e7149a662dd53db1651022055e7dc8f36df28ad68fe93b4c075a33b7b3"
+   },
+   {
+    "record": "A1137",
+    "source": "https://english.watv.org/awards/content.asp?idx=1137&page=18&id=1",
+    "reference_sha256": "c38c8dba8c8a90f3d440f0d040245b4e776a27a420e0327c0bb3866788641371"
+   },
+   {
+    "record": "A1499",
+    "source": "https://english.watv.org/awards/content.asp?idx=1499&page=2&id=2",
+    "reference_sha256": "bb50672c1cbdf3ef935b3e1544f5cd182175419f1cb4d91d79bd6632d00f1585"
+   },
+   {
+    "record": "A1048",
+    "source": "https://english.watv.org/awards/content.asp?idx=1048&page=23&id=1",
+    "reference_sha256": "c1eeb1e624fa0bc2975cfb8cdfabc85166c704a4f6e862d89db2a41a8b641f43"
+   },
+   {
+    "record": "A1386",
+    "source": "https://english.watv.org/awards/content.asp?idx=1386&page=11&id=1",
+    "reference_sha256": "68ae6ed13dae4e02ccf587a29fc3fb7ceab848456120b5db2dfeb743236065f5"
+   },
+   {
+    "record": "A352",
+    "source": "https://english.watv.org/awards/content.asp?idx=352&page=11&id=2",
+    "reference_sha256": "b0e248420e5ab6af7101d4e21e62db075031d41e4ada133008ad3051277632a4"
+   },
+   {
+    "record": "A1359",
+    "source": "https://english.watv.org/awards/content.asp?idx=1359&page=13&id=1",
+    "reference_sha256": "e32fab8e1d303486c796cb5941283de5d582babdfa68cf8de9e77816dadf072c"
+   },
+   {
+    "record": "A1345",
+    "source": "https://english.watv.org/awards/content.asp?idx=1345&page=13&id=1",
+    "reference_sha256": "eca8b0571c01945499a85fc2872c976f471c532c0510ae87125ddae970dfafd1"
+   },
+   {
+    "record": "A1361",
+    "source": "https://english.watv.org/awards/content.asp?idx=1361&page=11&id=3",
+    "reference_sha256": "07f7a45211da8567d9f7720810a5800e6492dfe46128ebfe4852f855ebc03b42"
+   },
+   {
+    "record": "A116",
+    "source": "https://english.watv.org/awards/content.asp?idx=116&page=14&id=2",
+    "reference_sha256": "e11d3522a5ac347379595fef54ea7b208b72b9c2c222bf2640448c91d9f888dc"
+   },
+   {
+    "record": "A1134",
+    "source": "https://english.watv.org/awards/content.asp?idx=1134&page=21&id=1",
+    "reference_sha256": "39633daa06779d89e9c6994f04933d5165da0f281086b4d835d5cdc892932a17"
+   },
+   {
+    "record": "A1715",
+    "source": "https://english.watv.org/awards/content.asp?idx=1715&page=2&id=3",
+    "reference_sha256": "84b35f2530d4649c2bf314f56abe34ac7aa04e51664742deb386498c0e006cd2"
+   },
+   {
+    "record": "A1342",
+    "source": "https://english.watv.org/awards/content.asp?idx=1342&page=13&id=1",
+    "reference_sha256": "6392ea2a0a8ca3bf3678c7f1e2994a5ffa03e26c70bafb5882626d15a265eb68"
+   },
+   {
+    "record": "A195",
+    "source": "https://english.watv.org/awards/content.asp?idx=195&page=13&id=2",
+    "reference_sha256": "94336522ea5a59dfe23e6cc599d36bcb32b201caec60aa69fc11a0fe76cb2491"
+   },
+   {
+    "record": "A1304",
+    "source": "https://english.watv.org/awards/content.asp?idx=1304&page=14&id=3",
+    "reference_sha256": "9e28622c91209c2ec1436497845dd4d417bfb6962df2df0cad7ab9f83b0406b8"
+   },
+   {
+    "record": "A1600",
+    "source": "https://english.watv.org/awards/content.asp?idx=1600&page=5&id=1",
+    "reference_sha256": "1ea2b77188a8d3f9d9e11694858bebafae73261db1d06b0b5e161487f9d70f7f"
+   },
+   {
+    "record": "A1077",
+    "source": "https://english.watv.org/awards/content.asp?idx=1077&page=21&id=1",
+    "reference_sha256": "92c1f53e4f63628991bce70315bce1148f7c693f89d847f5494afc2db8c32d9e"
+   },
+   {
+    "record": "A1057",
+    "source": "https://english.watv.org/awards/content.asp?idx=1057&page=21&id=1",
+    "reference_sha256": "96d5247bb45b89c9620f57bcde6433a3138f825ed59c69f5c2f79de033ae263b"
+   },
+   {
+    "record": "A1676",
+    "source": "https://english.watv.org/awards/content.asp?idx=1676&page=7&id=1",
+    "reference_sha256": "f1fa7ef49cfccc32e4a259084d29adb984bbdf60249728124a9421668125be70"
+   },
+   {
+    "record": "A1526",
+    "source": "https://english.watv.org/awards/content.asp?idx=1526&page=9&id=1",
+    "reference_sha256": "6549083d465707de98ccd169a43e76636c270051d72b4142b87a1dcdb0968674"
+   },
+   {
+    "record": "A1611",
+    "source": "https://english.watv.org/awards/content.asp?idx=1611&page=5&id=1",
+    "reference_sha256": "bfcad67d5c339757a88b1c26c476fc07a2728033e43d0050fbc1383757efa471"
+   },
+   {
+    "record": "A858",
+    "source": "https://english.watv.org/awards/content.asp?idx=858&page=5&id=2",
+    "reference_sha256": "a5a9e4892d19d5b1a620c6dd69baa60302e74b5335bdfa3bb811efc37c64ab28"
+   },
+   {
+    "record": "A1689",
+    "source": "https://english.watv.org/awards/content.asp?idx=1689&page=3&id=1",
+    "reference_sha256": "6bc33835de73d27295daac194fae94b4187bb129be43f3509604485f7f7761e4"
+   },
+   {
+    "record": "A334",
+    "source": "https://english.watv.org/awards/content.asp?idx=334&page=12&id=2",
+    "reference_sha256": "94e8df874e5d322c3d15ecc21b726fb20955f85c06620c6bb3aee1ab0a826bf0"
+   },
+   {
+    "record": "A1171",
+    "source": "https://english.watv.org/awards/content.asp?idx=1171&page=2&id=2",
+    "reference_sha256": "982d42234ab0ddd1ad688a6e9fcf8c12ec28464ef6da7d8692ce31fda12633aa"
+   },
+   {
+    "record": "A354",
+    "source": "https://english.watv.org/awards/content.asp?idx=354&page=11&id=2",
+    "reference_sha256": "01bfe4559edf062c146bd8a23efb8e121626d08cb26db0058842de997fb0ca51"
+   },
+   {
+    "record": "A1038",
+    "source": "https://english.watv.org/awards/content.asp?idx=1038&page=23&id=1",
+    "reference_sha256": "fbb59f6da51cfce72d2aab50f09ce35491f1fc045efaa57ffd09be4b93a21c1b"
+   },
+   {
+    "record": "A1688",
+    "source": "https://english.watv.org/awards/content.asp?idx=1688&page=2&id=3",
+    "reference_sha256": "05c43a3f83816b596224461c162fd82f136c31ffa52f55f5a574970fc1aea02a"
+   },
+   {
+    "record": "A1703",
+    "source": "https://english.watv.org/awards/content.asp?idx=1703&page=2&id=3",
+    "reference_sha256": "246083da14b6100535696ebf4e26723223648f4fa4ecfff8faceea66c7757480"
+   },
+   {
+    "record": "A1613",
+    "source": "https://english.watv.org/awards/content.asp?idx=1613&page=5&id=1",
+    "reference_sha256": "7d7a4d5ae9fd4ec08f5deac84befcbae099b8b84fa3996890d74668db651be79"
+   },
+   {
+    "record": "A260",
+    "source": "https://english.watv.org/awards/content.asp?idx=260&page=12&id=2",
+    "reference_sha256": "520606bd28840d8b3574f32fc6a74e5265ea99a7d452ae79ae832153e1a2a344"
+   },
+   {
+    "record": "A525",
+    "source": "https://english.watv.org/awards/content.asp?idx=525&page=8&id=2",
+    "reference_sha256": "1123f76e5c788aa09b1b92bf6eefddb6fbfaa80c36fe095faad61532c51e5910"
+   },
+   {
+    "record": "A1108",
+    "source": "https://english.watv.org/awards/content.asp?idx=1108&page=19&id=1",
+    "reference_sha256": "394e879c91b29fbe598148384ed963712870afb0610f4becc08417dc8fc83503"
+   },
+   {
+    "record": "A237",
+    "source": "https://english.watv.org/awards/content.asp?idx=237&page=45&id=3",
+    "reference_sha256": "68d764c04c07685472b8fec1d6af8a63b144da9e5e527c8922791ced542679b7"
+   },
+   {
+    "record": "A126",
+    "source": "https://english.watv.org/awards/content.asp?idx=126&page=14&id=2",
+    "reference_sha256": "463208c79a7cbe514b3c6dad68823334edb05bcfbb4a34980b75795b69e941ba"
+   },
+   {
+    "record": "A1228",
+    "source": "https://english.watv.org/awards/content.asp?idx=1228&page=17&id=1",
+    "reference_sha256": "ae8527e37a4f65ec72f42267375e7967e82e3ee9b0af91acc23fb80af1596d42"
+   },
+   {
+    "record": "A1494",
+    "source": "https://english.watv.org/awards/content.asp?idx=1494&page=23&id=1",
+    "reference_sha256": "375df2573ddc1234ace50d18f4c094e74945f747767a8d4344b153f3a0bfe69d"
+   }
+  ],
+  [
+   {
+    "record": "A1392",
+    "source": "https://english.watv.org/awards/content.asp?idx=1392&page=11&id=1",
+    "reference_sha256": "1ce48dc6fba22a3faea920229c236bd97825a674e53acb1fb56dcfb57060c1a2"
+   },
+   {
+    "record": "A166",
+    "source": "https://english.watv.org/awards/content.asp?idx=166&page=13&id=2",
+    "reference_sha256": "3e51ccb505996b4a53b6cc889124767ba419a2f5979a81dc5e02bf966cc76483"
+   },
+   {
+    "record": "A42",
+    "source": "https://english.watv.org/awards/content.asp?idx=42&page=15&id=2",
+    "reference_sha256": "3bdf59bed48572f1f439979ce28c1860e53a82b222a4934c969773084c5d1f1a"
+   },
+   {
+    "record": "A1110",
+    "source": "https://english.watv.org/awards/content.asp?idx=1110&page=19&id=1",
+    "reference_sha256": "1cd1b0932c8690d1e4e4a5c5f1568e55c9fc095e19648bf2ddbd88d95dd3495e"
+   },
+   {
+    "record": "A1436",
+    "source": "https://english.watv.org/awards/content.asp?idx=1436&page=8&id=3",
+    "reference_sha256": "da5a679a04a18f40725dadfa5b9e121cd93fbe60f16486230395b7e0972fc981"
+   },
+   {
+    "record": "A1161",
+    "source": "https://english.watv.org/awards/content.asp?idx=1161&page=17&id=1",
+    "reference_sha256": "2323ca8d674240b402c6e4a11acfb4e3d3461c9295287b8934a04c7685f05903"
+   },
+   {
+    "record": "A1201",
+    "source": "https://english.watv.org/awards/content.asp?idx=1201&page=18&id=1",
+    "reference_sha256": "39098a30dcc25c0b3f3445c16f54129a2c3c99fa4366797a77a089f283ef8c85"
+   },
+   {
+    "record": "A431",
+    "source": "https://english.watv.org/awards/content.asp?idx=431&page=10&id=2",
+    "reference_sha256": "8b4fd449d3a0b11c502086aad758c962e0e802fa67f59fa6ea83819ee9496df7"
+   },
+   {
+    "record": "A1454",
+    "source": "https://english.watv.org/awards/content.asp?idx=1454&page=11&id=3",
+    "reference_sha256": "d301a67a8eb4ba7311ceb80ef8a0cf83317fd97f93f0c3f10951a6ffc51e9bc5"
+   },
+   {
+    "record": "A1430",
+    "source": "https://english.watv.org/awards/content.asp?idx=1430&page=8&id=3",
+    "reference_sha256": "44b787f2d91bc278df38894066dd42ee0a51224d50d97087f1873f98400b79bc"
+   },
+   {
+    "record": "A1343",
+    "source": "https://english.watv.org/awards/content.asp?idx=1343&page=13&id=1",
+    "reference_sha256": "c5d7c579f658199eb2e98d5a688e1b1184ca13e7f97fa6e2cdea39b20dab9ed3"
+   },
+   {
+    "record": "A1570",
+    "source": "https://english.watv.org/awards/content.asp?idx=1570&page=5&id=3",
+    "reference_sha256": "c4a4fd5d6d97654f31d09ac9ded7a2e43c02588a4cdbdb0c95aeae3b430e5f2c"
+   },
+   {
+    "record": "A370",
+    "source": "https://english.watv.org/awards/content.asp?idx=370&page=10&id=2",
+    "reference_sha256": "790e1d1451097025524ee94d3d6e2dd55d04bdd0bddb0982ce5dc527d7c2176f"
+   },
+   {
+    "record": "A551",
+    "source": "https://english.watv.org/awards/content.asp?idx=551&page=8&id=2",
+    "reference_sha256": "90c88f915446e15407b270a7ebce43d612d0b508657f9a35886450016eda3b64"
+   },
+   {
+    "record": "A1385",
+    "source": "https://english.watv.org/awards/content.asp?idx=1385&page=11&id=1",
+    "reference_sha256": "46f49ef0c1f6b70fc76d0dce4b20e4bc7f7b804c52d02529fadf305d7d3806ba"
+   },
+   {
+    "record": "A1520",
+    "source": "https://english.watv.org/awards/content.asp?idx=1520&page=9&id=1",
+    "reference_sha256": "60d360d315f418301b9581e2cfe59212e1af2e4a1f8b97637236f07ea28acb23"
+   },
+   {
+    "record": "A1165",
+    "source": "https://english.watv.org/awards/content.asp?idx=1165&page=17&id=1",
+    "reference_sha256": "e4ca531c63e2ab45ef9634e9f61f7d0e5b502219af1c94b6170527a1a500efa1"
+   },
+   {
+    "record": "A1149",
+    "source": "https://english.watv.org/awards/content.asp?idx=1149&page=23&id=1",
+    "reference_sha256": "a45489d3cce24a94fa692093be4887cd4af93707013ab090da24114ebd3711fb"
+   },
+   {
+    "record": "A1585",
+    "source": "https://english.watv.org/awards/content.asp?idx=1585&page=7&id=1",
+    "reference_sha256": "24bac6a01a80306b5132f738061308d12714ff44eb05c08c4731bbd07130c882"
+   },
+   {
+    "record": "A1176",
+    "source": "https://english.watv.org/awards/content.asp?idx=1176&page=18&id=1",
+    "reference_sha256": "d53e609f9893a5d2617c8f5b598600486e6d560c66126f3ccdf84d5971eabc01"
+   },
+   {
+    "record": "A1602",
+    "source": "https://english.watv.org/awards/content.asp?idx=1602&page=5&id=1",
+    "reference_sha256": "ec481f3a667cef324402c9751358f8411d41edb05f11a084e43b6a1333cf3cc4"
+   },
+   {
+    "record": "A1416",
+    "source": "https://english.watv.org/awards/content.asp?idx=1416&page=8&id=3",
+    "reference_sha256": "01c7f284ee5bd1077b05e02a4d1ccaa69c989492bf369f297caa9c9696534963"
+   },
+   {
+    "record": "A1524",
+    "source": "https://english.watv.org/awards/content.asp?idx=1524&page=9&id=1",
+    "reference_sha256": "e2d4cbb585bc62ed54cab61a4b5e4335bd80234fd53c8772f6699092881e4fb7"
+   },
+   {
+    "record": "A1187",
+    "source": "https://english.watv.org/awards/content.asp?idx=1187&page=21&id=1",
+    "reference_sha256": "386b15d92d7a03127d9c5014cf834572efca5304646534269ef2d805d1966f90"
+   },
+   {
+    "record": "A426",
+    "source": "https://english.watv.org/awards/content.asp?idx=426&page=10&id=2",
+    "reference_sha256": "b83fda074c64b0d0761198b2c3a472a6e673a074a4500eaed20df492439b7e7d"
+   },
+   {
+    "record": "A1221",
+    "source": "https://english.watv.org/awards/content.asp?idx=1221&page=2&id=2",
+    "reference_sha256": "2ec7f5df08bc51b36767080c59ec3fb75abbc4a68682bcaea2f43069b94f4bf8"
+   },
+   {
+    "record": "A335",
+    "source": "https://english.watv.org/awards/content.asp?idx=335&page=11&id=2",
+    "reference_sha256": "a060220f8643310592cbe227a124ef305be58f2eeb37f5e8a1483e94e244151f"
+   },
+   {
+    "record": "A826",
+    "source": "https://english.watv.org/awards/content.asp?idx=826&page=5&id=2",
+    "reference_sha256": "1627bb865996bebee9e540baeffc819698d933b6337b7ff75453102b1971976e"
+   },
+   {
+    "record": "A1449",
+    "source": "https://english.watv.org/awards/content.asp?idx=1449&page=11&id=3",
+    "reference_sha256": "b0174498421767aacc26e92b4fde744b162d8b7edc6eeb59e6fd7730ce2f9bf2"
+   },
+   {
+    "record": "A1395",
+    "source": "https://english.watv.org/awards/content.asp?idx=1395&page=11&id=1",
+    "reference_sha256": "d8093f54e8f39ee94d2bc5b6b4633477edd11c54b43ab9e271c68784da919df8"
+   },
+   {
+    "record": "A225",
+    "source": "https://english.watv.org/awards/content.asp?idx=225&page=12&id=2",
+    "reference_sha256": "ce7b2b7b1e36c3d855e63620c50b7bb3d73e0f1c9b862281eb8d7893e40eaddc"
+   },
+   {
+    "record": "A1448",
+    "source": "https://english.watv.org/awards/content.asp?idx=1448&page=11&id=3",
+    "reference_sha256": "775cbdae1fbad2f15d4944ed9bd0fb3327b012b9c7fbb2ece9d3d3ccc2ed5b41"
+   },
+   {
+    "record": "A131",
+    "source": "https://english.watv.org/awards/content.asp?idx=131&page=14&id=2",
+    "reference_sha256": "b845713901aaf1d43eb1ba7e6c3d18cc79f8af1cadb059995d929bc10f96a356"
+   },
+   {
+    "record": "A553",
+    "source": "https://english.watv.org/awards/content.asp?idx=553&page=41&id=1",
+    "reference_sha256": "df46f5dc3b6d3cddbe6a6ff343ffe7232283e8c07b77354ae795b7b57887757c"
+   },
+   {
+    "record": "A1045",
+    "source": "https://english.watv.org/awards/content.asp?idx=1045&page=23&id=1",
+    "reference_sha256": "4bf10714631a2db70fc38104f2ed460550a26b916a590da969fc345516a6ba08"
+   },
+   {
+    "record": "A190",
+    "source": "https://english.watv.org/awards/content.asp?idx=190&page=13&id=2",
+    "reference_sha256": "84a4cdd9599aec88d7cc694a81962df7fedc207d5d4959ba6bbc4da4580b1b68"
+   },
+   {
+    "record": "A548",
+    "source": "https://english.watv.org/awards/content.asp?idx=548&page=41&id=1",
+    "reference_sha256": "632fb02969f5e0bba1a558332dfc26c3f01c47c7285e5a34f827eeedf86ead33"
+   },
+   {
+    "record": "A1203",
+    "source": "https://english.watv.org/awards/content.asp?idx=1203&page=15&id=1",
+    "reference_sha256": "f86c64a8d79701890592116aea424ae65fc58720a8b186a534a2c6d89ecaaaba"
+   },
+   {
+    "record": "A1591",
+    "source": "https://english.watv.org/awards/content.asp?idx=1591&page=9&id=1",
+    "reference_sha256": "f4b32d815454337b26fd9ba8d7582e787e9a959a692d408875a4a094e6e05d69"
+   },
+   {
+    "record": "A143",
+    "source": "https://english.watv.org/awards/content.asp?idx=143&page=14&id=2",
+    "reference_sha256": "ff0a9d7fff7edcbbde7c69f7cf6a13045e5e6b220b4a0bbabbe52db7144d08bd"
+   },
+   {
+    "record": "A509",
+    "source": "https://english.watv.org/awards/content.asp?idx=509&page=35&id=3",
+    "reference_sha256": "2ee60abfd3d2de9201c689a3c681fbc25bf22ecc9b61c33769469bb42aac68b4"
+   },
+   {
+    "record": "A1566",
+    "source": "https://english.watv.org/awards/content.asp?idx=1566&page=2&id=2",
+    "reference_sha256": "7cd22389f93b31427b760213ab926c734aa5b12c863d07a95ed415fa51279390"
+   },
+   {
+    "record": "A162",
+    "source": "https://english.watv.org/awards/content.asp?idx=162&page=14&id=2",
+    "reference_sha256": "b2ce2296271bf629758d92f88e414db4ced69f9a578be028bfe6c4fad981833f"
+   },
+   {
+    "record": "A1355",
+    "source": "https://english.watv.org/awards/content.asp?idx=1355&page=11&id=3",
+    "reference_sha256": "400e292690bd786503d630430421fc0a95c55245ba805d5e90e9f4be981db126"
+   }
+  ],
+  [
+   {
+    "record": "A1545",
+    "source": "https://english.watv.org/awards/content.asp?idx=1545&page=5&id=3",
+    "reference_sha256": "8d1396c2b7016ad91787907b4a4ac058a2a10a7f44eb95d0d0c4a9d08641e768"
+   },
+   {
+    "record": "A1328",
+    "source": "https://english.watv.org/awards/content.asp?idx=1328&page=2&id=2",
+    "reference_sha256": "6224d55717a24bb1e21b59bb691b404e70e0e22c6452d6f84a6c31a1524f2cb3"
+   },
+   {
+    "record": "A891",
+    "source": "https://english.watv.org/awards/content.asp?idx=891&page=5&id=2",
+    "reference_sha256": "260abbc862b33da4189f72d4bf9f6625469e2376823aef615c7995217a7699c9"
+   },
+   {
+    "record": "A1538",
+    "source": "https://english.watv.org/awards/content.asp?idx=1538&page=5&id=3",
+    "reference_sha256": "228c5916a76e8002f369595f7df3f0587cb5601e342df4f462cbc4367448a08e"
+   },
+   {
+    "record": "A319",
+    "source": "https://english.watv.org/awards/content.asp?idx=319&page=12&id=2",
+    "reference_sha256": "2ba62dcb0afa7cee94a31d1105d210f57bc22198147e79c6d5f0db7c8c170782"
+   },
+   {
+    "record": "A356",
+    "source": "https://english.watv.org/awards/content.asp?idx=356&page=11&id=2",
+    "reference_sha256": "12964d491363e559bedc93cceb678dd547ae4839a87c924c29b26c86aa6d5fd8"
+   },
+   {
+    "record": "A1236",
+    "source": "https://english.watv.org/awards/content.asp?idx=1236&page=17&id=1",
+    "reference_sha256": "f4f828d650e7f5c0d15879af13802224aa833cea80dd2bc9396d6efae79bac53"
+   },
+   {
+    "record": "A1344",
+    "source": "https://english.watv.org/awards/content.asp?idx=1344&page=13&id=1",
+    "reference_sha256": "c2fe900902db60e29181cc4d84537996ec0bcfbfe08705f597a5ce30576ed31a"
+   },
+   {
+    "record": "A1670",
+    "source": "https://english.watv.org/awards/content.asp?idx=1670&page=2&id=3",
+    "reference_sha256": "c7474bd4320b2f2ecd2e410b6f3c3d5fe399297f91b0a2b5a15ac13d1020687d"
+   },
+   {
+    "record": "A1339",
+    "source": "https://english.watv.org/awards/content.asp?idx=1339&page=13&id=1",
+    "reference_sha256": "a29f44aab8fd74b468b7e275345b46e9e568130253e1e363dc445cab0513baf9"
+   },
+   {
+    "record": "A206",
+    "source": "https://english.watv.org/awards/content.asp?idx=206&page=45&id=3",
+    "reference_sha256": "d48d0c127494e9aa6c4f771fa5b00822bf0da0eb9156a6a132351cf01a00d095"
+   },
+   {
+    "record": "A56",
+    "source": "https://english.watv.org/awards/content.asp?idx=56&page=15&id=2",
+    "reference_sha256": "4ef8e0843c13f7d8f2d247a093a1118df1451c65171cddb83020006dd812c4bb"
+   },
+   {
+    "record": "A1119",
+    "source": "https://english.watv.org/awards/content.asp?idx=1119&page=19&id=1",
+    "reference_sha256": "6240b338448a2ffb8a0effa3afe9a11cef034e7ff1b20064ef7e82770dd1cadc"
+   },
+   {
+    "record": "A1352",
+    "source": "https://english.watv.org/awards/content.asp?idx=1352&page=11&id=3",
+    "reference_sha256": "f7a091b2e0f8a0bd42cc8a4f5881dd2cf324d8f7a0a2ac084f0bef2dfcc2692a"
+   },
+   {
+    "record": "A1691",
+    "source": "https://english.watv.org/awards/content.asp?idx=1691&page=7&id=1",
+    "reference_sha256": "174cc34e45085d78e8ddab6e6a43ce451ba940417a5db3f5b0ceb0d29550f6b4"
+   },
+   {
+    "record": "A180",
+    "source": "https://english.watv.org/awards/content.asp?idx=180&page=13&id=2",
+    "reference_sha256": "3b8f430c4f690e2879359aa769230d009d40848687565d04beccbc38a5dc2f50"
+   },
+   {
+    "record": "A1704",
+    "source": "https://english.watv.org/awards/content.asp?idx=1704&page=2&id=3",
+    "reference_sha256": "f656bfd711cdac8f9497578e40de9dd0255871f551efd0f3a62cc52c8036c961"
+   },
+   {
+    "record": "A1527",
+    "source": "https://english.watv.org/awards/content.asp?idx=1527&page=9&id=1",
+    "reference_sha256": "a44a5ba935eb75ae310e2c3635bdefdb0a0fc96635ac1e6ac86638b0044e7d83"
+   },
+   {
+    "record": "A186",
+    "source": "https://english.watv.org/awards/content.asp?idx=186&page=13&id=2",
+    "reference_sha256": "b9f184d1a6a07425c95beaab018bf69e6b63e218379a3706cb9939778930d1de"
+   },
+   {
+    "record": "A714",
+    "source": "https://english.watv.org/awards/content.asp?idx=714&page=8&id=2",
+    "reference_sha256": "d1db08eef6ddeb705daf9609f645598888e117bf2d0f62e1436b1f4391b9af03"
+   },
+   {
+    "record": "A1626",
+    "source": "https://english.watv.org/awards/content.asp?idx=1626&page=5&id=3",
+    "reference_sha256": "56900a16d2dd5d0aa1c7e50ea49a622a1d0583826a1372bc67f3e5d7a27656d8"
+   },
+   {
+    "record": "A1141",
+    "source": "https://english.watv.org/awards/content.asp?idx=1141&page=41&id=1",
+    "reference_sha256": "588e447c7a7c090903f1bd37330dd8933ebdd776d5130252b4ae6b7a66ee9b08"
+   },
+   {
+    "record": "A1354",
+    "source": "https://english.watv.org/awards/content.asp?idx=1354&page=11&id=3",
+    "reference_sha256": "b0bd4bf7364b75912c984557c3b3371a29895ddfb380c1234129946a281d81d5"
+   },
+   {
+    "record": "A1579",
+    "source": "https://english.watv.org/awards/content.asp?idx=1579&page=7&id=1",
+    "reference_sha256": "75ca3b574dba7eff19cbac688b072eb32c8cf8df0281a508c96a1a2f826e3ed8"
+   },
+   {
+    "record": "A1168",
+    "source": "https://english.watv.org/awards/content.asp?idx=1168&page=17&id=1",
+    "reference_sha256": "77896f3916c0fe35530abc6b8e6190393c36f7c304e7362eb5f0d15a56275951"
+   },
+   {
+    "record": "A278",
+    "source": "https://english.watv.org/awards/content.asp?idx=278&page=12&id=2",
+    "reference_sha256": "be6e53a8718afc9fddc94cd9d1b7df7620c4041df0aefaa5eef5c07199899664"
+   },
+   {
+    "record": "A1717",
+    "source": "https://english.watv.org/awards/content.asp?idx=1717&page=2&id=3",
+    "reference_sha256": "c6c346871a65893ce919e46a452c572b21138308611a66a171746202cf6ae6ab"
+   },
+   {
+    "record": "A1235",
+    "source": "https://english.watv.org/awards/content.asp?idx=1235&page=17&id=1",
+    "reference_sha256": "e47f1bc204314ae7bc7626b9b0e8fb5a1c2e59c5f3aed04797224b6db03509f8"
+   },
+   {
+    "record": "A88",
+    "source": "https://english.watv.org/awards/content.asp?idx=88&page=15&id=2",
+    "reference_sha256": "bb8e2127aa9b9b3c6f1dbae5edf6d529b550aab5750069a04f2b97ed653032d7"
+   },
+   {
+    "record": "A1550",
+    "source": "https://english.watv.org/awards/content.asp?idx=1550&page=5&id=3",
+    "reference_sha256": "00fde4ab8a9005635c4a6cd04ea9c50b414b61cd1d881a2faf4bb5f9300e244b"
+   },
+   {
+    "record": "A1435",
+    "source": "https://english.watv.org/awards/content.asp?idx=1435&page=8&id=3",
+    "reference_sha256": "0756fc85635c56636b969aa78967b55f36a42adf9ae2e6e9564b5dd0c31aad00"
+   },
+   {
+    "record": "A1678",
+    "source": "https://english.watv.org/awards/content.asp?idx=1678&page=21&id=1",
+    "reference_sha256": "d53f663842ca5d66ee59218b9f66b5dceb975f69705454b18acde0cf5247be2c"
+   },
+   {
+    "record": "A1543",
+    "source": "https://english.watv.org/awards/content.asp?idx=1543&page=5&id=3",
+    "reference_sha256": "3b7045cfac212d15fe56ad5cd92f24bb20514c8897303eb79aeb70bb6271f645"
+   },
+   {
+    "record": "A1413",
+    "source": "https://english.watv.org/awards/content.asp?idx=1413&page=8&id=3",
+    "reference_sha256": "6c40ca3b723fd23e75033944c5ccc98a649f609276119b9dccbfb123ba52f12b"
+   },
+   {
+    "record": "A140",
+    "source": "https://english.watv.org/awards/content.asp?idx=140&page=14&id=2",
+    "reference_sha256": "5678ff66358458508b4128f34aa25ebc55672798b7bea729949e45d24124ebcb"
+   },
+   {
+    "record": "A1627",
+    "source": "https://english.watv.org/awards/content.asp?idx=1627&page=5&id=3",
+    "reference_sha256": "2cb2aa9f289bdd6d0b411fd6994b2c5fa3831070e0500ebf7e99598a0504d458"
+   },
+   {
+    "record": "A1581",
+    "source": "https://english.watv.org/awards/content.asp?idx=1581&page=7&id=1",
+    "reference_sha256": "b9984e87c8e6cf175737bb63ca835125b69bf962b5cebaaba3c1c31f6b837832"
+   },
+   {
+    "record": "A1705",
+    "source": "https://english.watv.org/awards/content.asp?idx=1705&page=2&id=3",
+    "reference_sha256": "f0b902f1e2e218083d9517aeae65064261d3bd7aa57a60e7a92c40448a20bdbc"
+   },
+   {
+    "record": "A388",
+    "source": "https://english.watv.org/awards/content.asp?idx=388&page=11&id=2",
+    "reference_sha256": "3330d84ada56c3f636bdb5a186ff9ec0c0b4341414e0b4281543e6969460f378"
+   },
+   {
+    "record": "A437",
+    "source": "https://english.watv.org/awards/content.asp?idx=437&page=45&id=3",
+    "reference_sha256": "bebbe26c3af9d9d39b96b495a78227fb4c51330db0047f887f69b91ea264cfe7"
+   },
+   {
+    "record": "A1668",
+    "source": "https://english.watv.org/awards/content.asp?idx=1668&page=3&id=1",
+    "reference_sha256": "56ed75af3bcc9af5ccea780cc7f0396147215a22c501f69a4a10a7159fef8a67"
+   },
+   {
+    "record": "A1231",
+    "source": "https://english.watv.org/awards/content.asp?idx=1231&page=17&id=1",
+    "reference_sha256": "b453bdf23b83462a9e59fdf3153a2e2d6e4e9a87a4291157a00dcf806a8017fb"
+   },
+   {
+    "record": "A556",
+    "source": "https://english.watv.org/awards/content.asp?idx=556&page=41&id=1",
+    "reference_sha256": "e6d9c08dceb9e5974b252ec4c3368b0f32347a1c7598e1ebad1f60778a1ad95f"
+   },
+   {
+    "record": "A1443",
+    "source": "https://english.watv.org/awards/content.asp?idx=1443&page=14&id=3",
+    "reference_sha256": "9c71725e5f1703d5b7b4ca4499232cdac6d83145c8dab41adc40749236d787f7"
+   }
+  ],
+  [
+   {
+    "record": "A1341",
+    "source": "https://english.watv.org/awards/content.asp?idx=1341&page=13&id=1",
+    "reference_sha256": "1ca4c7701ee70c7ba891f502d3da0239822ddd0a907c1cb355dd95ff2085c6dc"
+   },
+   {
+    "record": "A690",
+    "source": "https://english.watv.org/awards/content.asp?idx=690&page=35&id=3",
+    "reference_sha256": "cb50179ecbf7a838b8a82ceacb1b82592101e2a5ed4c1548ca63d132887fd48f"
+   },
+   {
+    "record": "A1658",
+    "source": "https://english.watv.org/awards/content.asp?idx=1658&page=3&id=1",
+    "reference_sha256": "79e6e4693a167b3ee8e5fc67764a9d9039642d950738d475e2f873ebeb5c2a11"
+   },
+   {
+    "record": "A408",
+    "source": "https://english.watv.org/awards/content.asp?idx=408&page=10&id=2",
+    "reference_sha256": "ac19e3e856c7ec375e622acf5784ca15922ce9e19625dec7eaa8469fcd4d2c0e"
+   },
+   {
+    "record": "A870",
+    "source": "https://english.watv.org/awards/content.asp?idx=870&page=5&id=2",
+    "reference_sha256": "14e0d514f9cec705b24faf8bf0f3b6523b9619a30d776f7df3c383b93f949c4d"
+   },
+   {
+    "record": "A1306",
+    "source": "https://english.watv.org/awards/content.asp?idx=1306&page=2&id=2",
+    "reference_sha256": "996af7e7be3d4904d6f67c1ca029cc798e50d2c6167d2a47111341000ba8a0f6"
+   },
+   {
+    "record": "A713",
+    "source": "https://english.watv.org/awards/content.asp?idx=713&page=8&id=2",
+    "reference_sha256": "d1e1f56b48f7a9ace73ebf736db822b10a67928b6f57d33f4a9670965df3ed3f"
+   },
+   {
+    "record": "A520",
+    "source": "https://english.watv.org/awards/content.asp?idx=520&page=45&id=3",
+    "reference_sha256": "5400845d37d7aad1f23c9abb1e37b6e51fc936d4db49f7ff65325c8eb628c4d2"
+   },
+   {
+    "record": "A1234",
+    "source": "https://english.watv.org/awards/content.asp?idx=1234&page=17&id=1",
+    "reference_sha256": "e04a75540ea2990a818548fb08a510350ee7705fde850cb5ad348da4687d0e2f"
+   },
+   {
+    "record": "A1253",
+    "source": "https://english.watv.org/awards/content.asp?idx=1253&page=18&id=1",
+    "reference_sha256": "f6ce7e10192de7a97fa764d102368849f0ecb3698f10453c466f7f2864fe5eb9"
+   },
+   {
+    "record": "A521",
+    "source": "https://english.watv.org/awards/content.asp?idx=521&page=45&id=3",
+    "reference_sha256": "686629d03a33f546de3bbfd217fcf0d08701c999447dc2a6fe9e275d5587c75f"
+   },
+   {
+    "record": "A1685",
+    "source": "https://english.watv.org/awards/content.asp?idx=1685&page=2&id=3",
+    "reference_sha256": "6c377dff9b2dca6d251f8bb38901ed20d9147790caf3e32fdb7b998a81df3240"
+   },
+   {
+    "record": "A458",
+    "source": "https://english.watv.org/awards/content.asp?idx=458&page=10&id=2",
+    "reference_sha256": "8f130419c891bfa88d38f9541e6123c1619026321cffad9fd5b986262378c174"
+   },
+   {
+    "record": "A1417",
+    "source": "https://english.watv.org/awards/content.asp?idx=1417&page=8&id=3",
+    "reference_sha256": "c2686e1a5881299a84668d8fdff06b584dfdc6233c24f25016f1c1c6c2df5f75"
+   },
+   {
+    "record": "A1307",
+    "source": "https://english.watv.org/awards/content.asp?idx=1307&page=14&id=3",
+    "reference_sha256": "5136a00b46c1d0bcb2f89e502558650d8a10da5d25f98b97e354cd70d31aa2ca"
+   },
+   {
+    "record": "A1468",
+    "source": "https://english.watv.org/awards/content.asp?idx=1468&page=11&id=1",
+    "reference_sha256": "ca4cd623c8b1f486ce522fc076df92f3498ac9f0e05a2e66f9a9d9f6091a538a"
+   },
+   {
+    "record": "A1733",
+    "source": "https://english.watv.org/awards/content.asp?idx=1733&page=5&id=1",
+    "reference_sha256": "b80ff6464ec51a9b84920b801090b301e285e2f10355b51e1cb21ed1d8c58d2e"
+   },
+   {
+    "record": "A1669",
+    "source": "https://english.watv.org/awards/content.asp?idx=1669&page=2&id=3",
+    "reference_sha256": "96256262755550d5879ad00c04a22e837f2957d37a5b263407ffc925958eff8a"
+   },
+   {
+    "record": "A1305",
+    "source": "https://english.watv.org/awards/content.asp?idx=1305&page=14&id=3",
+    "reference_sha256": "1782f5486b4e823db2f45e180aa5576b2ce2f5b92c055a9a919f8d8f8b630a61"
+   },
+   {
+    "record": "A189",
+    "source": "https://english.watv.org/awards/content.asp?idx=189&page=45&id=3",
+    "reference_sha256": "f1fa56b14bbb3aa7e7d502a71a794f99c9658e0af1f2826ff710252304351af7"
+   },
+   {
+    "record": "A1060",
+    "source": "https://english.watv.org/awards/content.asp?idx=1060&page=21&id=1",
+    "reference_sha256": "6db30428f62844d5f29b913c65fead3f7e47ec1c23871ba3c9532a48553a4cf2"
+   },
+   {
+    "record": "A1582",
+    "source": "https://english.watv.org/awards/content.asp?idx=1582&page=7&id=1",
+    "reference_sha256": "ed14a21df76df77e4a8ef05b46c5c0f490e4b6a094bf323cb29f4e016d0ed59e"
+   },
+   {
+    "record": "A1654",
+    "source": "https://english.watv.org/awards/content.asp?idx=1654&page=3&id=1",
+    "reference_sha256": "19dbe9f104c27580fcb8d0b5c5b274f8f7eafdf119cba321698d2ee0e4363c7e"
+   },
+   {
+    "record": "A691",
+    "source": "https://english.watv.org/awards/content.asp?idx=691&page=35&id=3",
+    "reference_sha256": "bb93e0413b619bf41ba859f2a63793a8ff06b5e67777d274482216610ef16ac5"
+   },
+   {
+    "record": "A1672",
+    "source": "https://english.watv.org/awards/content.asp?idx=1672&page=3&id=1",
+    "reference_sha256": "9a04456da9d7fee62977e3650c29b25b29fbe894b4f6d75fc0aabed1dae2af87"
+   },
+   {
+    "record": "A1606",
+    "source": "https://english.watv.org/awards/content.asp?idx=1606&page=5&id=1",
+    "reference_sha256": "1fcfd1cb85ad7835d8442fbc34978fa98d8be7fa7e3749f6bd47c60fea516c33"
+   },
+   {
+    "record": "A1179",
+    "source": "https://english.watv.org/awards/content.asp?idx=1179&page=15&id=1",
+    "reference_sha256": "ef257f9e0a87e334495e3da3a33d2a8fbbfbef3522ef36250a6b6931ee69c756"
+   },
+   {
+    "record": "A519",
+    "source": "https://english.watv.org/awards/content.asp?idx=519&page=45&id=3",
+    "reference_sha256": "ce65da65561c08199053698032c19e05af19a95d8ee30c95ae70f2f313379e61"
+   },
+   {
+    "record": "A1120",
+    "source": "https://english.watv.org/awards/content.asp?idx=1120&page=18&id=1",
+    "reference_sha256": "5f6834b3d8b2434b5a9e28cb2dd8d12c9e1483de79a11ffb8251088583612f38"
+   },
+   {
+    "record": "A1243",
+    "source": "https://english.watv.org/awards/content.asp?idx=1243&page=15&id=1",
+    "reference_sha256": "b64fbe2fc3f3f4f6ebab24f9b2271c6c412ab4ae1ecbe8f03e663ea515f55448"
+   },
+   {
+    "record": "A1317",
+    "source": "https://english.watv.org/awards/content.asp?idx=1317&page=13&id=1",
+    "reference_sha256": "34b6e50e10e30ce5bf2ca0bddb67d0e7613f32bc9bfc197c5060fdfa1c825e46"
+   },
+   {
+    "record": "A1500",
+    "source": "https://english.watv.org/awards/content.asp?idx=1500&page=8&id=3",
+    "reference_sha256": "6b8b7318ffc83c550516f35a1f34fb1f350561879557f61dbf8ceac0b3f4560b"
+   },
+   {
+    "record": "A1112",
+    "source": "https://english.watv.org/awards/content.asp?idx=1112&page=19&id=1",
+    "reference_sha256": "7199e34a9d33b174a26e1113d0664192211f820c7f5f428e040e3592d83628da"
+   },
+   {
+    "record": "A251",
+    "source": "https://english.watv.org/awards/content.asp?idx=251&page=12&id=2",
+    "reference_sha256": "83a78a90b8e237fa3e24d93c41a96e437b3212f798df96d42f55668efc0fc627"
+   },
+   {
+    "record": "A1651",
+    "source": "https://english.watv.org/awards/content.asp?idx=1651&page=3&id=1",
+    "reference_sha256": "9ea7562ec41fbf6585cc62caccaf0a590274bde97725ec526e07243a3c331cc0"
+   },
+   {
+    "record": "A387",
+    "source": "https://english.watv.org/awards/content.asp?idx=387&page=11&id=2",
+    "reference_sha256": "d65b3c37355bbc48ddf5138b4dddb9d378deb1c62ebf705102f1d28623181085"
+   },
+   {
+    "record": "A1724",
+    "source": "https://english.watv.org/awards/content.asp?idx=1724&page=3&id=1",
+    "reference_sha256": "6d589c240d1679822018eeedfcbc3d037c787fb69ebeec1c0d422cd9c2e8c1e2"
+   },
+   {
+    "record": "A401",
+    "source": "https://english.watv.org/awards/content.asp?idx=401&page=10&id=2",
+    "reference_sha256": "e9d13c682a2f80263fd329c566fc5f1b4035414ce66ea41071b388609e7e0478"
+   },
+   {
+    "record": "A393",
+    "source": "https://english.watv.org/awards/content.asp?idx=393&page=10&id=2",
+    "reference_sha256": "0042cddeb2e56b53d87e3ef9b29efc9fcfbfad6bfeca6365bde85cb6f1f8e922"
+   },
+   {
+    "record": "A1166",
+    "source": "https://english.watv.org/awards/content.asp?idx=1166&page=18&id=1",
+    "reference_sha256": "603a8dc67d8acaa5cbffc9b4fb5b35faa228e147dc7d8f726e58dbfdf54201a3"
+   },
+   {
+    "record": "A819",
+    "source": "https://english.watv.org/awards/content.asp?idx=819&page=5&id=2",
+    "reference_sha256": "f3a91ee57bcce9b2e095f4978cea34802829c6b7d76834a0a01427fcc534a973"
+   },
+   {
+    "record": "A1384",
+    "source": "https://english.watv.org/awards/content.asp?idx=1384&page=11&id=1",
+    "reference_sha256": "4ee5d14cab95854c11c6d1fbabd379ad15a4ca90bcb57639a38ed3d445f47a33"
+   },
+   {
+    "record": "A236",
+    "source": "https://english.watv.org/awards/content.asp?idx=236&page=13&id=2",
+    "reference_sha256": "931020e07cbb54f163c2465bd2d6544366fb8bb5c424aca7f5066d5b210651e3"
+   },
+   {
+    "record": "A1063",
+    "source": "https://english.watv.org/awards/content.asp?idx=1063&page=21&id=1",
+    "reference_sha256": "c928c64d338b1223e9e834954668d002cc803eca56daf6226cc160c9794cdae7"
+   }
+  ],
+  [
+   {
+    "record": "A340",
+    "source": "https://english.watv.org/awards/content.asp?idx=340&page=11&id=2",
+    "reference_sha256": "ba187dfb8070a00196b9f4ac14e6d98475df0b70ce82d0941bf89ad75a72612b"
+   },
+   {
+    "record": "A549",
+    "source": "https://english.watv.org/awards/content.asp?idx=549&page=41&id=1",
+    "reference_sha256": "be9e5df4a53b9a00ef9da8fc1b9997c9dd946d9c443cd9685ba34046945a16ad"
+   },
+   {
+    "record": "A427",
+    "source": "https://english.watv.org/awards/content.asp?idx=427&page=10&id=2",
+    "reference_sha256": "c08c72c423c9cf5ec71be2f66d6e1e54da3d3f3e175b1dbb3747e9b04a9219b1"
+   },
+   {
+    "record": "A1162",
+    "source": "https://english.watv.org/awards/content.asp?idx=1162&page=2&id=2",
+    "reference_sha256": "b3e0ab2c2509294bb4957bc8a58045520ccff8272566d7fb4ae9e7659c1e6961"
+   },
+   {
+    "record": "A1467",
+    "source": "https://english.watv.org/awards/content.asp?idx=1467&page=11&id=1",
+    "reference_sha256": "44c4a32150cbf154e91677a7e786bda5dc1ed358610e3d8a23fcb9fa1f84aa5f"
+   },
+   {
+    "record": "A1205",
+    "source": "https://english.watv.org/awards/content.asp?idx=1205&page=15&id=1",
+    "reference_sha256": "0a809c13bfa5e2e02d9c25f958f3957d245b64ee6edd9cc5edcb4e015f04fc82"
+   },
+   {
+    "record": "A51",
+    "source": "https://english.watv.org/awards/content.asp?idx=51&page=15&id=2",
+    "reference_sha256": "90a222a80bcdd93562c95b024e83b90dc41399f041759150880139ccf7fbefa8"
+   },
+   {
+    "record": "A201",
+    "source": "https://english.watv.org/awards/content.asp?idx=201&page=13&id=2",
+    "reference_sha256": "ec66cb2662cc6edb31fb439cf83d8ff262d6772608cbee51cc4e46eb85b98a95"
+   },
+   {
+    "record": "A1289",
+    "source": "https://english.watv.org/awards/content.asp?idx=1289&page=15&id=1",
+    "reference_sha256": "dc646fdaacb720afdb3c1309e0ad75f92fd06d0f39eaf328d26070430c0d44f3"
+   },
+   {
+    "record": "A584",
+    "source": "https://english.watv.org/awards/content.asp?idx=584&page=8&id=2",
+    "reference_sha256": "afa351e1b10b175bcfd1aa0a7c1693347691e81fb034111ed027afa2b5721760"
+   },
+   {
+    "record": "A89",
+    "source": "https://english.watv.org/awards/content.asp?idx=89&page=15&id=2",
+    "reference_sha256": "434a41a4564d9c098a939b3024c966692b3b3dd02b1da05d5293410e57b5f34f"
+   },
+   {
+    "record": "A798",
+    "source": "https://english.watv.org/awards/content.asp?idx=798&page=5&id=2",
+    "reference_sha256": "cd2bdb8f9d3977aa3db05f2b5518bb8b78dc11d643a553a82769e24a83501d22"
+   },
+   {
+    "record": "A155",
+    "source": "https://english.watv.org/awards/content.asp?idx=155&page=14&id=2",
+    "reference_sha256": "6a914f5ac6c8e1a13843bfe66ec7c384f36c70d6a8b5beaec7b2939076e0ee9d"
+   },
+   {
+    "record": "A1632",
+    "source": "https://english.watv.org/awards/content.asp?idx=1632&page=7&id=1",
+    "reference_sha256": "a9f844448e86cd07f47a705f22acedc81bd976e4de5933d2f1ac5e86d8c63608"
+   },
+   {
+    "record": "A1604",
+    "source": "https://english.watv.org/awards/content.asp?idx=1604&page=5&id=1",
+    "reference_sha256": "25a8fc09b768a76e9452862e5aa4bcfe1c6dca6a1159874796cb4976c137461d"
+   },
+   {
+    "record": "A1686",
+    "source": "https://english.watv.org/awards/content.asp?idx=1686&page=13&id=1",
+    "reference_sha256": "cdecf1f8c17ffded38092b995747f493447fd5e11f3a0ceae4a2027fb6a9184e"
+   },
+   {
+    "record": "A160",
+    "source": "https://english.watv.org/awards/content.asp?idx=160&page=14&id=2",
+    "reference_sha256": "3d15e2633486e4826a5b633e062af958f8019d8c30d1439ba009bcb446dc61b8"
+   },
+   {
+    "record": "A1580",
+    "source": "https://english.watv.org/awards/content.asp?idx=1580&page=7&id=1",
+    "reference_sha256": "b8f60c1d3b59d1d7f36b6605451e4b5c2d413d7f347f01ef6c0006c0ff57c07e"
+   },
+   {
+    "record": "A1246",
+    "source": "https://english.watv.org/awards/content.asp?idx=1246&page=2&id=2",
+    "reference_sha256": "fb45ffce50e9ee50206f97ce60c5dbefe02cc3269a05ae1e085121c47d7c18b8"
+   },
+   {
+    "record": "A31",
+    "source": "https://english.watv.org/awards/content.asp?idx=31&page=15&id=2",
+    "reference_sha256": "88e903adaccab9494cd1bfc173af988f673961354c2c83f37647fef34775d9e3"
+   },
+   {
+    "record": "A701",
+    "source": "https://english.watv.org/awards/content.asp?idx=701&page=35&id=3",
+    "reference_sha256": "5fbaa35692f3203e1451e3b1053a373fb2478cb0e81f58d941d97a5f7337d743"
+   },
+   {
+    "record": "A1230",
+    "source": "https://english.watv.org/awards/content.asp?idx=1230&page=17&id=1",
+    "reference_sha256": "4eb15695bd673c90e314fa61df8837e9c3a02ee326e2ff065db51acdf5940d68"
+   },
+   {
+    "record": "A552",
+    "source": "https://english.watv.org/awards/content.asp?idx=552&page=41&id=1",
+    "reference_sha256": "e20869e51aa9e96e6b318e07425cd204ef0850df405b62533c036dab168616be"
+   },
+   {
+    "record": "A44",
+    "source": "https://english.watv.org/awards/content.asp?idx=44&page=15&id=2",
+    "reference_sha256": "4ad21b40384f55b87a5893d45d27e13734d4cb1c73b29728595febf6b149eb1e"
+   },
+   {
+    "record": "A1470",
+    "source": "https://english.watv.org/awards/content.asp?idx=1470&page=9&id=1",
+    "reference_sha256": "53e932bcac57bfd9fefa47e3ce3012ca9401b108aa51a9135d563654bc9e8093"
+   },
+   {
+    "record": "A1544",
+    "source": "https://english.watv.org/awards/content.asp?idx=1544&page=5&id=3",
+    "reference_sha256": "4247d7cf66724e675c59c7d6e1cc51de191ddfd45eef435f7cda199e0e0aa133"
+   },
+   {
+    "record": "A700",
+    "source": "https://english.watv.org/awards/content.asp?idx=700&page=41&id=1",
+    "reference_sha256": "6a44fbdc9c26cb626ced5bfc772c8779fc5e7330531e079ed50d4e49f4c24747"
+   },
+   {
+    "record": "A1360",
+    "source": "https://english.watv.org/awards/content.asp?idx=1360&page=11&id=3",
+    "reference_sha256": "ac9aad72b97001de26f84ca764420a6c1f5bb9cccda5031af87fcfcc47ff8f05"
+   },
+   {
+    "record": "A351",
+    "source": "https://english.watv.org/awards/content.asp?idx=351&page=11&id=2",
+    "reference_sha256": "54613a1cd0bfb1cd46903a3443cf575b16654500937b71aaea9074b4ebf5aba6"
+   },
+   {
+    "record": "A394",
+    "source": "https://english.watv.org/awards/content.asp?idx=394&page=10&id=2",
+    "reference_sha256": "ae2eaa9ebeb6ce619538213475c321b5b2640bab9ee04a586e9f9209f3fafc1e"
+   },
+   {
+    "record": "A27",
+    "source": "https://english.watv.org/awards/content.asp?idx=27&page=16&id=2",
+    "reference_sha256": "f2372e41a7f5aed558c689985fb5b8dad51a92e70d35400fc2bd03796011121a"
+   },
+   {
+    "record": "A1210",
+    "source": "https://english.watv.org/awards/content.asp?idx=1210&page=18&id=1",
+    "reference_sha256": "249eb183580dda34e9883cf95e8df8f03548d1dc156a0e92ff9e8abeec37e2da"
+   },
+   {
+    "record": "A1419",
+    "source": "https://english.watv.org/awards/content.asp?idx=1419&page=8&id=3",
+    "reference_sha256": "629797aeb9d1d33b7e3dd80f835f911cc194ee681b80820a51a4073fd3f90d54"
+   },
+   {
+    "record": "A502",
+    "source": "https://english.watv.org/awards/content.asp?idx=502&page=8&id=2",
+    "reference_sha256": "9863d027d7b9359962eb00a7fc7e97c34bdc90f2cb39cfb87002b22d76ace1b1"
+   },
+   {
+    "record": "A1557",
+    "source": "https://english.watv.org/awards/content.asp?idx=1557&page=7&id=1",
+    "reference_sha256": "c868d8e3e6da1fa9967d42249a5080401573202cb7461ea75a40b928406cc820"
+   },
+   {
+    "record": "A1495",
+    "source": "https://english.watv.org/awards/content.asp?idx=1495&page=19&id=1",
+    "reference_sha256": "bae785d3b45553a668ca9bd064927eab841c14a4712b4c2b6ac5c68410f83e27"
+   },
+   {
+    "record": "A187",
+    "source": "https://english.watv.org/awards/content.asp?idx=187&page=13&id=2",
+    "reference_sha256": "efc2efaf0f30daefb1c2b716ec7bc9e01c872d6c79c4f1b51339f53fbaab9235"
+   },
+   {
+    "record": "A1061",
+    "source": "https://english.watv.org/awards/content.asp?idx=1061&page=21&id=1",
+    "reference_sha256": "86fe26b889b92e635335ff0bf61a48fbbdd619ab2601abc9c12b97362a04ba3f"
+   },
+   {
+    "record": "A407",
+    "source": "https://english.watv.org/awards/content.asp?idx=407&page=10&id=2",
+    "reference_sha256": "4b6387f79e025df080e9a1bf6f521673be0067b7077d6bb2c582d7a82ae5908f"
+   },
+   {
+    "record": "A1325",
+    "source": "https://english.watv.org/awards/content.asp?idx=1325&page=14&id=3",
+    "reference_sha256": "550239d383a5dbd944129891c33108f8c704136e8405a3eaa142a34d52887df9"
+   },
+   {
+    "record": "A532",
+    "source": "https://english.watv.org/awards/content.asp?idx=532&page=35&id=3",
+    "reference_sha256": "2c734860da5f9fda71028ad0c1980bf23cc7f8750b44291f311d7f91f354dab3"
+   },
+   {
+    "record": "A510",
+    "source": "https://english.watv.org/awards/content.asp?idx=510&page=35&id=3",
+    "reference_sha256": "babb05abe3d0acbf3ddf55974d1d7bbd3eeae02813d45696d2dbe425235097cf"
+   },
+   {
+    "record": "A1076",
+    "source": "https://english.watv.org/awards/content.asp?idx=1076&page=21&id=1",
+    "reference_sha256": "341fc1b88ead3a177c793e5a5f2c0d016d4f4489b1655f78f7394c52ce2f5b2f"
+   },
+   {
+    "record": "A1549",
+    "source": "https://english.watv.org/awards/content.asp?idx=1549&page=5&id=3",
+    "reference_sha256": "a4836ea3881eaf64e184e093ba2e2572d89ff00b489d7494bdaf1628f3a327f7"
+   }
+  ],
+  [
+   {
+    "record": "A1044",
+    "source": "https://english.watv.org/awards/content.asp?idx=1044&page=23&id=1",
+    "reference_sha256": "da2ecc9441219ced314998e3137ce9183e420bc5c7198534a11410f7cb5a4a98"
+   },
+   {
+    "record": "A1290",
+    "source": "https://english.watv.org/awards/content.asp?idx=1290&page=2&id=2",
+    "reference_sha256": "7602de93f082395042baca6d9fbfbd3bf1e906ddb306519b7a02a728d0db4955"
+   },
+   {
+    "record": "A817",
+    "source": "https://english.watv.org/awards/content.asp?idx=817&page=5&id=2",
+    "reference_sha256": "55e83614da19b7340fa3e1b1fda12b479cff2e68b3f2138a2203b53c3a8f5631"
+   },
+   {
+    "record": "A1398",
+    "source": "https://english.watv.org/awards/content.asp?idx=1398&page=8&id=3",
+    "reference_sha256": "d91e95de80bf0ed0fb7c0b4677f7cdf7bb79a036781cde7a648bf213eadd08f3"
+   },
+   {
+    "record": "A1046",
+    "source": "https://english.watv.org/awards/content.asp?idx=1046&page=23&id=1",
+    "reference_sha256": "fe71885e05350546cb5afc5e800b1c926ec242174025810dc6dbe2b7ea59f3a5"
+   },
+   {
+    "record": "A275",
+    "source": "https://english.watv.org/awards/content.asp?idx=275&page=12&id=2",
+    "reference_sha256": "a18b99cff9d7d0358bea6b3e94c2204a5ca1cb4edec76bcd6e469b448dca1326"
+   },
+   {
+    "record": "A185",
+    "source": "https://english.watv.org/awards/content.asp?idx=185&page=13&id=2",
+    "reference_sha256": "158f0be6bb50479a34f11c38085006d42a84262d7058cb5697bac7093c2401c7"
+   },
+   {
+    "record": "A32",
+    "source": "https://english.watv.org/awards/content.asp?idx=32&page=15&id=2",
+    "reference_sha256": "b97d634f9c090ee342ff104410a8aff183cc5827781c7a5325f40092a2460d17"
+   },
+   {
+    "record": "A1586",
+    "source": "https://english.watv.org/awards/content.asp?idx=1586&page=7&id=1",
+    "reference_sha256": "11ff1134cc57be028b9c409a91adae7f7a7c81d7312932da43d86773a6624b7e"
+   },
+   {
+    "record": "A136",
+    "source": "https://english.watv.org/awards/content.asp?idx=136&page=14&id=2",
+    "reference_sha256": "d33bdb90ba34d05a3cfcbb8fd3cb19164079d21b6dfa810659c1333558ec54cb"
+   },
+   {
+    "record": "A1177",
+    "source": "https://english.watv.org/awards/content.asp?idx=1177&page=15&id=1",
+    "reference_sha256": "6a498b93ab8a8bbcf9746e10c481111cc0c380f476498a8b99532b907c4530b6"
+   },
+   {
+    "record": "A1466",
+    "source": "https://english.watv.org/awards/content.asp?idx=1466&page=11&id=1",
+    "reference_sha256": "2e67b0d7a0760368cfb029705b7b1fd7fa0a6caef975a8528a92d1b9bb16eeb1"
+   },
+   {
+    "record": "A1324",
+    "source": "https://english.watv.org/awards/content.asp?idx=1324&page=14&id=3",
+    "reference_sha256": "bc687d050072818afc3e016f93b1dccb48349714ee8eec45e4eb14f920458390"
+   },
+   {
+    "record": "A28",
+    "source": "https://english.watv.org/awards/content.asp?idx=28&page=15&id=2",
+    "reference_sha256": "0792c6a92868704781ec021a94bf8d6d59fdf20db17ef38a0a2b7ae4c143f4d0"
+   },
+   {
+    "record": "A1697",
+    "source": "https://english.watv.org/awards/content.asp?idx=1697&page=2&id=3",
+    "reference_sha256": "f37726fe5bb11920777badc258a44bfa01977cde17d7acd9ed592bb3dd53e76e"
+   },
+   {
+    "record": "A707",
+    "source": "https://english.watv.org/awards/content.asp?idx=707&page=41&id=1",
+    "reference_sha256": "dfd9d5144d0823beac58c9ceb5aa08b05874bfc409cf1290add4ca7238f3101d"
+   },
+   {
+    "record": "A1442",
+    "source": "https://english.watv.org/awards/content.asp?idx=1442&page=14&id=3",
+    "reference_sha256": "bb08a96e8f86e7501deb4f00b10d91c8c7177f018d6b27c7359b9d3c9f338cf0"
+   },
+   {
+    "record": "A203",
+    "source": "https://english.watv.org/awards/content.asp?idx=203&page=45&id=3",
+    "reference_sha256": "1abf985510dded5e2925b80f9b9bc29edd95a93068db6746d7db357b3f726366"
+   },
+   {
+    "record": "A259",
+    "source": "https://english.watv.org/awards/content.asp?idx=259&page=12&id=2",
+    "reference_sha256": "a7eae8747918d09434e821f87c764e7e5dffbb6c0bd93ce2f472eb12ae8b0965"
+   },
+   {
+    "record": "A1683",
+    "source": "https://english.watv.org/awards/content.asp?idx=1683&page=2&id=3",
+    "reference_sha256": "a2a20731087d5fc72ecfd9ae92f5730d70c6c9c1c3f55ab8dd262f0032ae11a8"
+   },
+   {
+    "record": "A1523",
+    "source": "https://english.watv.org/awards/content.asp?idx=1523&page=9&id=1",
+    "reference_sha256": "33da2eb0e8a6fc3d66d3712e8f83a45685d3bdeeebed44a707941ff2202898e5"
+   },
+   {
+    "record": "A1099",
+    "source": "https://english.watv.org/awards/content.asp?idx=1099&page=19&id=1",
+    "reference_sha256": "e26da0f16a2af735b02f3273a4725a369a50f0ee8608a7586a5ccc0f7df9fa92"
+   },
+   {
+    "record": "A179",
+    "source": "https://english.watv.org/awards/content.asp?idx=179&page=13&id=2",
+    "reference_sha256": "ec1151f1ad44eb5f91caa167fc83983784c617159573c26157f98dd3b01c13c6"
+   },
+   {
+    "record": "A1097",
+    "source": "https://english.watv.org/awards/content.asp?idx=1097&page=21&id=1",
+    "reference_sha256": "f397cb8248e2fc339c007fe0b506e796892412fef51123fb4870ee3d92055081"
+   },
+   {
+    "record": "A1156",
+    "source": "https://english.watv.org/awards/content.asp?idx=1156&page=17&id=1",
+    "reference_sha256": "b1c55edd3aa762e05e7d4c28199988c157bd94a9a2cdf37ab1d466c403f9bc8f"
+   },
+   {
+    "record": "A73",
+    "source": "https://english.watv.org/awards/content.asp?idx=73&page=15&id=2",
+    "reference_sha256": "f5f5b21e80c682e43811c79ef612b4998d2699d3d649c7a8de50484b66ba1ea4"
+   },
+   {
+    "record": "A1625",
+    "source": "https://english.watv.org/awards/content.asp?idx=1625&page=5&id=3",
+    "reference_sha256": "eabb326e71aeb6e151a577a78d5b786a3b3c7de47034117181ad78e2598de2c2"
+   },
+   {
+    "record": "A702",
+    "source": "https://english.watv.org/awards/content.asp?idx=702&page=35&id=3",
+    "reference_sha256": "2b7c288520bcc7fd25d9e3e61e859e7c931b1dc7870210222542d6d7e1134c66"
+   },
+   {
+    "record": "A1350",
+    "source": "https://english.watv.org/awards/content.asp?idx=1350&page=13&id=1",
+    "reference_sha256": "8b305cf1b9768f489e56366e9da0970e5b4ecf8d33fc2d98e6ffba07b72d17b6"
+   },
+   {
+    "record": "A1455",
+    "source": "https://english.watv.org/awards/content.asp?idx=1455&page=11&id=3",
+    "reference_sha256": "4c16c50b4af7fbcf00e051694d4e4c9c06e391bd517763686bdbf87139051428"
+   },
+   {
+    "record": "A554",
+    "source": "https://english.watv.org/awards/content.asp?idx=554&page=41&id=1",
+    "reference_sha256": "de73ff5cfe2f1f80079ec01ce390957539bfb8d3e0cd340385b6dd77846e7304"
+   },
+   {
+    "record": "A1265",
+    "source": "https://english.watv.org/awards/content.asp?idx=1265&page=5&id=2",
+    "reference_sha256": "5dc29f4704e1a6cd58059763d05d628e8a241bf3675c5b3ec753f36f8b6fbffc"
+   },
+   {
+    "record": "A1150",
+    "source": "https://english.watv.org/awards/content.asp?idx=1150&page=23&id=1",
+    "reference_sha256": "230c589791cfe880d00b915cf6fa6fab70c75c182324365fdc28c4ba55751a8a"
+   },
+   {
+    "record": "A1348",
+    "source": "https://english.watv.org/awards/content.asp?idx=1348&page=13&id=1",
+    "reference_sha256": "6bb406c72f912e7b9017c658bea2b292265fdcd6905aa1af61715e1ecab9b47c"
+   },
+   {
+    "record": "A1383",
+    "source": "https://english.watv.org/awards/content.asp?idx=1383&page=11&id=1",
+    "reference_sha256": "9e35f8baecebbcfe250e1c06cbb8fa4efb172b9fe705a9d28c1b7dc98b34a359"
+   },
+   {
+    "record": "A419",
+    "source": "https://english.watv.org/awards/content.asp?idx=419&page=10&id=2",
+    "reference_sha256": "a6be4e931c3340cdb6a0109fef264ac7e464f46a848af0088a81421bd8a124c4"
+   },
+   {
+    "record": "A778",
+    "source": "https://english.watv.org/awards/content.asp?idx=778&page=5&id=2",
+    "reference_sha256": "230314ff49a90ac370f7828b9f2f25e9ff28f4bb847a05b2287384b2e5ee4f3f"
+   },
+   {
+    "record": "A353",
+    "source": "https://english.watv.org/awards/content.asp?idx=353&page=11&id=2",
+    "reference_sha256": "d80db80e47f18c00ab9e64d1dd2ce7e858079925c85a6104d25f3ae318f8cb0b"
+   },
+   {
+    "record": "A1415",
+    "source": "https://english.watv.org/awards/content.asp?idx=1415&page=2&id=2",
+    "reference_sha256": "62a0cabcab3479e2018b963b640acd9dbc92fe33609fd9876acab32583f18db9"
+   },
+   {
+    "record": "A184",
+    "source": "https://english.watv.org/awards/content.asp?idx=184&page=13&id=2",
+    "reference_sha256": "d5e74738870989976dac0614c3bd874a3c40aaf2de0272004f0f76fa4a77ff55"
+   },
+   {
+    "record": "A1362",
+    "source": "https://english.watv.org/awards/content.asp?idx=1362&page=11&id=3",
+    "reference_sha256": "b090a0911f021b25123d82ede1a66629691052861d4bac2857ba11939f3bd915"
+   },
+   {
+    "record": "A1140",
+    "source": "https://english.watv.org/awards/content.asp?idx=1140&page=17&id=1",
+    "reference_sha256": "00b570974e9db084b165f3eeefc37a348473117216b2a7adbd22d1e016392d75"
+   },
+   {
+    "record": "A1118",
+    "source": "https://english.watv.org/awards/content.asp?idx=1118&page=19&id=1",
+    "reference_sha256": "742b55b25dd60d0d55872a3a073919b94786b290484ea2c6f303faf795c4c4fd"
+   },
+   {
+    "record": "A1244",
+    "source": "https://english.watv.org/awards/content.asp?idx=1244&page=15&id=1",
+    "reference_sha256": "a277fb4dc86f18531ecb22e8ff09b25aee1c047695d69acf873d1b78758ebcbf"
+   }
+  ],
+  [
+   {
+    "record": "A587",
+    "source": "https://english.watv.org/awards/content.asp?idx=587&page=41&id=1",
+    "reference_sha256": "53e18de503740db0a59fa1a148d243935f89b09fe89c58c04ab14850f78726e7"
+   },
+   {
+    "record": "A1258",
+    "source": "https://english.watv.org/awards/content.asp?idx=1258&page=18&id=1",
+    "reference_sha256": "078de69ab0d1f889ab7f96ceded63972c7677c21a6185455abf62d640cab12fc"
+   },
+   {
+    "record": "A1663",
+    "source": "https://english.watv.org/awards/content.asp?idx=1663&page=3&id=1",
+    "reference_sha256": "f5e5f5a1b0026ca8f3d3638fec9d15a79b530ab54267e8139b7fab627507da9f"
+   },
+   {
+    "record": "A709",
+    "source": "https://english.watv.org/awards/content.asp?idx=709&page=41&id=1",
+    "reference_sha256": "caf5fd1327e158dee0ec708b75aff6ec5a545f54e4f991dc9420fd280791c5e1"
+   },
+   {
+    "record": "A1609",
+    "source": "https://english.watv.org/awards/content.asp?idx=1609&page=5&id=1",
+    "reference_sha256": "49148702fcc46df8df16df7fae346d2e576d5a726dd0b4f023a648a92ee491ba"
+   },
+   {
+    "record": "A1432",
+    "source": "https://english.watv.org/awards/content.asp?idx=1432&page=8&id=3",
+    "reference_sha256": "e96723913feab0bd82c35642a65923137d190b89b5166346ea97403f7e0a8490"
+   },
+   {
+    "record": "A1111",
+    "source": "https://english.watv.org/awards/content.asp?idx=1111&page=19&id=1",
+    "reference_sha256": "a8f466614232a4947dc5f280181950cc2746f67374fa320fb7a8ef25215fb6a5"
+   },
+   {
+    "record": "A1695",
+    "source": "https://english.watv.org/awards/content.asp?idx=1695&page=2&id=3",
+    "reference_sha256": "33130014f5cd9cc3943e5ff4762034005dc9eb665d0c1676d851dc255a8321a9"
+   },
+   {
+    "record": "A1418",
+    "source": "https://english.watv.org/awards/content.asp?idx=1418&page=8&id=3",
+    "reference_sha256": "ff9c57651b81336f2683964a852e2be05b8cb0dab4aa594f7c0bce7dc8f51010"
+   },
+   {
+    "record": "A39",
+    "source": "https://english.watv.org/awards/content.asp?idx=39&page=15&id=2",
+    "reference_sha256": "97c65794343bf3e86dfbaf2317f50da12cf493b7ccbd5b6e7f56ade97da99d19"
+   },
+   {
+    "record": "A1196",
+    "source": "https://english.watv.org/awards/content.asp?idx=1196&page=18&id=1",
+    "reference_sha256": "0284d569857fa91ae81602d76f4acffb6f6cf85c5f89530539b3daa99da5d662"
+   },
+   {
+    "record": "A1314",
+    "source": "https://english.watv.org/awards/content.asp?idx=1314&page=15&id=1",
+    "reference_sha256": "741e419a5335a19a3b208e59cf3b5d5a562bf76b4b2940ca98916b8a76f73e65"
+   },
+   {
+    "record": "A689",
+    "source": "https://english.watv.org/awards/content.asp?idx=689&page=35&id=3",
+    "reference_sha256": "8ad0f8d214dcf5a421ee9ada3233847cd7d565160391b7d662c55a140e3d6a81"
+   },
+   {
+    "record": "A1497",
+    "source": "https://english.watv.org/awards/content.asp?idx=1497&page=14&id=3",
+    "reference_sha256": "0db636891f40fadf3684a58afa472173798004d235bfb6ae7039499e5e4d2079"
+   },
+   {
+    "record": "A196",
+    "source": "https://english.watv.org/awards/content.asp?idx=196&page=45&id=3",
+    "reference_sha256": "202c69d6ce2e397837b9b95412fefb7e87e46e391b6cb160b9ba06bb05f7af12"
+   },
+   {
+    "record": "A1047",
+    "source": "https://english.watv.org/awards/content.asp?idx=1047&page=23&id=1",
+    "reference_sha256": "e642779bcfd05557b5557de9aa62189d61728503e967840a330bd380e263cd50"
+   },
+   {
+    "record": "A1498",
+    "source": "https://english.watv.org/awards/content.asp?idx=1498&page=11&id=3",
+    "reference_sha256": "369da76bbef51395684562341e3ee0cd9b03e3f32c83d1ed9609a38bf272dbfe"
+   },
+   {
+    "record": "A57",
+    "source": "https://english.watv.org/awards/content.asp?idx=57&page=15&id=2",
+    "reference_sha256": "c5780b9516fc1a8b394ddb30752bdaa8b61c56faf62f583e03b226b652d81cce"
+   },
+   {
+    "record": "A1129",
+    "source": "https://english.watv.org/awards/content.asp?idx=1129&page=19&id=1",
+    "reference_sha256": "93848966f665cc7df2eb5f4eb646df09c972d1093dbdafb92f27a94eea262817"
+   },
+   {
+    "record": "A1646",
+    "source": "https://english.watv.org/awards/content.asp?idx=1646&page=5&id=1",
+    "reference_sha256": "43031493057a86b433ef3bedc2629437c55351c3891b7c042a67b9ddf55373ca"
+   },
+   {
+    "record": "A631",
+    "source": "https://english.watv.org/awards/content.asp?idx=631&page=35&id=3",
+    "reference_sha256": "7d633ea24a9e62c5a36785b96dcec64c9291946b6b8aa169c0b6f4cd203c2a82"
+   },
+   {
+    "record": "A1139",
+    "source": "https://english.watv.org/awards/content.asp?idx=1139&page=18&id=1",
+    "reference_sha256": "6547721e94e972366ddc1e387ae9db6abf294812a1a1de3f21734f5b2d2258cc"
+   },
+   {
+    "record": "A1157",
+    "source": "https://english.watv.org/awards/content.asp?idx=1157&page=17&id=1",
+    "reference_sha256": "0c459ce9cc90d46939aec52aceaa01c3427953f5e04385f92e2d7aa0c2bbf324"
+   },
+   {
+    "record": "A1605",
+    "source": "https://english.watv.org/awards/content.asp?idx=1605&page=5&id=1",
+    "reference_sha256": "351e3976682a526e4044c270a7f53f59e045512f436a51998b4b20f229b4f4ad"
+   },
+   {
+    "record": "A1441",
+    "source": "https://english.watv.org/awards/content.asp?idx=1441&page=14&id=3",
+    "reference_sha256": "3bdcee9b508fc0fb6b4f8ce33ea1562cd90afab2c1145fc29dd186513c9a262d"
+   },
+   {
+    "record": "A1528",
+    "source": "https://english.watv.org/awards/content.asp?idx=1528&page=9&id=1",
+    "reference_sha256": "405cb17887b673fefb2a9993e3e3c47597793c6c94622891ee3e27abe99fd43b"
+   },
+   {
+    "record": "A138",
+    "source": "https://english.watv.org/awards/content.asp?idx=138&page=14&id=2",
+    "reference_sha256": "cd803fc0bea4336aa269bfbb93bee5b1f7ea0ce028795874306c88eb22a564d7"
+   },
+   {
+    "record": "A1382",
+    "source": "https://english.watv.org/awards/content.asp?idx=1382&page=11&id=1",
+    "reference_sha256": "7aceaa6b6ac285ef6983f1318850d45fe0b74e01da20b11a229e8149eeca6b87"
+   },
+   {
+    "record": "A586",
+    "source": "https://english.watv.org/awards/content.asp?idx=586&page=8&id=2",
+    "reference_sha256": "6143e30daeaa8c7e623be7e8f006acdf373bde2623daf17242b174c5628c5761"
+   },
+   {
+    "record": "A25",
+    "source": "https://english.watv.org/awards/content.asp?idx=25&page=16&id=2",
+    "reference_sha256": "3aa73e8f465b039ec53c6dbd6274b28aae07e90281f87103b80df369ddc8362a"
+   },
+   {
+    "record": "A1274",
+    "source": "https://english.watv.org/awards/content.asp?idx=1274&page=23&id=1",
+    "reference_sha256": "1aaa4a8791e97cb97dece2cffd6cc1f5abc8386cc6d3f327964ec416c7a32617"
+   },
+   {
+    "record": "A1558",
+    "source": "https://english.watv.org/awards/content.asp?idx=1558&page=7&id=1",
+    "reference_sha256": "fb7f48e89d1284ea9afde66b5f988e478866601df8da630d8c641d74ae3f2437"
+   },
+   {
+    "record": "A134",
+    "source": "https://english.watv.org/awards/content.asp?idx=134&page=14&id=2",
+    "reference_sha256": "e1a26fc5653d9bc8adf5a549f5e127c6b8dcc56a8139602dce34b94413655ec4"
+   },
+   {
+    "record": "A692",
+    "source": "https://english.watv.org/awards/content.asp?idx=692&page=35&id=3",
+    "reference_sha256": "167f6e4617e49ed6311c03b73c4514e94a65720c17a8e27e2ae9864f031449b3"
+   },
+   {
+    "record": "A208",
+    "source": "https://english.watv.org/awards/content.asp?idx=208&page=45&id=3",
+    "reference_sha256": "9678de1a19affe82798ca3593560f80a008ee2a828f8ec1bf04c34e19b53fa55"
+   },
+   {
+    "record": "A1127",
+    "source": "https://english.watv.org/awards/content.asp?idx=1127&page=19&id=1",
+    "reference_sha256": "089ddaa1b99b6cc1c445f0ec6f1d6f601988c97d176a06e409fbe52a6c691dcc"
+   },
+   {
+    "record": "A1056",
+    "source": "https://english.watv.org/awards/content.asp?idx=1056&page=21&id=1",
+    "reference_sha256": "0e44c91ca9566b3e1b4dcb16adbca5896b8778ce3922750fb47c292d3766cc63"
+   },
+   {
+    "record": "A1661",
+    "source": "https://english.watv.org/awards/content.asp?idx=1661&page=3&id=1",
+    "reference_sha256": "54125fd6651e5876d3757858468826f541afe62dd60b2699452ef037bdb2b141"
+   },
+   {
+    "record": "A338",
+    "source": "https://english.watv.org/awards/content.asp?idx=338&page=12&id=2",
+    "reference_sha256": "027718609824c4652b8db0c126431f4fc6add9073d6a802137376aee617806d1"
+   },
+   {
+    "record": "A822",
+    "source": "https://english.watv.org/awards/content.asp?idx=822&page=5&id=2",
+    "reference_sha256": "01fd9fc5cbe9f3672713199eb641f090ebfcae6e6499d7bf938aa8a194477d56"
+   },
+   {
+    "record": "A1569",
+    "source": "https://english.watv.org/awards/content.asp?idx=1569&page=5&id=3",
+    "reference_sha256": "68dacbe2937d4f8c9daba3b56a101c6e4e2068876ccb8f55b59400c8513b8a71"
+   },
+   {
+    "record": "A223",
+    "source": "https://english.watv.org/awards/content.asp?idx=223&page=13&id=2",
+    "reference_sha256": "b37b14c9b59ac8b5e1d1fb0892f39b6c4df22fa99969124dd82b8a6cab18ba67"
+   },
+   {
+    "record": "A1199",
+    "source": "https://english.watv.org/awards/content.asp?idx=1199&page=15&id=1",
+    "reference_sha256": "27054222de07496ba05dff52457b60bf86e1fd9c623319072d6f890fdd749f1c"
+   },
+   {
+    "record": "A1578",
+    "source": "https://english.watv.org/awards/content.asp?idx=1578&page=7&id=1",
+    "reference_sha256": "4ff6bb74b50b11784f041beb1f1da2e797bf46148dce9cc65287b088c2f38530"
+   }
+  ]
+ ]
+}

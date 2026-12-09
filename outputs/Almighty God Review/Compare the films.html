@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Almighty God Who Knows the Future · Picture review</title>
+<style>
+:root{color-scheme:dark;--bg:#11141a;--panel:#191e26;--ink:#f6efe6;--muted:#b5bdc7;--gold:#f0ca8f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Helvetica Neue",Arial,sans-serif}
+main{max-width:1320px;margin:auto;padding:clamp(18px,4vw,58px)}h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}
+h1{font-size:clamp(32px,4.1vw,64px);line-height:1.08;letter-spacing:-.035em;margin-bottom:25px}
+h2{font-size:24px}p{margin:8px 0 0}button,a{font:inherit}button{cursor:pointer}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap}.tool{border:1px solid #525969;background:transparent;color:var(--muted);padding:7px 16px;border-radius:99px}
+.tool[aria-pressed=true]{border-color:var(--gold);color:#18191e;background:var(--gold)}button:focus-visible, a:focus-visible{outline:3px solid #9dc7ff;outline-offset:3px}
+.grid{display:grid;grid-template-columns:minmax(0,3.05fr) minmax(230px,1fr);gap:clamp(16px,2.5vw,36px)}
+video{background:#07090c;width:100%;display:block;aspect-ratio:16/9;border-radius:7px}.notes{padding:18px 0 0}.notes p{color:#d5d8df;max-width:82ch}
+.side{border-top:1px solid #4a505d}.scene{width:100%;border:none;border-bottom:1px solid #343b47;display:flex;align-items:center;gap:12px;background:none;padding:11px 8px;color:var(--ink);text-align:left;line-height:1.25}
+.scene span{color:#b0b7c3;font:12px/1.3 ui-monospace,monospace}.scene:hover{background:#232a35}.scene[aria-current=true]{background:#2e2c2b;color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+footer{margin-top:28px;border-top:1px solid #343b47;padding-top:12px;color:var(--muted);font-size:14px}a{color:var(--gold)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.tool{font-size:14px}.scene{font-size:14px}.notes{min-height:110px}}
+</style>
+<main><h1>Almighty God Who Knows the Future</h1>
+<div class="toolbar" aria-label="Picture version"><button class="tool" id="finish" aria-pressed="true">Picture finish</button><button class="tool" id="original" aria-pressed="false">Original handoff</button></div>
+<div class="grid"><section><video controls playsinline preload="metadata" id="player" src="Almighty God - Picture Finish 1080p60.mp4"></video>
+<div class="notes"><h2 id="cue"></h2><p id="note"></p></div></section>
+<nav class="side" id="chapters" aria-label="Jump to a scene"></nav></div>
+<footer>Switch versions to compare the same moment. <a href="First Light - Award Flight Reference.mp4">Play the Song 10 reference</a></footer>
+<details style="margin-top:16px;color:var(--muted)"><summary style="cursor:pointer">Camera choices recorded for the story edit</summary><p>At 0:42, follow the first light from Korea through clouds until stars form the main church. At 1:22, follow one stream of worshippers up Zion and reveal the wide choir at the summit. This picture finish uses the original handoff’s camera edit.</p></details>
+</main>
+<script>
+const chapters=[
+ [0,"Opening over the water","The small lights on the water establish the distance to Zion. The opening titles and concert emblem receive the lightest treatment in the film."],
+ [21.52,"The orchestra entrance","At 0:25 the façade fills the frame, with the players low in the composition. Compare the white architectural bands, blue robes and gold instruments as the shot opens."],
+ [41.6,"Earth and Zion","The lights spreading across the dark Earth lead into a bright cloud and a distant church. The finish eases the green midtones on land and the broad glow in the cloud."],
+ [77.46,"First chorus and ascent","Watch the choir’s gold books around 1:19, then the words over the ensemble at 1:23. The finish separates the blue rows and controls the light around the lettering."],
+ [117,"The quiet bridge","The solitary blue figure and its reflection give the eye somewhere to rest. The bridge keeps its original movement and musical timing."],
+ [134.54,"The procession","At 2:29 the gold light spreads across the lower part of the aisle. The finish lowers that broad glow while keeping the flags and points of light visible."],
+ [162.86,"Second chorus","The main church, stage and terraces arrive in close succession. Compare the letters against the terrace outlines around 2:46 and the shadow detail among the buildings."],
+ [201.73,"Sunrise over Zion","The sun and the white-gold lettering share the top of the frame. The finish gives the brightest areas a gentler transition into the surrounding sky."],
+ [224.03,"The world in light","The lettering has to read above a bright green globe. Compare the separation between the gold city lights and the continents as Earth turns."],
+ [244.8,"Final choir and card","The blue choir and gold books lead back to the orchestra. The existing Earth-to-card dissolve settles by 4:20, followed by the original 15-second hold."]
+];
+const video=document.querySelector("video"),nav=document.querySelector("nav");
+const src={finish:"Almighty God - Picture Finish 1080p60.mp4",original:"Almighty God - Original Handoff.mp4"};
+let mode="finish",active=-1,pending=null;
+function update(t){const idx=chapters.reduce((a,c,i)=>t>=c[0]?i:a,0);if(idx===active)return;active=idx;
+ nav.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-current",String(i===idx)));
+ document.getElementById("cue").textContent=chapters[idx][1];document.getElementById("note").textContent=chapters[idx][2];}
+function seek(to,play){if(video.readyState<1){pending={to,play};return}video.currentTime=to;update(to);if(play)video.play().catch(()=>{});}
+video.addEventListener("loadedmetadata",()=>{if(pending){const{to,play}=pending;pending=null;seek(to,play)}});
+video.addEventListener("timeupdate",()=>{if(!pending)update(video.currentTime)});
+chapters.forEach(([t,title])=>{let b=document.createElement("button"),time=document.createElement("span");b.className="scene";
+ time.textContent=Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");b.append(time,document.createTextNode(title));b.onclick=()=>seek(t+.02,true);nav.append(b)});
+for(const id of Object.keys(src)){document.getElementById(id).onclick=()=>{if(mode===id)return;
+ pending=pending||{to:video.currentTime,play:!video.paused};mode=id;video.src=src[id];for(const key of Object.keys(src))document.getElementById(key).setAttribute("aria-pressed",String(key===id));video.load();}}
+update(0);
+</script></html>

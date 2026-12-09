@@ -58,11 +58,11 @@ class CinematicTests(unittest.TestCase):
 
         with patch("pipeline.render.runtime_identity", return_value={"test": 1}), patch("pipeline.render.run", side_effect=worker):
             with self.assertRaisesRegex(PipelineError, "interruption"):
-                render(self.project, "draft")
+                render(self.project, "draft", allow_local=True)
             receipt = json.loads((shot_directory(self.project, "draft", self.project.shots[0]) / "receipt.json").read_text())
             self.assertEqual(set(receipt["frames"]), {"0"})
             self.assertFalse(receipt["complete"])
-            render(self.project, "draft")
+            render(self.project, "draft", allow_local=True)
             verify_complete(self.project, "draft")
         self.assertEqual(calls, [[0, 1], [1], [2, 3]])
 
@@ -77,7 +77,7 @@ class CinematicTests(unittest.TestCase):
                 Image.new("RGB", (32, 18)).save(Path(job["out_dir"]) / f"frame_{frame:06d}.png")
 
         with patch("pipeline.render.runtime_identity", return_value={}), patch("pipeline.render.run", side_effect=worker):
-            render(self.project, "draft")
+            render(self.project, "draft", allow_local=True)
         self.assertEqual([c[0] for c in calls], [[0], [1], [2], [3]])
         self.assertEqual({c[1:] for c in calls}, {(30, 1800)})
 
@@ -90,7 +90,7 @@ class CinematicTests(unittest.TestCase):
 
         with patch("pipeline.render.runtime_identity", return_value={}), patch("pipeline.render.run", side_effect=worker):
             with self.assertRaisesRegex(PipelineError, "Source changed"):
-                render(self.project, "draft", selected=[0])
+                render(self.project, "draft", selected=[0], allow_local=True)
         self.assertFalse((shot_directory(self.project, "draft", self.project.shots[0]) / "receipt.json").exists())
 
     def test_archive_rechecks_finishing_sources_after_prior_qa_pass(self):

@@ -32,6 +32,22 @@ Results go to `work/film_check/<song>/` unless `--out` says otherwise. Nothing i
 | How close do things come to the lens? | nothing passes through the camera | Fifteen rays across the picture at every step. |
 | Does a frame come out the same wherever a render part starts? | films render in parts | A time is reached by stepping and by jumping, and every object's place is compared. |
 
+### What fails the film
+
+`check` (and `all`) exits 2 with `RESULT: FAIL` when the film fails the bible's section 9 check, and the kit then
+refuses to render it:
+
+- the drama test fails, or cannot be measured (no `loud(t)`, loudness missing or not a number at some steps, a film
+  too short to compare);
+- any lettering is not made with `fx.Line`, or there is no lettering at all;
+- the scan did not cover the whole film (`--start` or `--end`, or a scan cut short). Use those flags to look at a
+  stretch; only a whole-film check can pass a film.
+
+Reading time, outside the picture, covered words, stops, cuts, the lens, key moments, colours and the render-part
+join are reported in `CHECK.md` (its "Result" section lists them as "Reported only") and never fail the film. Every
+run starts from a fresh scan: an earlier `scan.json` or `repeat.json` in the same folder is removed first, and a
+`--reuse` scan of a different film is refused. Exit 1 means the check could not finish.
+
 ## What the sheet tells you
 
 One picture of small frames across the film, each with its time, its brightness and how much of it is near white,

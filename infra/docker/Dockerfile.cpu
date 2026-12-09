@@ -4,7 +4,6 @@ FROM node:24-trixie-slim
 
 ENV PYTHONUNBUFFERED=1 \
     UV_PYTHON_DOWNLOADS=never \
-    BLENDER_BIN=/app/.tools/blender-5.2.4-linux-x64/blender \
     CHROMIUM_PATH=/usr/bin/chromium \
     LIBGL_ALWAYS_SOFTWARE=1
 

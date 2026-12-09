@@ -41,14 +41,26 @@ def git(*a, cwd=ROOT, check=True):
     return subprocess.run(["git", *a], cwd=str(cwd), capture_output=True, text=True, check=check).stdout.strip()
 
 
+def local_ref(branch):
+    return branch if re.fullmatch(r"[0-9a-f]{40}", branch) else f"refs/remotes/origin/{branch}"
+
+
+def fetch_branch(branch, cwd=ROOT):
+    ref = local_ref(branch)
+    try:
+        git("fetch", "-q", "origin", branch if ref == branch else f"refs/heads/{branch}:{ref}", cwd=cwd)
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Could not fetch {branch}: {error.stderr.strip()}")
+    return ref
+
+
 def songs():
-    out = {k: v for k, v in json.loads((HERE / "songs.json").read_text()).items() if not k.startswith("_")}
-    kit = ROOT / "tools" / "kit" / "songs.json"
-    if kit.exists():
-        for k, v in json.loads(kit.read_text()).items():
-            if not k.startswith("_") and v.get("engine", "blender") == "blender":
-                out.setdefault(k, {}).update({x: v[x] for x in ("title", "branch", "film") if x in v})
-    return out
+    registry = json.loads((HERE / "songs.json").read_text())
+    return {
+        song: {key: info[key] for key in ("title", "branch", "film") if key in info}
+        for song, info in registry.items()
+        if not song.startswith("_") and info.get("engine", "blender") == "blender"
+    }
 
 
 def catalog(sid):
@@ -79,10 +91,9 @@ def place(a):
         film = base / (info["film"] if info else f"engine/blender/s{sid}_film.py")
     else:
         if not info:
-            sys.exit(f"Song {sid} has no film listed in tools/studio/songs.json. Add it, or use --here in its checkout.")
+            sys.exit(f"Song {sid} has no film listed in tools/kit/songs.json. Add it, or use --here in its checkout.")
         base = ROOT / "work" / "studio" / "songs" / f"s{sid}"
-        subprocess.run(["git", "fetch", "-q", "origin", info["branch"]], cwd=str(ROOT), check=False)
-        ref = f"origin/{info['branch']}"
+        ref = fetch_branch(info["branch"])
         if not base.exists():
             base.parent.mkdir(parents=True, exist_ok=True)
             git("worktree", "add", "--detach", str(base), ref)
@@ -155,7 +166,9 @@ def cmd_doctor(a):
     try:
         exe = filmcheck.find_blender()
         ver = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.splitlines()[0]
-        row("Blender", ver.startswith("Blender 5.2"), f"{ver} at {exe} (render machines use 5.2.4)")
+        pin = json.loads((ROOT / "infra/toolchain.lock.json").read_text())["blender"]["version"]
+        series = ".".join(pin.split(".")[:2])
+        row("Blender", ver.startswith(f"Blender {series}."), f"{ver} at {exe} (render machines use {pin})")
     except SystemExit:
         row("Blender", False, "install Blender 5.2 from blender.org, or set BLENDER")
     row("ffmpeg", bool(shutil.which("ffmpeg")), shutil.which("ffmpeg") or "brew install ffmpeg")
@@ -170,7 +183,8 @@ def cmd_doctor(a):
     except SystemExit:
         row("Fonts (Cormorant Garamond, Jost)", False, "python3 tools/setup_fonts.py (see STUDIO.md)")
     drive = list(DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"))
-    row("Drive folder with the recordings", bool(drive), str(drive[0]) if drive else "Google Drive for desktop is not syncing it")
+    row("Drive folder with the recordings", True if drive else None,
+        str(drive[0]) if drive else "No desktop Drive mount. Supply a local recording with clip --audio.")
     row("Effects library", (ROOT / "engine/blender/fx.py").exists(), "engine/blender/fx.py")
     row("Film check", (ROOT / "tools/film_check/filmcheck.py").exists(), "tools/film_check")
     row("Concert kit for render machines", None if not (ROOT / "tools/kit/setup.sh").exists() else True,
@@ -182,8 +196,14 @@ def cmd_doctor(a):
     row("This computer's load", True if load <= 50 else None,
         f"{load:.0f}" + (" (fine)" if load <= 50 else " (busy: the studio waits above 50; try later or add --force)"))
     for sid, info in sorted(songs().items()):
-        have = subprocess.run(["git", "cat-file", "-e", f"origin/{info['branch']}:{info['film']}"], cwd=str(ROOT)).returncode == 0
-        row(f"Song {int(sid)} film script", have, f"{info['branch']}:{info['film']}" if have else f"not found on {info['branch']} (git fetch first?)")
+        ref = local_ref(info["branch"])
+        have_ref = subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode == 0
+        if not have_ref:
+            row(f"Song {int(sid)} film script", None, f"{info['branch']} will be fetched when the song opens")
+            continue
+        have = subprocess.run(["git", "cat-file", "-e", f"{ref}:{info['film']}"],
+                              cwd=ROOT, capture_output=True).returncode == 0
+        row(f"Song {int(sid)} film script", have, f"{info['branch']}:{info['film']}")
     width = max(len(r[0]) for r in rows)
     for what, state, note in rows:
         print(f"{what.ljust(width)}  {state.ljust(7)}  {note}")
@@ -290,8 +310,7 @@ def cmd_new(a):
         sys.exit(f"{film} already exists.")
     missing = [f for f in ENGINE_FILES if not (base / f).exists()]
     if missing:
-        ref = "origin/" + a.engine_from
-        subprocess.run(["git", "fetch", "-q", "origin", a.engine_from], cwd=str(base), check=False)
+        ref = fetch_branch(a.engine_from, base)
         tar = subprocess.run(["git", "archive", ref, *missing], cwd=str(base), capture_output=True)
         if tar.returncode:
             sys.exit(f"Could not take the shared engine files from {a.engine_from}: {tar.stderr.decode()[:300]}")
@@ -321,6 +340,8 @@ def cmd_fx(a):
         cmd += ["--only", a.only]
     if a.force:
         cmd.append("--force")
+    if a.cpu:
+        cmd.append("--cpu")
     sys.exit(subprocess.run(cmd, cwd=str(ROOT)).returncode)
 
 
@@ -370,12 +391,13 @@ def main():
     q = sub.add_parser("new")
     q.add_argument("song")
     q.add_argument("title")
-    q.add_argument("--engine-from", default="claude/s04-film-v2", help="the branch to take the shared engine files from")
+    q.add_argument("--engine-from", default=songs()["04"]["branch"], help="the branch to take the shared engine files from")
     q.set_defaults(fn=cmd_new)
     q = sub.add_parser("fx")
     q.add_argument("--still", action="store_true")
     q.add_argument("--only", default="")
     q.add_argument("--force", action="store_true")
+    q.add_argument("--cpu", action="store_true", help="on a machine with no graphics chip (a cloud session)")
     q.set_defaults(fn=cmd_fx)
     a = p.parse_args()
     a.fn(a)
