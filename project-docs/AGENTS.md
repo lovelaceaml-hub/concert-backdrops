@@ -1,5 +1,1 @@
-# Project docs
-
-Start at the root [AGENTS.md](../AGENTS.md); everything about making a film is in the [concert bible](../project-docs/concert-bible/CONCERT-BIBLE.md).
-
-Folders: `concert-bible/`, `production-system/`, `research/` and `archive/` (history only).
+See [the project documentation index](README.md) and [the primary concert instructions](../AGENTS.md).

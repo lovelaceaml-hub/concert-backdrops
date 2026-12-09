@@ -57,7 +57,8 @@ class DeliveryTests(unittest.TestCase):
     def test_doctor_does_not_claim_runtime_from_installed_binaries(self):
         (self.root / "node_modules").mkdir()
         untested = {"installed": True, "runtime_validated": False, "status": "not_probed", "executable": "/selected/browser"}
-        with patch("pipeline.cli.browser_probe", return_value=untested), patch("pipeline.cli.command_version", return_value="installed version"), patch("pipeline.cli.shutil.which", return_value="/installed/tool"):
+        with patch("pipeline.cli.browser_probe", return_value=untested), patch("pipeline.cli.command_version", return_value="installed version"), patch("pipeline.cli.shutil.which", return_value="/installed/tool"), \
+                patch("pipeline.delivery.encoder_capabilities", return_value={"encoders": ["libx264"], "zscale": True}):
             report = doctor(self.root)
         self.assertTrue(report["dependencies_ready"])
         self.assertFalse(report["full_pipeline_runtime_verified"])

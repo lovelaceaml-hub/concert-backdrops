@@ -9,7 +9,9 @@
 words: how long each piece of lettering can really be read, whether it stays inside the picture and uncovered,
 whether the camera ever stops or cuts, how close things come to the lens, whether the moments named in the cue file
 are in view when they happen, whether each expression's lettering carries its own colour, and whether a frame comes
-out the same wherever a render part starts. It takes a few minutes and uses no render machines.
+out the same wherever a render part starts. It takes a few minutes and uses no render machines. It exits 2 (FAIL) when
+the film fails concert bible section 9: the whole film was not stepped through, the drama test fails, or any
+lettering is not fx.Line. Everything else is reported only.
 
 "sheet" renders a few small frames (evenly spaced, plus the middle of every read and every cue) on this computer and
 lays them out on one picture, with each frame's brightness and how much of it is near white.
@@ -20,6 +22,7 @@ import argparse
 import colorsys
 import glob
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -265,8 +268,64 @@ def study(scan, repeat):
     if repeat:
         report["repeat"] = repeat["checks"]
         report["part_seconds"] = repeat["part_seconds"]
-    report["passed"] = report["drama"]["passed"] and report["library"]["passed"]
+    report["coverage"] = coverage(meta, rows)
+    report["gate"] = gate(report)
+    report["advisory"] = advisory(report)
+    report["passed"] = not report["gate"]
     return report
+
+
+def coverage(meta, rows):
+    """Was the whole film stepped through? A check of part of the film cannot pass the film."""
+    start, end, total = float(meta.get("start", 0.0)), float(meta.get("end", meta["total"])), float(meta["total"])
+    dt = 1.0 / meta["fps"]
+    whole = start <= dt / 2 and end >= total - dt / 2
+    expected = int(round((end - start) * meta["fps"])) + 1
+    # inblender.scan writes each sample time rounded to four decimal places.
+    complete = len(rows) == expected and all(
+        abs(row["t"] - (start + i * dt)) <= 0.000050001 for i, row in enumerate(rows)
+    )
+    out = dict(start=start, end=end, total=total, steps=len(rows), expected_steps=expected, passed=whole and complete,
+               reason="")
+    if not whole:
+        out["reason"] = f"only {clock(start)} to {clock(end)} of the {clock(total)} film was checked"
+    elif not complete:
+        out["reason"] = f"the scan must contain {expected} consecutive steps at {meta['fps']} fps (read {len(rows)})"
+    return out
+
+
+def gate(report):
+    """What fails the film (concert bible, section 9): drama and the lettering library, measured over the whole film."""
+    out = []
+    if not report["coverage"]["passed"]:
+        out.append("coverage: " + report["coverage"]["reason"])
+    if not report["drama"]["passed"]:
+        out.append("drama: " + (report["drama"]["reason"] or "not measured"))
+    lib = report["library"]
+    if not lib["passed"]:
+        out.append("lettering library: " + ("no lettering was found" if not lib["pieces"] else
+                                            f"{len(lib['not_fx'])} of {lib['pieces']} pieces are not fx.Line"))
+    return out
+
+
+def advisory(report):
+    """What the check reports but does not gate (concert bible, section 9: "It also reports ...")."""
+    out = []
+    short = [w for w in report["words"] if w["verdict"] == "short"]
+    if short:
+        out.append(f"reading time: {len(short)} of {len(report['words'])} pieces under {READ_SECONDS:g} s")
+    if report["camera"].get("stops"):
+        out.append(f"camera: stops {len(report['camera']['stops'])} times")
+    bad = [c["name"] for c in report["cues"] if not c["found"] or not c["in_view"]]
+    if bad:
+        out.append(f"key moments: {len(bad)} not in view")
+    off = [c for c in report["colours"] if not c["has_colour"] or (c["degrees_off"] or 0) > 35]
+    if off:
+        out.append(f"colours: {len(off)} pieces of expression lettering off their campaign colour")
+    differ = [c for c in report.get("repeat", []) if c["differ"]]
+    if differ:
+        out.append("render-part join: objects differ at " + ", ".join(clock(c["t"]) for c in differ))
+    return out
 
 
 def rank_match(a, b):
@@ -293,6 +352,13 @@ def drama(meta, rows, steps, turns, dt):
         return out
     if "scene" not in rows[0]:
         out["reason"] = "the scan is from an older film check; run check again without --reuse"
+        return out
+    missing = sum(1 for r in rows if "loud" not in r)
+    if missing:
+        out["reason"] = f"the music's loudness could not be read at {missing} of {len(rows)} steps"
+        return out
+    if not all(math.isfinite(r["loud"]) for r in rows):
+        out["reason"] = "the music's loudness has values that are not numbers"
         return out
     times = [r["t"] for r in rows]
     n = len(rows)
@@ -348,9 +414,10 @@ def drama(meta, rows, steps, turns, dt):
     match = rank_match([loud[i] for i in idx], [move[i] + light[i] for i in idx])
     out["follows_music"] = None if match is None else round(match, 2)
     fails = []
-    if out["move_ratio"] < DRAMA_MOVE:
+    # written as "not at least" so a ratio that is not a number fails instead of slipping through
+    if not out["move_ratio"] >= DRAMA_MOVE:
         fails.append(f"the camera moves only {out['move_ratio']:g} times as much (needs {DRAMA_MOVE:g})")
-    if out["light_ratio"] < DRAMA_LIGHT:
+    if not out["light_ratio"] >= DRAMA_LIGHT:
         fails.append(f"the light is only {out['light_ratio']:g} times as strong (needs {DRAMA_LIGHT:g})")
     out["passed"] = not fails
     out["reason"] = "; ".join(fails)
@@ -395,7 +462,14 @@ def write_report(report, out):
         elif min(offs) > 35:
             no_col.append(dict(expression=label, has_colour=True, wanted=items[0]["wanted"], degrees_off=min(offs)))
     differ = [c for c in report["repeat"] if c["differ"]]
-    L += ["## At a glance", ""]
+    L += ["## Result: " + ("PASS" if report["passed"] else "FAIL"), "",
+          "The film passes when it was stepped through from start to end, the drama test passes and all lettering is "
+          "fx.Line (concert bible, section 9). Everything else below is reported for you to judge and does not fail it.", ""]
+    L += [f"- **Fails the film:** {g}." for g in report["gate"]]
+    L += [f"- Reported only: {x}." for x in report["advisory"]]
+    if not report["repeat"]:
+        L.append("- Reported only: the render-part join was not tested.")
+    L += ["", "## At a glance", ""]
     L.append(f"- **Words readable for {READ_SECONDS:g} seconds:** " + (
         f"{len(short)} of {len(report['words'])} pieces of lettering fall short" + (f", {len(close)} are close" if close else "")
         if short or close else f"all {len(report['words'])} pieces of lettering pass") + ".")
@@ -505,6 +579,15 @@ def write_report(report, out):
     return L
 
 
+def read_result(path, mode):
+    if not path.is_file():
+        sys.exit(f"Blender finished '{mode}' without writing {path.name}, so the film was not checked.")
+    try:
+        return json.loads(path.read_text())
+    except ValueError as e:
+        sys.exit(f"{path} could not be read ({e}), so the film was not checked.")
+
+
 def do_check(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -514,22 +597,30 @@ def do_check(a):
     if a.start or a.end:
         extra += ["--start", a.start, "--end", a.end]
     print("Stepping through the film in Blender (no rendering)...")
-    if not (a.reuse and (out / "scan.json").exists()):
+    reuse = a.reuse and (out / "scan.json").exists()
+    if not reuse:
+        # a scan or join test left from an earlier run must never stand in for this one
+        for name in ("scan.json", "repeat.json", "check.json", "CHECK.md"):
+            (out / name).unlink(missing_ok=True)
         blender(a, "scan", extra)
-    scan = json.loads((out / "scan.json").read_text())
+    scan = read_result(out / "scan.json", "scan")
+    if scan["meta"].get("film") != Path(a.film).name:
+        sys.exit(f"{out / 'scan.json'} is a scan of {scan['meta'].get('film')}, not {Path(a.film).name}. "
+                 "Run check again without --reuse.")
     repeat = None
-    if a.reuse and (out / "repeat.json").exists():
-        repeat = json.loads((out / "repeat.json").read_text())
+    if reuse and (out / "repeat.json").exists():
+        repeat = read_result(out / "repeat.json", "repeat")
     elif not a.no_repeat:
         total = scan["meta"]["total"]
         times = a.repeat_at or ",".join(f"{total * k:.2f}" for k in (0.37, 0.71))
         print("Checking that render parts join without a jump...")
+        (out / "repeat.json").unlink(missing_ok=True)
         blender(a, "repeat", ["--times", times, "--part-seconds", a.part_seconds])
-        repeat = json.loads((out / "repeat.json").read_text())
+        repeat = read_result(out / "repeat.json", "repeat")
     report = study(scan, repeat)
     lines = write_report(report, out)
     print("\n".join(lines[: lines.index("## Lettering") if "## Lettering" in lines else 12]))
-    print("RESULT: " + ("PASS" if report["passed"] else "FAIL (concert bible: drama or lettering library)"))
+    print("RESULT: " + ("PASS" if report["passed"] else "FAIL (" + "; ".join(report["gate"]) + ")"))
     print(f"Full report: {out / 'CHECK.md'}")
     return report
 

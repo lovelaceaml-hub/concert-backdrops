@@ -79,6 +79,10 @@ class Project:
     manifest: Path
     data: dict
 
+    def __post_init__(self) -> None:
+        self.root = self.root.resolve()
+        self.manifest = self.manifest.resolve()
+
     @property
     def id(self) -> str:
         return self.data["project_id"]

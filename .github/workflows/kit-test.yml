@@ -1,6 +1,6 @@
 name: Concert kit test (setup twice, a 120-frame preview on each engine)
 
-# Proves tools/kit on clean machines: setup.sh twice (the second run must be fast), then a short preview of the one
+# Proves tools/kit on clean machines: setup.sh twice (the second run must end KIT READY within 60 s), then a short preview of the one
 # Blender song GitHub renders (Song 4, from its own branch with the kit laid over it, exactly as a chat would use it)
 # and of a stand-in ModernGL scene (tools/kit/test/p3d_fixture.py, test number 98). The ModernGL songs render only on
 # their own machines (Song 9 on Codex Cloud), so no ModernGL song is rendered here. No full song is rendered. Song 4's
@@ -34,12 +34,18 @@ jobs:
       - name: First run, clean machine
         run: |
           t=$(date +%s); bash tools/kit/setup.sh | tee first.txt; echo "first run $(( $(date +%s) - t )) s" | tee -a times.txt
-      - name: Second run, same machine
+          grep -q "^KIT READY" first.txt || { echo "::error::the first setup run did not end KIT READY"; exit 1; }
+      - name: Second run, same machine (must reuse everything)
         run: |
-          t=$(date +%s); bash tools/kit/setup.sh | tee second.txt; echo "second run $(( $(date +%s) - t )) s" | tee -a times.txt
+          t=$(date +%s); bash tools/kit/setup.sh | tee second.txt; took=$(( $(date +%s) - t ))
+          echo "second run $took s" | tee -a times.txt
+          grep -q "^KIT READY" second.txt || { echo "::error::the second setup run did not end KIT READY"; exit 1; }
+          # the record is 1 s; anything near a minute means something was downloaded or installed again
+          [ "$took" -le 60 ] || { echo "::error::the second setup run took $took s (limit 60 s): it reinstalled something"; exit 1; }
       - name: Finishing machine (no Blender)
         run: |
-          KIT_CACHE=$HOME/.cache/kit-light KIT_VENV=$HOME/.cache/kit-light/venv bash tools/kit/setup.sh --no-blender | tail -2
+          KIT_CACHE=$HOME/.cache/kit-light KIT_VENV=$HOME/.cache/kit-light/venv bash tools/kit/setup.sh --no-blender | tee light.txt | tail -2
+          grep -q "^KIT READY" light.txt || { echo "::error::setup --no-blender did not end KIT READY"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: kit-setup, path: "*.txt", retention-days: 14 }
@@ -73,6 +79,16 @@ jobs:
           KIT_PARTS_DIR=$PWD/test-parts KIT_AUDIO=$PWD/test-parts/tone.wav bash tools/kit/finish.sh 99
           cat work/kit/s99/finish/report.txt
           ls -la "work/kit/s99/finish/final"
+          # finish.sh exits 0 only when its checks pass; prove the report and the film say so too
+          grep -q "SEAMS PASS FROZEN PASS FLASH PASS" work/kit/s99/finish/report.txt \
+            || { echo "::error::the finish report does not show SEAMS, FROZEN and FLASH PASS"; exit 1; }
+          for want in "LENGTH PASS" "AUDIO PASS"; do
+            grep -q "$want" work/kit/s99/finish/report.txt || { echo "::error::the finish report lacks $want"; exit 1; }
+          done
+          # every test part carries a checksum, so each must have been checked
+          ! grep -q "checksum not given" work/kit/s99/finish/report.txt \
+            || { echo "::error::a part was joined without its checksum being checked"; exit 1; }
+          ls work/kit/s99/finish/final/*.mp4 >/dev/null || { echo "::error::no finished film was made"; exit 1; }
 
   preview:
     runs-on: ubuntu-24.04
@@ -81,8 +97,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { song: "4", branch: "claude/s04-film-v2", range: "5400 5520" }
-          - { song: "98", branch: "", range: "1800 1920" }   # the stand-in ModernGL scene, from this branch
+          # may_fail: the film's own checks may fail the preview (a real song's film); the stand-in scene must pass
+          - { song: "4", branch: "claude/s04-film-v2", range: "5400 5520", may_fail: true }
+          - { song: "98", branch: "", range: "1800 1920", may_fail: false }   # the stand-in ModernGL scene, from this branch
     env:
       GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
     steps:
@@ -107,19 +124,37 @@ jobs:
         run: |
           cd song
           rc=0; KIT_PREVIEW_RANGE="${{ matrix.range }}" bash tools/kit/preview.sh "${{ matrix.song }}" || rc=$?
-          cat work/kit/s*/preview/PREVIEW.md
-          # exit 2 is PREVIEW FAIL: the film's own checks found faults (Song 4's word check does) and the preview
-          # reports them and refuses, as it must. Anything else is a fault in the kit.
-          [ "$rc" = 0 ] || { [ "$rc" = 2 ] && grep -q "PREVIEW FAIL" work/kit/s*/preview/PREVIEW.md; }
+          R=$(ls work/kit/s*/preview/PREVIEW.md); cat "$R"
+          echo "preview exit $rc"
+          [ "$rc" = 0 ] && exit 0
+          # Exit 2 is PREVIEW FAIL. For a real song's film (may_fail) that is accepted only when every reason is the
+          # film's own fault: the film check ran and failed (drama, lettering library), or its source has people
+          # modules or long dashes. The stand-in scene must always pass, and a check that did not finish, a frozen
+          # or flashing clip, or any other exit is a fault in the kit.
+          [ "$rc" = 2 ] || { echo "::error::preview stopped with exit $rc: a fault in the kit"; exit 1; }
+          [ "${{ matrix.may_fail }}" = true ] || { echo "::error::the stand-in scene must pass its preview"; exit 1; }
+          grep -q "^## PREVIEW FAIL" "$R" || { echo "::error::exit 2 without a PREVIEW FAIL section"; exit 1; }
+          reasons=$(sed -n '/^## PREVIEW FAIL/,$p' "$R" | grep '^- ' || true)
+          [ -n "$reasons" ] || { echo "::error::PREVIEW FAIL lists no reason"; exit 1; }
+          kit=$(printf '%s\n' "$reasons" | sort -u | grep -v -e "the film check failed (" -e "the source scan failed (" || true)
+          [ -z "$kit" ] || { echo "::error::preview failed for a kit reason: $kit"; exit 1; }
+          echo "PREVIEW FAIL from the film's own checks, as allowed for Song ${{ matrix.song }}"
       - name: Part runner on the same 120 frames at 2 samples (a test of the runner, not a render of the film; kept here)
         run: |
           cd song
           KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
             bash tools/kit/render_part.sh "${{ matrix.song }}" 0
-          # run it again: every chunk is already done, so it must only re-check and re-encode
+          P=$(ls work/kit/s*/part-*/progress.txt)
+          rendered=$(grep -c -E "frames [0-9]+ to [0-9]+ done in" "$P" || true)
+          passes=$(grep -c "PART CHECK PASS" "$P" || true)
+          [ "$rendered" -gt 0 ] && [ "$passes" = 1 ] || { echo "::error::the first part run did not render and pass"; exit 1; }
+          # run it again: every chunk is already done, so it must only re-check and re-encode, never render again
           t=$(date +%s); KIT_RANGE="${{ matrix.range }}" KIT_BLENDER_EXTRA="--samples 2 --scale 0.5" KIT_CHUNK=40 \
             bash tools/kit/render_part.sh "${{ matrix.song }}" 0; echo "resume run $(( $(date +%s) - t )) s"
-          cat work/kit/s*/part-*/progress.txt
+          cat "$P"
+          [ "$(grep -c -E "frames [0-9]+ to [0-9]+ done in" "$P" || true)" = "$rendered" ] \
+            || { echo "::error::the resume run rendered frames again"; exit 1; }
+          [ "$(grep -c "PART CHECK PASS" "$P" || true)" = 2 ] || { echo "::error::the resume run did not pass its part check"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

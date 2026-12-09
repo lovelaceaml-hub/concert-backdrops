@@ -265,6 +265,26 @@ def recorded_project_commit(root: Path, project_id: str) -> str:
     )
 
 
+def reproduced_master(output_dir: Path) -> Path:
+    """Name the master the recorded commit actually wrote.
+
+    Final masters for 10-bit or ProRes profiles are not called master.mp4, so read
+    the master.json receipt written by assembly. Older receipts without a filename,
+    or an unreadable receipt, fall back to the H.264 name.
+    """
+    from .delivery import PROFILES
+    filename = "master.mp4"
+    receipt = output_dir / "master.json"
+    if receipt.is_file():
+        try:
+            recorded = json.loads(receipt.read_text()).get("filename")
+        except (OSError, ValueError, AttributeError):
+            recorded = None
+        if isinstance(recorded, str) and recorded in {profile.master_filename for profile in PROFILES.values()}:
+            filename = recorded
+    return output_dir / filename
+
+
 def reproduce(root: Path, project_id: str, quality: str = "review", commit: str | None = None, *, allow_local: bool = False) -> dict:
     """Reproduce a frozen film from its recorded Git commit in an isolated worktree."""
     root = root.resolve()
@@ -335,6 +355,7 @@ def reproduce(root: Path, project_id: str, quality: str = "review", commit: str 
             f"Inspect the output above; the worktree was kept at {worktree}."
         )
     output_dir = worktree / "work/pipeline" / project_id / quality
+    master = reproduced_master(output_dir)
     return {
         "project_id": project_id,
         "commit": full_sha,
@@ -342,7 +363,7 @@ def reproduce(root: Path, project_id: str, quality: str = "review", commit: str 
         "worktree": str(worktree),
         "reused_worktree": reused,
         "output_dir": str(output_dir),
-        "master": str(output_dir / "master.mp4"),
+        "master": str(master),
         "command": command,
     }
 
