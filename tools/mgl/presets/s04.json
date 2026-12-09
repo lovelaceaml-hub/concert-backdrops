@@ -2,8 +2,8 @@
  "about": "I'm Sorry, Please Forgive Me (Song 4), 234 seconds: 219 of music and the 15 second hold. Rain on a still lake before dawn. Every number here can be changed and the film re-rendered.",
  "output": {
   "size": [
-   1920,
-   1080
+   3840,
+   2160
   ],
   "fps": 60,
   "seconds": 234.0,
@@ -30,12 +30,12 @@
    1.0
   ],
   "rain_count": 18000,
-  "rain_gain": 1.25,
+  "rain_gain": 0.75,
   "splash": 0.5,
   "sparks_each": 5000,
   "spark_gain": 2.2,
-  "hearts_gain": 1.15,
-  "glow_in_mist": 2.0,
+  "hearts_gain": 0.98,
+  "glow_in_mist": 1.4,
   "heart_left": [
    1.0,
    0.5,
@@ -52,7 +52,7 @@
    -158.0,
    35.0
   ],
-  "emblem_gain": 3.4,
+  "emblem_gain": 1.65,
   "clumps_near": 30,
   "clumps_far": 46,
   "blades": 150,
@@ -78,8 +78,8 @@
   "mark_at": 210.5,
   "mark_takes": 2.2,
   "mark_glow": 0.4,
-  "card_at": 212.8,
-  "card_takes": 5.2,
+  "card_at": 212.1,
+  "card_takes": 3.4,
   "card": [
    960,
    372,
@@ -2648,333 +2648,6 @@
    ]
   },
   {
-   "id": "apology",
-   "at": [
-    1290,
-    372
-   ],
-   "align": "left",
-   "enter": {
-    "style": "write",
-    "t": 32.6,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 39.6,
-    "takes": 1.0
-   },
-   "glint": "apology",
-   "lines": [
-    {
-     "text": "APOLOGY",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "apology"
-    },
-    {
-     "rule": 250,
-     "colour": "apology",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "apology1",
-   "at": [
-    1500,
-    330
-   ],
-   "enter": {
-    "style": "write",
-    "t": 44.6,
-    "takes": 3.0,
-    "pen": 1.2
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 52.6,
-    "takes": 1.4
-   },
-   "glint": "apology",
-   "lines": [
-    {
-     "text": "“I’m sorry.",
-     "font": "serif-italic",
-     "size": 104,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "apology2",
-   "at": [
-    450,
-    110
-   ],
-   "enter": {
-    "style": "write",
-    "t": 54.4,
-    "takes": 3.6,
-    "pen": 1.2
-   },
-   "exit": {
-    "style": "wipe",
-    "t": 64.0,
-    "takes": 1.6
-   },
-   "glint": "apology",
-   "lines": [
-    {
-     "text": "It must have been",
-     "font": "serif-italic",
-     "size": 78,
-     "colour": "cream"
-    },
-    {
-     "text": "hard on you.”",
-     "font": "serif-italic",
-     "size": 78,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "incl",
-   "at": [
-    520,
-    250
-   ],
-   "grains": 5000,
-   "enter": {
-    "style": "gather",
-    "t": 66.4,
-    "takes": 2.2,
-    "swirl": 60,
-    "spread": 0.5
-   },
-   "exit": {
-    "style": "leave",
-    "t": 72.0,
-    "takes": 1.6
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "INCLUSIVENESS",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "inclusiveness"
-    },
-    {
-     "rule": 360,
-     "colour": "inclusiveness",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "incl1",
-   "at": [
-    620,
-    720
-   ],
-   "grains": 12000,
-   "enter": {
-    "style": "gather",
-    "t": 76.0,
-    "takes": 2.6,
-    "swirl": 120
-   },
-   "exit": {
-    "style": "leave",
-    "t": 86.6,
-    "takes": 2.4
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "“It’s okay.",
-     "font": "serif-bold-italic",
-     "size": 168,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "incl2",
-   "at": [
-    560,
-    130
-   ],
-   "grains": 14000,
-   "enter": {
-    "style": "gather",
-    "t": 87.4,
-    "takes": 2.6,
-    "swirl": 120
-   },
-   "exit": {
-    "style": "leave",
-    "t": 97.2,
-    "takes": 2.6
-   },
-   "glint": "inclusiveness",
-   "lines": [
-    {
-     "text": "I understand.”",
-     "font": "serif-bold-italic",
-     "size": 160,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "conc",
-   "at": [
-    520,
-    352
-   ],
-   "align": "left",
-   "enter": {
-    "style": "rise",
-    "t": 105.2,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 111.6,
-    "takes": 1.0
-   },
-   "glint": "concession",
-   "lines": [
-    {
-     "text": "CONCESSION",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "concession"
-    },
-    {
-     "rule": 290,
-     "colour": "concession",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "conc1",
-   "at": [
-    640,
-    330
-   ],
-   "enter": {
-    "style": "rise",
-    "t": 113.4,
-    "takes": 2.6,
-    "far": 40
-   },
-   "exit": {
-    "style": "up",
-    "t": 125.4,
-    "takes": 1.8
-   },
-   "lines": [
-    {
-     "text": "“Please, after you.”",
-     "font": "serif-italic",
-     "size": 96,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "resp",
-   "at": [
-    1330,
-    330
-   ],
-   "align": "left",
-   "enter": {
-    "style": "drop",
-    "t": 129.4,
-    "takes": 1.6
-   },
-   "exit": {
-    "style": "up",
-    "t": 135.4,
-    "takes": 1.0
-   },
-   "glint": "respect",
-   "lines": [
-    {
-     "text": "RESPECT",
-     "font": "sans-medium",
-     "size": 30,
-     "track": 0.46,
-     "colour": "respect"
-    },
-    {
-     "rule": 220,
-     "colour": "respect",
-     "space": 12
-    }
-   ]
-  },
-  {
-   "id": "resp1",
-   "at": [
-    1280,
-    300
-   ],
-   "enter": {
-    "style": "drop",
-    "t": 137.2,
-    "takes": 2.2
-   },
-   "exit": {
-    "style": "up",
-    "t": 147.0,
-    "takes": 1.6
-   },
-   "lines": [
-    {
-     "text": "“I’d love to hear more",
-     "font": "serif-italic",
-     "size": 92,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
-   "id": "resp2",
-   "at": [
-    800,
-    190
-   ],
-   "enter": {
-    "style": "drop",
-    "t": 149.2,
-    "takes": 2.4,
-    "far": 60
-   },
-   "exit": {
-    "style": "up",
-    "t": 160.0,
-    "takes": 2.0
-   },
-   "lines": [
-    {
-     "text": "about your thoughts.”",
-     "font": "serif-bold-italic",
-     "size": 136,
-     "colour": "cream"
-    }
-   ]
-  },
-  {
    "id": "corner1a",
    "at": [
     70,
@@ -3164,8 +2837,8 @@
    "grow": 0.01,
    "enter": {
     "style": "rise",
-    "t": 214.6,
-    "takes": 2.6,
+    "t": 215.7,
+    "takes": 2.4,
     "far": 30
    },
    "exit": {
@@ -3177,8 +2850,8 @@
     {
      "text": "HEALING CONCERT",
      "font": "sans-medium",
-     "size": 42,
-     "track": 0.36,
+     "size": 48,
+     "track": 0.31,
      "colour": "ink"
     },
     {
@@ -3202,11 +2875,101 @@
     {
      "text": "LAS VEGAS",
      "font": "sans-medium",
-     "size": 25,
-     "track": 0.6,
+     "size": 33,
+     "track": 0.48,
      "colour": "ink",
      "space": 20
     }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "name": "Apology",
+   "colour": "apology",
+   "pool": 0,
+   "x": 0.66,
+   "example_first": true,
+   "start": 30.1,
+   "change": 44.6,
+   "end": 64.5,
+   "phrase": [
+    "I’m sorry.",
+    "It must have been hard on you."
+   ],
+   "meaning": [
+    "A phrase that melts the heart by",
+    "understanding the other’s feelings first."
+   ],
+   "example": [
+    "Do you need a peaceful relationship with someone?",
+    "How about reflecting on your words and actions",
+    "from the other person’s perspective?",
+    "Apologize for your mistakes and extend your hand first.",
+    "Peace comes with a humble heart."
+   ]
+  },
+  {
+   "name": "Inclusiveness",
+   "colour": "inclusiveness",
+   "pool": 1,
+   "x": 0.34,
+   "start": 66.4,
+   "change": 83.6,
+   "end": 99.0,
+   "phrase": [
+    "It’s okay. I understand."
+   ],
+   "meaning": [
+    "A phrase of forgiveness that embraces faults."
+   ],
+   "example": [
+    "Anyone can make mistakes.",
+    "Kindly embrace those in awkward situations",
+    "with generosity."
+   ]
+  },
+  {
+   "name": "Concession",
+   "colour": "concession",
+   "pool": 2,
+   "x": 0.62,
+   "start": 103.8,
+   "change": 116.0,
+   "end": 127.6,
+   "phrase": [
+    "Please, after you."
+   ],
+   "meaning": [
+    "When feeling impatient, take a breath",
+    "and yield to others."
+   ],
+   "example": [
+    "At the subway turnstile, supermarket checkout,",
+    "or behind the wheel… try yielding first in busy situations.",
+    "A moment of patience brings peace to your day."
+   ]
+  },
+  {
+   "name": "Respect",
+   "colour": "respect",
+   "pool": 3,
+   "x": 0.6,
+   "start": 129.4,
+   "change": 144.9,
+   "end": 160.2,
+   "phrase": [
+    "I’d love to hear more",
+    "about your thoughts."
+   ],
+   "meaning": [
+    "When opinions differ, listen carefully to others."
+   ],
+   "example": [
+    "In a situation where opinions differ and each person",
+    "asserts their own, please pause for a moment and listen.",
+    "Respect and consideration for others are the keys",
+    "to effective communication."
    ]
   }
  ],
@@ -4135,35 +3898,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.07504,
-   "cover": 0.32513,
+   "chop": 0.1,
+   "cover": 0.41664,
    "moon": 0.35442,
    "night": 0.2377,
    "dawn": 0.73717,
    "sun": 0.41594,
    "sun_height": -0.13088,
-   "haze": 0.00375,
-   "mist": 0.75841,
-   "mirror": 0.17328,
+   "haze": 0.00313,
+   "mist": 0.69601,
+   "mirror": 0.1608,
    "sky_top": [
-    0.04248,
-    0.07912,
-    0.24903
+    0.03083,
+    0.09659,
+    0.24071
    ],
    "sky_low": [
-    0.24814,
-    0.20735,
-    0.32151
+    0.14832,
+    0.18239,
+    0.27575
    ],
    "shade": [
-    0.0808,
-    0.09496,
-    0.20991
+    0.05917,
+    0.07582,
+    0.16
    ],
    "deep": [
-    0.00966,
-    0.02416,
-    0.04832
+    0.00675,
+    0.0225,
+    0.04957
    ],
    "sun_colour": [
     1.0,
@@ -4178,35 +3941,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.05556,
-   "cover": 0.26667,
+   "chop": 0.1,
+   "cover": 0.42963,
    "moon": 0.24074,
    "night": 0.15,
    "dawn": 0.88333,
    "sun": 0.74074,
    "sun_height": 2.5,
-   "haze": 0.00356,
-   "mist": 0.72593,
-   "mirror": 0.19926,
+   "haze": 0.00244,
+   "mist": 0.61481,
+   "mirror": 0.17704,
    "sky_top": [
-    0.05222,
-    0.10185,
-    0.31074
+    0.03148,
+    0.13296,
+    0.29593
    ],
    "sky_low": [
-    0.33259,
-    0.27556,
-    0.39296
+    0.15481,
+    0.23111,
+    0.31148
    ],
    "shade": [
-    0.09704,
-    0.11444,
-    0.24889
+    0.05852,
+    0.08037,
+    0.16
    ],
    "deep": [
-    0.01096,
-    0.02741,
-    0.05481
+    0.00578,
+    0.02444,
+    0.05704
    ],
    "sun_colour": [
     1.0,
@@ -4221,35 +3984,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4264,35 +4027,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4307,35 +4070,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4350,35 +4113,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4393,35 +4156,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4436,35 +4199,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4479,35 +4242,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4522,35 +4285,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04,
-   "cover": 0.22,
+   "chop": 0.1,
+   "cover": 0.44,
    "moon": 0.15,
    "night": 0.08,
    "dawn": 1.0,
    "sun": 1.0,
    "sun_height": 4.6,
-   "haze": 0.0034,
-   "mist": 0.7,
-   "mirror": 0.22,
+   "haze": 0.0019,
+   "mist": 0.55,
+   "mirror": 0.19,
    "sky_top": [
-    0.06,
-    0.12,
-    0.36
+    0.032,
+    0.162,
+    0.34
    ],
    "sky_low": [
-    0.4,
-    0.33,
-    0.45
+    0.16,
+    0.27,
+    0.34
    ],
    "shade": [
-    0.11,
-    0.13,
-    0.28
+    0.058,
+    0.084,
+    0.16
    ],
    "deep": [
-    0.012,
-    0.03,
-    0.06
+    0.005,
+    0.026,
+    0.063
    ],
    "sun_colour": [
     1.0,
@@ -4565,35 +4328,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04191,
-   "cover": 0.21238,
+   "chop": 0.09809,
+   "cover": 0.41332,
    "moon": 0.12141,
    "night": 0.06475,
    "dawn": 0.88946,
    "sun": 0.97141,
    "sun_height": 5.0574,
-   "haze": 0.00332,
-   "mist": 0.60852,
-   "mirror": 0.23525,
+   "haze": 0.00211,
+   "mist": 0.48711,
+   "mirror": 0.21096,
    "sky_top": [
-    0.07334,
-    0.16574,
-    0.44386
+    0.03772,
+    0.18258,
+    0.37431
    ],
    "sky_low": [
-    0.50482,
-    0.40052,
-    0.47096
+    0.18287,
+    0.29096,
+    0.35715
    ],
    "shade": [
-    0.17289,
-    0.1967,
-    0.34861
+    0.066,
+    0.10039,
+    0.17334
    ],
    "deep": [
-    0.01924,
-    0.04715,
-    0.08668
+    0.00519,
+    0.02981,
+    0.06834
    ],
    "sun_colour": [
     1.0,
@@ -4608,35 +4371,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04286,
-   "cover": 0.20857,
+   "chop": 0.09714,
+   "cover": 0.39999,
    "moon": 0.10713,
    "night": 0.05714,
    "dawn": 0.83425,
    "sun": 0.95713,
    "sun_height": 5.28585,
-   "haze": 0.00329,
-   "mist": 0.56283,
-   "mirror": 0.24286,
+   "haze": 0.00221,
+   "mist": 0.4557,
+   "mirror": 0.22143,
    "sky_top": [
-    0.08,
-    0.18859,
-    0.48574
+    0.04057,
+    0.19286,
+    0.39144
    ],
    "sky_low": [
-    0.55717,
-    0.43574,
-    0.48143
+    0.19429,
+    0.30143,
+    0.36572
    ],
    "shade": [
-    0.2043,
-    0.23002,
-    0.38288
+    0.07,
+    0.10858,
+    0.18
    ],
    "deep": [
-    0.02286,
-    0.05572,
-    0.10001
+    0.00529,
+    0.03172,
+    0.071
    ],
    "sun_colour": [
     1.0,
@@ -4651,35 +4414,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.045,
-   "cover": 0.2,
+   "chop": 0.095,
+   "cover": 0.37,
    "moon": 0.075,
    "night": 0.04,
    "dawn": 0.71,
    "sun": 0.925,
    "sun_height": 5.8,
-   "haze": 0.0032,
-   "mist": 0.46,
-   "mirror": 0.26,
+   "haze": 0.00245,
+   "mist": 0.385,
+   "mirror": 0.245,
    "sky_top": [
-    0.095,
-    0.24,
-    0.58
+    0.047,
+    0.216,
+    0.43
    ],
    "sky_low": [
-    0.675,
-    0.515,
-    0.505
+    0.22,
+    0.325,
+    0.385
    ],
    "shade": [
-    0.275,
-    0.305,
-    0.46
+    0.079,
+    0.127,
+    0.195
    ],
    "deep": [
-    0.031,
-    0.075,
-    0.13
+    0.0055,
+    0.036,
+    0.077
    ],
    "sun_colour": [
     1.0,
@@ -4694,35 +4457,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.04652,
-   "cover": 0.19391,
+   "chop": 0.09348,
+   "cover": 0.34869,
    "moon": 0.05217,
    "night": 0.02782,
    "dawn": 0.62171,
    "sun": 0.90217,
    "sun_height": 6.16535,
-   "haze": 0.00314,
-   "mist": 0.38693,
-   "mirror": 0.27218,
+   "haze": 0.00262,
+   "mist": 0.33476,
+   "mirror": 0.26175,
    "sky_top": [
-    0.10566,
-    0.27654,
-    0.64698
+    0.05157,
+    0.23244,
+    0.4574
    ],
    "sky_low": [
-    0.75873,
-    0.57133,
-    0.52175
+    0.23827,
+    0.34175,
+    0.3987
    ],
    "shade": [
-    0.32524,
-    0.35828,
-    0.5148
+    0.08539,
+    0.14009,
+    0.20566
    ],
    "deep": [
-    0.03678,
-    0.0887,
-    0.15131
+    0.00565,
+    0.03904,
+    0.08126
    ],
    "sun_colour": [
     1.0,
@@ -4737,35 +4500,35 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.0489,
-   "cover": 0.18439,
+   "chop": 0.0911,
+   "cover": 0.31536,
    "moon": 0.01646,
    "night": 0.00878,
    "dawn": 0.48363,
    "sun": 0.86646,
    "sun_height": 6.7367,
-   "haze": 0.00304,
-   "mist": 0.27266,
-   "mirror": 0.29122,
+   "haze": 0.00288,
+   "mist": 0.2562,
+   "mirror": 0.28793,
    "sky_top": [
-    0.12232,
-    0.33367,
-    0.75173
+    0.05871,
+    0.25815,
+    0.50025
    ],
    "sky_low": [
-    0.88966,
-    0.65941,
-    0.54793
+    0.26683,
+    0.36793,
+    0.42013
    ],
    "shade": [
-    0.4038,
-    0.4416,
-    0.6005
+    0.09539,
+    0.16057,
+    0.22232
    ],
    "deep": [
-    0.04583,
-    0.11013,
-    0.18464
+    0.00589,
+    0.04381,
+    0.08793
    ],
    "sun_colour": [
     1.0,
@@ -4780,8 +4543,8 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.05,
-   "cover": 0.18,
+   "chop": 0.09,
+   "cover": 0.3,
    "moon": 0.0,
    "night": 0.0,
    "dawn": 0.42,
@@ -4791,24 +4554,24 @@
    "mist": 0.22,
    "mirror": 0.3,
    "sky_top": [
-    0.13,
-    0.36,
-    0.8
+    0.062,
+    0.27,
+    0.52
    ],
    "sky_low": [
-    0.95,
-    0.7,
-    0.56
+    0.28,
+    0.38,
+    0.43
    ],
    "shade": [
-    0.44,
-    0.48,
-    0.64
+    0.1,
+    0.17,
+    0.23
    ],
    "deep": [
-    0.05,
-    0.12,
-    0.2
+    0.006,
+    0.046,
+    0.091
    ],
    "sun_colour": [
     1.0,
@@ -4823,8 +4586,8 @@
   },
   {
    "rain": 0.0,
-   "chop": 0.05,
-   "cover": 0.18,
+   "chop": 0.09,
+   "cover": 0.3,
    "moon": 0.0,
    "night": 0.0,
    "dawn": 0.42,
@@ -4834,24 +4597,24 @@
    "mist": 0.22,
    "mirror": 0.3,
    "sky_top": [
-    0.13,
-    0.36,
-    0.8
+    0.062,
+    0.27,
+    0.52
    ],
    "sky_low": [
-    0.95,
-    0.7,
-    0.56
+    0.28,
+    0.38,
+    0.43
    ],
    "shade": [
-    0.44,
-    0.48,
-    0.64
+    0.1,
+    0.17,
+    0.23
    ],
    "deep": [
-    0.05,
-    0.12,
-    0.2
+    0.006,
+    0.046,
+    0.091
    ],
    "sun_colour": [
     1.0,
@@ -4869,505 +4632,685 @@
   {
    "t": 0.0,
    "pos": [
-    5.0,
-    1.25,
-    14.0
+    7.5,
+    0.82,
+    27.0
    ],
    "look": [
-    -3,
-    4.0,
-    -40
+    0.15,
+    3.4,
+    -38
    ],
-   "fov": 38,
+   "fov": 43,
    "focus": 14,
-   "blur": 0.9,
+   "blur": 0.6,
    "roll": 0,
    "exposure": 1.0
   },
   {
    "t": 7.1,
    "pos": [
-    3.4,
-    1.3,
-    4.0
+    4.9,
+    0.46,
+    12.0
    ],
    "look": [
-    -5,
-    4.2,
-    -50
+    -7,
+    2.3,
+    -46
    ],
-   "fov": 38,
+   "fov": 40,
    "focus": 16,
-   "blur": 0.9,
+   "blur": 0.58,
    "roll": 0,
    "exposure": 1.0
   },
   {
    "t": 14.0,
    "pos": [
-    0.2,
+    -1.9,
+    0.3,
+    -10.0
+   ],
+   "look": [
+    -10,
     1.4,
-    -12.0
+    -49
    ],
-   "look": [
-    -9,
-    3.4,
-    -55
-   ],
-   "fov": 38,
-   "focus": 20,
-   "blur": 0.8,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 21.0,
-   "pos": [
-    -6.5,
-    1.7,
-    -34.0
-   ],
-   "look": [
-    -12,
-    1.5,
-    -58
-   ],
-   "fov": 38,
+   "fov": 43,
    "focus": 18,
-   "blur": 0.8,
-   "roll": 0,
+   "blur": 0.64,
+   "roll": -2.0,
    "exposure": 1.0
   },
   {
-   "t": 27.3,
+   "t": 18.6,
    "pos": [
-    -10.8,
-    2.05,
-    -47.6
+    -6.2,
+    0.29,
+    -28.7
    ],
    "look": [
-    -13,
-    0.1,
-    -59
+    -14.4,
+    1.18,
+    -56.5
    ],
-   "fov": 38,
-   "focus": 11.5,
-   "blur": 0.9,
-   "roll": 0,
+   "fov": 45,
+   "focus": 20,
+   "blur": 0.64,
+   "roll": -2.8,
    "exposure": 1.0
   },
   {
-   "t": 36.0,
+   "t": 24.0,
    "pos": [
-    -11.2,
-    2.1,
-    -48.4
+    -9.7,
+    0.5,
+    -45.9
    ],
    "look": [
-    -13,
-    0.1,
-    -59
+    -15.8,
+    0.95,
+    -60.0
    ],
-   "fov": 38,
-   "focus": 10.8,
-   "blur": 0.9,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 44.6,
-   "pos": [
-    -11.5,
-    2.12,
-    -49.0
-   ],
-   "look": [
-    -13,
-    0.0,
-    -59
-   ],
-   "fov": 37,
-   "focus": 10.2,
-   "blur": 1.0,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 47.68,
-   "pos": [
-    -11.6,
-    2.15,
-    -49.3
-   ],
-   "look": [
-    -13,
-    0.0,
-    -59
-   ],
-   "fov": 36,
-   "focus": 10.0,
-   "blur": 1.0,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 53.84,
-   "pos": [
-    -11.2,
-    2.3,
-    -49.8
-   ],
-   "look": [
-    -13,
-    0,
-    -59.3
-   ],
-   "fov": 36,
-   "focus": 9.6,
-   "blur": 1.0,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 63.08,
-   "pos": [
-    -8.2,
-    2.9,
-    -50.3
-   ],
-   "look": [
-    -12.6,
-    0,
-    -60
-   ],
-   "fov": 37,
-   "focus": 10.5,
-   "blur": 0.9,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 72.3,
-   "pos": [
-    -3.5,
-    3.7,
-    -49.3
-   ],
-   "look": [
-    -7,
-    0,
-    -61
-   ],
-   "fov": 40,
+   "fov": 43,
    "focus": 13,
-   "blur": 0.7,
+   "blur": 0.62,
+   "roll": 1.2,
+   "exposure": 1.0
+  },
+  {
+   "t": 29.7,
+   "pos": [
+    -13.3,
+    1.43,
+    -52.0
+   ],
+   "look": [
+    -15.4,
+    1.24,
+    -60.0
+   ],
+   "fov": 39,
+   "focus": 8.7,
+   "blur": 0.42,
    "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 37.2,
+   "pos": [
+    -13.5,
+    1.48,
+    -52.36
+   ],
+   "look": [
+    -15.51,
+    1.23,
+    -59.9
+   ],
+   "fov": 38,
+   "focus": 8.2,
+   "blur": 0.42,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 44.55,
+   "pos": [
+    -13.85,
+    1.38,
+    -52.36
+   ],
+   "look": [
+    -15.61,
+    1.19,
+    -59.81
+   ],
+   "fov": 38,
+   "focus": 8.0,
+   "blur": 0.44,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 46.42,
+   "pos": [
+    -14.72,
+    0.61,
+    -54.62
+   ],
+   "look": [
+    -16.2,
+    1.03,
+    -59.35
+   ],
+   "fov": 42,
+   "focus": 5.2,
+   "blur": 0.39,
+   "roll": -3.1,
+   "exposure": 1.0
+  },
+  {
+   "t": 47.66,
+   "pos": [
+    -15.18,
+    0.49,
+    -55.7
+   ],
+   "look": [
+    -16.2,
+    1.08,
+    -59.28
+   ],
+   "fov": 43,
+   "focus": 3.72,
+   "blur": 0.3,
+   "roll": -2.4,
+   "exposure": 1.0
+  },
+  {
+   "t": 49.18,
+   "pos": [
+    -15.76,
+    0.89,
+    -56.47
+   ],
+   "look": [
+    -16.2,
+    1.16,
+    -59.22
+   ],
+   "fov": 41,
+   "focus": 2.93,
+   "blur": 0.24,
+   "roll": 0.5,
+   "exposure": 1.0
+  },
+  {
+   "t": 50.67,
+   "pos": [
+    -16.12,
+    1.19,
+    -56.56
+   ],
+   "look": [
+    -16.25,
+    1.14,
+    -59.22
+   ],
+   "fov": 39,
+   "focus": 2.76,
+   "blur": 0.2,
+   "roll": 1.15,
+   "exposure": 1.0
+  },
+  {
+   "t": 52.55,
+   "pos": [
+    -16.66,
+    1.35,
+    -56.05
+   ],
+   "look": [
+    -16.22,
+    1.12,
+    -59.2
+   ],
+   "fov": 42,
+   "focus": 3.3,
+   "blur": 0.27,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 54.1,
+   "pos": [
+    -17.1,
+    1.57,
+    -55.15
+   ],
+   "look": [
+    -16.27,
+    1.19,
+    -59.23
+   ],
+   "fov": 42,
+   "focus": 4.37,
+   "blur": 0.31,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 63.43,
+   "pos": [
+    -17.31,
+    1.67,
+    -54.81
+   ],
+   "look": [
+    -16.23,
+    1.24,
+    -59.25
+   ],
+   "fov": 43,
+   "focus": 4.65,
+   "blur": 0.32,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 65.24,
+   "pos": [
+    -14.8,
+    2.6,
+    -51.35
+   ],
+   "look": [
+    -15.1,
+    0.7,
+    -59.1
+   ],
+   "fov": 46,
+   "focus": 8.9,
+   "blur": 0.34,
+   "roll": -1.5,
+   "exposure": 1.0
+  },
+  {
+   "t": 67.3,
+   "pos": [
+    -7.5,
+    4.8,
+    -44.5
+   ],
+   "look": [
+    -10.5,
+    0.05,
+    -63.8
+   ],
+   "fov": 49,
+   "focus": 20.9,
+   "blur": 0.34,
+   "roll": -0.8,
    "exposure": 1.0
   },
   {
    "t": 75.38,
    "pos": [
-    -1.0,
-    4.4,
-    -48.0
+    -5.0,
+    5.72,
+    -43.0
    ],
    "look": [
-    0,
-    0,
-    -62
+    -9.55,
+    0.06,
+    -64.2
    ],
-   "fov": 42,
-   "focus": 15,
-   "blur": 0.6,
+   "fov": 47,
+   "focus": 22.5,
+   "blur": 0.32,
    "roll": 0,
    "exposure": 1.0
   },
   {
-   "t": 84.6,
+   "t": 82.2,
    "pos": [
-    2.0,
-    10.5,
-    -30.0
+    -3.65,
+    6.2,
+    -42.53
    ],
    "look": [
-    0.5,
-    0,
-    -62
-   ],
-   "fov": 46,
-   "focus": 32,
-   "blur": 0.4,
-   "roll": 2,
-   "exposure": 0.95
-  },
-  {
-   "t": 92.3,
-   "pos": [
-    13.0,
-    12.0,
-    -36.0
-   ],
-   "look": [
-    0,
-    0,
-    -66
-   ],
-   "fov": 46,
-   "focus": 34,
-   "blur": 0.4,
-   "roll": 0,
-   "exposure": 0.95
-  },
-  {
-   "t": 98.36,
-   "pos": [
-    23.0,
-    9.0,
-    -56.0
-   ],
-   "look": [
-    4,
-    0,
-    -74
-   ],
-   "fov": 44,
-   "focus": 26,
-   "blur": 0.4,
-   "roll": -2,
-   "exposure": 0.95
-  },
-  {
-   "t": 104.6,
-   "pos": [
-    27.5,
-    4.0,
-    -68.0
-   ],
-   "look": [
-    29,
-    0,
-    -82
-   ],
-   "fov": 40,
-   "focus": 15,
-   "blur": 0.7,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 109.22,
-   "pos": [
-    27.4,
-    2.3,
-    -72.6
-   ],
-   "look": [
-    30,
-    0,
-    -83
-   ],
-   "fov": 38,
-   "focus": 10.8,
-   "blur": 0.9,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 118.44,
-   "pos": [
-    27.0,
-    2.2,
-    -73.2
-   ],
-   "look": [
-    30,
-    0,
-    -83
-   ],
-   "fov": 38,
-   "focus": 10.3,
-   "blur": 0.9,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 127.68,
-   "pos": [
-    26.4,
-    2.2,
-    -73.8
-   ],
-   "look": [
-    29,
-    0,
-    -83.5
-   ],
-   "fov": 38,
-   "focus": 10.0,
-   "blur": 0.9,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 133.82,
-   "pos": [
-    14.0,
-    2.6,
-    -72.0
-   ],
-   "look": [
-    2,
-    0,
-    -92
-   ],
-   "fov": 40,
-   "focus": 30,
-   "blur": 0.6,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 139.98,
-   "pos": [
-    -4.0,
-    2.8,
-    -72.5
-   ],
-   "look": [
-    -24,
-    0,
-    -86
-   ],
-   "fov": 40,
-   "focus": 26,
-   "blur": 0.6,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 146.14,
-   "pos": [
-    -18.5,
-    3.0,
-    -73.5
-   ],
-   "look": [
-    -30,
-    0,
-    -83
-   ],
-   "fov": 39,
-   "focus": 14,
-   "blur": 0.8,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 152.26,
-   "pos": [
-    -17.0,
-    6.0,
-    -52.0
-   ],
-   "look": [
-    -10,
-    0,
-    -78
-   ],
-   "fov": 42,
-   "focus": 28,
-   "blur": 0.6,
-   "roll": 0,
-   "exposure": 1.0
-  },
-  {
-   "t": 161.52,
-   "pos": [
-    -9.0,
-    13.0,
-    -24.0
-   ],
-   "look": [
-    0,
-    0,
-    -72
-   ],
-   "fov": 46,
-   "focus": 50,
-   "blur": 0.4,
-   "roll": -2,
-   "exposure": 0.95
-  },
-  {
-   "t": 169.2,
-   "pos": [
-    8.0,
-    19.0,
-    -14.0
-   ],
-   "look": [
-    0,
-    0,
-    -72
+    -9.26,
+    0.08,
+    -64.5
    ],
    "fov": 48,
-   "focus": 60,
-   "blur": 0.3,
+   "focus": 23,
+   "blur": 0.32,
    "roll": 0,
-   "exposure": 0.9
+   "exposure": 1.0
+  },
+  {
+   "t": 84.72,
+   "pos": [
+    0.7,
+    8.5,
+    -36.4
+   ],
+   "look": [
+    -7.0,
+    0.0,
+    -67.0
+   ],
+   "fov": 48,
+   "focus": 31,
+   "blur": 0.34,
+   "roll": 1.4,
+   "exposure": 0.96
+  },
+  {
+   "t": 91.3,
+   "pos": [
+    2.2,
+    9.23,
+    -36.6
+   ],
+   "look": [
+    -6.5,
+    0.0,
+    -68.0
+   ],
+   "fov": 48,
+   "focus": 32,
+   "blur": 0.35,
+   "roll": 0.8,
+   "exposure": 0.96
+  },
+  {
+   "t": 97.1,
+   "pos": [
+    3.25,
+    9.0,
+    -37.8
+   ],
+   "look": [
+    -6.35,
+    0.0,
+    -68.7
+   ],
+   "fov": 48,
+   "focus": 32,
+   "blur": 0.35,
+   "roll": 0,
+   "exposure": 0.96
+  },
+  {
+   "t": 100.6,
+   "pos": [
+    15.3,
+    4.2,
+    -49.5
+   ],
+   "look": [
+    17.1,
+    0.34,
+    -77.1
+   ],
+   "fov": 49,
+   "focus": 27,
+   "blur": 0.44,
+   "roll": -2.8,
+   "exposure": 0.97
+  },
+  {
+   "t": 104.4,
+   "pos": [
+    25.8,
+    2.35,
+    -67.1
+   ],
+   "look": [
+    29.1,
+    0.47,
+    -82.3
+   ],
+   "fov": 43,
+   "focus": 16,
+   "blur": 0.45,
+   "roll": -0.6,
+   "exposure": 1.0
+  },
+  {
+   "t": 113.7,
+   "pos": [
+    26.0,
+    2.26,
+    -67.9
+   ],
+   "look": [
+    29.2,
+    0.48,
+    -82.5
+   ],
+   "fov": 43,
+   "focus": 15,
+   "blur": 0.44,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 117.42,
+   "pos": [
+    26.32,
+    2.12,
+    -69.15
+   ],
+   "look": [
+    29.1,
+    0.52,
+    -83.0
+   ],
+   "fov": 42,
+   "focus": 14.4,
+   "blur": 0.43,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 126.45,
+   "pos": [
+    26.51,
+    2.1,
+    -69.83
+   ],
+   "look": [
+    29.12,
+    0.52,
+    -83.2
+   ],
+   "fov": 42,
+   "focus": 13.9,
+   "blur": 0.43,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 129.35,
+   "pos": [
+    22.4,
+    3.14,
+    -70.8
+   ],
+   "look": [
+    1.6,
+    0.48,
+    -86.2
+   ],
+   "fov": 44,
+   "focus": 24,
+   "blur": 0.4,
+   "roll": -1.2,
+   "exposure": 1.0
+  },
+  {
+   "t": 136.45,
+   "pos": [
+    19.8,
+    3.15,
+    -70.01
+   ],
+   "look": [
+    0.2,
+    0.0,
+    -86.65
+   ],
+   "fov": 45,
+   "focus": 24,
+   "blur": 0.37,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 143.12,
+   "pos": [
+    18.4,
+    3.12,
+    -69.91
+   ],
+   "look": [
+    -0.38,
+    0.0,
+    -86.7
+   ],
+   "fov": 45,
+   "focus": 24,
+   "blur": 0.37,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 146.48,
+   "pos": [
+    8.55,
+    5.9,
+    -63.6
+   ],
+   "look": [
+    -11.25,
+    0.5,
+    -83.3
+   ],
+   "fov": 46,
+   "focus": 27,
+   "blur": 0.36,
+   "roll": -1.3,
+   "exposure": 1.0
+  },
+  {
+   "t": 153.8,
+   "pos": [
+    7.9,
+    6.15,
+    -62.7
+   ],
+   "look": [
+    -11.6,
+    0.5,
+    -83.5
+   ],
+   "fov": 46,
+   "focus": 28,
+   "blur": 0.36,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 159.65,
+   "pos": [
+    7.35,
+    6.25,
+    -62.6
+   ],
+   "look": [
+    -11.7,
+    0.5,
+    -83.7
+   ],
+   "fov": 46,
+   "focus": 29,
+   "blur": 0.36,
+   "roll": 0,
+   "exposure": 1.0
+  },
+  {
+   "t": 165.0,
+   "pos": [
+    -5.2,
+    11.5,
+    -45.0
+   ],
+   "look": [
+    -4.2,
+    0.4,
+    -75.0
+   ],
+   "fov": 49,
+   "focus": 37,
+   "blur": 0.3,
+   "roll": 2.1,
+   "exposure": 0.96
+  },
+  {
+   "t": 171.0,
+   "pos": [
+    -13.2,
+    15.6,
+    -32.8
+   ],
+   "look": [
+    -1.9,
+    1.1,
+    -74.0
+   ],
+   "fov": 48,
+   "focus": 48,
+   "blur": 0.3,
+   "roll": 0.6,
+   "exposure": 0.95
   },
   {
    "t": 176.9,
    "pos": [
-    10.0,
-    23.0,
-    -11.0
+    -13.9,
+    19.0,
+    -21.0
    ],
    "look": [
-    0,
-    0,
-    -73
+    -1.0,
+    1.0,
+    -74.0
    ],
-   "fov": 50,
-   "focus": 70,
+   "fov": 48,
+   "focus": 63,
    "blur": 0.3,
-   "roll": 2,
+   "roll": -0.6,
    "exposure": 0.9
   },
   {
    "t": 183.06,
    "pos": [
-    8.0,
-    31.0,
-    -4.0
+    -9.0,
+    29.8,
+    -7.0
    ],
    "look": [
-    0,
-    0,
-    -76
+    0.0,
+    1.0,
+    -76.0
    ],
-   "fov": 50,
-   "focus": 80,
+   "fov": 48,
+   "focus": 77,
    "blur": 0.25,
-   "roll": 0,
-   "exposure": 0.85
+   "roll": -0.8,
+   "exposure": 0.84
   },
   {
    "t": 190.76,
    "pos": [
-    -3.0,
-    43.0,
-    6.0
+    3.5,
+    43.9,
+    10.2
    ],
    "look": [
-    0,
-    0,
-    -79
+    0.0,
+    1.4,
+    -79.0
    ],
-   "fov": 50,
-   "focus": 95,
+   "fov": 48,
+   "focus": 99,
    "blur": 0.25,
-   "roll": -1.5,
+   "roll": 1.2,
    "exposure": 0.8
   },
   {
