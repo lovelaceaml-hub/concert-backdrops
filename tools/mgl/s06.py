@@ -18,6 +18,8 @@ import numpy as np
 import moderngl as gl
 import kit
 import lettering
+from s06_harvest import Harvesters
+from s06_lettering import FieldLetters
 from stars import NINE, NAMES, rgb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "engine"))
@@ -225,7 +227,22 @@ def hero_grain():
 
 # ------------------------------------------------------------------ shaders
 
-WIND = """
+TERRAIN = """
+// Long folded shoulders of the valley. Keep the original macro set level near the seed.
+float fieldHeight(vec2 p){
+ float r=length(p);
+ float swale=sin(p.x*.043+p.y*.026+.8*sin(p.y*.071))*.48+sin(p.y*.051-p.x*.012)*.31;
+ float foothill=(.52+.24*sin(p.x*.023+p.y*.017)+.24*cos(p.y*.032-p.x*.009));
+ return smoothstep(12.,45.,r)*swale+smoothstep(46.,170.,r)*foothill*4.8;
+}
+// A gust has a rolling crown, a broader trough and a break where the next gust catches it.
+float windCrown(vec2 p,float clock){
+ float along=dot(p,vec2(.91,.42)), across=dot(p,vec2(-.42,.91));
+ return .5+.5*sin(along*.73-clock*1.55+1.65*sin(across*.24+clock*.19)+.44*sin(along*.17-across*.57));
+}
+"""
+
+WIND = TERRAIN + """
 uniform float t, windBase, windGust, listen; uniform vec2 windDir;
 uniform vec4 lane, laneNow;      // start and direction of the lane; where the light is along it, its width, how far it opens
 // how far and which way a stalk bends (radians at its top): steady wind, travelling gusts, its own sway,
@@ -241,7 +258,10 @@ vec2 windAt(vec2 p,float seed){
  float open=smoothstep(10.,2.,al)*smoothstep(-34.,-10.,al)*laneNow.z, wd=laneNow.y;
  w=w*(1.-.75*open*exp(-d*d/(wd*wd*5.)))+vec2(-ld.y,ld.x)*(d<0.?-1.:1.)*open*exp(-d*d/(wd*wd))*1.05;
  float r=length(p);
- if(r>.05) w=mix(w,-p/r*(.36+.07*sin(t*.8+seed*20.)),listen*smoothstep(.1,.6,r)*exp(-r/9.));
+ if(r>.05){
+  float turn=smoothstep(.08,.65,r)*exp(-r/11.);
+  w=mix(w,-p/r*(.98+.10*sin(t*.67-r*.55)),listen*turn);
+ }
  return w;
 }
 """
@@ -299,10 +319,27 @@ void main(){
  float h1=.010+.050*ridge(lon,3.1)*(.45+.55*smoothstep(.0,.5,abs(lon-atan(SUN.x,-SUN.z))+.15));
  float h2=.004+.022*ridge(lon+4.,7.3)+.004*noise2(vec2(lon*150.,2.))+.003*noise2(vec2(lon*520.,7.));
  vec3 hz=hazeCol(r);
- if(r.y<h1) c=hz*.72+dawn*sunCol*vec3(.3,.12,.05)*pow(az,6.)*smoothstep(h1-.012,h1,r.y);
- if(r.y<h2) c=hz*mix(.26,.42,smoothstep(h2,0.,r.y));
- c=mix(c,mix(hz,mistCol,.3),min(mist*6.,.5)*exp(-max(r.y,0.)*110.));
+ float highRidge=h1*1.65+.011*ridge(lon+1.7,12.);
+ float nearRidge=h2*1.58+.006*ridge(lon,16.);
+ vec3 slate=mix(vec3(.018,.035,.074),vec3(.136,.087,.097),dawn);
+ float folds=noise2(vec2(lon*73.+r.y*128.,lon*6.-r.y*88.));
+ if(r.y<highRidge) c=mix(slate,hz,.39)+sunCol*dawn*(.028+.042*folds)*smoothstep(highRidge-.035,highRidge,r.y);
+
+ if(r.y<nearRidge) c=mix(slate*.44,hz,.12)+vec3(.026,.016,.012)*dawn*folds;
+ c=mix(c,mix(hz,mistCol,.3),min(mist*2.,.2)*exp(-max(r.y,0.)*110.));
  o=vec4(c,3000.);
+}
+"""
+
+HARVEST_CARD = """#version 330
+in vec2 uv; out vec4 color; uniform float amount;
+void main(){
+ vec2 p=uv-vec2(.50,.55);
+ float horizon=exp(-7.*abs(uv.y-.20))*(.4+.6*smoothstep(.12,.94,uv.x));
+ float pool=exp(-dot(p*vec2(2.6,2.4),p*vec2(2.6,2.4)));
+ vec3 pigment=mix(vec3(.009,.019,.037),vec3(.041,.065,.084),pool);
+ pigment+=horizon*vec3(.068,.033,.016);
+ color=vec4(pigment*amount,amount);
 }
 """
 
@@ -354,7 +391,7 @@ void main(){
  vec3 P=vec3(wd.x*((1.-ca)/kap+od*ca)+op.x, sa/kap-od*sa, wd.y*((1.-ca)/kap+od*ca)+op.y);
  float nd=dot(n.xz,wd); vec2 np=n.xz-wd*nd;
  vec3 N=vec3(wd.x*(nd*ca+n.y*sa)+np.x, -nd*sa+n.y*ca, wd.y*(nd*ca+n.y*sa)+np.y);
- wp=P+vec3(foot.x,0.,foot.y); vn=N; lp=pos; uv=st; part=mat; seed=ib.y; hrel=q.y/(H*ia.z);
+ wp=P+vec3(foot.x,fieldHeight(foot),foot.y); vn=N; lp=pos; uv=st; part=mat; seed=ib.y; hrel=q.y/(H*ia.z);
  glow=level*smoothstep(0.,1.6,t-ib.z)*(1.+.25*pulse)+flare(foot)*step(ib.z,t);
  if(ib.w>1.5) glow=max(glow,heroGlow*smoothstep(0.,1.6,t-ib.z));
  vec2 fs=normalize(SUN.xz+1e-5); sheen=dot(w,fs);
@@ -466,6 +503,12 @@ void main(){
   c=skyLow*.4+(skyTop+skyLow)*fr*1.5+dewCol*dewGain*(.25+2.2*pow(max(dot(n,normalize(v+vec3(.2,.9,.3))),0.),14.)*tw+fr*.9);
   c+=sunCol*sunGain*sunVis*(pow(max(dot(n,hh),0.),90.)*8.+back*1.5);
  }
+ // Filled ears acquire one broad rim as the wind turns them, so a group reads as a
+ // swath of grain even where individual hairs are smaller than a screen pixel.
+ float crest=.5+.5*sin(dot(wp.xz,vec2(.91,.42))*.73-t*1.55+1.65*sin(dot(wp.xz,vec2(-.42,.91))*.24+t*.19));
+ float tipLight=smoothstep(.38,.96,hrel)*canopy*(.018+.052*crest)*glow;
+ c+=glowCol*tipLight*vec3(.96,.78,.5);
+ emis*=mix(1.,.38+.35*crest,smoothstep(3.2,12.,dist));
  c+=mix(glowCol,tint*1.25,clamp(band,0.,1.)*.85)*glow*emis*(.55+.45*pow(max(dot(n,v),0.),1.4));
  c+=tint*band*ride*(.22+.5*fr);
  c=fogged(c,wp);
@@ -474,16 +517,23 @@ void main(){
 }
 """
 
-GROUND_VERT = """#version 330
-in vec3 pos; uniform mat4 vp; out vec3 wp;
-void main(){wp=pos; gl_Position=vp*vec4(pos,1.);}
+GROUND_VERT = "#version 330\n" + TERRAIN + """
+in vec3 pos; uniform mat4 vp; uniform vec4 grow; uniform float t, canopy, windGust; out vec3 wp;
+void main(){
+ wp=pos;
+ float r=length(wp.xz);
+ float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
+ float crown=windCrown(wp.xz,t);
+ wp.y+=fieldHeight(wp.xz)+grown*canopy*smoothstep(3.2,12.,r)*(.68+.12*crown-.20*windGust*(1.-crown));
+ gl_Position=vp*vec4(wp,1.);
+}
 """
 
 GROUND_FRAG = "#version 330\n" + SKYLIB + WIND + FIELD + """
 // The soil: clods and furrows near the lens, the warmth that spreads from the grain through the cracks,
 // and far away the standing field itself, moving in the same wind.
 in vec3 wp; out vec4 color;
-uniform sampler2D heightTex; uniform float warm, warmR, ripe, canopy, sheenGain, tile, clod, litAt, litSpeed;
+uniform float harvestLight; uniform sampler2D heightTex; uniform float warm, warmR, ripe, canopy, sheenGain, tile, clod, litAt, litSpeed;
 uniform vec3 warmCol, glowCol; uniform vec4 lightPos[2]; uniform vec3 lightCol[2];
 void main(){
  vec3 toEye=eye-wp; float dist=length(toEye); vec3 v=toEye/dist;
@@ -502,7 +552,7 @@ void main(){
  alb+=vec3(.05,.045,.04)*smoothstep(.93,.99,texture(heightTex,q*9.1+.7).g)*near;            // small pale stones
  // the field far away, where single stalks can no longer be told apart
  float grown=smoothstep(0.,grow.w,t-grow.x-pow(min(r,90.)/grow.y,grow.z));
- float carpet=smoothstep(12.,46.,r)*grown*smoothstep(4.,24.,dist);
+ float carpet=smoothstep(2.7,10.,r)*grown*smoothstep(2.,9.,dist);
  float under=grown*smoothstep(.8,3.,r)*canopy;
  vec3 skyAmb=(skyTop*1.5+skyLow*.55)*amb+vec3(.003,.005,.010);
  float ns=max(dot(n,SUN),0.);
@@ -524,20 +574,31 @@ void main(){
  float front=exp(-pow((edge-warmR*.92)/(.06+warmR*.07),2.))*.5/(1.+warmR*.6);
  c+=warmCol*vec3(1.,.72,.5)*warm*crack*(inside*core*.9+front)*(near*.85+.15)+warmCol*warm*alb*inside*core*2.2*(1.-h0*.5);
  if(carpet>.001){
-  float sd=hash2(floor(p*3.));
-  vec2 w=windAt(p,sd); vec2 fs=normalize(SUN.xz+1e-5);
-  float rk=clamp(ripe,0.,1.);
-  float streak=.72+.5*noise2(p*vec2(.8,2.6))*noise2(p*7.+3.);
-  vec2 cp=p/vec2(190.,130.)+noise2(p*.006)*.7; float tone=mix(1.,.62+.6*hash2(floor(cp)),smoothstep(55.,120.,r));
-  vec3 wheat=mix(vec3(.085,.20,.055)*1.2,vec3(.60,.40,.13),rk)*streak*tone*(.8+.25*bed);
-  vec3 f=wheat*(skyAmb*.8+sunCol*sunGain*(.40+.4*max(SUN.y*4.,0.))*(1.+sheenGain*dot(w,fs)));
-  f+=sunCol*sunGain*pow(max(dot(-v,SUN),0.),6.)*wheat*.9;
+  float crest=windCrown(p,t);
+  float sweep=dot(p,vec2(.91,.42))*.73-t*1.55;
+  float awns=noise2(p*vec2(5.8,2.2)+crest*.45);
+  float rows=.5+.5*cos(p.y*11.+.65*sin(p.x*.52));
+  // Attenuate sub-pixel rows in the distance. The broader wind fronts stay coherent.
+  float rowContrast=(1.-smoothstep(.12,1.1,fwidth(p.y)))*.15;
+  float silk=.38+.40*crest+.15*awns+rowContrast*rows;
+  vec3 shade=mix(vec3(.029,.058,.042),vec3(.10,.061,.029),ripe);
+  vec3 tip=mix(vec3(.37,.31,.108),vec3(.63,.37,.137),ripe);
+  vec3 wheat=mix(shade,tip,silk);
+  float lighting=.57+.50*crest+.14*sin(sweep+.6*sin(p.y*.08))+.13*awns;
+  vec3 f=wheat*(skyAmb*.70+sunCol*sunGain*(.44+.27*max(SUN.y*4.,0.)))*lighting;
   float gl=level*smoothstep(0.,1.6,t-litAt-r/litSpeed)+flare(p);
-  f+=glowCol*gl*.22*streak;
-  vec4 bd=banded(p); f+=bd.rgb*bd.a*.45;
+  f+=glowCol*gl*(.019+.136*crest*crest+rowContrast*.18)*(.7+.3*awns);
+  vec4 bd=banded(p); f+=bd.rgb*bd.a*(.1+.32*crest);
   c=mix(c,f,carpet);
  }
- c=mix(fogged(c,wp),fogged(c,wp)*.5,smoothstep(60.,600.,dist)*(1.-carpet));
+ // At a grazing angle the valley floor and the foot of the hills share one air colour.
+ float distant=smoothstep(35.,370.,dist);
+ vec3 valleyAir=mix(vec3(.010,.019,.039),vec3(.076,.044,.040),dawn);
+ c=mix(fogged(c,wp),valleyAir*(.83+.25*noise2(p*.015)),distant*.96);
+ vec2 feetA=p-vec2(-.57,-2.49),feetB=p-vec2(.83,-2.57);
+ float shadow=exp(-dot(feetA,feetA)*16.)+exp(-dot(feetB,feetB)*16.);
+ c*=1.-clamp(shadow*harvestLight*.7,0.,.70);
+ c+=harvestLight*(vec3(.115,.036,.009)*exp(-dot(feetA,feetA)*2.2)+vec3(.10,.014,.038)*exp(-dot(feetB,feetB)*2.2));
  if(any(isnan(c))||any(isinf(c))) c=vec3(0.);
  color=vec4(c,dist);
 }
@@ -678,6 +739,7 @@ class Grains:
         self.h2 = np.stack([clods, kit.fractal_noise((512, 512), 1.5, 6)], axis=-1)
         self.height = C.texture((512, 512), 2, self.h2.astype("f2").tobytes(), dtype="f2")
         self.height.build_mipmaps(); self.height.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+        self.p_card = stage.screen(HARVEST_CARD)
         self.p_sky = stage.screen(SKY_FRAG); self.p_back = stage.screen(BACK_FRAG); self.p_rays = stage.screen(RAYS_FRAG)
         self.p_plant = C.program(vertex_shader=PLANT_VERT, fragment_shader=PLANT_FRAG)
         self.p_obj = C.program(vertex_shader=OBJ_VERT, fragment_shader=PLANT_FRAG)
@@ -693,6 +755,7 @@ class Grains:
         self.build_field(stage)
         self.build_ground(stage)
         self.grain = stage.mesh(self.p_obj, hero_grain())
+        self.harvesters = Harvesters(C)
         srng = np.random.default_rng(9); ns = 2600
         sp = srng.random((ns, 4)); sp[0, 0] = -1.0
         self.sparks = C.vertex_array(self.p_spark, [(C.buffer(sp.astype("f4").tobytes()), "4f", "cs")], skip_errors=True)
@@ -762,12 +825,18 @@ class Grains:
         a = np.linspace(-1, 1, n); a = np.sign(a) * np.abs(a) ** 1.6 * PATCH; X, Z = np.meshgrid(a, a, indexing="ij")
         P = np.stack([X, self.soil(X, Z), Z], axis=-1)
         V, T = kit.sheet(P, 0)
-        far = 4000.0; rings = [PATCH, 6.0, 40.0, 400.0, far]; quads = []
-        for i in range(len(rings) - 1):                    # square rings round the patch, out to the horizon
-            a0, a1 = rings[i], rings[i + 1]
-            for (x0, x1, z0, z1) in ((-a1, a1, -a1, -a0), (-a1, a1, a0, a1), (-a1, -a0, -a0, a0), (a0, a1, -a0, a0)):
-                quads.append(kit.quad((x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1), 0))
-        Vq, Tq = kit.join(quads)
+        # Concentric square rings join the macro soil without gaps. Offset their vertices in
+        # the shader so the wheat canopy has a travelling silhouette in the crane shot.
+        radii = np.geomspace(PATCH, 4000., 165)
+        side = np.linspace(-1., 1., 80, endpoint=False)
+        edge = np.concatenate([np.stack([side, -np.ones_like(side)], 1),
+                               np.stack([np.ones_like(side), side], 1),
+                               np.stack([-side, np.ones_like(side)], 1),
+                               np.stack([-np.ones_like(side), -side], 1)])
+        edge = np.vstack([edge, edge[0]])
+        perimeter = radii[:, None, None] * edge[None, :, :]
+        outer = np.stack([perimeter[..., 0], np.zeros_like(perimeter[..., 0]), perimeter[..., 1]], -1)
+        Vq, Tq = kit.sheet(outer, 0)
         pos = np.concatenate([V[:, 0:3], Vq[:, 0:3]]).astype("f4"); tri = np.concatenate([T, Tq + len(V)]).astype("i4")
         self.ground = C.vertex_array(self.p_ground, [(C.buffer(pos.tobytes()), "3f", "pos")], index_buffer=C.buffer(tri.tobytes()))
 
@@ -794,7 +863,7 @@ class Grains:
 
     def setup_words(self, stage):
         from p3d import brand
-        L = self.letters = lettering.Lettering(stage)
+        L = self.letters = FieldLetters(stage)
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         for name, h in zip(NAMES, NINE):
             c = rgb(h); cols[name.lower()] = tuple(0.92 * c / c.max() * 0.85 + 0.12)
@@ -804,6 +873,13 @@ class Grains:
             b = lettering.Block(L, spec, cols, {"emblem": logo})
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b
+        self.letter_planes = {}
+        for name, cue in self.cfg["word_planes"].items():
+            for key in cue["blocks"]:
+                block = self.blocks[key]
+                middle = (block.enter["t"] + block.exit["t"]) * .5
+                reference = self.lens(middle, L.aspect, (0, 0))
+                self.letter_planes[key] = (reference, cue["metres"], cols[name])
         self.emblem = L.picture(logo, 1.0)
 
     # ---- things that are a plain function of the time
@@ -851,7 +927,9 @@ class Grains:
         sun = (math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el))
         g = self.cfg["grow"]; gw = self.cfg["glow"]; wd = math.radians(k["wind_turn"])
         lane, lane_now, *_ = self.lane_now(t)
-        return {"t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
+        start, *_, finish = self.cfg["harvest_times"]
+        harvest = kit.smooth(start, start+1.6, t) * (1.-kit.smooth(finish-1.6, finish, t))
+        return {"harvestLight": harvest, "t": t, "SUN": sun, "sunCol": tuple(L("sun_colour", t)), "sunGain": L("sun", t), "sunUp": kit.smooth(-1.2, 1.8, L("sun_height", t)),
                 "night": L("night", t), "dawn": L("dawn", t), "amb": L("amb", t), "haze": L("haze", t), "mist": L("mist", t), "mistCol": tuple(L("mist_colour", t)),
                 "skyTop": tuple(L("sky_top", t)), "skyLow": tuple(L("sky_low", t)),
                 "windBase": L("wind", t), "windGust": L("gust", t), "windDir": (math.sin(wd), -math.cos(wd)), "listen": L("listen", t),
@@ -938,6 +1016,7 @@ class Grains:
             if len(who):
                 self.p_plant["fat"].value = fat
                 ibuf.write(np.ascontiguousarray(self.inst[who]).tobytes()); vao.render(instances=len(who))
+        self.harvesters.draw(lens, t, self.cfg["harvest_times"])
         # the grain that falls, and lies where the first stalk grows
         g = self.cfg["grain"]; p, R = self.grain_at(t)
         self.common(self.p_obj, v, lv, arr)
@@ -1018,6 +1097,10 @@ class Grains:
         """The lettering and the emblem, laid sharp over the picture."""
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
+        card = kit.smooth(sh["card_at"], self.cfg["card_solid"], t)
+        if card:
+            kit.put(self.p_card[0], amount=card)
+            self.p_card[1].render(vertices=3)
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
         if show > 0:
             # the emblem stands where the grains made it, then rises to its place on the end card
@@ -1032,8 +1115,13 @@ class Grains:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
+        lens = self.lens(t, L.aspect, (0, 0))
         for b in self.blocks.values():
-            b.draw(t, self.blocks)
+            if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]:
+                if b.id in self.letter_planes:
+                    L.field(lens, *self.letter_planes[b.id])
+                b.draw(t, self.blocks)
+                L.screen()
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
