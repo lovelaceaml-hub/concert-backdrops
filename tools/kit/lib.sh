@@ -13,7 +13,7 @@ ROOT=$(cd "$KIT_DIR/../.." && pwd)
 cd "$ROOT"
 
 KIT_CACHE=${KIT_CACHE:-$HOME/.cache/concert-kit}
-BLENDER_VERSION=$(python3 -c "import json; print(json.load(open('$ROOT/infra/toolchain.lock.json'))['blender']['version'])" 2>/dev/null || echo 5.2.4)
+BLENDER_VERSION=$(python3 -c "import json; print(json.load(open('$ROOT/infra/toolchain.lock.json'))['blender']['version'])" 2>/dev/null || echo 5.2.5)
 BLENDER_DIRNAME=blender-$BLENDER_VERSION-linux-x64
 BLENDER=${BLENDER:-$KIT_CACHE/$BLENDER_DIRNAME/blender}
 KIT_VENV=${KIT_VENV:-$KIT_CACHE/venv}
@@ -122,6 +122,7 @@ song_audio() {
   if [ -s "$out" ]; then echo "$out"; return; fi
   has_drive || { echo "The recording is needed: set KIT_AUDIO=/path/to/recording or GOOGLE_DRIVE_OAUTH" >&2; return 1; }
   mkdir -p "$(dirname "$out")"
-  drive get-id "$id" --as "$out" >&2
+  # a failed download must fail here: callers run this in $(...) or after ||, where set -e does not stop it
+  drive get-id "$id" --as "$out" >&2 || { echo "The recording could not be downloaded from Drive (file $id)" >&2; return 1; }
   echo "$out"
 }
