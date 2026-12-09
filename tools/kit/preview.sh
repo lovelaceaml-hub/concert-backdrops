@@ -35,6 +35,8 @@ mkdir -p "$P/stills" "$P/clips" "$P/tmp"
 LOG=$P/progress.txt
 : > "$LOG"
 log() { kit_log "$LOG" "$@"; }
+trap kit_stop_jobs EXIT      # however the preview ends, no Blender or renderer is left running behind it
+CPUS=$(kit_cpus)
 SAMPLES=${KIT_SAMPLES:-2} SCALE=${KIT_SCALE:-0.5} CLIP_S=${KIT_CLIP_SECONDS:-10} STEP=${KIT_CLIP_STEP:-4}
 PW=$(python3 -c "print(int($W_OUT * $SCALE) // 2 * 2)") PH=$(python3 -c "print(int($H_OUT * $SCALE) // 2 * 2)")
 T0=$(date +%s)
@@ -63,7 +65,8 @@ if [ "$ENGINE" = blender ]; then
   [ -f "$FILM" ] || { log "$FILM is not in this checkout: check out the song's branch ($BRANCH)"; exit 1; }
   OCIO=$(kit_ocio)
   if [ "$COMPOSITE" = 1 ]; then
-    [ -n "$FEATURES" ] || FEATURES=$(song_features)   # made from the recording, per recording and settings
+    # made from the recording, per recording and settings
+    [ -n "$FEATURES" ] || FEATURES=$(song_features) || { log "the music features could not be made"; exit 1; }
     export SONG=$BK OUT_FPS=$FPS FEATURES
   fi
   # bl_frames DIR FRAME...: Blender pictures named by frame number. A run of frames renders as a range; scattered
@@ -99,7 +102,7 @@ PY
     if [ $# -ge 8 ] && [ "${KIT_WORKERS:-2}" -ge 2 ]; then
       bl_one "$dir" "${all[@]:0:$half}" & local p1=$!
       bl_one "$dir" "${all[@]:$half}" & local p2=$!
-      wait $p1 && wait $p2
+      kit_wait_all "$p1" "$p2"      # one that fails stops its partner
     else
       bl_one "$dir" "$@"
     fi
@@ -143,7 +146,10 @@ else
   script=$(echo "$RENDER" | grep -oE '[^ ]+\.py' | head -1)
   [ -f "$script" ] || { log "$script is not in this checkout: check out the song's branch ($BRANCH)"; exit 1; }
   export LP_NUM_THREADS=${LP_NUM_THREADS:-1} OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-  audio=""; [[ "$RENDER" == *"{audio}"* ]] && audio=$(song_audio "$ID" "s$KEY")
+  audio=""
+  if [[ "$RENDER" == *"{audio}"* ]]; then
+    audio=$(song_audio "$ID" "s$KEY") || { log "the recording is not here: nothing is rendered"; exit 1; }
+  fi
   p3d_range() {   # FIRST END OUT
     local cmd=${RENDER//\{py\}/$(printf %q "$KIT_PY")}
     cmd=${cmd//\{audio\}/$(printf %q "$audio")}; cmd=${cmd//\{start\}/$1}; cmd=${cmd//\{end\}/$2}
@@ -155,20 +161,23 @@ else
     ( p3d_range "$f" $((f + 1)) "$P/tmp/still-$f.mp4" \
       && ffmpeg -v error -y -i "$P/tmp/still-$f.mp4" -frames:v 1 \
         "$P/stills/$(python3 -c "print(f'{$f / $FPS:07.2f}s')").png" ) & pids+=($!)
-    [ ${#pids[@]} -ge "$(nproc)" ] && { wait "${pids[0]}"; pids=("${pids[@]:1}"); }
+    if [ ${#pids[@]} -ge "$CPUS" ]; then
+      kit_wait_all "${pids[0]}" || { kit_stop "${pids[@]}"; log "a still failed to render: the others were stopped"; exit 1; }
+      pids=("${pids[@]:1}")
+    fi
   done
-  for p in "${pids[@]}"; do wait "$p"; done
+  [ ${#pids[@]} = 0 ] || kit_wait_all "${pids[@]}" || { log "a still failed to render: the others were stopped"; exit 1; }
   for c in "${CLIPS[@]}"; do
     read -r name a b st <<< "$c"
     # split the clip across the processors, then join without re-encoding
-    n=$(( $(nproc) < 8 ? $(nproc) : 8 )); pids=(); : > "$P/tmp/$name.txt"
+    n=$(( CPUS < 8 ? CPUS : 8 )); pids=(); : > "$P/tmp/$name.txt"
     for ((k = 0; k < n; k++)); do
       s=$(( a + (b - a) * k / n )) e=$(( a + (b - a) * (k + 1) / n ))
       (( e > s )) || continue
       p3d_range "$s" "$e" "$P/tmp/$name-$k.mp4" & pids+=($!)
       echo "file '$P/tmp/$name-$k.mp4'" >> "$P/tmp/$name.txt"
     done
-    for p in "${pids[@]}"; do wait "$p"; done
+    kit_wait_all "${pids[@]}" || { log "clip $name failed to render: its other pieces were stopped"; exit 1; }
     ffmpeg -v error -y -f concat -safe 0 -i "$P/tmp/$name.txt" -c copy "$P/clips/$name.mp4"
     FRAMES_RENDER=$(( FRAMES_RENDER + b - a ))
     log "clip $name done ($(frames_in "$P/clips/$name.mp4") frames)"
@@ -186,7 +195,7 @@ R=$P/PREVIEW.md
 {
   echo "# Song $KEY preview"
   echo
-  echo "$(date -u +%F' '%H:%M) UTC, branch $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD), engine $ENGINE, $(nproc) processors."
+  echo "$(date -u +%F' '%H:%M) UTC, branch $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD), engine $ENGINE, $CPUS processors."
   echo "Stills at $STILLS s. Clips: $(for c in "${CLIPS[@]}"; do read -r n a b st <<< "$c"; printf '%s (frames %s to %s, every %s) ' "$n" "$a" "$b" "$st"; done)"
   echo
   echo "## Speed"

@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -104,7 +105,6 @@ class AdvancedRegistrationTests(unittest.TestCase):
             self.assertFalse((root / "work").exists())
 
     def test_prepared_audio_matches_original_speed_and_constant_interior_gain(self):
-        import soundfile as sf
         clocks = json.loads((ROOT / "tools/advanced_dance/clock.json").read_text())
         for mode in ("solo", "ensemble"):
             with self.subTest(mode=mode):
@@ -113,19 +113,40 @@ class AdvancedRegistrationTests(unittest.TestCase):
                 if not output.exists():
                     self.skipTest("Run prepare audio before this media acceptance check")
                 self.assertEqual(hashlib.sha256(output.read_bytes()).hexdigest(), data["audio"]["source_sha256"])
-                samples, rate = sf.read(output, dtype="float64", always_2d=True)
-                self.assertEqual((rate, samples.shape), (48000, (1536000, 2)))
-                clock = clocks[mode]
-                result = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{clock['audio_start_seconds']:.12f}",
-                    "-i", str(ROOT / clock["audio_source"]), "-t", "32", "-vn", "-ar", "48000",
-                    "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True, timeout=30)
-                original = np.frombuffer(result.stdout, "<f4").reshape(-1, 2)
-                self.assertEqual(original.shape, samples.shape)
-                # Compare a long interior where neither authored fade acts.
-                np.testing.assert_allclose(samples[4800:1488000], original[4800:1488000] * .630957,
-                                           rtol=0, atol=2e-6)
-                self.assertLess(float(np.max(np.abs(samples[:1]))), 2e-4)
-                self.assertLess(float(np.max(np.abs(samples[-48:]))), .002)
+                self.check_audio_signal(output, clocks[mode])
+
+    def test_audio_preparation_preserves_the_recordings_on_this_host(self):
+        clock_path = Path("tools/advanced_dance/clock.json")
+        clocks = json.loads((ROOT / clock_path).read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / clock_path).parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / clock_path, root / clock_path)
+            for mode in ("solo", "ensemble"):
+                with self.subTest(mode=mode):
+                    source = Path(clocks[mode]["audio_source"])
+                    (root / source).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / source, root / source)
+                    project = root / f"projects/advanced-dance-{mode}/project.json"
+                    project.parent.mkdir(parents=True)
+                    project.write_text("{}")
+                    prepare.prepare_audio(mode, root=root)
+                    self.check_audio_signal(root / f"work/advanced-dance/audio/{mode}.wav", clocks[mode])
+
+    def check_audio_signal(self, output, clock):
+        import soundfile as sf
+        samples, rate = sf.read(output, dtype="float64", always_2d=True)
+        self.assertEqual((rate, samples.shape), (48000, (1536000, 2)))
+        result = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{clock['audio_start_seconds']:.12f}",
+            "-i", str(ROOT / clock["audio_source"]), "-t", "32", "-vn", "-ar", "48000",
+            "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True, timeout=30)
+        original = np.frombuffer(result.stdout, "<f4").reshape(-1, 2)
+        self.assertEqual(original.shape, samples.shape)
+        # Compare a long interior where neither authored fade acts.
+        np.testing.assert_allclose(samples[4800:1488000], original[4800:1488000] * .630957,
+                                   rtol=0, atol=2e-6)
+        self.assertLess(float(np.max(np.abs(samples[:1]))), 2e-4)
+        self.assertLess(float(np.max(np.abs(samples[-48:]))), .002)
 
 
 class ClothReuseTests(unittest.TestCase):

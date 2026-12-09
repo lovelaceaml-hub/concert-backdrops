@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
+      SONG_NUMBER: ${{ inputs.song }}
       GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
     steps:
       - uses: actions/checkout@v4
@@ -38,11 +39,9 @@ jobs:
       - run: cd song && bash tools/kit/setup.sh --no-blender
       - name: Finish the song
         # the input reaches the shell as data, never as script text (render.yml does the same)
-        env:
-          KIT_FINISH_SONG: ${{ inputs.song }}
         run: |
-          [[ "$KIT_FINISH_SONG" =~ ^[sS]?0*[0-9]{1,2}$ ]] || { echo "Song must be a number such as 6 or 06"; exit 1; }
-          cd song && bash tools/kit/finish.sh "$KIT_FINISH_SONG"
+          [[ "$SONG_NUMBER" =~ ^[sS]?0*[0-9]{1,2}$ ]] || { echo "Song must be a number such as 6 or 06"; exit 1; }
+          cd song && bash tools/kit/finish.sh "$SONG_NUMBER"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

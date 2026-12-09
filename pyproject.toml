@@ -11,6 +11,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+production-editions = ["mapbox-earcut>=1,<3", "opencv-python-headless>=4.10,<5"]
 legacy = [
   "moderngl>=5.12,<6",
   "librosa>=0.11,<0.12; python_version < '3.12'",
@@ -19,6 +20,9 @@ legacy = [
   "brotli>=1.1,<2",
   "soundfile>=0.14,<0.15",
 ]
+
+[dependency-groups]
+test = ["pytest>=8,<10"]
 
 [project.scripts]
 video = "pipeline.cli:main"
@@ -34,4 +38,6 @@ packages = ["pipeline"]
 package = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "engine", "tools"]
+# engine/songs/test_*.py are renderable scene fixtures.
+testpaths = ["tests", "tools"]
+pythonpath = ["engine"]

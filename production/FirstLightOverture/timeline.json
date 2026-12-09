@@ -1,0 +1,302 @@
+[
+ {
+  "first_frame": 717,
+  "end_frame": 973,
+  "focus": "gallery",
+  "gallery_records": [
+   "A1415",
+   "A1479",
+   "A555",
+   "A458",
+   "A364",
+   "A338",
+   "A223",
+   "A155"
+  ]
+ },
+ {
+  "first_frame": 973,
+  "end_frame": 1433,
+  "focus": "H19",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 1433,
+  "end_frame": 1712,
+  "focus": "gallery",
+  "gallery_records": [
+   "A89",
+   "A27",
+   "A587",
+   "A631",
+   "A222",
+   "A1139",
+   "A1566",
+   "A1513"
+  ]
+ },
+ {
+  "first_frame": 2026,
+  "end_frame": 2364,
+  "focus": "H63",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 2364,
+  "end_frame": 2551,
+  "focus": "gallery",
+  "gallery_records": [
+   "A714",
+   "A431",
+   "A356",
+   "A334",
+   "A201",
+   "A162",
+   "A88",
+   "A25"
+  ]
+ },
+ {
+  "first_frame": 2551,
+  "end_frame": 2947,
+  "focus": "H745",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 2947,
+  "end_frame": 3187,
+  "focus": "gallery",
+  "gallery_records": [
+   "A1141",
+   "A511",
+   "A208",
+   "A1138",
+   "A1522",
+   "A1265",
+   "A713",
+   "A426"
+  ]
+ },
+ {
+  "first_frame": 3476,
+  "end_frame": 3932,
+  "focus": "UK",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 3932,
+  "end_frame": 4283,
+  "focus": "gallery",
+  "gallery_records": [
+   "A355",
+   "A324",
+   "A195",
+   "A160",
+   "A73",
+   "A20",
+   "A556",
+   "A510"
+  ]
+ },
+ {
+  "first_frame": 4503,
+  "end_frame": 4843,
+  "focus": "H758",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 4843,
+  "end_frame": 5006,
+  "focus": "gallery",
+  "gallery_records": [
+   "A522",
+   "A1137",
+   "A1453",
+   "A870",
+   "A551",
+   "A427",
+   "A354",
+   "A319"
+  ]
+ },
+ {
+  "first_frame": 5006,
+  "end_frame": 5328,
+  "focus": "H2177",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 5661,
+  "end_frame": 5918,
+  "focus": "gallery",
+  "gallery_records": [
+   "A190",
+   "A143",
+   "A57",
+   "A19",
+   "A707",
+   "A702",
+   "A521",
+   "A1258"
+  ]
+ },
+ {
+  "first_frame": 5918,
+  "end_frame": 6318,
+  "focus": "H2184",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 6318,
+  "end_frame": 6504,
+  "focus": "gallery",
+  "gallery_records": [
+   "A1499",
+   "A858",
+   "A533",
+   "A419",
+   "A353",
+   "A314",
+   "A187",
+   "A139"
+  ]
+ },
+ {
+  "first_frame": 6504,
+  "end_frame": 6936,
+  "focus": "H2246",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 6936,
+  "end_frame": 7127,
+  "focus": "gallery",
+  "gallery_records": [
+   "A56",
+   "A10",
+   "A554",
+   "A509",
+   "A206",
+   "A1201",
+   "A1328",
+   "A891"
+  ]
+ },
+ {
+  "first_frame": 7127,
+  "end_frame": 7494,
+  "focus": "H2268",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 7750,
+  "end_frame": 7941,
+  "focus": "gallery",
+  "gallery_records": [
+   "A586",
+   "A410",
+   "A352",
+   "A278",
+   "A186",
+   "A136",
+   "A51",
+   "A553"
+  ]
+ },
+ {
+  "first_frame": 8118,
+  "end_frame": 8538,
+  "focus": "H1612",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 8538,
+  "end_frame": 8818,
+  "focus": "gallery",
+  "gallery_records": [
+   "A701",
+   "A196",
+   "A1166",
+   "A1306",
+   "A826",
+   "A526",
+   "A408",
+   "A340"
+  ]
+ },
+ {
+  "first_frame": 8818,
+  "end_frame": 9238,
+  "focus": "H2573",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 9507,
+  "end_frame": 9762,
+  "focus": "gallery",
+  "gallery_records": [
+   "A275",
+   "A185",
+   "A138",
+   "A44",
+   "A552",
+   "A699",
+   "A203",
+   "A1136"
+  ]
+ },
+ {
+  "first_frame": 9762,
+  "end_frame": 10150,
+  "focus": "H2655",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 10150,
+  "end_frame": 10394,
+  "focus": "gallery",
+  "gallery_records": [
+   "A1246",
+   "A819",
+   "A525",
+   "A407",
+   "A335",
+   "A260",
+   "A184",
+   "A134"
+  ]
+ },
+ {
+  "first_frame": 10394,
+  "end_frame": 10802,
+  "focus": "UK",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 10802,
+  "end_frame": 10995,
+  "focus": "gallery",
+  "gallery_records": [
+   "A42",
+   "A550",
+   "A692",
+   "A189",
+   "A1176",
+   "A1290",
+   "A817",
+   "A779"
+  ]
+ },
+ {
+  "first_frame": 10995,
+  "end_frame": 11420,
+  "focus": "H2573",
+  "gallery_records": []
+ },
+ {
+  "first_frame": 11420,
+  "end_frame": 11869,
+  "focus": "finale",
+  "gallery_records": []
+ }
+]

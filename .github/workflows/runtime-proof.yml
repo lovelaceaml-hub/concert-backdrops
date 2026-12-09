@@ -42,7 +42,7 @@ jobs:
         run: uv run --frozen --extra legacy python3 tools/studio/studio.py doctor
       - name: Python suite
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
-        run: uv run --frozen --extra legacy --with pytest==9.0.2 python -m pytest -q
+        run: uv run --frozen --extra legacy --group test python -m pytest -q
       - name: JavaScript and browser capture
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         run: |

@@ -17,7 +17,7 @@ from unittest.mock import patch
 from pipeline.delivery import PROFILES, resolve_profile, stream_validation_errors, validate_source_frames, video_encoding_args
 from pipeline.media import assemble, current_master_path, finishing_input_hashes, probe, qa
 from pipeline.project import PipelineError, file_hash, write_json
-from test_contract import project_fixture
+from test_contract import project_fixture, requires_zscale
 
 
 def write_png16(path: Path, width: int, height: int, frame: int = 0, *, gray: int | None = None) -> None:
@@ -62,11 +62,12 @@ class DeliveryProfileTests(unittest.TestCase):
             audio.writeframes(b"".join(struct.pack("<h", round(3000 * math.sin(2 * math.pi * 330 * sample / 48000))) for sample in range(48000 // 2)))
         self.project.data["audio"]["source"] = "audio/test.wav"
 
+    @requires_zscale
     def test_real_cpu_codecs_preserve_clock_formats_and_audio(self):
         self.create_audio()
         for name, profile in PROFILES.items():
             with self.subTest(profile=name), patch("pipeline.media.verify_complete", return_value=self.receipts):
-                master = assemble(self.project, "final", profile=name)
+                master = assemble(self.project, "final", allow_local=True,profile=name)
                 metadata = probe(master)
                 self.assertEqual(master.name, profile.master_filename)
                 self.assertEqual(current_master_path(self.project, "final"), master)
@@ -81,9 +82,10 @@ class DeliveryProfileTests(unittest.TestCase):
                 self.assertEqual(report["creative_approval"], "not_assessed")
                 self.assertIn(master.name, (master.parent / "review.html").read_text())
 
+    @requires_zscale
     def test_real_hevc_validation_rejects_wrong_tags_precision_or_audio(self):
         with patch("pipeline.media.verify_complete", return_value=self.receipts):
-            metadata = probe(assemble(self.project, "final", profile="hevc10"))
+            metadata = probe(assemble(self.project, "final", allow_local=True,profile="hevc10"))
         for field, bad_value in (("color_transfer", "smpte2084"), ("color_range", "pc"), ("pix_fmt", "yuv420p"), ("nb_read_frames", "7"), ("r_frame_rate", "30/1")):
             with self.subTest(field=field):
                 broken = copy.deepcopy(metadata)
@@ -93,6 +95,7 @@ class DeliveryProfileTests(unittest.TestCase):
         errors = stream_validation_errors(metadata, PROFILES["hevc10"], width=64, height=36, fps=60, frames=8, wanted_audio=True)
         self.assertTrue(any("audio stream" in message for message in errors))
 
+    @requires_zscale
     def test_known_srgb_patch_converts_to_display_referred_rec709(self):
         source, output = self.root / "gray.png", self.root / "gray.mp4"
         write_png16(source, 64, 36, gray=32768)
@@ -154,7 +157,7 @@ class DeliveryProfileTests(unittest.TestCase):
 
     def test_no_high_bit_claim_through_browser_compositing(self):
         with self.assertRaisesRegex(PipelineError, "8-bit H.264"):
-            assemble(self.project, "final", editor="remotion", profile="hevc10")
+            assemble(self.project, "final", allow_local=True,editor="remotion", profile="hevc10")
 
     def test_profile_precedence_keeps_drafts_compatible(self):
         self.project.data["delivery"] = {"profile": "hevc10", "profiles_by_quality": {"review": "prores422hq"}}
@@ -169,12 +172,13 @@ class DeliveryProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(PipelineError, "unsupported filename"):
             current_master_path(self.project, "final")
 
+    @requires_zscale
     def test_changed_finisher_fails_real_master_qa_and_legacy_receipt_stays_compatible(self):
         finisher = self.root / "pipeline/delivery.py"
         finisher.parent.mkdir()
         finisher.write_text("# Finisher version one.\n")
         with patch("pipeline.media.verify_complete", return_value=self.receipts):
-            master = assemble(self.project, "final", profile="h264")
+            master = assemble(self.project, "final", allow_local=True,profile="h264")
             receipt_path = master.parent / "master.json"
             receipt = json.loads(receipt_path.read_text())
             self.assertEqual(receipt["finishing_inputs"]["pipeline/delivery.py"], file_hash(finisher))
@@ -198,9 +202,10 @@ class DeliveryProfileTests(unittest.TestCase):
         self.assertNotIn("apps/editor/node_modules/ignored.mjs", inputs)
         self.assertNotIn("apps/editor/delivery.mjs", finishing_input_hashes(self.root, "ffmpeg"))
 
+    @requires_zscale
     def test_failed_real_master_validation_preserves_master_receipt_and_approval(self):
         with patch("pipeline.media.verify_complete", return_value=self.receipts):
-            master = assemble(self.project, "final", profile="h264")
+            master = assemble(self.project, "final", allow_local=True,profile="h264")
             master_bytes = master.read_bytes()
             receipt_path = master.parent / "master.json"
             receipt_bytes = receipt_path.read_bytes()
@@ -211,7 +216,7 @@ class DeliveryProfileTests(unittest.TestCase):
             # Validation must reject its bytes before replacing the active master.
             with patch("pipeline.media.video_encoding_args", side_effect=lambda fps, profile, **kwargs: video_encoding_args(30, profile, **kwargs)):
                 with self.assertRaisesRegex(PipelineError, "previous master is preserved"):
-                    assemble(self.project, "final", profile="h264")
+                    assemble(self.project, "final", allow_local=True,profile="h264")
             self.assertEqual(master.read_bytes(), master_bytes)
             self.assertEqual(receipt_path.read_bytes(), receipt_bytes)
             self.assertEqual(approval_path.read_bytes(), approval_bytes)

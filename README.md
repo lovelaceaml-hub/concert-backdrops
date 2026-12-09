@@ -12,3 +12,5 @@ Films for the Healing Concert, *The Words of Mother's Love That Bring Peace*, LV
 - [Concert planner](https://claude.ai/artifact/1SAvCedZLDEPTJzr1kChaj) (Anthony's dashboard and notes)
 - Finished videos: Google Drive, top of **Concert Backdrops - Songs**
 - History (superseded handoffs, plans and records): [project-docs/archive](project-docs/archive)
+- [Production editions, release checks and restore instructions](production/README.md)
+- [Maintenance review and verification results](project-docs/production-system/evidence/concert-maintenance-review.md)

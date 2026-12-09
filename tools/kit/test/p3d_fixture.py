@@ -11,6 +11,7 @@ each song renders only on its own machines.
 """
 import argparse
 import subprocess
+import sys
 
 import moderngl
 import numpy as np
@@ -46,7 +47,8 @@ def main() -> None:
     a = ap.parse_args()
     w, h = map(int, a.size.split("x"))
     first, end = a.range
-    ctx = moderngl.create_standalone_context(backend="egl")
+    # headless EGL on Linux (as the songs render in the cloud); a Mac has no EGL and uses its own OpenGL
+    ctx = moderngl.create_standalone_context(**({"backend": "egl"} if sys.platform.startswith("linux") else {}))
     prog = ctx.program(vertex_shader=VERT, fragment_shader=FRAG)
     quad = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], "f4").tobytes())
     vao = ctx.vertex_array(prog, [(quad, "2f", "v")])

@@ -35,7 +35,7 @@ Anthony, 2026-12-03 night: each song renders on its own machines; only one song 
 | Song | Frames render on | Engine | Branch | Finished by |
 | --- | --- | --- | --- | --- |
 | 3 I Reminisce About Your Love | Codex Cloud | Blender | `claude/s03-rich-0g-review` | Concert kit finish (GitHub) |
-| 4 I'm Sorry, Please Forgive Me | GitHub Actions | Blender | `claude/s04-film-v2` | its own workflow `s04-film.yml` |
+| 4 I'm Sorry, Please Forgive Me | GitHub Actions | Blender | Song 4 v2 at `d23a6cae` | its own workflow `s04-film.yml` |
 | 6 Heavenly Mother Tells Us to Be Grains | Claude cloud | Blender | `claude/s06-film` | Concert kit finish (GitHub) |
 | 7 May No One Ever Feel Lonely | Claude cloud | Blender | `claude/s07-preview` | its own workflow `s07-film.yml`, or Concert kit finish |
 | 9 Let's Save the World | Codex Cloud | ModernGL (p3d) | `codex/s09-puzzle-earth` | Concert kit finish (GitHub) |
@@ -108,3 +108,9 @@ Copy-paste briefs for each kind of chat: [BRIEFS.md](BRIEFS.md).
 
 Not yet run for real: a part's hand-over to Drive from `render_part.sh`, `finish.sh` reading parts from Drive or branches, and the kit inside a Claude cloud or Codex Cloud
 session. The two contact sheets are in Drive, `Status/Preview/S04` and `Status/Preview/S09`.
+
+## Keeping a render reproducible
+
+The kit stamps each new part with the inputs used to render it. It checks the recording, source code, assets, font inputs and render settings before reusing work. An old partial render without a matching stamp is rebuilt once. Finish checks every part's transport checksum, frame count and input stamp. A complete set of legacy parts without stamps can still be joined, with its provenance limitation recorded in the report.
+
+The portable font downloader verifies the three npm package checksums. When upgrading these fonts, update the root npm lock and the portable kit pins together, then run the font-pin regression and reconstruct the reference fonts. Use a separate output directory to compare the typography before adopting an upgrade.

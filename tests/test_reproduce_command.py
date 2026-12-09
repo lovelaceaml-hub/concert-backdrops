@@ -107,6 +107,33 @@ class ReproduceCommandTests(unittest.TestCase):
             ],
         )
 
+    def test_reports_the_master_named_by_the_assembly_receipt(self):
+        sha = "33a7d87e2848bf8a42e6d8132c34544d61259350"
+        output_dir = self.root / f"work/reproduce/concert-kit-consideration-v2-{sha[:8]}/work/pipeline/concert-kit-consideration-v2/final"
+
+        def fake_run(command, **kwargs):
+            if command[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(command, 0, stdout=sha + "\n", stderr="")
+            if command[0] == "./scripts/video":
+                write_json(output_dir / "master.json", {"filename": "master-10bit.mp4"})
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        with patch("pipeline.cli.subprocess.run", side_effect=fake_run):
+            result = cli.reproduce(self.root, "concert-kit-consideration-v2", quality="final")
+        self.assertEqual(result["master"], str(output_dir / "master-10bit.mp4"))
+
+    def test_reproduced_master_falls_back_to_h264_name(self):
+        directory = self.root / "out"
+        self.assertEqual(cli.reproduced_master(directory), directory / "master.mp4")
+        write_json(directory / "master.json", {"editor": "ffmpeg"})
+        self.assertEqual(cli.reproduced_master(directory), directory / "master.mp4")
+        write_json(directory / "master.json", {"filename": "../escape.mp4"})
+        self.assertEqual(cli.reproduced_master(directory), directory / "master.mp4")
+        (directory / "master.json").write_text("not json")
+        self.assertEqual(cli.reproduced_master(directory), directory / "master.mp4")
+        write_json(directory / "master.json", {"filename": "master-prores422hq.mov"})
+        self.assertEqual(cli.reproduced_master(directory), directory / "master-prores422hq.mov")
+
     def test_reuses_existing_worktree_without_recreating_it(self):
         sha = "33a7d87e2848bf8a42e6d8132c34544d61259350"
         worktree = self.root / f"work/reproduce/concert-kit-consideration-v2-{sha[:8]}"

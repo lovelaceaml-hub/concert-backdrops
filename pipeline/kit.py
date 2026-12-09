@@ -182,7 +182,7 @@ def source_identity(root: Path, scene: str = SCENE) -> dict[str, str]:
         raise PipelineError("Unset P3D_BODY_ASSET to use the concert kit's declared body asset.")
     module = scene_module(root, scene)
     module_contract(module, scene)
-    if module.fonts_path() != fonts.resolve():
+    if Path(module.fonts_path()).resolve() != fonts.resolve():
         raise PipelineError("Unset CONCERT_KIT_FONTS or point it to this checkout's fonts directory.")
     try:
         hashes = module.source_hashes()
