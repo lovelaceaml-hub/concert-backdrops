@@ -1,0 +1,11 @@
+Qwantani Dusk 1 (Pure Sky), photographed by Greg Zaal and processed by Jarod Guest
+for Poly Haven. CC0. The 1024 × 512 linear HDR panorama was decoded from RGBE,
+clamped to 15 and encoded as log2(1 + radiance)/4 in qwantani-dusk-log.png.
+Sampled as directional illumination for cloud, glass, bronze and water.
+Source SHA-256: 0eadb9f1293864bb48680ae8012dff8f22b55228ac30eafd7d63a32a374a61eb
+https://polyhaven.com/a/qwantani_dusk_1_puresky
+https://polyhaven.com/license
+
+The orbit scene also uses NASA Blue Marble: Next Generation, Solar System
+Scope's Earth Clouds (CC BY 4.0), and BSD-licensed phase functions adapted from
+Eric Bruneton and INRIA. See ../s10/SOURCES.txt and ../s10/uhd/phase.glsl.
