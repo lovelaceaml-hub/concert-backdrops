@@ -13,7 +13,7 @@ ROOT=$(cd "$KIT_DIR/../.." && pwd)
 cd "$ROOT"
 
 KIT_CACHE=${KIT_CACHE:-$HOME/.cache/concert-kit}
-BLENDER_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["blender"]["version"])' "$ROOT/infra/toolchain.lock.json" 2>/dev/null || echo 5.2.4)
+BLENDER_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["blender"]["version"])' "$ROOT/infra/toolchain.lock.json" 2>/dev/null || echo 5.2.5)
 BLENDER_DIRNAME=blender-$BLENDER_VERSION-linux-x64
 # on a Mac the installed app, as tools/film_check and tools/fx_demo find it (setup.sh still checks its version)
 if [ -z "${BLENDER:-}" ] && [ "$(uname -s)" = Darwin ] && [ -x /Applications/Blender.app/Contents/MacOS/Blender ]; then
