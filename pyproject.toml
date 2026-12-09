@@ -21,6 +21,9 @@ legacy = [
   "soundfile>=0.14,<0.15",
 ]
 
+[dependency-groups]
+test = ["pytest>=8,<10"]
+
 [project.scripts]
 video = "pipeline.cli:main"
 

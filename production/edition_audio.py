@@ -25,4 +25,4 @@ def audio_signature(path: Path) -> bytes:
     )
     if b"data_hash=SHA256:" not in packets:
         raise ValueError(f"No audio packets with checksums in {path}")
-    return hashlib.sha256(packets).digest()
+    return ("SHA256=" + hashlib.sha256(packets).hexdigest() + "\n").encode("ascii")

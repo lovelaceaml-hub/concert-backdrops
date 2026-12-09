@@ -198,7 +198,7 @@ def cmd_doctor(a):
         f"{load:.0f}" + (" (fine)" if load <= 50 else " (busy: the studio waits above 50; try later or add --force)"))
     for sid, info in sorted(songs().items()):
         ref = local_ref(info["branch"])
-        have_ref = subprocess.run(["git", "show-ref", "--verify", "--quiet", ref], cwd=ROOT).returncode == 0
+        have_ref = subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode == 0
         if not have_ref:
             row(f"Song {int(sid)} film script", None, f"{info['branch']} will be fetched when the song opens")
             continue
