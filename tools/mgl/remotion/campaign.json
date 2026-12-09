@@ -1,0 +1,91 @@
+{
+  "phrases": {
+    "gratitude": [
+      "Thank you.",
+      "It's all thanks to you.",
+      "You've worked hard."
+    ],
+    "compliment": [
+      "You’re amazing.",
+      "You’re doing great!"
+    ],
+    "encouragement": [
+      "I'll pray (or root) for you.",
+      "Everything will go well."
+    ]
+  },
+  "meanings": {
+    "gratitude": [
+      "Express gratitude even for small",
+      "efforts and acts of kindness."
+    ],
+    "compliment": [
+      "Warm compliments bring",
+      "happiness to both sides"
+    ],
+    "encouragement": [
+      "Offer sincere support",
+      "and encouragement"
+    ]
+  },
+  "closing_line": "Today, achieve peace through the ‘Words of Mother's Love.'",
+  "edit": {
+    "gratitude": {
+      "phrases": [
+        [
+          19.88,
+          25.18
+        ],
+        [
+          25.91,
+          31.18
+        ],
+        [
+          32.03,
+          37.35
+        ]
+      ],
+      "meaning": [
+        40.82,
+        46.81
+      ]
+    },
+    "compliment": {
+      "phrases": [
+        [
+          63.68,
+          68.91
+        ],
+        [
+          69.72,
+          75.05
+        ]
+      ],
+      "meaning": [
+        80.01,
+        85.96
+      ]
+    },
+    "encouragement": {
+      "phrases": [
+        [
+          129.05,
+          134.55
+        ],
+        [
+          135.33,
+          140.71
+        ]
+      ],
+      "meaning": [
+        146.12,
+        152.28
+      ]
+    }
+  },
+  "cornerTimes": {
+    "corner1": null,
+    "corner4": 165.0,
+    "corner2": 56.5
+  }
+}
