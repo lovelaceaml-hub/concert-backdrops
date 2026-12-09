@@ -1,0 +1,277 @@
+[
+  {
+    "name": "Gratitude",
+    "colour": "#FFAF4C",
+    "side": 1,
+    "name_at": [
+      31.0,
+      36.3
+    ],
+    "quote": [
+      [
+        38.3,
+        43.5,
+        "Thank you."
+      ],
+      [
+        61.8,
+        67.0,
+        "It's all thanks to you."
+      ],
+      [
+        67.17,
+        72.37,
+        "You've worked hard."
+      ]
+    ],
+    "gesture": [
+      49.0,
+      61.65,
+      "letter"
+    ],
+    "meaning": [
+      73.0,
+      78.2,
+      "Express gratitude even for small efforts"
+    ],
+    "examples": [
+      [
+        84.0,
+        89.2,
+        "Express your gratitude for the hands"
+      ],
+      [
+        89.37,
+        94.57,
+        "that prepared a warm meal for you"
+      ],
+      [
+        102.0,
+        107.2,
+        "and the kindness that drove you"
+      ],
+      [
+        107.37,
+        112.57,
+        "safely to your destination."
+      ],
+      [
+        112.74,
+        117.94,
+        "As warm hearts come and go,"
+      ],
+      [
+        118.11,
+        123.31,
+        "happiness blooms in your familiar daily life."
+      ]
+    ],
+    "vignette": [
+      94.8,
+      101.8,
+      "meal"
+    ],
+    "meaning_beats": [
+      [
+        78.37,
+        83.57,
+        "and acts of kindness."
+      ]
+    ]
+  },
+  {
+    "name": "Apology",
+    "colour": "#FFCD01",
+    "side": -1,
+    "name_at": [
+      124.0,
+      129.2
+    ],
+    "quote": [
+      [
+        129.55,
+        134.75,
+        "I'm sorry."
+      ],
+      [
+        134.92,
+        140.12,
+        "It must have been hard on you."
+      ]
+    ],
+    "gesture": [
+      140.4,
+      147.9,
+      "reach"
+    ],
+    "meaning": [
+      148.2,
+      153.4,
+      "A phrase that melts the heart"
+    ],
+    "examples": [
+      [
+        159.1,
+        164.3,
+        "Do you need a peaceful relationship with someone?"
+      ],
+      [
+        164.47,
+        169.67,
+        "How about reflecting on your words and actions"
+      ],
+      [
+        169.84,
+        175.04,
+        "from the other person's perspective?"
+      ],
+      [
+        175.21,
+        180.41,
+        "Apologize for your mistakes"
+      ],
+      [
+        180.58,
+        185.78,
+        "and extend your hand first."
+      ],
+      [
+        185.95,
+        191.15,
+        "Peace comes with a humble heart."
+      ]
+    ],
+    "meaning_beats": [
+      [
+        153.57,
+        158.77,
+        "by understanding the other's feelings first."
+      ]
+    ]
+  },
+  {
+    "name": "Inclusiveness",
+    "colour": "#28BB4A",
+    "side": -1,
+    "name_at": [
+      192.0,
+      197.2
+    ],
+    "quote": [
+      [
+        197.55,
+        202.75,
+        "It's okay."
+      ],
+      [
+        202.92,
+        208.12,
+        "I understand."
+      ]
+    ],
+    "gesture": [
+      208.3,
+      216.8,
+      "steady"
+    ],
+    "meaning": [
+      217.1,
+      222.3,
+      "A phrase of forgivness"
+    ],
+    "examples": [
+      [
+        228.0,
+        233.2,
+        "Anyone can make mistakes."
+      ],
+      [
+        233.37,
+        238.57,
+        "Kindly embrace those in awkward situations"
+      ],
+      [
+        238.74,
+        243.94,
+        "with generosity."
+      ]
+    ],
+    "meaning_beats": [
+      [
+        222.47,
+        227.67,
+        "that embraces faults."
+      ]
+    ]
+  },
+  {
+    "name": "Consideration",
+    "colour": "#FF56AA",
+    "side": 1,
+    "name_at": [
+      255.0,
+      260.2
+    ],
+    "quote": [
+      [
+        260.5,
+        265.7,
+        "Can I give you a hand"
+      ],
+      [
+        265.87,
+        271.07,
+        "with anything?"
+      ]
+    ],
+    "gesture": [
+      271.4,
+      281.3,
+      "carry"
+    ],
+    "meaning": [
+      282.0,
+      287.2,
+      "Consideration begins with paying attention"
+    ],
+    "examples": [
+      [
+        293.0,
+        299.56,
+        "Offer a hand to an older adult"
+      ],
+      [
+        299.73,
+        306.29,
+        "carrying something heavy,"
+      ],
+      [
+        306.46,
+        313.02,
+        "a coworker struggling with a heavy workload,"
+      ],
+      [
+        313.19,
+        319.75,
+        "or a neighbor going through a difficult time."
+      ],
+      [
+        319.92,
+        326.48,
+        "Sometimes the smallest act of kindness"
+      ],
+      [
+        326.65,
+        333.21,
+        "becomes someone’s greatest encouragement."
+      ]
+    ],
+    "meaning_beats": [
+      [
+        287.37,
+        292.57,
+        "to those around you"
+      ]
+    ]
+  }
+]

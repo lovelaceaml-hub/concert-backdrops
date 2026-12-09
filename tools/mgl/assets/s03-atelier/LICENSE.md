@@ -1,0 +1,3 @@
+The Song 3 desk uses the tiling leather normal map and the window curtains use the paisley textile from *Sheen Wood Leather Sofa*. Fran Calvente created the original asset in 2021 (CC0). Eric Chadwick updated it for Darmstadt Graphics Group GmbH in 2024 (CC BY 4.0). The two WebP files are unmodified. The film shader tints their materials in the scene lighting.
+
+[Source and upstream license](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/SheenWoodLeatherSofa) · [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/) · [CC0 terms](https://creativecommons.org/publicdomain/zero/1.0/)
