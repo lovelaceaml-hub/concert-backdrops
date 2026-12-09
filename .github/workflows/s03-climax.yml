@@ -1,0 +1,183 @@
+name: Song 03 climax sample, 30 s (Blender, cloud CPU)
+
+# Song 3's 30 second climax sample (engine/blender/s03_climax.py): Blender renders the frames in parallel parts,
+# each part adds the bloom and light rays (engine/blender/post.py --rays) and encodes at 1920x1080; the finish job
+# joins them, adds the recording (5:05.5 to 5:35.5), checks the result, saves it to the private Drive folder and
+# uploads it as the s03-climax-sample artifact (Anthony asked for artifacts, knowing the repository is public).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/s03-rich*"]
+    paths: ["style_tests/blender/s03_climax.json"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: s03-climax-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REQ_FILE: style_tests/blender/s03_climax.json
+  BLENDER_KEY: blender-5.2.4-linux-x64-s03film
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      req: ${{ steps.p.outputs.req }}
+      film: ${{ steps.p.outputs.film }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          python3 - <<'PY'
+          import json, os
+          v = json.load(open(os.environ["REQ_FILE"]))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write("req=" + json.dumps(v) + "\n")
+              o.write("film=" + json.dumps({"part": list(range(int(v["film_parts"])))}) + "\n")
+          PY
+      - name: Blender, downloaded once for every machine
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .tools/blender-download
+          key: ${{ env.BLENDER_KEY }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          for attempt in 1 2 3 4 5 6; do python3 scripts/install-blender.py && exit 0; sleep $((attempt * 60)); done; exit 1
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .tools/blender-download
+          key: ${{ env.BLENDER_KEY }}
+
+  film:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.film) }}
+    env:
+      REQ: ${{ needs.plan.outputs.req }}
+      PART: ${{ matrix.part }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        with:
+          path: .tools/blender-download
+          key: ${{ env.BLENDER_KEY }}
+          fail-on-cache-miss: true
+      - name: Blender, fonts, tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 >/dev/null) &
+          (pip install -q pillow numpy fonttools brotli google-api-python-client==2.187.0 google-auth==2.43.0) &
+          (mkdir -p /tmp/fs && cd /tmp/fs && npm pack -q @fontsource/cormorant-garamond @fontsource/jost @fontsource/outfit >/dev/null) &
+          wait
+          (cd /tmp/fs && for f in *.tgz; do d="${f%.tgz}"; mkdir -p "$d"; tar xzf "$f" -C "$d"; done)
+          python tools/setup_fonts.py /tmp/fs fonts
+          python scripts/install-blender.py
+      - name: Render this part, bloom and light rays, encode at 1920x1080, save to Drive
+        run: |
+          eval "$(python3 tools/style_test_vars.py)"
+          read FR NP <<< "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(v['film_frames'], v['film_parts'])")"
+          A=$(( FR * PART / NP )); B=$(( FR * (PART + 1) / NP ))
+          mkdir -p raw glow out
+          .tools/blender-5.2.4-linux-x64/blender -b -P engine/blender/s03_climax.py -- --start "$A" --end "$B" --outdir raw \
+            2>&1 | grep -E "FRAME|Error|Traceback" | tail -400
+          [[ $(ls raw/*.png | wc -l) == $(( B - A )) ]] || { echo "part $PART: missing frames"; exit 1; }
+          python engine/blender/post.py --rays raw glow
+          ffmpeg -v error -y -framerate 60 -start_number "$A" -i glow/%06d.png \
+            -vf "scale=1920:1080:flags=lanczos,unsharp=5:5:0.35" -c:v libx264 -preset medium -crf 14 -pix_fmt yuv420p \
+            "out/climax$(printf %03d $PART).mp4"
+          n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 out/climax*.mp4)
+          [[ "$n" == "$(( B - A ))" ]] || { echo "part $PART has $n frames, expected $(( B - A ))"; exit 1; }
+          for attempt in 1 2 3 4; do
+            python tools/drive_sync.py put out/climax*.mp4 --path "$FOLDER/parts/run-$GITHUB_RUN_ID" && break
+            [ $attempt = 4 ] && exit 1; sleep $((attempt * 15))
+          done
+          echo "part $PART frames $A to $B ok"
+
+  finish:
+    needs: [plan, film]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      REQ: ${{ needs.plan.outputs.req }}
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Join the parts, add the music, check, save
+        run: |
+          eval "$(python3 tools/style_test_vars.py)"
+          python tools/drive_sync.py get-id "$ID" --as work/src/recording
+          ffmpeg -v error -y -ss "$S" -i work/src/recording -af "$AF" -t "$D" -ac 2 -ar 48000 work/clip.wav
+          PARTS_PATH="$FOLDER/parts/run-$GITHUB_RUN_ID" python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              ds.get(drive, n, path, Path("film"))
+          print(len(names), "parts")
+          PY
+          read NP <<< "$(python3 -c "import json,os; print(json.loads(os.environ['REQ'])['film_parts'])")"
+          [[ $(ls film/*.mp4 | wc -l) == "$NP" ]] || { echo "missing parts"; exit 1; }
+          ls film/*.mp4 | sed "s|^|file '$PWD/|; s|$|'|" > film.txt
+          ffmpeg -v error -y -f concat -safe 0 -i film.txt -c copy film.mp4
+          echo "--- the joins" | tee report.txt
+          python3 tools/style_test_frames.py film.mp4 "$FPS" "$NP" | tail -4 | tee -a report.txt
+          mkdir -p final
+          ffmpeg -v error -y -i film.mp4 -i work/clip.wav -map 0:v -map 1:a -t "$D" -r 60 -c:v libx264 -preset medium \
+            -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart "final/$NAME.mp4"
+          {
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames,duration -show_entries format=duration -of compact "final/$NAME.mp4"
+            ffmpeg -hide_banner -i "final/$NAME.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+            sha256sum "final/$NAME.mp4"
+          } | tee -a report.txt
+          python3 - "$D" "$FPS" "final/$NAME.mp4" "$W" "$H" <<'PY'
+          import json, subprocess, sys
+          d, fps, f, W, H = float(sys.argv[1]), int(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+          j = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                         "stream=codec_type,width,height,r_frame_rate,nb_read_frames:format=duration", "-of", "json", f]))
+          v = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+          a = [s for s in j["streams"] if s["codec_type"] == "audio"]
+          ok = (v["width"], v["height"]) == (W, H) and v["r_frame_rate"] == f"{fps}/1" \
+              and int(v["nb_read_frames"]) == round(d * fps) and len(a) == 1 and abs(float(j["format"]["duration"]) - d) < 0.1
+          print("CHECK", "PASS" if ok else "FAIL", v, len(a), j["format"]["duration"])
+          sys.exit(0 if ok else 1)
+          PY
+          ffmpeg -v error -y -i "final/$NAME.mp4" -vf "fps=1,scale=480:-2,tile=6x5" -frames:v 1 -q:v 4 "final/$NAME contact sheet.jpg"
+          python tools/drive_sync.py put "final/$NAME contact sheet.jpg" --path "$FOLDER"
+          python tools/drive_sync.py put "final/$NAME.mp4" --path "$FOLDER" | tee -a report.txt
+          mkdir -p preview && cp "final/$NAME.mp4" "final/$NAME contact sheet.jpg" preview/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s03-climax-sample
+          path: preview/
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s03-climax-check
+          path: report.txt
+          retention-days: 30

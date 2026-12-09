@@ -1,0 +1,79 @@
+name: Song 03 film, review of the parts so far
+
+# While the Song 3 film is still rendering: gathers every finished part of a run from Drive, in order (parts not
+# finished yet are black), adds the music, and makes a small review copy (960x540) and a contact sheet (one picture
+# per part). Saves both to the private Drive folder and uploads them as the s03-film-review artifact (Anthony asked
+# to see the parts and give direction; he knows the repository is public).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/s03-rich*"]
+    paths: ["style_tests/blender/s03_review.json"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      REQ_FILE: style_tests/blender/s03_film.json
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q numpy google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: Parts so far, review copy, contact sheet
+        run: |
+          export REQ="$(cat "$REQ_FILE")"
+          eval "$(python3 tools/style_test_vars.py)"
+          RUN=$(python3 -c "import json; print(json.load(open('style_tests/blender/s03_review.json'))['run'])")
+          read FR NP <<< "$(python3 -c "import json,os; v=json.loads(os.environ['REQ']); print(v['film_frames'], v['film_parts'])")"
+          PARTS_PATH="$FOLDER/parts/run-$RUN/film" python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import drive_sync as ds
+          drive, path = ds.service(), os.environ["PARTS_PATH"]
+          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          for n in names:
+              ds.get(drive, n, path, Path("film"))
+          print(len(names), "parts so far")
+          PY
+          python tools/drive_sync.py get-id "$ID" --as work/src/recording
+          mkdir -p small sheet out
+          : > list.txt
+          for ((p=0; p<NP; p++)); do
+            A=$(( FR * p / NP )); B=$(( FR * (p + 1) / NP )); n=$(( B - A ))
+            f=film/film$(printf %03d $p).mp4
+            if [[ -f "$f" ]]; then
+              ffmpeg -v error -y -i "$f" -vf "scale=960:540" -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p small/$p.mp4
+              ffmpeg -v error -y -ss $(python3 -c "print($n/120)") -i "$f" -frames:v 1 \
+                -vf "scale=384:216,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='$(python3 -c "t=$A/60; print(f'{int(t//60)}\\\\:{t%60:04.1f}')")':x=6:y=6:fontsize=18:fontcolor=yellow" \
+                sheet/$(printf %03d $p).png
+            else
+              ffmpeg -v error -y -f lavfi -i "color=black:s=960x540:r=60" -frames:v $n -c:v libx264 -preset veryfast -pix_fmt yuv420p small/$p.mp4
+              ffmpeg -v error -y -f lavfi -i "color=0x202020:s=384x216" -frames:v 1 sheet/$(printf %03d $p).png
+            fi
+            echo "file '$PWD/small/$p.mp4'" >> list.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy silent.mp4
+          ffmpeg -v error -y -i silent.mp4 -i work/src/recording -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -shortest \
+            -movflags +faststart "out/03 Keepsake Table - parts so far - review 540p.mp4"
+          ffmpeg -v error -y -pattern_type glob -i 'sheet/*.png' -vf "tile=10x12" -frames:v 1 -q:v 3 \
+            "out/03 Keepsake Table - parts so far - contact sheet.jpg"
+          for f in out/*; do python tools/drive_sync.py put "$f" --path "$FOLDER/Review"; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s03-film-review
+          path: out/
+          compression-level: 0
+          retention-days: 14
