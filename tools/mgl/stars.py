@@ -141,7 +141,7 @@ vec3 cloudGlow(vec3 p,vec3 ray){
 
 SKY_FRAG = "#version 330\n" + WORLD + """
 // The sky and the cloud volume, marched from the lens. Colour out, with the cloud's distance in alpha.
-in vec2 uv; out vec4 o; uniform vec3 eye, fw, rt, up; uniform float tanfov, aspect, seedf;
+in vec2 uv; out vec4 o; uniform vec3 eye, fw, rt, up; uniform float tanfov, aspect, seedf, reading;
 void main(){
  vec2 q=uv*2.-1.;
  vec3 ray=normalize(fw+rt*q.x*tanfov*aspect+up*q.y*tanfov);
@@ -164,7 +164,11 @@ void main(){
   }
   d+=st;
  }
- vec3 c=sky(ray)*T+S;
+ // As the words arrive the near side of the cloud bank falls into shadow.
+ // Distant lamps and the bright crest retain their original light.
+ float nearCloud=1.-smoothstep(85.,245.,dsum/max(wsum,.001));
+ float shelter=reading*(1.-smoothstep(.08,.48,uv.y))*(.54+.46*nearCloud);
+ vec3 c=sky(ray)*T+S*mix(vec3(1.),vec3(.28,.32,.41),shelter);
  o=vec4(c,mix(dsum/max(wsum,1e-4),3000.,T));
 }
 """
@@ -617,6 +621,10 @@ class Stars:
 
     def setup_words(self, stage):
         from p3d import brand
+        from stars_inscriptions import CloudWriting
+        from stars_neighbours import Neighbours
+        self.writing = CloudWriting(stage)
+        self.neighbours = Neighbours(stage.ctx, self.cfg.get("neighbours", []))
         L = self.letters = lettering.Lettering(stage)
         cols = {"cream": (1.0, 0.93, 0.80), "white": (1.0, 0.98, 0.94), "gold": (1.0, 0.76, 0.36), "ink": (0.02, 0.04, 0.16)}
         light = {8: "#6F8CFF"}                               # Compliment's navy is lettered in a lighter blue
@@ -629,6 +637,12 @@ class Stars:
             if "glint" in spec: b.spec["_glint"] = cols[spec["glint"]]
             self.blocks[spec["id"]] = b
         self.emblem = L.picture(logo, 1.0)
+        self.readings = [b for b in self.blocks.values() if b.spec.get("inscription")]
+
+    def reading(self,t):
+        return max((kit.smooth(b.enter["t"]-.8,b.enter["t"]+.4,t)
+                    *(1.-kit.smooth(b.exit["t"],b.exit["t"]+b.exit["takes"],t))
+                    for b in self.readings),default=0.)
 
     def ripples(self, t):
         act = [w for w in self.cfg.get("waves", []) if w["t"] <= t <= w["t"] + w.get("lasts", 14.0) and w.get("flash", 0.7) > 0]
@@ -683,7 +697,7 @@ class Stars:
             self.lamp_map(q / 30.0, self.values(q / 30.0)["level"]); self.lamp_t = q
         self.noise.use(2); self.height.use(3); self.lamp.use(4)
         C.disable(gl.DEPTH_TEST)
-        stage.run(self.p_sky, stage.scratch_fbo, seedf=float(int(t * 6000) % 97), **v, **lv)
+        stage.run(self.p_sky, stage.scratch_fbo, reading=self.reading(t), seedf=float(int(t * 6000) % 97), **v, **lv)
         stage.ms.use()
         C.enable(gl.DEPTH_TEST)
         stage.scratch.use(0)
@@ -693,6 +707,7 @@ class Stars:
             p["ripples"].write(R.tobytes()); p["rippleV"].write(V.tobytes())
         kit.put(self.p_star, **v, **lv)
         self.stars.render(instances=len(self.inst))
+        self.neighbours.draw(lens,t)
         C.enable(gl.BLEND); C.blend_func = (gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
         target = C.fbo; target.depth_mask = False
         look = self.cfg["sky"]
@@ -737,6 +752,9 @@ class Stars:
         L = self.letters; L.exposure = self.track("exposure", t)
         sh = self.cfg["shapes"]
         show = kit.smooth(sh["mark_at"], sh["mark_at"] + sh["mark_takes"], t)
+        backdrop = kit.smooth(178.3,183.4,t)
+        if backdrop > 0:
+            stage.run(self.writing.card,stage.sum_fbo,reveal=backdrop)
         if show > 0:
             # the emblem stands where the stars made it, then rises to its place on the end card
             lens = self.lens(t, L.aspect, (0, 0)); c = np.array(sh["centre"], float) - lens.pos
@@ -750,8 +768,15 @@ class Stars:
             w = h * self.emblem["w"]
             glow = 1.0 + sh.get("mark_glow", 0.5) * math.exp(-((t - sh["mark_at"] - sh["mark_takes"]) / 1.2) ** 2)
             L.put(self.emblem, x - w / 2, y - h / 2, colour=(glow, glow, glow), alpha=float(show), w=w, h=h)
+        read_light = self.reading(t)
+        if read_light > 0:
+            stage.run(self.writing.mist,stage.sum_fbo,readLight=read_light,time=t)
+        active = [b for b in self.readings if b.enter["t"] <= t <= b.exit["t"] + b.exit["takes"]]
+        if active:
+            self.writing.draw(self,stage,t,active)
         for b in self.blocks.values():
-            b.draw(t, self.blocks)
+            if not b.spec.get("inscription"):
+                b.draw(t, self.blocks)
 
     def grade(self, t):
         return {"exposure": self.track("exposure", t)}
