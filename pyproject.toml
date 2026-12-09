@@ -38,4 +38,6 @@ packages = ["pipeline"]
 package = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "engine", "tools"]
+# engine/songs/test_*.py are renderable scene fixtures.
+testpaths = ["tests", "tools"]
+pythonpath = ["engine"]

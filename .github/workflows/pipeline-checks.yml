@@ -21,6 +21,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Historical delivery tests read their producing commit.
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -37,7 +41,7 @@ jobs:
         run: python scripts/bootstrap.py --skip-integrations
       - name: Validate contracts
         run: |
-          uv run --frozen --extra legacy --group test python -m pytest -q tests/pipeline tests/test_*.py
+          uv run --frozen --extra legacy --group test python -m pytest -q
           npm run test:motion
           ./scripts/video validate pipeline-demo
           ./scripts/video validate cpu-demo
