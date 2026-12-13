@@ -1,0 +1,67 @@
+name: Song 03 music reaction data (cloud CPU)
+
+# Builds engine/songs/s03_rich/react_s03.npz for the Song 03 film: per-instrument loudness and hits (Demucs
+# htdemucs_6s stems split by pitch range), mix loudness and build, beats and sections, and sung-word TIMES ONLY
+# (no lyric text). The recording, the stems and words.json stay inside the runner; the artifact holds numbers.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/s03-rich*"]
+    paths: ["tools/s03_react/**", ".github/workflows/s03-react-data.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: s03-react-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      REC_ID: 1XMKLgAG0s22AbWpo5nruwEQ-DPRQH8PM
+      SYNC_ID: 1BvVX7zw0HrOZGbSfr-rAqh6RcJ93ZPJQ
+      WORDS_ID: 1aIFQ8F6DkDsq6qhlrn5Aozv6MgaNOGU3
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/torch
+          key: s03-react-${{ hashFiles('tools/music_sync/requirements.txt') }}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libsndfile1 >/dev/null
+          python -m pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q -r tools/music_sync/requirements.txt
+      - name: Inputs from Drive (private, never uploaded)
+        run: |
+          mkdir -p work/in
+          python tools/drive_sync.py get-id "$REC_ID" --as work/in/recording
+          python tools/drive_sync.py get-id "$SYNC_ID" --as work/in/sync.json
+          python tools/drive_sync.py get-id "$WORDS_ID" --as work/in/words.json
+      - name: Build the reaction data
+        run: |
+          python tools/s03_react/build.py work/in/recording work/in/sync.json --words work/in/words.json --out work/react
+          mkdir -p work/feat
+          ffmpeg -v error -y -i work/in/recording -ac 1 -ar 22050 work/feat/audio.wav
+          python engine/analyze.py work/feat/audio.wav work/react/features.npz | head -3
+          rm -f work/in/words.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s03-react-data
+          path: |
+            work/react/react_s03.npz
+            work/react/features.npz
+            work/react/summary.txt
+          retention-days: 14

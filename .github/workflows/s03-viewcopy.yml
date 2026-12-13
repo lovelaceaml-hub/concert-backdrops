@@ -1,0 +1,48 @@
+name: Song 03 preview artifact (cloud CPU)
+
+# Fetches the finished Song 03 1080p60 preview from the Drive folder and uploads that same full file as the run's
+# artifact "s03-preview" (Anthony, 2026-12-02: "upload it to github. i want the artifact."; he is aware the
+# repository is public).
+on:
+  push:
+    branches: ["claude/s03-rich*"]
+    paths: ["style_tests/viewcopy/s03.json"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q google-api-python-client==2.187.0 google-auth==2.43.0
+      - name: The finished preview from Drive
+        run: |
+          NAME=$(python3 -c "import json;print(json.load(open('style_tests/viewcopy/s03.json'))['name'])")
+          FOLDER=$(python3 -c "import json;print(json.load(open('style_tests/viewcopy/s03.json'))['folder'])")
+          mkdir -p preview
+          python tools/drive_sync.py get "$NAME.mp4" --path "$FOLDER" --to preview
+          ls -l preview
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration,size -of compact "preview/$NAME.mp4" | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s03-preview
+          path: preview/
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s03-viewcopy-report
+          path: report.txt
+          retention-days: 7
