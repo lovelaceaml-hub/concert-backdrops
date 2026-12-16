@@ -65,7 +65,7 @@ def require_cloud_context() -> None:
     event = os.environ.get("GITHUB_EVENT_NAME")
     if event != "workflow_dispatch" and not (event == "push" and os.environ.get("GITHUB_REF") == PUSH_REF):
         raise TransferError("Only manual dispatch or the scoped maintenance-branch push is allowed.")
-    for name in ("GH_TOKEN", "GOOGLE_DRIVE_OAUTH"):
+    for name in ("GH_TOKEN", "GOOGLE_DRIVE_UPLOAD_OAUTH"):
         if not os.environ.get(name):
             raise TransferError(f"Required credential environment name is missing: {name}")
 

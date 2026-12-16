@@ -305,7 +305,7 @@ class LibTests(ShellKit):
         failing.write_text("#!/bin/sh\nexit 1\n")
         failing.chmod(0o755)
         r = self.bash('retry() { shift 2; "$@"; }\nout=$(song_audio 1abcID s09) && echo "GOT[$out]" || echo "FAILED[$out]"',
-                      GOOGLE_DRIVE_OAUTH="{}", KIT_PY=failing)
+                      GOOGLE_DRIVE_SA_KEY="{}", KIT_PY=failing)
         self.assertIn("FAILED[]", r.stdout, r.stderr)
         self.assertIn("could not be downloaded", r.stderr)
         self.assertFalse((self.root / "work/src/s09.1abcID.audio").exists())
@@ -320,7 +320,7 @@ class LibTests(ShellKit):
         self.assertEqual(r.stdout.strip(), str(tone))
 
     def test_no_recording_id_and_no_file_is_a_clear_failure(self):
-        r = self.bash('out=$(song_audio "" s09) || echo "FAILED[$out]"', GOOGLE_DRIVE_OAUTH="{}")
+        r = self.bash('out=$(song_audio "" s09) || echo "FAILED[$out]"', GOOGLE_DRIVE_SA_KEY="{}")
         self.assertIn("FAILED[]", r.stdout)
         self.assertIn("no recording (audio_id)", r.stderr)
 

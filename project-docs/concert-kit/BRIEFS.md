@@ -106,7 +106,7 @@ Rules: render only a song cleared for its full film (concert bible section 9); 1
    with the same brief carries on.
 4. Done when the last line says PART PP DONE (saved to Drive). Report that line, the frame count line (PART CHECK
    PASS) and the seconds a frame. Do nothing else. If it says PART PP NOT SAVED, this machine has no Drive sign-in
-   (GOOGLE_DRIVE_OAUTH): report that and stop. Never push the part to Git yourself.
+   (GOOGLE_DRIVE_UPLOAD_OAUTH): report that and stop. Never push the part to Git yourself.
 ```
 
 ## 5. Finisher
@@ -119,7 +119,7 @@ lovelaceaml-hub/concert-backdrops.
 
 Rules: no video in Git; never print or commit a secret; a film that fails a check is not saved.
 
-On a machine with the Drive sign-in (GOOGLE_DRIVE_OAUTH set):
+On a machine with the Drive sign-in (GOOGLE_DRIVE_UPLOAD_OAUTH set):
   bash tools/kit/setup.sh --no-blender && bash tools/kit/finish.sh SONG
 Anywhere else (Claude or Codex cloud), start the GitHub job instead, which has the sign-in:
   gh workflow run kit-finish.yml -f song=SONG -f branch=<the song's branch from tools/kit/songs.json>

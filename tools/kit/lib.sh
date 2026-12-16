@@ -102,7 +102,7 @@ retry() {
   return 1
 }
 
-has_drive() { [ -n "${GOOGLE_DRIVE_OAUTH:-}" ]; }
+has_drive() { [ -n "${GOOGLE_DRIVE_SA_KEY:-}" ] || [ -n "${GOOGLE_DRIVE_UPLOAD_OAUTH:-}" ]; }
 
 drive() {   # drive put|get-id|list ... with retries; never prints the token
   retry 4 900 "$KIT_PY" "$ROOT/tools/drive_sync.py" "$@"
@@ -181,7 +181,7 @@ song_audio() {
   fi
   if [ -s "$out" ]; then echo "$out"; return 0; fi
   [ -n "$id" ] || { echo "Song $2 has no recording (audio_id) in its settings: set KIT_AUDIO=/path/to/recording" >&2; return 1; }
-  has_drive || { echo "The recording is needed: set KIT_AUDIO=/path/to/recording or GOOGLE_DRIVE_OAUTH" >&2; return 1; }
+  has_drive || { echo "The recording is needed: set KIT_AUDIO=/path/to/recording or GOOGLE_DRIVE_SA_KEY" >&2; return 1; }
   mkdir -p "$(dirname "$out")"
   drive get-id "$id" --as "$out" >&2 || { echo "The recording $id could not be downloaded from Drive" >&2; return 1; }
   [ -s "$out" ] || { rm -f "$out"; echo "The recording $id came from Drive empty" >&2; return 1; }

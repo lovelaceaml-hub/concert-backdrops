@@ -10,7 +10,7 @@
 # finished chunks (unless the film or its settings changed: then the part starts again). Progress:
 # work/kit/sNN/part-NNN/progress.txt.
 #
-# When it is done the part goes to Drive "Status/Render/SNN parts", which needs GOOGLE_DRIVE_OAUTH on this machine.
+# When it is done the part goes to Drive "Status/Render/SNN parts", which needs GOOGLE_DRIVE_UPLOAD_OAUTH and DRIVE_UPLOAD_FOLDER_ID on this machine.
 # Video never goes into Git by default (the repository is public): without the Drive sign-in the part is kept here,
 # in work/kit/sNN/part-NN, and the script ends with PART NN NOT SAVED (exit 3). The older route of pushing parts to
 # temporary branches (BRANCH_PREFIX + part number) runs only when KIT_PARTS_TO_GIT=1 is set on purpose, and that
@@ -227,7 +227,7 @@ if has_drive; then
 fi
 if [ "${KIT_PARTS_TO_GIT:-0}" != 1 ]; then
   log "PART $NN NOT SAVED: rendered and checked, kept at $W/$NAME_PART (with its .sha256). No Drive sign-in on this"
-  log "machine (GOOGLE_DRIVE_OAUTH), and video does not go into Git. Set the sign-in and run this command again: it"
+  log "machine (GOOGLE_DRIVE_UPLOAD_OAUTH), and video does not go into Git. Set the sign-in and run this command again: it"
   log "renders nothing again and only saves the part."
   exit 3
 fi

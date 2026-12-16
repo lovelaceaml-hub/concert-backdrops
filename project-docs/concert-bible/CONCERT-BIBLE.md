@@ -136,7 +136,7 @@ Signs a frame needs more work: primitive shapes, flat or grey light, a muddy pal
 
 ## 10. Shared setup
 
-- **Drive:** `tools/drive_sync.py` lists, gets and puts files with the `GOOGLE_DRIVE_OAUTH` secret (GitHub) or environment variable (Claude cloud "Church media"). A song's chosen recording in `project-docs/production-system/catalogs/songs.json` can be downloaded even when it is shared from another account.
+- **Drive:** `tools/drive_sync.py` lists, gets and puts files with `GOOGLE_DRIVE_SA_KEY` (reads the Songs folder) and `GOOGLE_DRIVE_UPLOAD_OAUTH` plus `DRIVE_UPLOAD_FOLDER_ID` (saves into the app's own folder), as GitHub secrets or environment variables. The old full-Drive `GOOGLE_DRIVE_OAUTH` is retired. A song's chosen recording in `project-docs/production-system/catalogs/songs.json` can be downloaded even when it is shared from another account.
 - **Music sync:** `tools/music_sync` and the "Music sync" cloud job give beats, sections, loudness and sung-word timing in Drive (Status/Sync). Word timing is copyrighted lyrics and stays in Drive; treat it as a suggestion until someone listens.
 - **Playback** at the concert is not decided, so every film exports its section markers for show software (`cues.csv`) and the live engine (`cues.py`).
 - **Git:** commit as `lovelaceaml-hub <281993171+lovelaceaml-hub@users.noreply.github.com>`, keeping secrets, lyric text and video out of commits and logs.

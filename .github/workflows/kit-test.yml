@@ -101,7 +101,9 @@ jobs:
           - { song: "4", branch: "d23a6cae328760b3aecc6fc401625d52a3b5404e", range: "5400 5520", may_fail: true }
           - { song: "98", branch: "", range: "1800 1920", may_fail: false }   # the stand-in ModernGL scene, from this branch
     env:
-      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+      GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+      DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
     steps:
       - uses: actions/checkout@v4
         with: { path: kit, persist-credentials: false }

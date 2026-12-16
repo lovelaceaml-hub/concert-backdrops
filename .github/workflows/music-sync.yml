@@ -122,7 +122,9 @@ jobs:
 
       - name: Fetch audio from Google Drive
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           mkdir -p work/music-sync/in work/music-sync/out
           python tools/drive_sync.py get "$SONG_NAME" --to work/music-sync/in
@@ -157,7 +159,9 @@ jobs:
 
       - name: Upload results to Google Drive
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           OUT_DIR="work/music-sync/out"
           DRIVE_PATH="Status/Sync/$SONG_STEM"
