@@ -115,7 +115,7 @@ def test_drive_proofs_are_required_with_the_sign_in_and_skipped_without_it():
 
 def test_drive_steps_skip_only_without_the_sign_in():
     job = load("tool-proofs.yml")["jobs"]["tools"]
-    assert "secrets.GOOGLE_DRIVE_OAUTH" in job["env"]["HAS_DRIVE"]
+    assert "secrets.GOOGLE_DRIVE_SA_KEY" in job["env"]["HAS_DRIVE"]
     for sid in DRIVE_IDS:
         s = next(s for s in job["steps"] if s.get("id") == sid)
         assert s["if"] == "env.HAS_DRIVE == 'true'"

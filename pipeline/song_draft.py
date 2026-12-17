@@ -70,8 +70,8 @@ def recording(root: Path, song: dict) -> Path:
         return path
     if not source.get("file_id"):
         raise PipelineError(f"{local} is missing and the catalog has no Drive file id to fetch it.")
-    if not (os.environ.get("GOOGLE_DRIVE_OAUTH") or os.environ.get("GOOGLE_DRIVE_SA_KEY")):
-        raise PipelineError(f"{local} is missing. Put the recording there, or set GOOGLE_DRIVE_OAUTH "
+    if not os.environ.get("GOOGLE_DRIVE_SA_KEY"):
+        raise PipelineError(f"{local} is missing. Put the recording there, or set GOOGLE_DRIVE_SA_KEY "
                             f"(a GitHub Actions secret) so it can be fetched from Drive.")
     # The Drive helper needs google-api-python-client and google-auth (see tool-proofs.yml);
     # they live in the system Python, not the locked render environment.

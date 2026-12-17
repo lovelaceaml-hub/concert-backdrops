@@ -40,11 +40,12 @@ Results are saved as the run's `tool-proofs` download, with one log per tool and
 `proofs/summary.txt`. It runs no test suites.
 
 Drive access for cloud jobs: `tools/drive_sync.py` lists, downloads (`get`) and
-saves (`put`) inside the "Concert Backdrops - Songs" folder using the
-`GOOGLE_DRIVE_OAUTH` Actions secret (Anthony's sign-in for the private "Concert
-Video Renders" app in the Drive Backups Google Cloud project; revoke it at
-myaccount.google.com, Security, Third-party connections). `GOOGLE_DRIVE_SA_KEY`
-is a read-only fallback: Google gives service accounts no storage in a personal
+saves (`put`) with two narrow credentials: `GOOGLE_DRIVE_SA_KEY` reads the
+"Concert Backdrops - Songs" folder (read-only scope), and `GOOGLE_DRIVE_UPLOAD_OAUTH`
+(Anthony's `drive.file` sign-in for the private "Concert Video Renders" app in the
+Drive Backups Google Cloud project; revoke it at myaccount.google.com, Security,
+Third-party connections) saves into the app's own folder (`DRIVE_UPLOAD_FOLDER_ID`).
+The service account cannot save: Google gives service accounts no storage in a personal
 Drive. Full song recordings stay in Drive; cloud jobs fetch them with `get`.
 
 ## Historical setup record

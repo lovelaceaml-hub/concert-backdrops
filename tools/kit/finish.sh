@@ -3,7 +3,7 @@
 #
 #   bash tools/kit/finish.sh SONG          for example: bash tools/kit/finish.sh 7
 #
-# Parts come from KIT_PARTS_DIR, else Drive "Status/Render/SNN parts" (when GOOGLE_DRIVE_OAUTH is set), else, only
+# Parts come from KIT_PARTS_DIR, else Drive "Status/Render/SNN parts" (when the Drive secrets are set), else, only
 # for parts saved with KIT_PARTS_TO_GIT=1, from their temporary branches. Each part's checksum (required) and frame
 # count are checked, and every part must carry the same inputs fingerprint (render_part.sh writes it into the part:
 # the film, its data, fonts, recording, Blender release and settings it was made from), so a film is never joined

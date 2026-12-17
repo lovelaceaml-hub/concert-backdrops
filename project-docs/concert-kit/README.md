@@ -22,8 +22,8 @@ Run them from a checkout of the song's branch, with the kit laid over it (see "G
 **Concert kit finish** (Actions tab, or `gh workflow run kit-finish.yml -f song=6 -f branch=claude/s06-film`), which
 has the Drive sign-in and reads the parts from Drive.
 
-**Parts reach Drive only from a machine with the Drive sign-in** (`GOOGLE_DRIVE_OAUTH`, the same value as the GitHub
-secret of that name). GitHub runners have it. A Claude cloud or Codex Cloud machine needs it set as a secret in its
+**Parts reach Drive only from a machine with the Drive sign-in** (`GOOGLE_DRIVE_UPLOAD_OAUTH` and `DRIVE_UPLOAD_FOLDER_ID`, the same
+values as the GitHub secret and variable). GitHub runners have it. A Claude cloud or Codex Cloud machine needs it set as a secret in its
 environment; until then a part renders and is checked there but cannot be handed over. The older hand-over, parts
 pushed in pieces to temporary branches (Songs 3, 7 and 9 used it), puts video on the public repository, so the kit
 does it only when `KIT_PARTS_TO_GIT=1` is set on purpose.

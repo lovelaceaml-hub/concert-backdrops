@@ -81,7 +81,7 @@ class SongDraftFailureTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0)
             return subprocess.CompletedProcess(command, 1)
 
-        with patch.dict("os.environ", {"GOOGLE_DRIVE_OAUTH": "x", "DRIVE_PYTHON": "python3"}), \
+        with patch.dict("os.environ", {"GOOGLE_DRIVE_SA_KEY": "x", "DRIVE_PYTHON": "python3"}), \
                 patch("pipeline.song_draft.subprocess.run", side_effect=run):
             with self.assertRaisesRegex(PipelineError, "Fetching work/song-sources/missing.wav from Drive failed"):
                 song_draft.recording(self.root, song)

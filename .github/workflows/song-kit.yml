@@ -83,7 +83,9 @@ jobs:
           PY
       - name: Make this run's private parts folder on Drive (once, before the parallel machines)
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           python3 -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
           python3 tools/drive_sync.py put run.json --path "${{ steps.plan.outputs.parts_path }}"
@@ -116,7 +118,9 @@ jobs:
         run: python scripts/bootstrap.py --p3d-only --reference-fonts
       - name: Pinned engines and the song's music (the chosen recording, from Drive)
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           export DRIVE_PYTHON="$(command -v python)"
           .venv/bin/python tools/song_kit/prepare.py "${{ needs.plan.outputs.song }}"
@@ -126,7 +130,9 @@ jobs:
             --parts ${{ needs.plan.outputs.parts }} --quality ${{ needs.plan.outputs.quality }} --outdir out/parts
       - name: Save part ${{ matrix.part }} to this run's private Drive folder
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           for f in out/parts/part*.mp4; do
             [ -e "$f" ] || continue
@@ -158,14 +164,18 @@ jobs:
           python -m pip install --quiet uv==0.13.9 google-api-python-client==2.187.0 google-auth==2.43.0
       - name: Environment and the song's music
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           python scripts/bootstrap.py --p3d-only --reference-fonts
           export DRIVE_PYTHON="$(command -v python)"
           .venv/bin/python tools/song_kit/prepare.py "${{ needs.plan.outputs.song }}"
       - name: Fetch the parts from this run's private Drive folder
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
           PARTS_PATH: ${{ needs.plan.outputs.parts_path }}
         run: |
           python - <<'PY'
@@ -173,10 +183,11 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, "tools")
           import drive_sync as ds
-          drive, path = ds.service(), os.environ["PARTS_PATH"]
-          names = sorted(f["name"] for f in ds.children(drive, ds.folder(drive, path)) if f["name"].endswith(".mp4"))
+          path = os.environ["PARTS_PATH"]
+          drive, parent = ds.locate(path)
+          names = sorted(f["name"] for f in ds.children(drive, parent) if f["name"].endswith(".mp4"))
           for n in names:
-              print(ds.get(drive, n, path, Path("out/parts")))
+              print(ds.get(drive, n, path, Path("out/parts"), root=ds.upload_root()))
           print(len(names), "parts")
           PY
       - name: Join and check (fails before saving if any check fails)
@@ -187,7 +198,9 @@ jobs:
           (cd out/film && sha256sum *.mp4 | tee SHA256SUMS.txt)
       - name: Save the film to the song's private Drive Videos folder
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           for f in out/film/*.mp4 out/film/check.json out/film/SHA256SUMS.txt out/film/cues.py out/film/cues.csv; do
             python tools/drive_sync.py put "$f" --path "${{ needs.plan.outputs.folder }}"

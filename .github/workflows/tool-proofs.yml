@@ -5,7 +5,7 @@ name: Video tool proofs (cloud CPU)
 # Runs only when dispatched by hand or pushed to a proof branch. No test suites.
 # Every tool step runs even when an earlier one fails (continue-on-error), so each gets its own log; the last step,
 # "Required proofs passed", then fails the job unless every required proof succeeded. Optional: the live Blender MCP
-# GUI check (documented as optional in docs/VIDEO-PIPELINE-VALIDATION.md) and, only when the GOOGLE_DRIVE_OAUTH
+# GUI check (documented as optional in docs/VIDEO-PIPELINE-VALIDATION.md) and, only when the GOOGLE_DRIVE_SA_KEY
 # secret is absent, the two Drive downloads (they are skipped and reported as such, never counted as passed).
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      HAS_DRIVE: ${{ secrets.GOOGLE_DRIVE_OAUTH != '' }}
+      HAS_DRIVE: ${{ secrets.GOOGLE_DRIVE_SA_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -95,7 +95,9 @@ jobs:
         if: env.HAS_DRIVE == 'true'
         continue-on-error: true
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
           # scripts/video runs in the render environment; point the Drive download at this interpreter.
@@ -106,7 +108,9 @@ jobs:
         if: env.HAS_DRIVE == 'true'
         continue-on-error: true
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           export DRIVE_PYTHON="$(command -v python)"
           for song in 2 5 6 10; do ./scripts/video song-draft $song --no-render; done 2>&1 | tee work/proofs/12-shared-recordings.log
@@ -190,7 +194,7 @@ jobs:
           for kv in $DRIVE; do
             # with the Drive sign-in these must pass; without it they are skipped, and said so in the summary
             if [ "$HAS_DRIVE" = true ]; then [ "${kv#*=}" = success ] || bad+=("$kv")
-            else [ "${kv#*=}" = skipped ] || bad+=("$kv (no Drive sign-in)"); echo "::warning::${kv%%=*} not proved: no GOOGLE_DRIVE_OAUTH"; fi
+            else [ "${kv#*=}" = skipped ] || bad+=("$kv (no Drive sign-in)"); echo "::warning::${kv%%=*} not proved: no GOOGLE_DRIVE_SA_KEY"; fi
           done
           if [ ${#bad[@]} -gt 0 ]; then
             echo "::error::required proofs failed: ${bad[*]}"
@@ -227,7 +231,9 @@ jobs:
           python-version: "3.12"
       - name: Drive read and write check
         env:
-          GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+          GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+          GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+          DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
         run: |
           python -m pip install --quiet google-api-python-client==2.187.0 google-auth==2.43.0
           python tools/drive_sync.py check
