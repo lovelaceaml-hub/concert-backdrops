@@ -33,8 +33,14 @@ sys.path.insert(0, str(ROOT / "tools" / "film_check"))
 import filmcheck  # noqa: E402
 
 DRIVE = Path.home() / "Library/CloudStorage"
+SONGS_FOLDER = "Church/Media Production/Concert Backdrops - Songs"  # inside My Drive
 ENGINE_FILES = ["engine/blender/kit.py", "engine/blender/passes.py", "engine/blender/particles.py",
                 "engine/blender/post.py", "engine/blender/composite_film.py", "engine/blender/motion_pass.py"]
+
+
+def songs_folders():
+    """The concert's Drive folder on this Mac, once for each Google account that has it."""
+    return sorted(DRIVE.glob(f"GoogleDrive-*/My Drive/{SONGS_FOLDER}"))
 
 
 def git(*a, cwd=ROOT, check=True):
@@ -137,7 +143,7 @@ def recording(sid, base, wanted_seconds):
     except (OSError, ValueError):
         pass
     best = None
-    for folder in DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"):
+    for folder in songs_folders():
         for f in sorted(folder.glob(f"{sid} *")):
             if f.suffix.lower() not in (".mp3", ".m4a", ".wav"):
                 continue
@@ -182,7 +188,7 @@ def cmd_doctor(a):
         row("Fonts (Cormorant Garamond, Jost)", True, filmcheck.find_fonts(str(ROOT / "engine/blender/x.py"), ""))
     except SystemExit:
         row("Fonts (Cormorant Garamond, Jost)", False, "python3 tools/setup_fonts.py (see STUDIO.md)")
-    drive = list(DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"))
+    drive = songs_folders()
     row("Drive folder with the recordings", True if drive else None,
         str(drive[0]) if drive else "No desktop Drive mount. Supply a local recording with clip --audio.")
     row("Effects library", (ROOT / "engine/blender/fx.py").exists(), "engine/blender/fx.py")
@@ -290,7 +296,7 @@ def cmd_clip(a):
           "no motion blur, no title or emblem.")
     print(f"  Music: {audio.name if audio else 'none found'}" + (f" ({found[1]})" if found else ""))
     if a.to_drive:
-        for folder in DRIVE.glob("GoogleDrive-*/My Drive/Concert Backdrops - Songs"):
+        for folder in songs_folders():
             shutil.copyfile(dst, folder / name)
             print(f"  Copied to the top of the Drive folder: {name}")
 
