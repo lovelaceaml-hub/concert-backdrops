@@ -100,6 +100,14 @@ class Renderer:
         self.quality = quality if quality is not None else QualityOptions()
         self.w, self.h = w, h
         self.px = h / 1080.0
+        self.film_depth = None
+        self.film_depth_scale = 0.0
+        self.film_plate = None
+        self.film_mix = -1.0
+        self.film_cards = None
+        if getattr(S, "FILM_CARDS", None):
+            from concert_cards import Cards
+            self.film_cards = Cards(w, h, S.FILM_CARDS)
         if getattr(S, "TITLES", None):
             import titles
             titles.prepare()                     # HOWTO Y: a designed end card replaces the closing title and tagline
@@ -253,6 +261,33 @@ class Renderer:
         if ts is not None:
             B = tuple(ts) + ((0.0, 0.0),) if len(ts) == 4 else tuple(ts)
         return A, B
+
+    def set_film_plate(self, rgb, depth, sky_mix, depth_scale, *, sky_look=None):
+        """Upload top-down linear RGB and camera-axis depth in Blender metres."""
+        if not self.p3d or rgb.shape != (self.h, self.w, 3) or depth.shape != (self.h, self.w):
+            raise ValueError("Film plate dimensions and p3d scene must match the renderer")
+        if self.film_plate is None:
+            size = (self.w, self.h)
+            self.film_plate = self.ctx.texture(size, 3, dtype="f4")
+            self.film_depth = self.ctx.texture(size, 1, dtype="f4")
+            self.film_out = self.ctx.framebuffer([self.ctx.texture(size, 3, dtype="f4")])
+            if sky_look:
+                world = self.p3d.world
+                if sky_look not in world.looks:
+                    raise ValueError(f"Unknown film handoff look {sky_look!r}")
+                if getattr(S, "FILM_OPEN", None):
+                    # The compositor owns the dissolve. Keep each sky at full strength behind it.
+                    world.keys = [world.keys[0], (S.FILM_JOIN[0], sky_look, 0.0)] + [
+                        key for key in world.keys if key[0] > S.FILM_JOIN[1]
+                    ]
+                else:
+                    world.keys = [(0.0, sky_look, 0.0)] + [
+                        key for key in world.keys if key[1] not in (world.keys[0][1], sky_look)
+                    ]
+        self.film_plate.write(rgb[::-1].astype("f4", copy=False).tobytes())
+        self.film_depth.write(depth[::-1].astype("f4", copy=False).tobytes())
+        self.film_mix = float(sky_mix)
+        self.film_depth_scale = float(depth_scale)
 
     def frame(self, t, index=0):
         ctx, w, h, px = self.ctx, self.w, self.h, self.px
@@ -444,7 +479,11 @@ class Renderer:
         self.sky.camera_bg(t, P)
         if self.p3d:
             self.p3d.background(t, P)   # sky dome, hills, lake, mist, rays: the composite's background
-        self.f_out.use()
+        output = self.f_out
+        if self.film_plate is not None:
+            output = self.film_out
+            self.film_plate.use(location=20)
+        output.use()
         self.t_sky.use(location=0); self.t_L.use(location=1)
         for k in range(4):
             self.bl[k][3].use(location=2 + k)
@@ -462,7 +501,7 @@ class Renderer:
         if "uWaves" in self.p_comp:
             self.p_comp["uWaves"].write(wa.tobytes())
         mtn = P["sky_mid"] * 0.22 + L("#05060f")
-        setu(self.p_comp, uSky=0, uL=1, uB1=2, uB2=3, uB3=4, uB4=5, uRidge=6, uTextA=7, uTextB=8,
+        setu(self.p_comp, uFilmPlate=20, uFilmMix=self.film_mix, uSky=0, uL=1, uB1=2, uB2=3, uB3=4, uB4=5, uRidge=6, uTextA=7, uTextB=8,
              uT=t, uAspect=asp, uHorizon=S.HORIZON, uProg=P["prog"], uTrail=P["trail"], uExposure=P["exposure"],
              uFade=P["fade"], uFrame=float(index % 1024), uBloom=(1.0 - 0.30 * min(P["sun_int"], 1.3) / 1.3) * P.get("bloom_gain", 1.0),
              uTxA=txA, uBndA=bndA, uTxB=txB, uBndB=bndB, uZoom=P["zoom"],
@@ -476,9 +515,15 @@ class Renderer:
         self.nature.comp_uniforms(self.p_comp)
         self.fl.comp_uniforms(self.p_comp, t, P)
         self.v_comp.render(moderngl.TRIANGLE_STRIP)
+        if self.film_plate is not None:
+            return np.frombuffer(output.read(components=3, dtype="f4"), dtype="f4").reshape(h, w, 3)
         if self.titles is not None:
             self.titles.overlay(t)      # HOWTO Y: the title and the date over the finished picture
-        return self.f_out.read(components=3)
+        pixels = self.f_out.read(components=3)
+        if self.film_cards is not None:
+            rgb = np.frombuffer(pixels, dtype=np.uint8).reshape(h, w, 3)
+            return self.film_cards.apply(rgb, t).tobytes()
+        return pixels
 
 
 def main():

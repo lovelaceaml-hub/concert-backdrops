@@ -38,10 +38,10 @@ apps/*/public/generated/
 # Copyrighted sung-lyric timing files stay in Google Drive only.
 words.json
 **/words.json
-
 # Local edition renders, build products and private archive inputs
 /.build/
 .ruff_cache/
 *.py[cod]
 /outputs/**/*.zip
 /production/FirstLightHome/award_materials/
+.venv-s07/
