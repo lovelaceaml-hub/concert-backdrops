@@ -22,9 +22,9 @@ jobs:
   source:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      UV_CACHE_DIR: ${{ runner.temp }}/edition-uv-cache
     steps:
+      # The runner context is not available in job-level env.
+      - run: echo "UV_CACHE_DIR=$RUNNER_TEMP/edition-uv-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
