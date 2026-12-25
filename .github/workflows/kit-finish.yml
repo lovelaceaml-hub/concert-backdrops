@@ -29,7 +29,9 @@ jobs:
     timeout-minutes: 150
     env:
       SONG_NUMBER: ${{ inputs.song }}
-      GOOGLE_DRIVE_OAUTH: ${{ secrets.GOOGLE_DRIVE_OAUTH }}
+      GOOGLE_DRIVE_SA_KEY: ${{ secrets.GOOGLE_DRIVE_SA_KEY }}
+      GOOGLE_DRIVE_UPLOAD_OAUTH: ${{ secrets.GOOGLE_DRIVE_UPLOAD_OAUTH }}
+      DRIVE_UPLOAD_FOLDER_ID: ${{ vars.DRIVE_UPLOAD_FOLDER_ID }}
     steps:
       - uses: actions/checkout@v4
         with: { path: kit, persist-credentials: false }
